@@ -59,97 +59,48 @@ function drawRusher(ctx, f, look, kit) {
   skeleton(ctx, kit.KF, f < RUSHER.RUN_N ? rusherRun(f) : RUSHER_POSE[f] || 'stand', RUSHER_KIT[look]);
 }
 
-// ---- shooter: a grave archer in a feathered cap. Technically an archer. ------------------------------------------
+// ---- shooter: a grave archer in a hunter's cap and one good eye. Technically an archer. -------------------------
 
-export const SHOOTER = { WALK: 0, WALK_N: 6, IDLE: 6, DRAW1: 7, DRAW2: 8, LOOSE: 9, STUN: 10 };
+export const SHOOTER = { WALK: 0, WALK_N: 8, IDLE: 8, DRAW1: 9, DRAW2: 10, LOOSE: 11, STUN: 12 };
 
-// To shoot, the archer raises the bow to its cheek: the arrow then lies along y = -31, close to where the simulation
-// looses the shot from (14 px ahead, 0.7 of the body up). Aiming up or down turns bow, string and arrow about this
-// point on that line, at the neck.
-const BOW_PIVOT = [-4, -31];
-
-/**
- * @param {number} [aim] radians the bow is raised above level (negative: lowered); only the drawing and loosing
- *   frames use it. The pose faces left, so a raised bow points up and to the left.
- */
-function drawShooter(ctx, f, aim = 0) {
-  let by = 0;
-  let lf = [-6, -1];
-  let rf = [7, -1];
-  let bow = [-16, -24]; // the bow hand
-  let pull = null; // the string hand while drawing, else null (string straight)
-  let grip = [-4, -19]; // the string hand at rest
-  let bend = -12; // how far the bow bellies out
-  let dizzy = false;
-  let squint = 1;
-  let rot = 0;
-  if (f < SHOOTER.WALK_N) {
-    const a = (f / SHOOTER.WALK_N) * TAU;
-    const s = Math.sin(a);
-    const c = Math.cos(a);
-    by = -1.2 * Math.abs(s);
-    lf = [-4 + 6 * s, -1 - 3 * Math.max(0, -c)];
-    rf = [5 - 6 * s, -1 - 3 * Math.max(0, c)];
-    bow = [-16, -24 + by];
-    grip = [-4, -19 + by];
-  } else if (f === SHOOTER.DRAW1) {
-    bow = [-16, -31]; pull = [2, -30.5]; bend = -13; squint = 0.8; rot = aim;
-  } else if (f === SHOOTER.DRAW2) {
-    bow = [-16, -31]; pull = [9, -30.5]; bend = -15; squint = 0.55; rot = aim;
-  } else if (f === SHOOTER.LOOSE) {
-    bow = [-16, -31]; grip = [11, -28]; bend = -11; rot = aim;
-  } else if (f === SHOOTER.STUN) {
-    bow = [-13, -12]; grip = [11, -12]; by = 1; dizzy = true;
-  }
-  // Aiming: bow, string and arrow turn about the pivot, and the bow arm reaches out a little so a raised bow clears
-  // the face. The hands follow; the shoulders stay where they are.
-  const cr = Math.cos(rot);
-  const sr = Math.sin(rot);
-  const reach = 7 * Math.abs(sr);
-  const ax = BOW_PIVOT[0] - cr * reach;
-  const ay = BOW_PIVOT[1] - sr * reach;
-  const turned = (p) => {
-    const dx = p[0] - BOW_PIVOT[0];
-    const dy = p[1] - BOW_PIVOT[1];
-    return [ax + dx * cr - dy * sr, ay + dx * sr + dy * cr];
+/** A saunter, bow carried ahead of it: shorter steps than the rabble's, and more upright. */
+function shooterWalk(f) {
+  const ph = (f / SHOOTER.WALK_N) * TAU;
+  const leg = (p) => {
+    const thigh = 4 + 23 * Math.sin(p);
+    return [thigh, thigh - 7 - 40 * Math.max(0, Math.cos(p)) ** 1.4];
   };
-  const hand = rot ? turned(pull || grip) : pull || grip;
-  const bowHand = rot ? turned(bow) : bow;
-  ctx.beginPath();
-  seg(ctx, -3, -13 + by, lf[0], lf[1]);
-  seg(ctx, 3, -13 + by, rf[0], rf[1]);
-  seg(ctx, -7, -23 + by, bowHand[0], bowHand[1]);
-  seg(ctx, 7, -23 + by, hand[0], hand[1]);
-  ink2(ctx, BONE, 3, 7);
-  rr(ctx, -8, -27 + by, 16, 15, 5); fillInk(ctx, BONE);
-  // bow and string
-  ctx.save();
-  if (rot) { ctx.translate(ax, ay); ctx.rotate(rot); ctx.translate(-BOW_PIVOT[0], -BOW_PIVOT[1]); }
-  const bx = bow[0] - 1;
-  ctx.beginPath(); ctx.moveTo(bx, bow[1] - 18); ctx.quadraticCurveTo(bx + bend, bow[1], bx, bow[1] + 18); ink2(ctx, WOOD, 3, 7);
-  ctx.beginPath(); ctx.moveTo(bx, bow[1] - 18);
-  if (pull) ctx.lineTo(pull[0], pull[1]);
-  ctx.lineTo(bx, bow[1] + 18);
-  inkLine(ctx, 1.5);
-  if (pull) { // the nocked bone arrow
-    ctx.beginPath(); seg(ctx, pull[0], pull[1], bx - 12, bow[1]); ink2(ctx, BONE, 2, 5.5);
-    ctx.beginPath(); ctx.moveTo(bx - 19, bow[1]); ctx.lineTo(bx - 10, bow[1] - 4.5); ctx.lineTo(bx - 10, bow[1] + 4.5); ctx.closePath();
-    fillInk(ctx, DARK, 2);
-  }
-  ctx.restore();
-  const hx = -1;
-  const hy = -39 + by * 1.3 + (dizzy ? 2 : 0);
-  if (rot) { ctx.translate(hx, hy); ctx.rotate(rot * 0.35); ctx.translate(-hx, -hy); } // the head follows the aim a little
-  circ(ctx, hx, hy, 12); fillInk(ctx, BONE);
-  if (dizzy) crossEyes(ctx, hx - 5, hy, hx + 3.5, hy + 1, 2.6);
-  else {
-    ctx.fillStyle = INK;
-    ell(ctx, hx - 5, hy, 2.8, 3.8 * squint); ctx.fill();
-    ell(ctx, hx + 3.5, hy + 1, 2.4, 3.2 * squint); ctx.fill();
-  }
-  ctx.beginPath(); ctx.moveTo(hx - 13, hy - 7); ctx.quadraticCurveTo(hx - 1, hy - 25, hx + 13, hy - 7); ctx.closePath();
-  fillInk(ctx, CAP);
-  ctx.beginPath(); seg(ctx, hx + 8, hy - 14, hx + 18, hy - 25); ink2(ctx, RED, 3.5, 7);
+  const s = Math.sin(ph);
+  return {
+    lean: 5 + 2 * Math.sin(ph * 2), head: -3 + 3 * Math.sin(ph * 2 + 1), jaw: 4 + 3 * Math.abs(s),
+    legN: leg(ph), legF: leg(ph + Math.PI), armN: [-6 - 20 * s, 20 - 16 * s], armF: [22 + 6 * s, 66 + 5 * s], aim: 9 + 4 * s,
+  };
+}
+/**
+ * Drawing and loosing, `aim` degrees above level (negative: below). It sinks into its knees and shoots from the breastbone
+ * rather than the cheek: the arrow then lies within 7 px (9 at the steepest shot down) of where the simulation looses
+ * it, 14 px ahead and 35 up. Arms, bow and arrow turn about the shoulders, the back gives a little, the head follows.
+ */
+function shooterDraw(stage, aim) {
+  const up = Math.max(0, aim) / 60; // the steeper it shoots, the lower and the further forward it gets
+  const pose = {
+    x: -3.5 - 3.5 * up, lean: -1 - aim * 0.12, head: 3 - aim * 0.38, jaw: 3, legN: [46 + 16 * up, -10 - 4 * up], legF: [-26 - 10 * up, -41 - 12 * up],
+    armF: [80 + aim, 82 + aim], aim, nock: stage < 2,
+  };
+  if (stage === 0) return { ...pose, armN: [-22 + aim * 0.8, 108 + aim] };
+  if (stage === 1) return { ...pose, armN: [-74 + aim * 0.85, 88 + aim], jaw: 1 };
+  return { ...pose, armN: [-104 + aim * 0.8, 24 + aim], jaw: 14, lean: pose.lean - 3 };
+}
+const SHOOTER_POSE = {
+  [SHOOTER.IDLE]: { lean: 2, head: -2, jaw: 3, legN: [8, -3], legF: [-9, -13], armN: [-4, 24], armF: [20, 62], aim: 8 },
+  [SHOOTER.STUN]: { lean: -8, head: 17, jaw: 30, legN: [14, -8], legF: [-14, -27], armN: [-22, 6], armF: [16, 30], aim: 62 },
+};
+const SHOOTER_KIT = { weapon: 'bow', hat: 'cap', rag: '#465a3c', seed: 4 };
+
+/** @param {number} [aim] radians the bow is raised above level (negative: lowered); only the drawing and loosing frames use it */
+function drawShooter(ctx, f, aim = 0, kit) {
+  const pose = f < SHOOTER.WALK_N ? shooterWalk(f) : SHOOTER_POSE[f] || shooterDraw(f - SHOOTER.DRAW1, aim / D2R);
+  skeleton(ctx, kit.KF, pose, SHOOTER_KIT);
 }
 
 // ---- flyer: a carrion crow. The feet point is under the bird; its body floats 12 px above it. --------------------
@@ -326,7 +277,7 @@ export function drawShield(ctx, x, y, k) {
 export const ENEMY_ART = [
   { name: 'rusher', box: [-40, -90, 36, 5], h: 61, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f, aim, kit) => drawRusher(c, f, 0, kit) },
   { name: 'rusher-pot', box: [-40, -90, 36, 5], h: 67, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f, aim, kit) => drawRusher(c, f, 1, kit) },
-  { name: 'shooter', box: [-46, -76, 30, 12], h: 62, w: 14, frames: 11, shield: [-14, -16, 0.85], draw: drawShooter },
+  { name: 'shooter', box: [-46, -92, 38, 8], h: 64, w: 14, frames: 13, lit: true, shield: [-16, -22, 0.9], draw: drawShooter },
   { name: 'flyer', box: [-30, -46, 34, 12], h: 26, w: 16, frames: 8, shield: [-13, -4, 0.62], draw: drawFlyer },
   { name: 'burster', box: [-36, -80, 32, 4], h: 64, w: 22, frames: 8, shield: [-21, -25, 1.05], draw: drawBurster },
   { name: 'brute', box: [-166, -208, 80, 6], h: 166, w: 54, frames: 18, shield: [-54, -56, 2.5], draw: drawBrute },
