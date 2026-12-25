@@ -9,10 +9,9 @@
 import { rgba } from './art/color.js';
 import { DEBRIS as PIECES } from './art/debris.js';
 import { damage } from './art/ui.js';
-import { billow, fireball, haze, shard, twinkle, zap } from './bits.js';
+import { billow, fireball, haze, shard, softSprite, twinkle, zap } from './bits.js';
 import { HEAL } from './palette.js';
 import { TAU, circ, plus, seg } from './shapes.js';
-import { bake } from './sprites.js';
 import { clamp, clamp01, easeOut, easeOutBack, easeOutCubic, table } from './util.js';
 
 const MAX_PARTICLES = 420;
@@ -124,10 +123,7 @@ function bakeOne(g, name, v, i) {
     def.draw(c, g.kit.K, v);
   };
   const key = `fx|${name}|${v}|${i}`;
-  if (!def.soft) return g.sprite(key, -def.r, -def.r, def.r, def.r, paint);
-  let s = g.cache.get(key);
-  if (!s) { s = bake(1, -def.r, -def.r, def.r, def.r, paint); s.up = g.S; g.cache.set(key, s); }
-  return s;
+  return def.soft ? softSprite(g, key, -def.r, -def.r, def.r, def.r, paint) : g.sprite(key, -def.r, -def.r, def.r, def.r, paint);
 }
 
 /** The gust of a shove or a horn: a crescent of air about (0, 0), its front at radius 100, `half` radians to each side. */

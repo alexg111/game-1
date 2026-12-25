@@ -11,7 +11,7 @@ import { clamp, fbm, rng, smooth, vnoise } from './art/rand.js';
 import { MAT } from './art/tex.js';
 import { ELEMENT_COLOR } from './palette.js';
 import { TAU } from './shapes.js';
-import { makeCanvas } from './sprites.js';
+import { bake, makeCanvas } from './sprites.js';
 
 const OFF = 30000;
 
@@ -41,8 +41,18 @@ export function haze(c, x, y, r, col, alpha, squash = 1) {
   c.restore();
 }
 
+/**
+ * A sprite with no edges in it (smoke, light, scorched ground): baked at one pixel a unit however dense the screen, and
+ * stretched to its size. Draw it scaled by `up` times whatever scale is wanted.
+ */
+export function softSprite(g, key, x0, y0, x1, y1, draw) {
+  let s = g.cache.get(key);
+  if (!s) { s = bake(1, x0, y0, x1, y1, draw); s.up = g.S; g.cache.set(key, s); }
+  return s;
+}
+
 /** Paint a box pixel by pixel, for things made of noise. at(x, y, out) writes [r, g, b, alpha 0..1] for a point in local units. */
-function pixels(c, x0, y0, x1, y1, at) {
+export function pixels(c, x0, y0, x1, y1, at) {
   const m = c.getTransform(); // never turned: these are only used in upright sprites
   const px = Math.floor(m.e + x0 * m.a);
   const py = Math.floor(m.f + y0 * m.d);
@@ -68,7 +78,7 @@ function pixels(c, x0, y0, x1, y1, at) {
 }
 
 /** Colour along a ramp of evenly spaced hex colours, 0..1, into `out`. */
-function ramp(cols, t, out) {
+export function ramp(cols, t, out) {
   const u = clamp(t) * (cols.length - 1);
   const i = Math.min(cols.length - 2, Math.floor(u));
   const p = cols[i];
@@ -102,12 +112,12 @@ function fire(c, seed, cols, h, light) {
 const FRIENDLY = ['#a8300f', '#e8641a', '#ff9a2e', '#ffd267', '#fff7d6'];
 const HOSTILE = ['#23060e', '#7d0d16', '#cf1f1c', '#ff4c2a', '#ffb98a'];
 
-/** A flame about 25 px tall, standing on its anchor; v picks one of six flicker frames (enemies use the first three). */
+/** A flame about 25 px tall, standing on its anchor; v picks one of six flicker frames (enemies wear the first three). */
 export const flame = (g, v) => g.sprite(`bit|flame${v}`, -20, -36, 20, 12, (c) => fire(c, v + 1, FRIENDLY, 24, 0.3));
 
 /** A hostile flame: crimson, with smoke coming off it, taller. Friendly fire is golden. */
 export const badFlame = (g, v) => g.sprite(`bit|badflame${v}`, -20, -44, 20, 12, (c) => {
-  haze(c, v % 2 ? 3 : -2, -30, 11, '#120810', 0.5, 1.3);
+  haze(c, v % 2 ? 2 : -1, -27, 13, '#120810', 0.34, 1.7);
   fire(c, v + 11, HOSTILE, 29, 0.36);
 });
 

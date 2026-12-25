@@ -9,9 +9,11 @@ import { ENEMY, FX, VIEW_H, VIEW_W } from '../shared/contracts.js';
 import { createRng } from '../shared/rng.js';
 import { TUNING } from '../data/tuning.js';
 import { familyOf } from './names.js';
+import { warmAreas } from './areas.js';
 import { rgba } from './art/color.js';
 import { GOLD, RARITY_COLOR, WHITE, elementColor } from './palette.js';
 import { DEBRIS, NUMBER, POP, PUFF, burnOf, createParticles } from './particles.js';
+import { warmPickups } from './pickups.js';
 import { clamp, list, num } from './util.js';
 
 const MAX_SHAKE = 13; // px at full trauma
@@ -295,8 +297,8 @@ export function createFx() {
     },
     /** Everything in world space; call with the world origin set. */
     draw(g, left, right, viewY) { fx.draw(g, left, right, viewY, ground); },
-    /** Small jobs that bake what a fight throws about, for the renderer's prepare(). */
-    warm: fx.warm,
+    /** Small jobs that bake what a fight throws about, lies about in and leaves behind, for the renderer's prepare(). */
+    warm: (g) => [...fx.warm(g), ...warmAreas(g), ...warmPickups(g)],
     /** Screen-space flashes; call with the origin at the view's top-left corner. */
     drawScreen(g, lowHealth) {
       const ctx = g.ctx;
