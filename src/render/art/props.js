@@ -158,8 +158,11 @@ export function headstone(ctx, K, o = {}) {
   const col = o.col || C.stone;
   const hw = w / 2;
   const face = poly(slab(o.kind, w, h, r));
+  const at = (k) => new DOMMatrix([1, 0, 0, 1, t * k, -1.5 * k]);
+  const solid = new Path2D(); // the slab with its thickness, and the back edge of it
+  for (let i = 0; i <= 5; i++) solid.addPath(face, at(i / 5));
   const side = new Path2D();
-  for (let i = 1; i <= 5; i++) side.addPath(face, new DOMMatrix([1, 0, 0, 1, (t * i) / 5, (-1.5 * i) / 5]));
+  side.addPath(face, at(1));
   const box = [-hw - 1, -h - 2, hw + t + 1, 1];
   const gash = fracture(rng(seed + 40), -hw - 3, hw + t + 3, -h * 0.5, h * 0.1, h * 0.05);
   ctx.save();
@@ -169,6 +172,7 @@ export function headstone(ctx, K, o = {}) {
     ctx.save();
     ctx.clip(poly([...gash, [hw + t + 12, far], [-hw - 12, far]]));
   }
+  ctx.fillStyle = mix(hour(K, mix(col, C.stoneDark, 0.55)), K.light.shadowCol, 0.4); ctx.fill(solid);
   paint(ctx, K, side, { col: mix(col, C.stoneDark, 0.55), box, kind: 'flat', face: [1, -0.25], tex: MAT.stone, ao: 0.3, shade: 1.2, rimK: 0.6 });
   paint(ctx, K, face, {
     col, box, kind: 'flat', face: [-0.35, -0.2], tex: MAT.stone, ao: 0.55, shade: 0.75,
@@ -205,7 +209,7 @@ export function headstone(ctx, K, o = {}) {
   if (o.part) { // the break itself: clean stone, not yet weathered
     ctx.restore();
     ctx.save();
-    ctx.clip(side); // (the slab with its thickness)
+    ctx.clip(solid);
     const up = o.part === 'top' ? -1 : 1;
     ctx.translate(0, up * 0.8);
     ctx.strokeStyle = hour(K, lighten(col, 0.3)); ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.stroke(poly(gash, false));
@@ -441,7 +445,7 @@ export function sod(ctx, K, x0, x1, seed) {
   for (let x = x0 + 20; x < x1 - 6; x += 22) P.lineTo(x, -1.5 + (r() - 0.5) * 1.6);
   P.quadraticCurveTo(x1 + 2, 0, x1, 8);
   P.closePath();
-  paint(ctx, K, P, { col: mix(C.grass, C.grassDark, 0.35), box: [x0 - 2, -3, x1 + 2, 8], kind: 'flat', face: [0, -1], tex: [['fiber', 0.3, 'overlay', 0.5], ['mottle', 0.6, 'overlay', 0.5]], tx: seed * 23, ao: 0.3, shade: 0.5 });
+  paint(ctx, K, P, { col: mix(C.grass, C.grassDark, 0.35), box: [x0 - 2, -3, x1 + 2, 8], kind: 'flat', face: [0, -1], tex: [['fiber', 0.3, 'overlay', 0.5], ['mottle', 0.6, 'overlay', 0.5]], tx: seed * 23, ao: 0.3, shade: 0.5, rimK: 0.3 });
   blades(ctx, K, x0 + 2, x1 - 2, -1, { seed: seed * 91, h: 5.5, density: 1.25 });
   ctx.save();
   ctx.lineCap = 'round';

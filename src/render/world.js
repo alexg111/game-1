@@ -296,7 +296,7 @@ export function createWorld() {
       for (let i = 0; i < CURIOS.length; i++) jobs.push(() => curioSprite(g, i));
       for (const kind of Object.keys(FRONT_WEIGHTS)) for (let v = 0; v < 3; v++) jobs.push(() => growthSprite(g, kind, v));
       const met = new Set();
-      for (const d of lay.back) { const key = d.words || `${d.kind}${d.v}`; if (!met.has(key)) { met.add(key); jobs.push(() => shadeOf(g, scenerySprite(g, d), SCENERY[d.kind].tall)); } }
+      for (const d of lay.back) { const key = d.words || `${d.kind}${d.v}`; if (!met.has(key)) { met.add(key); jobs.push(() => { const s = scenerySprite(g, d); if (d.kind !== 'tree') shadeOf(g, s, SCENERY[d.kind].tall); }); } }
       for (const p of platformsOf(mission)) {
         const w = size(p.w, 4000);
         if (p.oneWay === false) { jobs.push(() => shadeOf(g, blockSprite(g, w, size(num(p.h, 22), 2000)))); continue; }
@@ -332,7 +332,7 @@ export function createWorld() {
         if (d.x < left || d.x > right) continue;
         const s = scenerySprite(g, d);
         g.blit(s, d.x, gy + 2);
-        shades.push([shadeOf(g, s, SCENERY[d.kind].tall), d.x]);
+        if (d.kind !== 'tree') shades.push([shadeOf(g, s, SCENERY[d.kind].tall), d.x]); // (twigs would only scribble on the grass)
         if (lit && d.kind === 'lantern') {
           ctx.globalAlpha = 0.88 + 0.08 * Math.sin(g.t * 7.3 + d.x) + 0.04 * Math.sin(g.t * 17.1 + d.x);
           g.blit(lampSprite(g), d.x + LAMP[0], gy + 2 + LAMP[1]);
@@ -376,7 +376,9 @@ export function createWorld() {
         const v = (i & 1) * 2 + (hash2(i, lay.seed + 77) & 1); // never the same piece twice running
         g.blit(tileSprite(g, v), i * TILE.step, gy);
       }
+      ctx.globalAlpha = lit ? 0.5 : 0.8; // softer than the shadows of whatever moves
       for (const [s, x] of shades) g.blitK(s, x, gy + 2, s.up);
+      ctx.globalAlpha = 1;
 
       // something somebody lost, down in the soil; then what grows in the grass
       for (let i = Math.floor(left / CURIO_CELL); i * CURIO_CELL < right; i++) {

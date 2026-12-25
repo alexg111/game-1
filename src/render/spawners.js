@@ -4,7 +4,7 @@
 // Each part is a sprite of its own, so graves share the ones that do not change from one to the next.
 
 import { rgba, mix } from './art/color.js';
-import { ellipse, glow, paint, poly, rrect, spline, strand } from './art/paint.js';
+import { ellipse, glow, paint, poly, spline, strand } from './art/paint.js';
 import { PIT, clods, headstone, heap, hour, pit, signpost } from './art/props.js';
 import { rng } from './art/rand.js';
 import { MAT, pattern } from './art/tex.js';
@@ -24,10 +24,11 @@ function drawStone(c, K, stage, text) {
   const o = { w: 46, h: 80, seed: 6 + text.length, text, px: 18 };
   if (stage < 2) { headstone(c, K, { ...o, cracked: stage === 1, tilt: stage ? 0.085 : 0.02 }); return; }
   headstone(c, K, { ...o, part: 'stump', tilt: 0.05 }); // snapped, and the rest of it lying in the grass
-  c.save();
-  c.translate(33, 7);
-  c.rotate(1.32);
-  c.translate(0, 34);
+  glow(c, 40, 8, 30, K.light.ground.col, 0.55, 'source-over', 0.2);
+  c.save(); // flat on its back, so we see it foreshortened
+  c.translate(37, 11);
+  c.transform(1, 0.05, -0.5, 0.4, 0, 0);
+  c.translate(0, 38);
   headstone(c, K, { ...o, part: 'top' });
   c.restore();
 }
@@ -154,7 +155,7 @@ function stand(g, s, x, y, hit, flat) {
   if (!flat) { const sh = shadeOf(g, s); g.blitK(sh, x, y, sh.up); }
   g.blit(s, x, y);
   if (!hit) return;
-  g.ctx.globalAlpha = 0.72;
+  g.ctx.globalAlpha = 0.55;
   g.blitK(flashOf(s), x, y, 2);
   g.ctx.globalAlpha = 1;
 }
