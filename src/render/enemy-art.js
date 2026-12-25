@@ -11,17 +11,10 @@ import {
   ELITE_COLOR,
 } from './palette.js';
 import { P, TAU, burst, circ, ell, fillInk, fillInkP, ink2, inkLine, seg } from './shapes.js';
+import { burster } from './art/burster.js';
 import { crow } from './art/crow.js';
 import { knight } from './art/knight.js';
-import { skeleton } from './art/skeleton.js';
-
-/** Two small crosses for a stunned face. */
-function crossEyes(ctx, x1, y1, x2, y2, r) {
-  ctx.beginPath();
-  seg(ctx, x1 - r, y1 - r, x1 + r, y1 + r); seg(ctx, x1 - r, y1 + r, x1 + r, y1 - r);
-  seg(ctx, x2 - r, y2 - r, x2 + r, y2 + r); seg(ctx, x2 - r, y2 + r, x2 + r, y2 - r);
-  inkLine(ctx, 2);
-}
+import { bonePile, skeleton } from './art/skeleton.js';
 
 // ---- rusher: bone rabble. A cut-out skeleton (art/skeleton.js) posed frame by frame; four of them go round ------
 
@@ -131,47 +124,37 @@ function drawFlyer(ctx, f, helm, kit) {
   crow(ctx, kit.KF, { ...pose, helm });
 }
 
-// ---- burster: bloated, sloshing, and one bad idea away from going off -------------------------------------------
+// ---- burster: the bog lantern (art/burster.js), one bad idea away from going off -----------------------------------
 
-export const BURSTER = { RUN: 0, RUN_N: 6, IDLE: 6, STUN: 7 };
+export const BURSTER = { RUN: 0, RUN_N: 8, IDLE: 8, FUSE: 9, FUSE_N: 4, STUN: 13 };
 
-function drawBurster(ctx, f) {
-  let s = 0;
-  let c = 1;
-  let dizzy = false;
-  if (f < BURSTER.RUN_N) {
-    const a = (f / BURSTER.RUN_N) * TAU;
-    s = Math.sin(a);
-    c = Math.cos(a);
-  } else if (f === BURSTER.STUN) dizzy = true;
-  const run = f < BURSTER.RUN_N ? 1 : 0;
-  const by = -2 * Math.abs(s) * run;
-  ctx.beginPath();
-  seg(ctx, -6, -11 + by, -8 + 5 * s * run, -1 - 3 * Math.max(0, -c) * run);
-  seg(ctx, 6, -11 + by, 8 - 5 * s * run, -1 - 3 * Math.max(0, c) * run);
-  seg(ctx, -15, -32 + by, -26, -39 + by + 3 * s);
-  seg(ctx, 15, -30 + by, 26, -25 + by - 3 * s);
-  ink2(ctx, BONE, 3, 7);
-  // the belly: wobbles as it runs
-  ell(ctx, 0, -28 + by, 19.5 + s * run, 18.5 - s * run); fillInk(ctx, BLOAT);
-  ctx.fillStyle = BLOAT_LIGHT; ell(ctx, -5, -30 + by, 9, 8); ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(-10, -18 + by); ctx.quadraticCurveTo(-1, -13 + by, 9, -18 + by);
-  ctx.moveTo(4, -33 + by); ctx.quadraticCurveTo(10, -30 + by, 13, -25 + by);
-  inkLine(ctx, 2);
-  // a small skull on top, eyes bulging
-  const hy = -52 + by * 1.3;
-  circ(ctx, -2, hy, 10); fillInk(ctx, BONE);
-  if (dizzy) crossEyes(ctx, -6.5, hy - 1, 1.5, hy - 0.5, 2.2);
-  else {
-    circ(ctx, -6.5, hy - 1.5, 3.6); fillInk(ctx, WHITE, 1.8);
-    circ(ctx, 1.5, hy - 1, 3); fillInk(ctx, WHITE, 1.8);
-    ctx.fillStyle = INK; circ(ctx, -7.3, hy - 1.5, 1.4); ctx.fill(); circ(ctx, 0.8, hy - 1, 1.2); ctx.fill();
-  }
-  ctx.beginPath(); ctx.moveTo(-6.5, hy + 5.5); ctx.quadraticCurveTo(-3, hy + 3.5, 0.5, hy + 5.5); inkLine(ctx, 1.8);
-  // the wick, and its spark
-  ctx.beginPath(); ctx.moveTo(-1, hy - 10); ctx.quadraticCurveTo(-1, hy - 16, 5, hy - 17); inkLine(ctx, 2.5);
-  burst(ctx, 6, hy - 18, f % 2 ? 6.5 : 5, 2.2, 5, f * 0.5); fillInk(ctx, GOLD, 1.8);
+/** Hurrying: tiny steps, everything above them sloshing. */
+function bursterRun(f) {
+  const ph = (f / BURSTER.RUN_N) * TAU;
+  const s = Math.sin(ph);
+  const two = ph * 2;
+  return {
+    bob: 1.4 * Math.cos(two), lean: 7 + 5 * Math.sin(ph + 0.5), footN: tread(ph, -3, 10, 6), footF: tread(ph + Math.PI, 3, 10, 6),
+    armN: [30 + 26 * s, 84 + 18 * s], armF: [58 - 26 * s, 104 - 18 * s], spark: f % 3,
+    cap: [[-2.6, -65.4], [4, -67 + 1.2 * Math.cos(two - 0.8)], [10.4, -65.4 + 2.6 * Math.cos(two - 1.4)], [16.4, -62.4 + 4 * Math.cos(two - 2)]],
+  };
+}
+/** The fuse: hotter by the frame, arms up, the nightcap standing on end with the pressure. The last frame has no button. */
+function bursterFuse(n) {
+  const q = (n + 1) / BURSTER.FUSE_N;
+  const k = n % 2 ? 1 : -1;
+  return {
+    heat: q, puff: n === BURSTER.FUSE_N - 1 ? 1 : q * 0.75, bob: -1 - q, lean: 2 * k, footN: [-6, 0], footF: [6, 0], spark: n % 3,
+    armN: [-104 - 8 * k, -140 + 8 * k], armF: [118 - 8 * k, 146 + 8 * k],
+    cap: [[-4, -67], [-3.6 + k, -72 - 2 * q], [-3 - k, -77 - 4 * q], [-3 + 1.6 * k, -81 - 6 * q]],
+  };
+}
+const BURSTER_POSE = {
+  [BURSTER.IDLE]: { footN: [-5, 0], footF: [5, 0] },
+  [BURSTER.STUN]: { lean: -9, bob: 1, armN: [16, 34], armF: [-6, 12], footN: [-6, 0], footF: [7, 0], spark: 1, cap: [[-3, -65], [-7, -67.6], [-12.4, -64.8], [-14.6, -58]] },
+};
+function drawBurster(ctx, f, kit) {
+  burster(ctx, kit.KF, f < BURSTER.RUN_N ? bursterRun(f) : f >= BURSTER.FUSE && f < BURSTER.STUN ? bursterFuse(f - BURSTER.FUSE) : BURSTER_POSE[f]);
 }
 
 // ---- brute: the barrow knight (art/knight.js), and at 1.4 times the size the champion -----------------------------
@@ -223,28 +206,9 @@ function drawBrute(ctx, f, kit) {
   knight(ctx, kit.KBIG, f < BRUTE.WALK_N ? bruteWalk(f) : f >= BRUTE.CHARGE && f < BRUTE.SLAM ? bruteCharge(f - BRUTE.CHARGE) : BRUTE_POSE[f]);
 }
 
-// ---- pile: what is left of a Risen, for now --------------------------------------------------------------------
+// ---- pile: what is left of a rusher, for now. Four frames for each of the four looks, so it gets up as it went down --
 
-export const PILE = { REST: 0, RATTLE: 1 };
-
-function drawPile(ctx, f) {
-  const j = f === PILE.RATTLE ? 1 : 0;
-  ctx.beginPath(); seg(ctx, 8, -2, 21, -6 + j); ink2(ctx, WOOD, 4.5, 8.5);
-  ctx.beginPath();
-  seg(ctx, -15, -3, 5, -7 - j); seg(ctx, -5, -9 + j, 14, -3); seg(ctx, -3, -2, -17, -10 - j);
-  ink2(ctx, BONE, 3, 7);
-  ctx.save();
-  ctx.translate(1, -14 - j * 2.5); ctx.rotate(0.28 - j * 0.34);
-  circ(ctx, 0, 0, 10.5); fillInk(ctx, BONE);
-  if (j) {
-    ctx.fillStyle = INK; ell(ctx, -4.5, -1.5, 2.6, 3.6); ctx.fill(); ell(ctx, 3, -1, 2.2, 2.9); ctx.fill();
-  } else {
-    ctx.beginPath(); ctx.moveTo(-7, -2); ctx.quadraticCurveTo(-4.5, 1, -2, -2); ctx.moveTo(1, -1.5); ctx.quadraticCurveTo(3, 1, 5, -1.5);
-    inkLine(ctx, 1.8);
-  }
-  ctx.beginPath(); seg(ctx, -6, 5.5, 3, 5.5); seg(ctx, -3.5, 3.8, -3.5, 7.2); seg(ctx, -0.5, 3.8, -0.5, 7.2); inkLine(ctx, 1.5);
-  ctx.restore();
-}
+export const PILE = { SLEEP: 0, SLEEP_N: 2, RATTLE: 2, RATTLE_N: 2, FRAMES: 4 };
 
 // ---- an elite's shield: hangs in front of the body until it is broken ------------------------------------------
 
@@ -267,9 +231,9 @@ export const ENEMY_ART = [
   { name: 'rusher-pot', box: [-40, -90, 36, 5], h: 67, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f, aim, kit) => drawRusher(c, f, 1, kit) },
   { name: 'shooter', box: [-46, -92, 38, 8], h: 64, w: 14, frames: 13, lit: true, shield: [-16, -22, 0.9], draw: drawShooter },
   { name: 'flyer', box: [-36, -52, 36, 26], h: 26, w: 18, frames: 16, lit: true, shield: [-15, -6, 0.62], draw: (c, f, aim, kit) => drawFlyer(c, f, false, kit) },
-  { name: 'burster', box: [-36, -80, 32, 4], h: 64, w: 22, frames: 8, shield: [-21, -25, 1.05], draw: drawBurster },
+  { name: 'burster', box: [-32, -106, 32, 6], h: 66, w: 20, frames: 14, lit: true, shield: [-21, -26, 1.05], draw: (c, f, aim, kit) => drawBurster(c, f, kit) },
   { name: 'brute', box: [-164, -246, 108, 12], h: 172, w: 52, frames: 19, lit: true, shield: [-54, -56, 2.5], draw: (c, f, aim, kit) => drawBrute(c, f, kit) },
-  { name: 'pile', box: [-24, -32, 28, 4], h: 24, w: 18, frames: 2, shield: null, draw: drawPile },
+  { name: 'pile', box: [-34, -38, 34, 6], h: 24, w: 18, frames: 16, lit: true, shield: null, draw: (c, f, aim, kit) => bonePile(c, kit.KF, RUSHER_KIT[f >> 2], f % PILE.FRAMES) },
   { name: 'rusher-colander', box: [-40, -90, 36, 5], h: 68, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f, aim, kit) => drawRusher(c, f, 2, kit) },
   { name: 'rusher-arm', box: [-40, -90, 36, 5], h: 61, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f, aim, kit) => drawRusher(c, f, 3, kit) },
   { name: 'flyer-helm', box: [-36, -52, 36, 26], h: 28, w: 18, frames: 16, lit: true, shield: [-15, -6, 0.62], draw: (c, f, aim, kit) => drawFlyer(c, f, true, kit) },

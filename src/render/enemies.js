@@ -162,6 +162,9 @@ function healthBar(g, cx, top, w, h, hp, framed) {
 
 // ---- per-enemy logic ---------------------------------------------------------------------------------------------
 
+/** Which of the four looks a rusher has (and the pile it leaves, and what gets up out of that): two in five are the plain one. */
+const lookOf = (id) => ((id % 5) + 5) % 5 % 4;
+
 function artOf(e, id) {
   switch (e.type) {
     case ENEMY.SHOOTER: return ART.SHOOTER;
@@ -169,7 +172,7 @@ function artOf(e, id) {
     case ENEMY.BURSTER: return ART.BURSTER;
     case ENEMY.BRUTE: return ART.BRUTE;
     case ENEMY.PILE: return ART.PILE;
-    default: return RUSHER_ARTS[((id % 5) + 5) % 5 % 4]; // rushers, and anything not drawn yet: two in five are the plain one
+    default: return RUSHER_ARTS[lookOf(id)]; // rushers, and anything not drawn yet
   }
 }
 
@@ -196,9 +199,9 @@ function frameOf(g, k, e, id, sc) {
       return FLYER.FLAP + (Math.floor((g.t * 3.4 + id * 0.37) * FLYER.FLAP_N) % FLYER.FLAP_N);
     case ART.BURSTER:
       if (st === 'stun') return BURSTER.STUN;
-      if (st === 'fuse') return BURSTER.RUN + (Math.floor(g.t * 16 + id) % BURSTER.RUN_N);
+      if (st === 'fuse') return BURSTER.FUSE + Math.min(BURSTER.FUSE_N - 1, Math.floor((stT / FUSE_TIME) * BURSTER.FUSE_N));
       if (still || st === 'frozen' || st === 'spawn') return BURSTER.IDLE;
-      return BURSTER.RUN + stride(e, id, 44 * sc, BURSTER.RUN_N);
+      return BURSTER.RUN + stride(e, id, 40 * sc, BURSTER.RUN_N);
     case ART.BRUTE:
       if (st === 'windup') return BRUTE.WIND + Math.min(BRUTE.WIND_N - 1, Math.floor(stT * 9));
       if (st === 'charge') return BRUTE.CHARGE + stride(e, id, 110 * sc, BRUTE.CHARGE_N);
@@ -207,7 +210,7 @@ function frameOf(g, k, e, id, sc) {
       if (still || st === 'frozen' || st === 'spawn') return BRUTE.IDLE;
       return BRUTE.WALK + stride(e, id, BRUTE_STRIDE * sc, BRUTE.WALK_N);
     case ART.PILE:
-      return stT > 1.4 && Math.floor(g.t * 11 + id) % 2 ? PILE.RATTLE : PILE.REST; // rattles before it gets back up
+      return lookOf(id) * PILE.FRAMES + (stT > 1.4 ? PILE.RATTLE + (Math.floor(g.t * 11 + id) % 2) : (g.t * 0.9 + id * 0.37) % 1 < 0.4 ? 1 : 0); // breathes; rattles before it gets back up
     default:
       if (st === 'windup') return RUSHER.WINDUP;
       if (st === 'attack') return stT < 0.08 ? RUSHER.SWING : RUSHER.HIT;

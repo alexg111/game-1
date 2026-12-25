@@ -207,7 +207,7 @@ function ribcage(ctx, K, o = {}) {
 
 /**
  * The skull about the middle of its brain case (0, 0), facing -x and turned a little toward us.
- * `jaw`: degrees open. Drawn from life rather than from a pirate flag: a brow, an eye socket with a rim, the
+ * `jaw`: degrees open; `asleep`: the eye is shut. Drawn from life rather than from a pirate flag: a brow, an eye socket with a rim, the
  * open pear of the nose, a cheekbone running back to the ear, and a lower jaw that hangs from a hinge.
  */
 function skull(ctx, K, o = {}) {
@@ -279,6 +279,11 @@ function skull(ctx, K, o = {}) {
       c.strokeStyle = rgba(K.light.shadowCol, 0.55); c.lineWidth = 0.5; c.beginPath(); c.moveTo(-4.3, -0.9); c.quadraticCurveTo(-2.7, -1.9, -0.9, -0.8); c.stroke(); // the brow overhangs
       c.strokeStyle = rgba(K.light.keyCol, 0.7); c.lineWidth = 0.28; c.beginPath(); c.moveTo(-4.0, 1.2); c.quadraticCurveTo(-2.9, 2.05, -1.45, 1.55); c.stroke(); // light on the lower rim
       c.strokeStyle = rgba(K.light.keyCol, 0.4); c.lineWidth = 0.34; c.beginPath(); c.moveTo(-4.5, -1.55); c.quadraticCurveTo(-2.9, -2.45, -1.0, -1.5); c.stroke(); // and along the brow
+      if (o.asleep) { // how a thing without eyelids sleeps is its own business
+        const lid = spline([[-4.0, -0.7], [-2.6, -1.05], [-1.25, -0.7], [-1.1, 0.35], [-2.6, 1.0], [-4.0, 0.5]], true, 0.7);
+        c.fillStyle = mix(C.boneOld, K.light.shadowCol, 0.22); c.fill(lid);
+        c.strokeStyle = rgba(deep, 0.9); c.lineWidth = 0.34; c.beginPath(); c.moveTo(-4.0, 0.5); c.quadraticCurveTo(-2.6, 1.5, -1.1, 0.4); c.stroke();
+      }
       // the nose: an open pear, seen from the side
       const nose = spline([[-4.95, 1.15], [-4.3, 1.3], [-3.95, 2.25], [-4.4, 2.75], [-4.9, 2.4]], true, 0.6);
       c.fillStyle = deep; c.fill(nose);
@@ -459,6 +464,34 @@ function boneArrow(ctx, K, len = 17) {
   paint(ctx, K, head, { col: C.ironDark, box: [-len - 3.4, -1.3, -len + 0.4, 1.3], kind: 'flat', face: [-0.5, -0.6], tex: MAT.iron, ao: 0.4, gloss: 0.6 });
   ctx.save(); ctx.fillStyle = rgba(mix(C.linen, K.light.shadowCol, 0.25), 0.95);
   ctx.beginPath(); ctx.moveTo(-0.6, 0); ctx.lineTo(-1.4, -1.5); ctx.lineTo(-4.4, -1.5); ctx.lineTo(-3.4, 0); ctx.lineTo(-4.4, 1.5); ctx.lineTo(-1.4, 1.5); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+/**
+ * What is left of one, for now: its bones in a heap where it fell, about 24 units high, the skull on top having a nap.
+ * @param {object} [o] hat and weapon as in skeleton(): what it wore lies with it
+ * @param {number} [f] 0 breathing out, 1 breathing in, 2 and 3 rattling: about to get up
+ */
+export function bonePile(ctx, K, o = {}, f = 0) {
+  const up = f > 1 ? 1 : 0;
+  const j = f === 3 ? 1 : -1;
+  const at = (x, y, a, fn) => frame(ctx, [x + up * j * 0.5, y - 1.2 - up * (0.6 + 0.5 * j)], a + up * j * 3, fn);
+  at(14.5, -2.6, 86, () => longBone(ctx, K, BONES.tibia, { w: 2.0, a: 1.9, far: 0.5, seed: 8 }));
+  at(-1, -2.4, 78, () => longBone(ctx, K, BONES.femur, { w: 2.1, a: 1.6, b: 2.05, far: 0.4, seed: 7 }));
+  at(7.6, -4.6, 0, () => { ctx.scale(-1, 1); pelvis(ctx, K); });
+  if (o.weapon === 'club') at(4.5, -3.0, 108 - up * j * 4, () => club(ctx, K, { len: o.len }));
+  if (o.weapon === 'arm') at(6, -3.6, 104 - up * j * 4, () => armClub(ctx, K));
+  at(-3.4, -5.6, -72, () => ribcage(ctx, K, { cast: true }));
+  if (o.rag) at(6.2, -5.4, 62, () => { ctx.scale(0.8, 0.8); rag(ctx, K, { col: o.rag === true ? null : o.rag, seed: o.seed, sway: 0 }); });
+  at(12.8, -6.4, 58, () => longBone(ctx, K, BONES.humerus, { w: 2.1, seed: 5 }));
+  at(-9.6, -1.9, -82, () => { longBone(ctx, K, BONES.forearm, { w: 2.3, a: 1.5, split: true, seed: 2 }); frame(ctx, [0, BONES.forearm + 0.4], -8, () => hand(ctx, K, { splay: 1.4 })); });
+  at(15.6, -2.2, 0, () => foot(ctx, K));
+  // the head, on one side, on the nearest soft thing; it comes up to look round when the rest starts moving
+  frame(ctx, [-3.4 + up * j * 0.7, -13.2 - up * 2.4 - (f === 1 ? 0.3 : 0)], up ? 4 + j * 9 : -34, () => {
+    ctx.scale(BONES.skull / 4.9, BONES.skull / 4.9);
+    skull(ctx, K, { jaw: up ? 10 + j * 8 : f === 1 ? 15 : 6, crack: o.crack, gap: o.gap, seed: o.seed, asleep: !up });
+    if (o.hat === 'pan') saucepan(ctx, K);
+    else if (o.hat === 'colander') colander(ctx, K);
+  });
 }
 
 // ---- poses -----------------------------------------------------------------------------------------------------
