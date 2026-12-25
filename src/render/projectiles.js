@@ -232,5 +232,21 @@ export function drawShots(g, shots, left, right) {
   }
 }
 
+/**
+ * Small jobs that bake what will be in the air: a hero's own shots (`kind`: the base id of the primary, `element`: its
+ * element, if any) and the horde's arrows.
+ */
+export function warmProjectiles(g, kind, element = null) {
+  const jobs = [];
+  const mine = lookOf(kind, false);
+  const headings = (look, el, danger, trails) => {
+    const steps = look.turn ? TURN_STEPS : look.spin ? SPIN_STEPS : 1;
+    for (let i = 0; i < steps; i++) for (const left of look.spin ? [false, true] : [false]) for (const trail of trails) jobs.push(() => sprite(g, look, el, danger, i, steps, left, trail));
+  };
+  headings(mine, element, null, mine.streak ? [true, false] : [false]);
+  headings(LOOKS.bone, null, HOT, [true]);
+  return jobs;
+}
+
 /** One projectile sprite by kind, pointing right: the Reaver's whirl borrows the axe. */
 export const projectileSprite = (g, kind, element) => sprite(g, lookOf(kind, false), element, null, 0, 1, false, false);

@@ -85,7 +85,7 @@ function recall(g, h) {
   const x = num(h.x);
   if (!m || Math.abs(x - m.x) > 300 || g.t < m.t) { // a new hero, or one who has been put somewhere else
     if (all.size > 16) all.clear(); // a party is four; this is only a guard
-    m = { t: g.t, x, phase: null, anim: null, from: null, last: null, at: 0, raise: 0, calm: 9, hand: null, vx: 0, vy: 0 };
+    m = { t: g.t, x, phase: null, anim: null, from: null, last: null, at: 0, raise: 0, calm: 9, hand: null, vx: 0, vy: 0, soft: {}, rest: 0 };
     all.set(h.id, m);
   }
   m.x = x;
@@ -170,21 +170,55 @@ export function paintHero(ctx, kit, h, act) {
   s.cls.draw(livePen(ctx, kit.KF, s.face > 0 ? -1 : 1), s.pose, { ...s.act, ...act });
 }
 
+/**
+ * Small jobs that bake the parts of the hero about to be played, each a sprite or a few: him standing and aiming all round
+ * with his weapon in every state, then every way he moves, facing both ways.
+ * @param {{classId?: string, look?: object}} hero  as in a HeroView
+ */
+export function warmHero(g, hero) {
+  const jobs = [];
+  const add = (more, sinceShot = 0.3) => jobs.push(() => {
+    const s = stand({ ...hero, id: 0, vx: 0, animT: 1, firing: true, ...more }, { ...NO_INFO, sinceShot }, null, more.clock || 0);
+    const pen = penFor(g);
+    pen.begin(s.cls.id, s.face > 0 ? -1 : 1);
+    s.cls.draw(pen, s.pose, s.act);
+  });
+  for (const facing of [1, -1]) {
+    const at = (deg) => (facing > 0 ? 0 : Math.PI) - (facing * deg * Math.PI) / 180;
+    for (let deg = -90; deg <= 90; deg += 15) {
+      for (const since of [0, 0.11, 0.125, 0.145, 0.3]) add({ anim: 'idle', facing, aim: at(deg) }, since);
+      add({ anim: 'idle', facing, aim: at(deg), firing: false }, 99);
+    }
+    for (const way of [1, -1]) {
+      for (let i = 0; i < 12; i++) add({ anim: 'run', facing, aim: at(0), vx: way * facing * 330, animT: i * 0.036 });
+      for (const anim of ['dodge', 'slide']) for (const t of [0.03, 1]) add({ anim, facing, aim: at(0), vx: way * facing * 800, animT: t });
+    }
+    for (const anim of ['jump', 'fall']) for (const t of [0, 0.1, 1]) add({ anim, facing, aim: at(0), animT: t });
+    for (const t of [0.06, 0.12, 0.18, 1]) add({ anim: 'down', down: true, facing, aim: at(0), animT: t });
+    if (hero.classId === 'reaver') for (let i = 0; i < 4; i++) add({ anim: 'idle', facing, aim: at(0), ability: 'whirl', clock: i * 0.05 });
+  }
+  return jobs;
+}
+
 // ---- light and shade --------------------------------------------------------------------------------------------
 
 const SMALL = 4; // the stage shrunk by this much and stretched again is soft without any blurring
 const SOFTEST = 9;
 
-/** The figure on the stage as a soft shape in one colour, `small` times smaller. */
-function soften(g, fig, color, small) {
+/**
+ * The figure on the stage as a soft shape in one colour, `small` times smaller. With `m`, a hero's memory, it is kept there
+ * and made again only every m.rest seconds: nobody can tell with a shadow.
+ */
+function soften(g, fig, color, small, m = null) {
   const slot = `hero|soft${small}`;
-  let s = g.cache.get(slot);
-  if (!s) {
+  let s = m ? m.soft[small] : g.cache.get(slot);
+  if (!s || (m && s.of !== g.cache)) {
     const img = makeCanvas(fig.w / small, fig.h / small);
-    s = { img, ctx: img.getContext('2d'), ox: fig.ox / small, oy: fig.oy / small };
+    s = { img, ctx: img.getContext('2d'), ox: fig.ox / small, oy: fig.oy / small, of: g.cache, at: -1 };
     s.ctx.imageSmoothingQuality = small > 5 ? 'medium' : 'low';
-    g.cache.set(slot, s);
-  }
+    if (m) m.soft[small] = s; else g.cache.set(slot, s);
+  } else if (m && g.t - s.at < m.rest) return s;
+  s.at = g.t;
   s.ctx.globalCompositeOperation = 'copy';
   s.ctx.drawImage(fig.img, 0, 0, fig.w / small, fig.h / small);
   s.ctx.globalCompositeOperation = 'source-in';
@@ -213,7 +247,7 @@ function floorUnder(mission, x, y) {
 }
 
 /** His shadow: his own shape laid along the ground away from the light, and the dark under each foot. */
-function shade(g, fig, x, y, s, floor) {
+function shade(g, fig, x, y, s, floor, m) {
   const { ctx } = g;
   const G = g.kit.K.light.ground;
   const up = Math.max(0, floor.y - y);
@@ -224,7 +258,7 @@ function shade(g, fig, x, y, s, floor) {
   const spot = pool(g);
   ctx.save();
   if (floor.ledge) { g.world(); ctx.beginPath(); ctx.rect(floor.x0, floor.y - 20, floor.x1 - floor.x0, 40); ctx.clip(); }
-  const sm = soften(g, fig, G.col, SMALL);
+  const sm = soften(g, fig, G.col, SMALL, m);
   ctx.setTransform(SMALL, 0, -side * G.shear * SMALL, -flat * SMALL, (x + side * G.shear * up) * g.S + g.ox, (floor.y + flat * up) * g.S + g.oy);
   ctx.globalAlpha = (G.passes > 1 ? 0.66 : 0.4) * fade * fade;
   ctx.drawImage(sm.img, -sm.ox, -sm.oy);
@@ -244,7 +278,7 @@ function shade(g, fig, x, y, s, floor) {
 }
 
 /** Soft light all round him: a glow in the air, and his own shape a little larger than himself. */
-function halo(g, fig, x, y, color, amount) {
+function halo(g, fig, x, y, color, amount, m) {
   const { ctx } = g;
   const air = g.sprite(`hero|glow${color}`, -62, -70, 62, 70, (c) => {
     c.scale(1, 1.12);
@@ -255,7 +289,7 @@ function halo(g, fig, x, y, color, amount) {
   ctx.globalCompositeOperation = 'screen';
   ctx.globalAlpha = Math.min(1, amount * 0.85);
   g.blit(air, x, y - 38);
-  const sm = soften(g, fig, color, SOFTEST);
+  const sm = soften(g, fig, color, SOFTEST, m);
   ctx.globalAlpha = amount * 0.26;
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * TAU;
@@ -382,20 +416,24 @@ export function drawHero(g, h, info = NO_INFO, isMe = true, mission = null) {
   const s = stand(h, info, m, g.t);
   const { cls, pose, down, anim, aim, face } = s;
 
+  // The view's own hero, and any hero with something special about him, is put together on the stage. Another goes straight
+  // onto the picture, and onto the stage only now and then, for his shadow.
   const pen = penFor(g);
-  pen.begin(cls.id, face > 0 ? -1 : 1);
-  const [hx, hy] = cls.draw(pen, pose, s.act);
-  const hand = { x: x - hx * face, y: y + hy }; // where his shots leave him
-  if (m) m.hand = hand;
   const fig = pen.figure;
-
+  const turned = face > 0 ? -1 : 1;
+  const hurt = num(info.sinceHurt, 99) < 0.09;
+  const glow = !down && (h.invuln || h.ability);
+  const direct = !isMe && m && !hurt && !glow && !(anim === 'dodge' || anim === 'slide' || anim === 'slam');
   const floor = floorUnder(mission, x, y);
-  if (floor) shade(g, fig, x, y, s, floor);
+  let tip = null;
+  if (m) m.rest = direct ? 0.15 : 0.045;
+  if (!direct || (floor && !(m.soft[SMALL] && g.t - m.soft[SMALL].at < m.rest))) { pen.begin(cls.id, turned); tip = cls.draw(pen, pose, s.act); }
+
+  if (floor) shade(g, fig, x, y, s, floor, m);
   if (anim === 'dodge' || anim === 'slide') smear(g, fig, x, y, s.vx < 0 ? -1 : 1, 0);
   else if (anim === 'slam') smear(g, fig, x, y, 0, 1);
-  if (!down && h.invuln) halo(g, fig, x, y, '#fff6dc', 0.6 + 0.25 * Math.sin(g.t * 26));
-  else if (!down && h.ability) halo(g, fig, x, y, '#ffc65a', 0.85 + 0.12 * Math.sin(g.t * 9));
-  if (num(info.sinceHurt, 99) < 0.09) { // a hit: white for a frame or two
+  if (glow) halo(g, fig, x, y, h.invuln ? '#fff6dc' : '#ffc65a', h.invuln ? 0.6 + 0.25 * Math.sin(g.t * 26) : 0.85 + 0.12 * Math.sin(g.t * 9), m);
+  if (hurt) { // white for a frame or two
     pen.ctx.setTransform(1, 0, 0, 1, 0, 0);
     pen.ctx.globalCompositeOperation = 'source-atop';
     pen.ctx.fillStyle = 'rgba(255,252,244,0.86)';
@@ -405,7 +443,13 @@ export function drawHero(g, h, info = NO_INFO, isMe = true, mission = null) {
     blades(g, x, y, false);
     g.blitXY(fig, x, y, 0.55 + 0.45 * Math.abs(Math.cos(g.t * SPIN)), 1);
     blades(g, x, y, true);
+  } else if (direct) {
+    pen.begin(cls.id, turned, [x, y]);
+    tip = cls.draw(pen, pose, s.act);
+    g.dirty();
   } else g.blit(fig, x, y);
+  const hand = { x: x - tip[0] * face, y: y + tip[1] }; // where his shots leave him
+  if (m) m.hand = hand;
 
   const charge = num(h.charge);
   if (charge > 0.02 && !down) chargeRing(g, hand.x + Math.cos(aim) * 24, hand.y + Math.sin(aim) * 24, clamp(charge, 0, 1));

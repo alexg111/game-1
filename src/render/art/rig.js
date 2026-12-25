@@ -57,7 +57,7 @@ export function penFor(g) {
 function createPen(g) {
   const { S } = g;
   // small parts are painted finer than they are shown, so that turning them costs no sharpness
-  const fine = S < 1.4 ? 2 : S < 2.2 ? 1.5 : 1;
+  const fine = S < 1.4 ? 1.5 : 1;
   const dens = S * fine;
   const { KF } = g.kit;
   const { rim, cast, dir } = KF.light;
@@ -69,6 +69,9 @@ function createPen(g) {
   const q = 1 / fine;
   let flip = 1;
   let who = '';
+  let out = ctx; // what the parts are drawn on, and where the feet are on it
+  let fx = ox;
+  let fy = oy;
   let lie = 0; // the whole figure turned (degrees) about its feet, then moved
   let lx = 0;
   let ly = 0;
@@ -82,14 +85,26 @@ function createPen(g) {
 
   return {
     K,
+    /** Large enough to show hairlines. */
+    fine: S > 1.4,
     /** What has been drawn, as a sprite standing on the feet. */
     figure: { img, ox, oy, w: img.width, h: img.height },
     ctx,
-    /** Start a figure. `id` names whose parts these are; facing 1 is left, -1 right. */
-    begin(id, facing) {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.clearRect(0, 0, img.width, img.height);
+    /**
+     * Start a figure on the stage. `id` names whose parts these are; facing 1 is left, -1 right. With `at` [x, y], in world
+     * units, it goes straight onto the picture instead: a good deal cheaper, but its parts throw no shadows on each other,
+     * and there is no figure to make anything else from.
+     */
+    begin(id, facing, at = null) {
+      out = at ? g.ctx : ctx;
+      fx = at ? Math.round(at[0] * S) + g.ox : ox;
+      fy = at ? Math.round(at[1] * S) + g.oy : oy;
+      if (at) g.dirty();
+      else {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.clearRect(0, 0, img.width, img.height);
+      }
       flip = facing;
       who = `hero|${id}${facing > 0 ? '<' : '>'}|`;
       lie = 0; lx = 0; ly = 0;
@@ -98,8 +113,8 @@ function createPen(g) {
     lay(deg, x, y) { lie = deg; lx = x; ly = y; },
     /**
      * Draw a part with its own (0, 0) at `at`, turned by `deg`. `box` is what it covers in its own frame.
-     * `k` stretches it along its y axis; `cast`: it throws a soft shadow on what is under it. Ask for that only where
-     * it shows: it doubles the cost of the part.
+     * `cast`: it throws a soft shadow on what is under it (ask for that only where it shows: it doubles the cost of the
+     * part). `k` stretches it along its y axis.
      */
     part(name, at, deg, box, paint, cast = false, k = 1) {
       const th = deg + lie;
@@ -122,22 +137,22 @@ function createPen(g) {
       const c = (c1 * s0 - k * s1 * c0) * q * flip;
       const d = (s1 * s0 + k * c1 * c0) * q;
       const p = place(at);
-      const x = ox + p[0] * flip * S;
-      const y = oy + p[1] * S;
-      if (cast) {
+      const x = fx + p[0] * flip * S;
+      const y = fy + p[1] * S;
+      if (cast && out === ctx) {
         const sh = s.soft || (s.soft = shadowOf(s, K, dens));
         ctx.globalCompositeOperation = 'source-atop';
         ctx.setTransform(a * 2, b * 2, c * 2, d * 2, x - dir[0] * cast.dist * S, y - dir[1] * cast.dist * S);
         ctx.drawImage(sh.img, -sh.ox, -sh.oy);
         ctx.globalCompositeOperation = 'source-over';
       }
-      ctx.setTransform(a, b, c, d, x, y);
-      ctx.drawImage(s.img, -s.ox, -s.oy);
+      out.setTransform(a, b, c, d, x, y);
+      out.drawImage(s.img, -s.ox, -s.oy);
     },
     /** A thin line through points: a bow string. */
     line(pts, w, col) {
-      ctx.setTransform(S * flip, 0, 0, S, ox, oy);
-      stroke(ctx, pts.map(place), w, col);
+      out.setTransform(S * flip, 0, 0, S, fx, fy);
+      stroke(out, pts.map(place), w, col);
     },
   };
 }
@@ -157,6 +172,7 @@ export function livePen(ctx, K, facing) {
   ctx.scale(facing, 1);
   return {
     K,
+    fine: true,
     lay(deg, x, y) { ctx.translate(x, y); ctx.rotate(deg * RAD); },
     part(name, at, deg, box, paint, cast = false, k = 1) {
       ctx.save();

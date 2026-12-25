@@ -298,7 +298,6 @@ export function fletcher(pen, p, act) {
   layDown(pen, p, 9);
 
   if (p.wide > 0.05) pen.part(`cape${Math.floor(act.clock * 11) % 4}`, turn(neck, 0, 1, 1), -lean * 0.5 - 24 * (1 - p.wide), [-12, -32, 50, 8], cape(Math.floor(act.clock * 11) % 4), false, p.wide);
-  pen.part('quiver', back(9.2, -9.4), 26 - lean, [-6, -9, 6, 18], quiver);
   const [ka, kb] = legs(pen, p, lean, LEGS);
 
   // the arms, from the arrow back to the shoulders
@@ -307,7 +306,7 @@ export function fletcher(pen, p, act) {
   bone(pen, 'armD', shDraw, A.elbowDraw, UPPER, 4, upperArm(0.25));
 
   const tq = clamp(Math.round((tilt + lean) / 8), -4, 5) * 8;
-  pen.part(`jack${tq}`, hip, -lean, [-11, -30, 11, -4], jack(tq));
+  pen.part(`jack${tq}`, hip, -lean, [-11, -30, 18, 7], (c, K) => { frame(c, [9.2, -9.4], 26, () => quiver(c, K)); jack(tq)(c, K); }); // the quiver behind him, at his hip
   pen.part(`skirt${ka},${kb}`, hip, -lean, [-19, -9, 19, 17], (c, K) => { skirt(ka, kb)(c, K); belt(c, K); }, true);
 
   if (act.family === 'crossbow') {
@@ -331,7 +330,7 @@ export function fletcher(pen, p, act) {
     const dark = rgba(mix(pen.K.pal.linen, pen.K.light.shadowCol, 0.5), 0.95);
     const mid = act.kick > 0 ? turn(A.string, A.turn, Math.sin(act.clock * 190) * 1.5 * act.kick, 0) : A.string; // it hums
     pen.line([ta, mid, tb], 0.42, dark);
-    pen.line([ta, mid, tb].map((q) => [q[0] - 0.12, q[1]]), 0.18, rgba(lighten(pen.K.pal.linen, 0.2), pen.K.light.amb ? 0.6 : 0.9));
+    if (pen.fine) pen.line([ta, mid, tb].map((q) => [q[0] - 0.12, q[1]]), 0.18, rgba(lighten(pen.K.pal.linen, 0.2), pen.K.light.amb ? 0.6 : 0.9));
     if (act.loaded) pen.part('arrow', A.string, A.turn, [-36, -3, 1, 3], (c, K) => arrow(c, K, 30));
   }
   bone(pen, 'foreD', A.elbowDraw, A.hand, FORE, 4, drawForearm, true);
