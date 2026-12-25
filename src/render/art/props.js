@@ -145,7 +145,8 @@ function fracture(r, x0, x1, y, drop, rough) {
 
 /**
  * A headstone standing at (0, 0): a slab with a face, and a side edge in shadow.
- * kind: 'round' | 'shoulder' | 'point' | 'low' | 'cross'. text: what is cut into it, one line per '\n'.
+ * kind: 'round' | 'shoulder' | 'point' | 'low' | 'cross'. text: what is cut into it, one line per '\n', its middle at
+ * textY of the height.
  * cracked: a break right across it. part: 'stump' or 'top', to paint only what stands below that break, or above it.
  */
 export function headstone(ctx, K, o = {}) {
@@ -164,7 +165,7 @@ export function headstone(ctx, K, o = {}) {
   const side = new Path2D();
   side.addPath(face, at(1));
   const box = [-hw - 1, -h - 2, hw + t + 1, 1];
-  const gash = fracture(rng(seed + 40), -hw - 3, hw + t + 3, -h * 0.5, h * 0.1, h * 0.05);
+  const gash = fracture(rng(seed + 40), -hw - 3, hw + t + 3, -h * 0.33, h * 0.07, h * 0.045);
   ctx.save();
   if (o.tilt) ctx.rotate(o.tilt);
   if (o.part) {
@@ -186,7 +187,7 @@ export function headstone(ctx, K, o = {}) {
       c.fillRect(-hw, -h, w, h);
       c.globalAlpha = 1;
       moss(c, K, r, -hw, hw, h * 0.4);
-      if (o.text) inscribe(c, K, o.text, w * 0.78, -h * 0.47, o.px || w * 0.42, col);
+      if (o.text) inscribe(c, K, o.text, w * 0.78, -h * (o.textY || 0.47), o.px || w * 0.42, col);
       else if (o.lines !== false && o.kind !== 'cross') { // an inscription too worn to read
         for (let i = 0; i < 3; i++) carve(c, K, i === 1 ? '\u2014\u2014' : '\u2014\u2014\u2014', 0, -h * 0.58 + i * h * 0.13, w * 0.2, { stone: col });
       }
@@ -470,7 +471,7 @@ export function deck(ctx, K, w, posts, seed = 1) {
   beam.lineTo(2, 25); beam.quadraticCurveTo(-1.5, 16, 2, 7); beam.closePath();
   const S = unitScale(ctx);
   ctx.save(); // the shadow under the deck
-  ctx.shadowColor = rgba(K.light.shadowCol, 0.6); ctx.shadowBlur = 6 * S; ctx.shadowOffsetY = 4 * S; ctx.shadowOffsetX = 2 * S;
+  ctx.shadowColor = rgba(K.light.shadowCol, 0.32); ctx.shadowBlur = 5 * S; ctx.shadowOffsetY = 3 * S; ctx.shadowOffsetX = 1.5 * S;
   ctx.fillStyle = C.woodDark; ctx.fill(beam);
   ctx.restore();
   paint(ctx, K, beam, {

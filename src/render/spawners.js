@@ -18,18 +18,20 @@ const STONE_X = 56; // where the headstone, and the heap with the sign behind it
 const HEAP_X = -74;
 const BED_Y = -20; // how far up the hole in a raised bed is
 const CLOSED = 3; // the stage after the last
+const STONE = { w: 46, h: 80, px: 18, textY: 0.55 };
 
 // ---- what the parts look like ----------------------------------------------------------------------------------
 
-function drawStone(c, K, stage, text) {
-  const o = { w: 46, h: 80, seed: 6 + text.length, text, px: 18 };
+function drawStone(c, K, stage, text, raised) {
+  const o = { ...STONE, seed: 6 + text.length, text };
   if (stage < 2) { headstone(c, K, { ...o, cracked: stage === 1, tilt: stage ? 0.085 : 0.02 }); return; }
   headstone(c, K, { ...o, part: 'stump', tilt: 0.05 }); // snapped, and the rest of it lying in the grass
-  glow(c, 40, 8, 30, K.light.ground.col, 0.55, 'source-over', 0.2);
+  const y = raised ? 1 : 11; // (there is not much room on a ledge)
+  glow(c, 42, y - 3, 30, K.light.ground.col, 0.55, 'source-over', 0.2);
   c.save(); // flat on its back, so we see it foreshortened
-  c.translate(37, 11);
-  c.transform(1, 0.05, -0.5, 0.4, 0, 0);
-  c.translate(0, 38);
+  c.translate(39, y);
+  c.transform(1, 0.04, -0.5, raised ? 0.25 : 0.36, 0, 0);
+  c.translate(0, 24);
   headstone(c, K, { ...o, part: 'top' });
   c.restore();
 }
@@ -79,7 +81,7 @@ function drawBed(c, K, stage) {
 function drawClosed(c, K) {
   const C = K.pal;
   const r = rng(77);
-  c.save(); c.translate(STONE_X - 2, 2); headstone(c, K, { w: 46, h: 80, seed: 9, text: 'BRB', px: 18, part: 'stump', tilt: 0.05 }); c.restore();
+  c.save(); c.translate(STONE_X - 2, 2); headstone(c, K, { ...STONE, seed: 9, lines: false, part: 'stump', tilt: 0.05 }); c.restore();
   heapUp(c, K, r);
   c.save(); c.translate(-20, -16); signpost(c, K, ['CLOSED'], { h: 35, bw: 26, px: 11, tilt: -0.08 }); c.restore();
   c.strokeStyle = hour(K, C.grassDark); c.lineWidth = 0.9; c.lineCap = 'round';
@@ -111,7 +113,7 @@ function drawEyes(c) {
 
 // ---- sprites ---------------------------------------------------------------------------------------------------
 
-const stoneOf = (g, stage, n) => g.sprite(`@grave|stone|${stage}|${n}`, -34, -92, stage === 2 ? 76 : 48, 24, (c) => drawStone(c, g.kit.K, stage, EPITAPHS[n]));
+const stoneOf = (g, stage, n, raised) => g.sprite(`@grave|stone|${stage}|${n}|${stage === 2 && raised}`, -34, -92, stage === 2 ? 84 : 48, 20, (c) => drawStone(c, g.kit.K, stage, EPITAPHS[n], raised));
 const heapOf = (g, stage) => g.sprite(`grave|heap|${stage}`, -36, -60, 36, 8, (c) => drawHeap(c, g.kit.KF, stage));
 const pitOf = (g, stage) => g.sprite(`grave|pit|${stage}`, -64, PIT.y - PIT.ry - 12, 64, PIT.y + PIT.ry + 12, (c) => pit(c, g.kit.K, stage));
 const bedOf = (g, stage) => g.sprite(`grave|bed|${stage}`, -62, -32, 52, 4, (c) => drawBed(c, g.kit.KF, stage));
@@ -122,29 +124,26 @@ const eyesOf = (g) => g.sprite('grave|eyes', -13, -9, 13, 9, drawEyes);
 const shadeOf = (g, s) => s.shade || (s.shade = castShadow(s, g.S, g.kit.K));
 const flashOf = (s) => s.flash || (s.flash = silhouetteHalf(s, '#ffffff'));
 
-/** Which grave of the mission this is, counting from the start: it decides the epitaph, and who gets a sign. */
-function gravesIn(mission) {
-  const at = [];
-  for (const z of list(mission && mission.zones)) for (const s of list(z && z.spawners)) if (s) at.push(num(s.x));
-  return at;
-}
+/** The graves of a mission in order: which one a grave is decides its epitaph, and whether it gets a sign. */
+const gravesIn = (mission) => list(mission && mission.zones).flatMap((z) => list(z && z.spawners)).filter((s) => s);
 let known = null; // the mission `places` was read from
 let places = [];
 function graveNo(mission, x, id) {
-  if (mission !== known) { known = mission; places = gravesIn(mission); }
+  if (mission !== known) { known = mission; places = gravesIn(mission).map((s) => num(s.x)); }
   const i = places.indexOf(x);
   return i >= 0 ? i : Math.abs(idNum(id));
 }
+const isRaised = (y, mission) => Math.abs(y - num(mission && mission.groundY, y)) > 2;
 const wordsOn = (n) => n % EPITAPHS.length;
 const hasSign = (n) => n % 3 === 0;
 
 /** Small jobs that bake the graves of a mission, for the renderer's prepare(). */
 export function warmGraves(g, mission) {
   const jobs = [() => { studOf(g, 0); studOf(g, 1); eyesOf(g); }, () => shadeOf(g, signOf(g)), () => shadeOf(g, closedOf(g))];
-  const words = new Set(gravesIn(mission).map((x, i) => wordsOn(i)));
+  const stones = new Map(gravesIn(mission).map((s, i) => { const at = [wordsOn(i), isRaised(num(s.y), mission)]; return [String(at), at]; }));
   for (let stage = 0; stage < CLOSED; stage++) {
     jobs.push(() => pitOf(g, stage), () => flashOf(bedOf(g, stage)), () => { const s = heapOf(g, stage); shadeOf(g, s); flashOf(s); });
-    for (const n of words) jobs.push(() => { const s = stoneOf(g, stage, n); shadeOf(g, s); flashOf(s); });
+    for (const [n, raised] of stones.values()) jobs.push(() => { const s = stoneOf(g, stage, n, raised); if (!raised) shadeOf(g, s); flashOf(s); });
   }
   return jobs;
 }
@@ -185,14 +184,14 @@ export function drawSpawner(g, sp, mission) {
   const flash = num(sp.flash, 99);
   const hit = flash >= 0 && flash < FLASH_TIME;
   const jolt = flash >= 0 && flash < 0.16 ? Math.sin(flash * 80) * 2.5 * (1 - flash / 0.16) : 0;
-  const raised = Math.abs(y - num(mission && mission.groundY, y)) > 2;
+  const raised = isRaised(y, mission);
   if (raised) {
-    stand(g, stoneOf(g, stage, wordsOn(n)), x + STONE_X + 15 + jolt, y, hit, true);
+    stand(g, stoneOf(g, stage, wordsOn(n), true), x + STONE_X + 15 + jolt, y, hit, true);
     stand(g, bedOf(g, stage), x + jolt, y, hit, true);
   } else {
     if (hasSign(n)) stand(g, signOf(g), x + HEAP_X - 6, y);
     stand(g, heapOf(g, stage), x + HEAP_X + jolt, y + 3, hit);
-    stand(g, stoneOf(g, stage, wordsOn(n)), x + STONE_X + jolt, y + 2, hit);
+    stand(g, stoneOf(g, stage, wordsOn(n), false), x + STONE_X + jolt, y + 2, hit);
     g.blit(pitOf(g, stage), x, y);
   }
 

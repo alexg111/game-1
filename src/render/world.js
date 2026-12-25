@@ -9,6 +9,7 @@ import { mix, rgba } from './art/color.js';
 import { CURIOS, TILE, curio, groundTile, growth } from './art/ground.js';
 import { ellipse, glow, paint, spline } from './art/paint.js';
 import { BELL_AT, POST, belfryOpening, bell, deck, headstone, hour, post, tower } from './art/props.js';
+import { MAT } from './art/tex.js';
 import { GATE, LAMP, VEIL, bareTree, block, bush, fence, gateLeaf, lampGlow, lantern, padlock, pillars, veil } from './art/yard.js';
 import { warmGraves } from './spawners.js';
 import { castShadow, makeCanvas } from './sprites.js';
@@ -23,7 +24,7 @@ const CURIO_CELL = 830; // about one buried thing to this many pixels of ground
 const SLICE = 8; // the veils of a ward are drawn in slices this high
 
 // ---- scenery ----------------------------------------------------------------------------------------------------
-// Each kind: how often it turns up, the box it is painted in, how it is painted (v: which of its variants), how many
+// Each kind: how often it turns up by chance (0: it is placed by distance), the box it is painted in, how it is painted (v: which of its variants), how many
 // variants there are, and whether it is tall (its shadow must not reach past the turf).
 
 const HEADSTONES = [
@@ -37,16 +38,19 @@ const stoneAt = (c, K, o, v) => headstone(c, K, { ...o, seed: v + 11 });
 const SCENERY = {
   headstone: { weight: 8, variants: HEADSTONES.length, box: [-36, -72, 40, 6], paint: (c, kit, v) => stoneAt(c, kit.K, HEADSTONES[v], v) },
   cross: { weight: 3, variants: CROSSES.length, box: [-32, -72, 36, 6], paint: (c, kit, v) => stoneAt(c, kit.K, { ...CROSSES[v], kind: 'cross' }, v) },
-  tree: { weight: 1.3, variants: TREES.length, box: [-132, -205, 132, 6], tall: true, paint: (c, kit, v) => bareTree(c, kit.K, ...TREES[v]) },
+  tree: { weight: 0, variants: TREES.length, box: [-132, -205, 132, 6], tall: true, paint: (c, kit, v) => bareTree(c, kit.K, ...TREES[v]) },
   fence: { weight: 2, variants: 3, box: [-46, -48, 46, 6], paint: (c, kit, v) => fence(c, kit.KF, v + 1) },
-  lantern: { weight: 1, variants: 2, box: [-8, -104, 32, 6], tall: true, paint: (c, kit, v) => lantern(c, kit.KF, v + 1) },
+  lantern: { weight: 0, variants: 2, box: [-8, -104, 32, 6], tall: true, paint: (c, kit, v) => lantern(c, kit.KF, v + 1) },
   bush: { weight: 2, variants: 3, box: [-46, -50, 46, 4], paint: (c, kit, v) => bush(c, kit.K, 25 + v * 4, v + 1) },
 };
 const BACK_WEIGHTS = Object.fromEntries(Object.entries(SCENERY).map(([kind, s]) => [kind, s.weight]));
 const FRONT_WEIGHTS = { tuft: 6, flower: 2, mushroom: 1, pebble: 2 };
 // Here and there, a stone that can still be read. Each turns up once before any turns up twice.
 const LAST_WORDS = ['WRONG\nPLOT', 'WORTH\nIT', 'PTO', 'MOST\nOF TOM', 'STILL\nHERE', 'ASK\nMAUD'];
-const WORDS_EVERY = 5; // headstones to an inscription
+const WORDS_EVERY = 4; // headstones to an inscription
+// The landmarks are not left to chance: somebody lit the road, once, and the trees stand well apart.
+const LAMP_EVERY = 900;
+const TREE_EVERY = 1150;
 
 /** Things behind the fighting sit back in the air a little, so that whatever is in front of them reads first. */
 function setBack(c, K, amt) {
@@ -85,7 +89,8 @@ function postsOf(w) {
 }
 const deckSprite = (g, w, v) => g.sprite(`deck|${w}|${v}`, -4, -11, w + 6, 36, (c) => deck(c, g.kit.K, w, postsOf(w).map((p) => p[0]), v));
 const postSprite = (g, h, braces) => g.sprite(`post|${h}|${braces}`, braces.includes(-1) ? -52 : -10, 20 - h, braces.includes(1) ? 52 : 10, 5, (c) => post(c, g.kit.KF, h, braces, 1 + braces.length + (braces[0] || 0)));
-const blockSprite = (g, w, h) => g.sprite(`block|${w}|${h}`, -4, -12, w + 4, Math.max(27, h) + 5, (c) => block(c, g.kit.KF, w, h, 1 + (w % 7)));
+/** (its anchor is its left foot, not its top: that is where its shadow starts) */
+const blockSprite = (g, w, h) => g.sprite(`block|${w}|${h}`, -4, -12 - h, w + 4, 27, (c) => { c.translate(0, -h); block(c, g.kit.KF, w, h, 1 + (w % 7)); });
 const deckVariant = (p) => hash2(num(p.x), 5) % 2;
 
 const towerSprite = (g) => g.sprite('tower', -92, -506, 72, 6, (c) => { c.rotate(TOWER_TILT); tower(c, g.kit.K); setBack(c, g.kit.K, 0.1); });
@@ -110,13 +115,12 @@ const birdSprite = (g, frame, dir) => g.sprite(`bird|${frame}|${dir}`, -11, -10,
   const { K } = g.kit;
   const col = mix(K.pal.stone, K.pal.slate, 0.35);
   c.scale(dir, 1);
-  const wing = (dx, tone) => paint(c, K, spline([[1 + dx, -1, 0.2], [2 + dx, [-6, -2.4, 3][frame]], [-1 + dx, [-9, -3, 7][frame], 0.2], [-4 + dx, [-4, -0.6, 3][frame]]]), { col: tone, box: [-6, -9, 5, 7], kind: 'soft', tex: MAT_FEATHER, rim: false });
+  const wing = (dx, tone) => paint(c, K, spline([[1 + dx, -1, 0.2], [2 + dx, [-6, -2.4, 3][frame]], [-1 + dx, [-9, -3, 7][frame], 0.2], [-4 + dx, [-4, -0.6, 3][frame]]]), { col: tone, box: [-6, -9, 5, 7], kind: 'soft', tex: MAT.feather, rim: false });
   wing(1.4, mix(col, K.pal.slate, 0.4));
   paint(c, K, spline([[6.6, -1.6, 0.2], [5, -3.2], [2.6, -2.2], [-3, -1.6], [-8, -0.4, 0.2], [-7.4, 1, 0.2], [-2, 1.8], [3, 1.4]]), { col, box: [-8, -3.4, 7, 2], kind: 'cyl', axis: 'x' });
   wing(0, mix(col, K.pal.stone, 0.3));
   c.fillStyle = '#1b161c'; c.beginPath(); c.arc(5, -2, 0.5, 0, 7); c.fill();
 });
-const MAT_FEATHER = [['fiber', 0.1, 'overlay', 0.4]];
 
 // ---- where things stand ---------------------------------------------------------------------------------------------
 
@@ -132,19 +136,21 @@ function buildLayout(mission) {
   }
   if (mission.end) avoid.push([num(mission.end.x) - 90, num(mission.end.x) + 80]);
   if (mission.start) avoid.push([num(mission.start.x) - 50, num(mission.start.x) + 50]); // nothing behind the hero at the start
+  const hidden = list(mission.platforms).filter((p) => p && p.oneWay === false).map((p) => [num(p.x) - 36, num(p.x) + num(p.w) + 8]); // behind masonry
   const free = (x) => { for (const a of avoid) if (x > a[0] && x < a[1]) return false; return true; };
 
   const back = [];
-  let stones = 0;
-  let trees = -1e9;
+  const count = {}; // how many of each kind so far: its variants take turns
+  let tree = -TREE_EVERY / 2;
+  let lamp = -LAMP_EVERY / 2;
   let rng = createRng(hash32(seed, 'decor-back'));
-  for (let x = rng.range(30, 130); x < width; x += rng.range(85, 230)) {
+  for (let x = rng.range(30, 130); x < width; x += rng.range(65, 175)) {
     let kind = rng.weighted(BACK_WEIGHTS);
-    const roll = rng.int(0, 255);
-    if (!free(x)) continue;
-    if (kind === 'tree') { if (x - trees < 520) kind = 'bush'; else trees = x; } // never two of them in one view's half
-    const item = { x, kind, v: roll % SCENERY[kind].variants, words: null };
-    if (kind === 'headstone' && stones++ % WORDS_EVERY === 1) { const i = (seed + Math.floor(stones / WORDS_EVERY)) % LAST_WORDS.length; item.words = LAST_WORDS[Math.abs(i | 0)]; item.v = Math.abs(i | 0); }
+    if (!free(x) || hidden.some(([a, b]) => x > a && x < b)) continue;
+    if (x - lamp > LAMP_EVERY) { kind = 'lantern'; lamp = x; } else if (x - tree > TREE_EVERY) { kind = 'tree'; tree = x; }
+    const n = count[kind] = (count[kind] || 0) + 1;
+    const item = { x, kind, v: (n + (seed & 255)) % SCENERY[kind].variants, words: null };
+    if (kind === 'headstone' && n % WORDS_EVERY === 2) { item.v = (Math.floor(n / WORDS_EVERY) + (seed & 255)) % LAST_WORDS.length; item.words = LAST_WORDS[item.v]; }
     back.push(item);
   }
   const front = [];
@@ -398,7 +404,10 @@ export function createWorld() {
       for (const p of plats) {
         const w = size(p.w, 4000);
         if (p.oneWay !== false) { g.blit(deckSprite(g, w, deckVariant(p)), p.x, p.y); continue; }
-        g.blit(blockSprite(g, w, size(num(p.h, 22), 2000)), p.x, p.y);
+        const h = size(num(p.h, 22), 2000);
+        const s = blockSprite(g, w, h);
+        g.blit(s, p.x, p.y + h);
+        if (Math.abs(p.y + h - gy) < 3) shades.push([shadeOf(g, s), p.x]);
       }
 
       // the ground: its pieces from left to right, each over the end of the last
