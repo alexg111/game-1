@@ -1,16 +1,19 @@
-// The HUD, laid out and styled as in the tone mockup: class and level, health with a heart, five Fervor pips,
-// second winds, the objective pill with the encounters along the road, the Toll countdown, gold and kills, the
-// ability ring and the heavy weapon. Banners carry the narrator's voice; numbers and controls stay plain.
-// Names (class, ability, heavy weapon, champion) come from the game's data through names.js.
+// The HUD: class and level, health with a heart, five Fervor studs, second winds, the objective on its cream tag with
+// the encounters along the road, the Toll countdown, gold and kills, the ability ring and the heavy weapon. Banners
+// carry the narrator's voice; numbers and controls stay plain. Names (class, ability, heavy weapon, champion) come from
+// the game's data through names.js; what things look like is in art/ui.js.
 //
-// Everything is drawn in view coordinates (0..VIEW_W, 0..VIEW_H). Text sits on a thin halo of the colour behind
-// it (sky above, soil below), so it looks like the mockup over open sky and stays readable over anything else.
+// Everything is drawn in view coordinates (0..VIEW_W, 0..VIEW_H), over a sky that may be bright or dark: words are
+// either ink on cream paper or cream with a dark edge.
 
 import { FX, MISSION_STATE, VIEW_W } from '../shared/contracts.js';
+import { CLASSES } from '../data/classes.js';
+import { glow } from './art/paint.js';
+import { rgba } from './art/color.js';
+import { BLOOD, BODY, CREAM, GILT, GREEN, HEAD, INK, SHOUT, banner as paintBanner, bell, blankTag, capsule, crown, halo, heart, live, liveBar, put, sign, stud } from './art/ui.js';
 import { textStyle } from './gfx.js';
 import { abilityName, championName, className, itemName } from './names.js';
-import { INK, BONE, RED, GOLD, WHITE, STEEL, body, display, themeOf } from './palette.js';
-import { P, bell as bellPath, circ, fillInk, fillInkP, heart, poly, rr, seg } from './shapes.js';
+import { TAU } from './shapes.js';
 import { clamp, clamp01, commas, easeOut, easeOutBack, list, num, table } from './util.js';
 
 const LEFT = 30;
@@ -22,8 +25,7 @@ const BANNER_HOLD = 3.2; // seconds
 const URGENT = 10; // the last seconds of a hold-out
 const TOLL_URGENT = 5;
 
-const MAX_PIPS = 12; // encounters shown as pips beside the objective; no mission has this many
-const CROWN = 'M-12 0L-14 -17L-6 -8L0 -20L6 -8L14 -17L12 0Z';
+const MAX_PIPS = 12; // encounters shown as studs beside the objective; no mission has this many
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // The narrator. Dry, unimpressed, specific.
@@ -42,32 +44,62 @@ const COMPLETE_LINES = ['CRACK! That is the bell done.', 'It will not be missed.
 const FAILED_LINES = ['And down you go.', 'The bell, meanwhile, is fine.'];
 const CHAMPION_LINES = ['Here it comes.', 'It does not look reasonable.'];
 
-const DONE = '#5aa585'; // the green of an opened gate: its banner, and the encounters already behind the hero
-const BANNER_COLORS = { toll: RED, gate: DONE, complete: GOLD, failed: '#75657f', champion: RED };
-
 function clock(seconds) {
   const s = Math.max(0, Math.ceil(num(seconds)));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-function makeStyles(col) {
-  return {
-    title: textStyle(display(800, 17), INK, col.sky, 4),
-    label: textStyle(display(700, 14), INK, col.sky, 4),
-    gold: textStyle(display(800, 16), INK, col.sky, 4),
-    small: textStyle(body(800, 13), INK, col.sky, 3.5),
-    pill: textStyle(display(800, 14), INK),
-    pillHot: textStyle(display(800, 14), BONE),
-    foot: textStyle(display(800, 15), BONE, col.soil, 4),
-    footReady: textStyle(display(800, 15), GOLD, col.soil, 4),
-    banner: textStyle(display(900, 36), BONE, INK, 6),
-    sub: textStyle(body(800, 18), INK, col.sky, 5),
-  };
-}
+const PILL = textStyle(`800 14px ${HEAD}`, INK);
+const PILL_HOT = textStyle(`800 14px ${HEAD}`, CREAM);
+const SUB = `800 18px ${BODY}`;
+const TILT = -0.035; // how a banner hangs
+
+// ---- the pieces, baked on first use ----------------------------------------------------------------------------
+
+const heartOf = (g, s, col) => g.sprite(`hud|heart|${s}|${col}`, -s * 1.4, -s * 1.4, s * 1.4, s * 1.5, (c) => heart(c, g.kit.K, 0, 0, s, col));
+/** A stud: gold, a colour, or (col null) an empty socket. */
+const studOf = (g, r, col) => g.sprite(`hud|stud|${r}|${col}`, -r - 3, -r - 3, r + 4, r + 5, (c) => stud(c, g.kit.K, 0, 0, r, col !== null, col || undefined));
+const bellOf = (g) => g.sprite('hud|bell', -10, -3, 10, 20, (c) => bell(c, g.kit.K, 0, 0, 7));
+const crownOf = (g) => g.sprite('hud|crown', -17, -22, 17, 6, (c) => crown(c, g.kit.K, 0, 0, 13));
+const pointerOf = (g, side) => g.sprite(`hud|pointer${side}`, -32, -24, 32, 26, (c) => {
+  const K = g.kit.K;
+  c.fillStyle = BLOOD; c.strokeStyle = INK; c.lineWidth = 1.6; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(side * 15, -10); c.lineTo(side * 28, 0); c.lineTo(side * 15, 10); c.closePath(); c.fill(); c.stroke();
+  stud(c, K, 0, 0, 18, false);
+  c.strokeStyle = rgba(CREAM, 0.95); c.lineWidth = 1.8; c.beginPath(); c.arc(0, 0, 18, 0, TAU); c.stroke();
+  crown(c, K, 0, 7, 10.5);
+});
+/** A charge of the heavy weapon: a gold capsule, or the place where one was. */
+const chargeOf = (g, lit) => g.sprite(`hud|charge${lit}`, -8, -11, 8, 13, (c) => capsule(c, g.kit.K, 0, 0, 8, 15, lit));
+const ringOf = (g) => g.sprite('hud|ring', -30, -30, 30, 32, (c) => {
+  glow(c, 0, 3, 29, '#0a0610', 0.5, 'source-over');
+  c.fillStyle = rgba(INK, 0.9); c.strokeStyle = rgba(CREAM, 0.95); c.lineWidth = 2;
+  c.beginPath(); c.arc(0, 0, 22, 0, TAU); c.fill(); c.stroke();
+  c.strokeStyle = rgba(CREAM, 0.14); c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 17.5, 0, TAU); c.stroke(); // the groove the charge runs in
+});
+/** What the ability does, as a mark inside its ring. */
+const markOf = (g, id) => g.sprite(`hud|mark|${id}`, -16, -16, 16, 16, (c) => {
+  c.strokeStyle = CREAM; c.fillStyle = CREAM; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 1.7;
+  if (id === 'volley') { // three arrows going up together
+    for (const [x, a] of [[-6.5, -0.32], [0, 0], [6.5, 0.32]]) {
+      c.save(); c.translate(x, 1); c.rotate(a);
+      c.beginPath(); c.moveTo(0, 8); c.lineTo(0, -5); c.stroke();
+      c.beginPath(); c.moveTo(0, -10.5); c.lineTo(-3, -4.6); c.lineTo(3, -4.6); c.closePath(); c.fill();
+      c.restore();
+    }
+    return;
+  }
+  const n = id === 'whirl' ? 2 : 4; // blades chasing each other round; anything without a mark of its own gets a star
+  for (let i = 0; i < n; i++) {
+    c.save(); c.rotate((i / n) * TAU);
+    c.beginPath();
+    if (n === 2) { c.moveTo(-10, 2); c.quadraticCurveTo(-9, -10, 5, -10.5); c.quadraticCurveTo(-3, -7, -4.5, 1); c.closePath(); } else { c.moveTo(0, -11); c.lineTo(2.4, -2.4); c.lineTo(-2.4, -2.4); c.closePath(); }
+    c.fill();
+    c.restore();
+  }
+});
 
 export function createHud() {
-  let styles = null;
-  let styleKey = '';
   let lastStep = -1;
   const pipPop = [0, 0, 0, 0, 0]; // seconds left of a "gained" pop per pip
   const pipLoss = [0, 0, 0, 0, 0]; // seconds left of a "lost" flash per pip
@@ -80,6 +112,7 @@ export function createHud() {
   let objPop = 0;
   let windsMax = 0;
   let banner = null; // { kind, title, sub, age, hold }
+  let ribbon = ''; // sprite key of the last banner drawn: only one is kept
   let tolls = 0;
   let lastState = MISSION_STATE.PLAYING;
   let championHere = false; // the slay target has appeared (its health is known)
@@ -103,61 +136,45 @@ export function createHud() {
     }
   }
 
-  function pill(g, cx, cy, text, style, fill, k = 1) {
-    // a rounded label centred on (cx, cy); returns its half width
-    const ctx = g.ctx;
-    const tw = g.textWidth(style, text);
-    const w = (tw + 32) * k;
-    const h = 30 * k;
-    g.world();
-    rr(ctx, cx - w / 2, cy - h / 2, w, h, h / 2);
-    ctx.fillStyle = fill; ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
-    const s = g.label(style, text);
-    if (k === 1) g.blit(s, cx - tw / 2, cy + 5);
-    else g.blitK(s, cx - (tw / 2) * k, cy + 5 * k, k);
-    return w / 2;
+  /** A tag centred on (cx, cy) with a few words on it. `text` may change every second: the tag under it does not. */
+  function pill(g, cx, cy, text, hot, k = 1) {
+    const s = g.label(hot ? PILL_HOT : PILL, text);
+    const t = blankTag(g, s.tw + 32, 29, hot ? SHOUT : null);
+    if (k === 1) { g.blit(t, cx, cy); g.blit(s, cx - s.tw / 2, cy + 5); return; }
+    g.blitK(t, cx, cy, k);
+    g.blitK(s, cx - (s.tw / 2) * k, cy + 5 * k, k);
+  }
+
+  /** The narrator's ribbon, baked with its lettering and its tilt. */
+  function ribbonOf(g, title) {
+    const key = `@hud|banner|${title}`; // "@": it holds text
+    if (key !== ribbon) { g.cache.delete(ribbon); ribbon = key; }
+    let s = g.cache.get(key);
+    if (s) return s;
+    g.ctx.font = `900 36px ${HEAD}`;
+    const fit = Math.min(1, 640 / (g.ctx.measureText(title).width + 74));
+    const px = Math.floor(36 * fit);
+    g.ctx.font = `900 ${px}px ${HEAD}`;
+    const w = g.ctx.measureText(title).width + 74;
+    const hw = w / 2 + 34;
+    const hh = 46 + hw * Math.abs(Math.sin(TILT));
+    s = g.sprite(key, -hw, -hh, hw, hh + 6, (c) => { c.rotate(TILT); paintBanner(c, g.kit.K, w, 63, title, px); });
+    return s;
   }
 
   function drawBanner(g, b, cy) {
-    const ctx = g.ctx;
-    const col = BANNER_COLORS[b.kind] || RED;
-    const st = styles;
     const tin = clamp01(b.age / 0.28);
     const tout = b.hold === Infinity ? 0 : clamp01((b.age - b.hold) / 0.22);
     const k = (0.5 + 0.5 * easeOutBack(tin)) * (1 - tout);
     if (k <= 0.02) return;
-    const title = g.label(st.banner, b.title);
-    const fit = Math.min(1, 620 / (title.tw + 68));
-    const w = (title.tw + 68) * fit;
-    const h = 63 * fit;
-    const rot = -0.035 - 0.05 * (1 - easeOut(tin));
-    g.world();
-    ctx.save();
-    ctx.translate(MID, cy);
-    ctx.rotate(rot);
-    ctx.scale(k, k);
-    rr(ctx, -w / 2, -h / 2 + 6, w, h, 18 * fit); ctx.fillStyle = INK; ctx.fill(); // the mockup's hard drop shadow
-    ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-    rr(ctx, -w / 2, -h / 2, w, h, 18 * fit); ctx.fillStyle = col; ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-    g.blitRotC(title, MID + Math.sin(-rot) * 2, cy + 2, rot, k * fit);
-    if (b.sub && tin >= 1 && tout <= 0) g.text(st.sub, b.sub, MID, cy + 62 * fit + 8, 0.5);
+    const s = ribbonOf(g, b.title);
+    if (k === 1) g.blit(s, MID, cy); else g.blitRot(s, MID, cy, -0.05 * (1 - easeOut(tin)), k); // swings in, then hangs still
+    if (b.sub && tin >= 1 && tout <= 0) put(g, sign(g, b.sub, 18, CREAM, SUB), MID + 3, cy + 61, 0.5);
   }
 
   /** At the edge of the view, on the side the champion is: a crown and an arrow, for as long as it is out of sight. */
   function pointer(g, side, y) {
-    const ctx = g.ctx;
-    g.world();
-    ctx.save();
-    ctx.translate((side < 0 ? 36 : VIEW_W - 36) + side * (2 + 3 * Math.sin(g.t * 7)), y);
-    ctx.lineJoin = 'round';
-    poly(ctx, [side * 13, -10, side * 27, 0, side * 13, 10]); fillInk(ctx, RED, 2.5);
-    circ(ctx, 0, 0, 17); fillInk(ctx, BONE, 3);
-    ctx.translate(0, 8); ctx.scale(0.82, 0.82);
-    fillInkP(ctx, P(CROWN), GOLD, 2.5);
-    ctx.restore();
+    g.blit(pointerOf(g, side), (side < 0 ? 38 : VIEW_W - 38) + side * (2 + 3 * Math.sin(g.t * 7)), y);
   }
 
   /**
@@ -168,9 +185,6 @@ export function createHud() {
     const ctx = g.ctx;
     const hud = view.hud && typeof view.hud === 'object' ? view.hud : null;
     const mission = view.mission || {};
-    const col = themeOf(mission.decor && mission.decor.theme);
-    if (styleKey !== col.sky) { styleKey = col.sky; styles = makeStyles(col); }
-    const st = styles;
     const vt = num(view.t, lastT);
     if (view.mission !== lastMission || vt < lastT - 0.25) { // a new mission, or the same one started again: start clean
       lastMission = view.mission; banner = null; tolls = 0; lastStep = -1; shownHp = -1; lastGold = -1; windsMax = 0;
@@ -198,7 +212,7 @@ export function createHud() {
     if (me) {
       const level = num(hud.level, 0);
       const who = className(me.classId);
-      g.text(st.title, level >= 1 ? `${who} · Level ${Math.floor(level)}` : who, LEFT, 37);
+      put(g, sign(g, level >= 1 ? `${who} \u00b7 Level ${Math.floor(level)}` : who, 17), LEFT, 36);
     }
 
     const maxHp = Math.max(1, num(hud.maxHp, 1));
@@ -213,22 +227,15 @@ export function createHud() {
     hurtJolt = Math.max(0, hurtJolt - dt);
     const low = f > 0 && f <= 0.25;
     const beat = low ? Math.max(0, Math.sin(t * 9)) * 0.16 : 0;
-    g.world();
-    ctx.lineJoin = 'round';
-    ctx.save();
-    ctx.translate(LEFT + 13, 62 + (hurtJolt > 0 ? Math.sin(hurtJolt * 70) * 2 : 0));
-    ctx.scale(1 + beat + hurtJolt, 1 + beat + hurtJolt);
-    heart(ctx, -13, -12, 1); ctx.fillStyle = f > 0 ? RED : BONE; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.restore();
-    rr(ctx, 64, 52, 220, 20, 10);
-    ctx.fillStyle = BONE; ctx.fill();
-    ctx.save();
-    ctx.clip();
-    if (shownHp > f) { ctx.fillStyle = '#f4b7a0'; ctx.fillRect(64, 52, 220 * shownHp, 20); }
-    ctx.fillStyle = RED; ctx.fillRect(64, 52, 220 * f, 20);
-    ctx.restore();
-    ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
-    g.textLive(st.label, `${Math.ceil(hp)} / ${Math.round(maxHp)}`, 294, 67);
+    const jolt = hurtJolt > 0 ? Math.sin(hurtJolt * 70) * 2 : 0;
+    if (low) { // a warm light behind the bar, in time with the heart
+      ctx.globalAlpha = 0.25 + 2.6 * beat;
+      g.blitXY(halo(g, '#e0492f', 40), LEFT + 124, 59, 4.2, 0.85);
+      ctx.globalAlpha = 1;
+    }
+    g.blitK(heartOf(g, 12.5, f > 0 ? undefined : null), LEFT + 13, 59.5 + jolt, 1 + beat + hurtJolt);
+    liveBar(g, 64, 49, 220, 20, f, shownHp, low && beat > 0.08 ? '#e5573d' : BLOOD);
+    live(g, `${Math.ceil(hp)} / ${Math.round(maxHp)}`, 294, 64, 14);
 
     const step = Math.max(0, Math.min(5, num(hud.fervorStep) | 0));
     if (lastStep >= 0 && step !== lastStep) {
@@ -237,34 +244,29 @@ export function createHud() {
     }
     lastStep = step;
     const fill = clamp01(num(hud.fervorFill));
-    g.world();
     for (let i = 0; i < 5; i++) {
       pipPop[i] = Math.max(0, pipPop[i] - dt);
       pipLoss[i] = Math.max(0, pipLoss[i] - dt);
       const cx = LEFT + 8 + i * 22 + (pipLoss[i] > 0 ? Math.sin(pipLoss[i] * 60) * 2 : 0);
-      const r = 6.5 * (1 + 1.1 * easeOut(pipPop[i] / 0.35) * (pipPop[i] > 0 ? 1 : 0));
-      circ(ctx, cx, 90.5, r);
-      ctx.fillStyle = pipLoss[i] > 0.2 ? RED : pipPop[i] > 0.22 ? WHITE : i < step ? GOLD : BONE; ctx.fill();
-      if (i === step && fill > 0.02 && pipLoss[i] <= 0) { // the next pip fills from the bottom
-        const a = Math.acos(clamp(1 - 2 * fill, -1, 1));
-        ctx.beginPath(); ctx.arc(cx, 90.5, r, Math.PI / 2 - a, Math.PI / 2 + a); ctx.closePath();
-        ctx.fillStyle = GOLD; ctx.fill();
-        circ(ctx, cx, 90.5, r);
+      const pop = pipPop[i] / 0.35; // 1 the moment it is gained
+      if (pop > 0) { ctx.globalAlpha = pop; g.blit(halo(g, '#ffd873', 26), cx, 87); ctx.globalAlpha = 1; }
+      const s = studOf(g, 8, pipLoss[i] > 0.2 ? BLOOD : pop > 0.63 ? '#fff6d8' : i < step ? '' : null);
+      if (pop > 0) g.blitK(s, cx, 87, 1 + 0.8 * easeOut(pop)); else g.blit(s, cx, 87);
+      if (i === step && fill > 0.02 && pipLoss[i] <= 0) { // the next one fills from the bottom
+        const gold = studOf(g, 8, '');
+        const top = Math.round(gold.oy + (8 - 16 * fill) * g.S);
+        g.dev();
+        ctx.drawImage(gold.img, 0, top, gold.w, gold.h - top, Math.round(cx * g.S) + g.ox - gold.ox, Math.round(87 * g.S) + g.oy - gold.oy + top, gold.w, gold.h - top);
       }
-      ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
     }
-    g.text(st.label, step > 0 ? `Fervor +${step * 25}%` : 'Fervor', 144, 95);
+    put(g, sign(g, step > 0 ? `Fervor +${step * 25}%` : 'Fervor', 14), 144, 92);
 
     const winds = Math.max(0, num(hud.secondWinds) | 0);
     windsMax = Math.max(windsMax, winds);
     if (windsMax > 0) {
-      g.world();
       const n = Math.min(windsMax, 5);
-      for (let i = 0; i < n; i++) {
-        heart(ctx, LEFT + i * 21, 105, 0.66);
-        ctx.fillStyle = i < winds ? GOLD : BONE; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
-      }
-      g.text(st.label, `Second winds: ${winds}`, LEFT + n * 21 + 6, 119);
+      for (let i = 0; i < n; i++) g.blit(heartOf(g, 7.5, i < winds ? '#e9b541' : null), LEFT + 8 + i * 20, 112.5);
+      put(g, sign(g, `Second winds: ${winds}`, 14), LEFT + n * 20 + 6, 117.5);
     }
 
     // ---- top centre: what opens the gate, and when the bell rings next ------------------------------------------
@@ -291,25 +293,25 @@ export function createHud() {
     // in the last seconds of a hold-out the pill turns red and thumps once a second
     const thump = urgent ? 0.16 * Math.pow(1 - (num(o.timeLeft) - Math.floor(num(o.timeLeft))), 3) : 0;
     const pop = 1 + 0.18 * easeOut(objPop / 0.25) + thump;
-    const pillStyle = urgent ? st.pillHot : st.pill;
-    if (!over) pill(g, MID, 37, text, pillStyle, urgent ? RED : BONE, pop);
-    const half = over ? 0 : (g.textWidth(pillStyle, text) + 32) / 2; // at rest: its neighbours do not move when it pops
+    if (!over) pill(g, MID, 36.5, text, urgent, pop);
+    const half = over ? 0 : (g.textWidth(urgent ? PILL_HOT : PILL, text) + 32) / 2; // at rest: its neighbours do not move when it pops
 
     // the encounters along the road, left of the pill: done, this one, still to come
     const zones = Math.min(MAX_PIPS, Math.max(0, num(o.zones) | 0));
     if (!over && zones > 1) {
       const zone = clamp(num(o.zone) | 0, 0, zones - 1);
       const gap = 22;
-      const end = MID - half - 26; // the last pip
+      const end = MID - half - 26; // the last stud
       g.world();
       ctx.lineCap = 'round';
-      ctx.beginPath(); seg(ctx, end - (zones - 1) * gap, 37, end, 37);
-      ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(end - (zones - 1) * gap, 36.5); ctx.lineTo(end, 36.5);
+      ctx.strokeStyle = rgba(INK, 0.8); ctx.lineWidth = 4; ctx.stroke();
+      ctx.strokeStyle = rgba(CREAM, 0.7); ctx.lineWidth = 1.4; ctx.stroke();
       for (let i = 0; i < zones; i++) {
         const now = i === zone && !o.gateOpen;
-        circ(ctx, end - (zones - 1 - i) * gap, 37, now ? 7.5 + 0.9 * Math.sin(t * 5) : 6.5);
-        ctx.fillStyle = now ? RED : i <= zone ? DONE : BONE; ctx.fill();
-        ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+        const s = studOf(g, 7, now ? BLOOD : i <= zone ? GREEN : null);
+        const cx = end - (zones - 1 - i) * gap;
+        if (now) g.blitK(s, cx, 36.5, 1.12 + 0.1 * Math.sin(t * 5)); else g.blit(s, cx, 36.5);
       }
     }
 
@@ -317,20 +319,8 @@ export function createHud() {
     if (here && !championHere) show('champion', [CHAMPION_LINES[0], `${capital(championName(mission, o))}. ${CHAMPION_LINES[1]}`]);
     championHere = here;
     if (champion) { // a wide health bar for the one that matters
-      const w = 420;
-      const x = MID - w / 2;
-      g.world();
-      rr(ctx, x, 62, w, 18, 9);
-      ctx.fillStyle = BONE; ctx.fill();
-      ctx.save();
-      ctx.clip();
-      ctx.fillStyle = RED; ctx.fillRect(x, 62, w * clamp01(num(o.targetHp)), 18);
-      ctx.restore();
-      ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
-      ctx.save();
-      ctx.translate(x - 4, 82);
-      fillInkP(ctx, P(CROWN), GOLD, 2.5); // a crown at the head of the bar
-      ctx.restore();
+      liveBar(g, MID - 210, 62, 420, 17, clamp01(num(o.targetHp)));
+      g.blit(crownOf(g), MID - 214, 79); // his crown, at the head of it
       if (camX != null && num(o.targetHp) > 0) { // out of sight: say which way it is
         for (const e of list(view.enemies)) {
           if (!e || e.champion !== true) continue;
@@ -344,21 +334,12 @@ export function createHud() {
     if (hud.tollIn != null && !over) {
       const left = num(hud.tollIn);
       const hot = left <= TOLL_URGENT;
-      const label = `Toll in ${clock(left)}`;
-      const tw = g.textWidth(hot ? st.pillHot : st.pill, label);
-      const w = tw + 52;
+      const label = g.label(hot ? PILL_HOT : PILL, `Toll in ${clock(left)}`);
       const x = MID + half + 14;
-      g.world();
-      rr(ctx, x, 22, w, 30, 15);
-      ctx.fillStyle = hot ? RED : BONE; ctx.fill();
-      ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
-      ctx.save();
-      ctx.translate(x + 19, 31);
-      ctx.rotate(hot ? Math.sin(t * 16) * 0.35 : Math.sin(t * 2) * 0.08);
-      bellPath(ctx, 0, 7, 7); fillInk(ctx, GOLD, 2.2);
-      ctx.fillStyle = INK; circ(ctx, 0, 13.5, 2); ctx.fill();
-      ctx.restore();
-      g.text(hot ? st.pillHot : st.pill, label, x + 34, 42);
+      const w = label.tw + 52;
+      g.blit(blankTag(g, w, 29, hot ? SHOUT : null), x + w / 2, 36.5);
+      g.blitRot(bellOf(g), x + 19, 27.5, hot ? Math.sin(t * 16) * 0.38 : Math.sin(t * 2.4) * 0.12);
+      g.blit(label, x + 34, 41.5);
     }
 
     // ---- top right: gold, kills, the clock ----------------------------------------------------------------------
@@ -368,42 +349,54 @@ export function createHud() {
     goldPop = Math.max(0, goldPop - dt);
     // these three change many times a second in a fight, so they are drawn as live text, not cached sprites
     const goldText = `${commas(gold)} gold`;
-    const gy = 38 - 3 * easeOut(goldPop / 0.16);
-    const gw = g.measure(st.gold, goldText);
-    g.textLive(st.gold, goldText, RIGHT, gy, 1);
-    circ(ctx, RIGHT - gw - 17, gy - 6, 8); ctx.fillStyle = GOLD; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
-    g.textLive(st.label, `${commas(hud.kills)} bonked`, RIGHT, 58, 1);
-    g.textLive(st.small, `${clock(Math.floor(num(hud.time)))} · ${commas(hud.xp)} XP`, RIGHT, 77, 1);
+    const lift = 3 * easeOut(goldPop / 0.16);
+    live(g, goldText, RIGHT, 37 - lift, 16, 1);
+    g.blitK(studOf(g, 8, ''), RIGHT - ctx.measureText(goldText).width - 13, 30.5 - lift, 1 + 0.02 * lift);
+    live(g, `${commas(hud.kills)} bonked`, RIGHT, 58, 14, 1);
+    live(g, `${clock(Math.floor(num(hud.time)))} \u00b7 ${commas(hud.xp)} XP`, RIGHT, 77, 13, 1);
 
     // ---- bottom left: the class ability and the heavy weapon -----------------------------------------------------
     const charge = clamp01(num(hud.ability));
     const ready = charge >= 0.999;
-    const pulse = ready ? 1 + 0.07 * Math.sin(t * 7) : 1;
-    g.world();
-    circ(ctx, 52, 678, 18 * pulse);
-    ctx.fillStyle = BONE; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+    const def = me && CLASSES[me.classId] && CLASSES[me.classId].ability;
+    if (ready) { ctx.globalAlpha = 0.55 + 0.3 * Math.sin(t * 7); g.blit(halo(g, '#ffd873', 44), 52, 678); ctx.globalAlpha = 1; }
+    const pulse = ready ? 1 + 0.05 * Math.sin(t * 7) : 1;
+    g.blitK(ringOf(g), 52, 678, pulse);
     if (charge > 0.01) {
+      g.world();
       ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(52, 678, 12 * pulse, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge);
-      ctx.strokeStyle = ready ? GOLD : RED; ctx.lineWidth = 6; ctx.stroke();
+      ctx.beginPath(); ctx.arc(52, 678, 17.5 * pulse, -Math.PI / 2, -Math.PI / 2 + TAU * charge);
+      ctx.strokeStyle = ready ? GILT : '#eabb3e'; ctx.lineWidth = 3; ctx.stroke();
     }
+    g.blitK(markOf(g, def ? def.id : ''), 52, 678, pulse);
     const ability = abilityName(me && me.classId);
-    let x = 84 + g.text(ready ? st.footReady : st.foot, ready ? `Q: ${ability}, ready` : `Q: ${ability}`, 84, 683) + 26;
     const heavyMax = Math.max(0, num(hud.heavyMax) | 0);
+    const line = heavyMax > 0 ? 673 : 683; // one line sits level with the ring, two sit round its middle
+    put(g, ready ? sign(g, `Q: ${ability}, ready`, 15, GILT) : sign(g, `Q: ${ability}`, 15), 86, line);
     if (heavyMax > 0) {
       const left = Math.max(0, num(hud.heavyCharges) | 0);
       const name = itemName(me && me.look && me.look.heavy) || 'Heavy';
-      g.world();
-      for (let i = 0; i < Math.min(heavyMax, 6); i++) {
-        rr(ctx, x + i * 13, 669, 9, 18, 4.5);
-        ctx.fillStyle = i < left ? GOLD : STEEL; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
-      }
-      x += Math.min(heavyMax, 6) * 13 + 5;
-      g.text(st.foot, `Right click: ${name}, ${left} left`, x, 683);
+      const n = Math.min(heavyMax, 6);
+      for (let i = 0; i < n; i++) g.blit(chargeOf(g, i < left), 91 + i * 12, 689);
+      put(g, sign(g, `Right click: ${name}, ${left} left`, 15), 91 + n * 12, 694);
     }
 
     if (banner) drawBanner(g, banner, champion ? BANNER_LOW_Y : BANNER_Y);
   }
 
-  return { on, draw };
+  /** Small jobs that bake what the HUD will want in this mission, for the renderer's prepare(). */
+  function warm(g, mission) {
+    const jobs = [
+      () => { for (const c of ['', BLOOD, GREEN, '#fff6d8', null]) { studOf(g, 8, c); studOf(g, 7, c); } },
+      () => { heartOf(g, 12.5); heartOf(g, 7.5, '#e9b541'); heartOf(g, 7.5, null); chargeOf(g, true); chargeOf(g, false); ringOf(g); bellOf(g); crownOf(g); },
+      () => { for (const c of ['#ffd873', '#e0492f']) for (const r of [26, 40, 44]) halo(g, c, r); },
+      () => { for (const id of ['volley', 'whirl']) markOf(g, id); pointerOf(g, -1); pointerOf(g, 1); },
+      () => { for (let w = 120; w <= 184; w += 8) blankTag(g, w, 29); },
+      () => ribbonOf(g, TOLL_LINES[0][0]),
+    ];
+    for (let n = 0; n <= 5; n++) jobs.push(() => sign(g, n ? `Fervor +${n * 25}%` : 'Fervor', 14));
+    return jobs;
+  }
+
+  return { on, draw, warm };
 }
