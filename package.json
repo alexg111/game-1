@@ -1,0 +1,11 @@
+{
+  "name": "bellbreakers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A storybook-comic side-scrolling horde shooter for the browser. No build step, no dependencies.",
+  "scripts": {
+    "test": "node --test test/",
+    "serve": "node tools/serve.js 8080"
+  }
+}

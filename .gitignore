@@ -1,0 +1,4 @@
+node_modules/
+test/e2e/out/
+test/e2e/out-play/
+.DS_Store

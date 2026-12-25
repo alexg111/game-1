@@ -1,0 +1,123 @@
+# Bellbreakers: architecture
+
+Design lives in `docs/PLAN.md` (the exported plan). This file says how the code is put together.
+Shapes and constants live in `src/shared/contracts.js`. Read both before writing code.
+
+## Hard rules
+
+1. **Plain stack.** JavaScript ES modules, no build step, no dependencies, no game engine. Canvas 2D for drawing.
+2. **Headless core.** `src/shared`, `src/sim`, `src/link`, `src/data`, `src/game` use no browser APIs and run in Node 22. Only `src/render`, `src/ui` and `src/main.js` touch the DOM.
+3. **Deterministic.** No `Math.random`, `Date.now` or timers in the headless core. Use `src/shared/rng.js` and the tick clock.
+4. **Co-op-ready.** Heroes are a list, never one global player. The hero side and the horde side exchange data only through the link (below). Neither side reads the other's objects.
+5. **Content is data.** Classes, talents, items, bonuses, enemies and missions are tables in `src/data`.
+6. **Original and in tone.** Storybook-comic (see "Tone and art direction" in the plan). Nothing from any existing game: no names, characters, art, levels or text.
+7. **Test first** for simulation and game logic: write the failing `node:test` test, then the code.
+8. **Stay in your lane.** Each task owns the folders listed below. Do not edit other folders or `src/shared/contracts.js`. If the contract is wrong or missing something, write the exact change you need in `docs/requests-<area>.md` and work around it locally.
+9. **Stay in this folder.** Work only inside this project folder. Module tasks do not run git commands; the lead commits.
+
+## Modules
+
+| Folder | Holds | Owner task |
+| --- | --- | --- |
+| `src/shared` | contracts, seeded RNG, small maths helpers, level scaling (`scaling.js`) | lead |
+| `src/sim` | hero side, horde side, physics, projectiles, enemies, spawners, director, session | sim |
+| `src/link` | the link: loopback transport with optional delay and loss | sim |
+| `src/data` | `enemies.js`, `tuning.js`, `missions/*` (sim); `classes.js`, `talents.js`, `items.js`, `affixes.js` (game) | sim / game |
+| `src/game` | hero stats from class + level + talents + gear, item generator, drops, XP, merchant, save | game |
+| `src/render` | Canvas 2D renderer, art, effects, HUD, camera | render |
+| `src/ui` | camp screens (DOM), styles | ui |
+| `src/main.js`, `index.html` | boot, loop, input, scene switching | lead |
+| `test` | `sim-*.test.js`, `game-*.test.js`, `e2e/*` | each task its own files |
+
+## The seam: hero side, horde side, link
+
+```
+ input ─▶ HeroSide (one per player)                 HordeSide (one, on the host)
+          own hero: movement, attacks, health        enemies, spawners, director,
+          own projectiles and hit checks              gates, mission progress
+          own pickups, drops, XP, gold               status effects on enemies
+          builds ViewState for the renderer
+              │  publish HeroState                        │  publish HordeState
+              ▼                                           ▼
+          ┌──────────────────────── link ────────────────────────┐
+          │ latest state wins · may be late · may be lost        │
+          └───────────────────────────────────────────────────────┘
+```
+
+- **Latest-state-wins.** Each side publishes one plain JSON-able state object several times a second. A newer state replaces an older one. States can arrive late or not at all.
+- **Things that must arrive ride as rolling lists.** Damage reports, deaths, enemy shots, explosions: each entry has a sequence number, and each published state repeats the recent entries (about 1 second's worth). The receiver applies every sequence number once.
+- **Shooter-side hits.** A hero's projectiles are simulated hero-side against the enemies that hero currently sees. A hit becomes a damage report `{enemyId, damage, element, elementPower, knockX, cause, crit}`. The horde side applies it and decides deaths.
+- **Victim-side damage.** The hero side decides whether an enemy swing, shot or explosion hurt its own hero, from what it sees. The horde side decides *that* an enemy swings (an attack counter on the enemy), fires (a shot entry) or explodes (an explosion entry).
+- **Per-hero loot.** When a hero side sees a death, it calls its `DropRoller` and spawns its own pickups. Every hero gets their own drops from every death.
+- **Interpolation.** The hero side draws enemies and other heroes between the two most recent states it has. With the solo link settings there is no added delay.
+
+### Link API (`src/link/loopback.js`)
+
+```js
+const hub = createLoopbackHub({ rateHz: 60, delayMs: 0, jitterMs: 0, loss: 0, seed: 1 });
+const ep = hub.join('hero-1');   // or HORDE_PEER
+ep.publish(state);               // may be called every tick; the endpoint sends at most rateHz states a second, always the newest
+ep.peers();                      // Map<peerId, { state, seq, age }> : the newest delivered state of every other peer
+ep.leave();
+hub.step(dt);                    // advances delivery; deterministic, no timers
+```
+
+Published states are deep-copied (as a real network would), so no side can hold a reference into another.
+In co-op the horde state will ride inside the host player's published state; the loopback keeps it as its own peer, `HORDE_PEER`.
+
+### Side and session API (`src/sim`)
+
+```js
+createHordeSide({ mission, endpoint, seed })            // .step(dt)
+createHeroSide({ heroId, stats, mission, endpoint, dropRoller, seed })
+                                                        // .step(input, dt)  .view() -> ViewState  .result() -> MissionResult | null
+createSession({ mission, heroes: [{ id, stats }], link: { rateHz, delayMs, jitterMs, loss }, dropRoller, seed })
+                                                        // .step(inputsById, dt)  .hero(id)  .horde  .hub
+```
+
+`createSession` is what `main.js` and the tests drive. Solo play is a session with one hero and the default link.
+A default `dropRoller` (gold, XP and food only) lives in `src/sim` so the simulation runs without `src/game`.
+
+## Starting values
+
+These are first guesses to tune against the plan's feel targets, not requirements. Keep them in `src/data/tuning.js`.
+
+| Thing | Value |
+| --- | --- |
+| Gravity, hero run speed, jump speed | 2400 px/s², 330 px/s, 880 px/s |
+| Hero box, level-1 health | 28 × 56 px, 100 |
+| Dodge | 220 px in 0.18 s, immune for 0.25 s, 0.9 s cooldown |
+| Shove | reach 70 px, 4 damage, knockback 420 px/s, 0.6 s cooldown, turns hostile shots around |
+| Shortbow (level 1) | auto, straight, 10 damage, 0.22 s interval, 1100 px/s, 0.8 s life |
+| Volley | 2 s of falling arrows over 600 px ahead, 100 kill points to charge |
+| Fervor | steps at 0, 8, 20, 36, 56, 80 chained kills; drains after 3 s without a kill; a hit drops one step; +25% gold and XP and +20% ability charge per step |
+| Rusher | 10 health, 150 to 190 px/s, 8 contact damage |
+| Shooter | 20 health, holds 350 to 500 px away, shot every 2.2 s after a 0.4 s tell, 380 px/s, 10 damage |
+| Flyer | 10 health, sine swoops, 6 contact damage |
+| Burster | 20 health, 220 px/s, 0.5 s fuse, 120 px blast, 25 to heroes and 30 to enemies |
+| Brute | 200 health, 70 px/s, 0.8 s wind-up then a 520 px/s charge, 30 damage and knockback |
+| Risen twist | 20% of rushers leave a bone pile that reassembles after 2.5 s unless hit again, burned or blasted; the second death gives no reward |
+| Spawner | 400 health, three stages by thirds, one enemy every 1.5 / 2.5 / 4 s |
+| Crowd cap | 60 alive for one hero, +30 per extra hero |
+| Director | Build 25 s, Toll (a wave from both sides), Breather 10 s with food; each cycle's Build is 15% shorter, floor 10 s |
+| Food | heals 25% of max health; 3% drop chance |
+| Second winds | 2 per mission: up after 2 s at 50% health, briefly immune |
+| Enemy and item scaling | about 8% per level |
+
+## Tests and commands
+
+```
+npm test                  # node --test test/   (every *.test.js)
+node tools/serve.js 8080  # static server for the browser build and Playwright
+```
+
+- Simulation and game logic: `node:test`, no browser.
+- Browser checks: Playwright is installed globally (`require('playwright')`, `chromium.launch()` with no options). Do not install anything.
+- Performance budget: one simulation step with 150 enemies and 2 heroes under 2 ms in Node; a rendered frame with 150 enemies under 8 ms of script time.
+
+## Reporting back
+
+Each task keeps two short files and returns their content in its final report:
+
+- `docs/requests-<area>.md`: contract changes it needs, exactly.
+- `docs/decisions-<area>.md`: the judgment calls it made that the owner might want to revisit, biggest first, one line each with the alternative.
