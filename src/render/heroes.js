@@ -13,10 +13,12 @@ import { familyOf } from './names.js';
 import { clamp, clamp01, easeOut, frac, idNum, list, num, table } from './util.js';
 import { rgba } from './art/color.js';
 import * as FLETCHER from './art/fletcher.js';
+import * as HEXER from './art/hexer.js';
 import { between, gaitOf, poseOf } from './art/poses.js';
 import * as REAVER from './art/reaver.js';
 import { livePen, penFor } from './art/rig.js';
 import { CREAM, INK } from './art/ui.js';
+import * as WARDEN from './art/warden.js';
 import { makeCanvas } from './sprites.js';
 
 const TAU = Math.PI * 2;
@@ -55,9 +57,20 @@ function axeArm(a) {
   return { swing: 204 - 82 * k, reach: 0.8 - 0.5 * k, loaded: true, follow: 0 };
 }
 
+const wandArm = (a) => ({ push: a.firing ? 1 - clamp01((a.since < 5 ? a.since : frac(a.clock / 0.3) * 0.3) / 0.14) : 0 });
+
+/** A javelin drawn back, thrown, and the next one brought up. */
+function javelinArm(a) {
+  if (!a.firing) return { push: 0, loaded: true };
+  const s = a.since < 5 ? a.since : frac(a.clock / 0.4) * 0.4;
+  return s < 0.1 ? { push: 1, loaded: false } : { push: 0.6 * clamp01(1 - (s - 0.1) / 0.1) - 0.4 * clamp01((s - 0.12) / 0.16), loaded: s > 0.16 };
+}
+
 const CLASSES = table({
   fletcher: { id: 'fletcher', build: FLETCHER.BUILD, draw: FLETCHER.fletcher, arm: bowArm },
   reaver: { id: 'reaver', build: REAVER.BUILD, draw: REAVER.reaver, arm: axeArm },
+  hexer: { id: 'hexer', build: HEXER.BUILD, draw: HEXER.hexer, arm: wandArm },
+  warden: { id: 'warden', build: WARDEN.BUILD, draw: WARDEN.warden, arm: javelinArm },
 });
 const classOf = (id) => CLASSES[id] || CLASSES.fletcher; // an unknown class is drawn as the Fletcher
 
