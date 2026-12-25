@@ -1,93 +1,108 @@
-// Enemies, per frame: picks a pre-baked pose for each EnemyView (state, movement, id), blits it, then adds the
-// things that sit on top: status effects, elite badges, health bars, tells and stun stars.
+// Enemies, per frame: picks a baked pose for each EnemyView (state, movement, id), lays its shadow, blits it, then adds
+// what goes over it: the light of a status, health bars, tells and stun stars.
 //
-// The body pass is one drawImage per enemy with no other canvas state touched (a brute facing right also sets a
-// mirror transform), which is what lets 150 of them fit in the frame budget. Poses are baked on first use, then
-// tinted, rimmed and mirrored as variants. A shooter's aim and an elite's shield are part of the pose.
+// The body pass is one drawImage per enemy with no other canvas state touched, which is what lets 150 of them fit in
+// the frame budget; only a figure with something wrong with it costs a second one. Every pose is painted twice, once for
+// each way it can face, so that the light (and his tattoo) stays the right way round, and trimmed to what it paints.
 //
-// An enemy's `scale` (a champion is bigger, a split elite's copies are smaller) gets poses of its own, baked at
-// that size so they stay crisp. They are kept apart from the ordinary ones and dropped once that size has not
-// been on screen for a while. A champion also gets a sunburst behind it and a crown over its head.
+// Poses live in sets: one set per size and kind of elite. The ordinary one is kept in the sprite cache for good. A
+// champion is bigger, a split elite's copies are smaller and an elite is dressed for it: their sets are dropped once
+// nobody has used them for a while.
 
 import { ENEMIES } from '../data/enemies.js';
+import { TUNING } from '../data/tuning.js';
 import { ENEMY, SPAWN_TIME } from '../shared/contracts.js';
-import { ART, BRUTE, BRUTE_STRIDE, BURSTER, ENEMY_ART, FLYER, PILE, RUSHER, RUSHER_ARTS, SHOOTER, drawShield } from './enemy-art.js';
-import { bang, bubble, dirt, flame, smallStar, snow, zap } from './bits.js';
-import { INK, BONE, RED, GOLD, WHITE, STEEL, ELITE_COLOR } from './palette.js';
-import { P, burst, circ, fillInk, fillInkP, inkLine, poly, rr, seg } from './shapes.js';
-import { bake, mirror, rim, silhouetteHalf, tint } from './sprites.js';
+import { ART, BRUTE, BRUTE_STRIDE, BURSTER, ENEMY_ART, FLYER, PILE, RUSHER, RUSHER_ARTS, SHOOTER } from './enemy-art.js';
+import { aura, barCrown, barFill, barFrame, dress, earth, eliteStud, ice, mote, shaft, veil, wasp } from './art/marks.js';
+import { bang, bubble, flame, smallStar, snow, zap } from './bits.js';
+import { bake, makeCanvas } from './sprites.js';
 import { clamp, clamp01, easeOut, easeOutBack, frac, hash2, idNum, list, num, table } from './util.js';
 
 const FLASH_TIME = 0.09;
 const FUSE_TIME = ENEMIES[ENEMY.BURSTER].fuse;
 const DIVE_TIME = ENEMIES[ENEMY.FLYER].diveTime;
 
-// tint slots (3 bits in the sprite key)
-const TINT = { NONE: 0, FLASH: 1, FROST: 2, BLIGHT: 3, HOT: 4, WHITE_HOT: 5, TELL: 6 };
-const TINTS = [null, ['#ffffff', 1], ['#8fd0f5', 0.5], ['#8cc63f', 0.4], ['#ff8a2a', 0.55], ['#fff3d6', 0.66], [RED, 0.4]];
-// elite slots (3 bits in the sprite key)
-const ELITE_SLOT = table({ shielded: 1, molten: 2, splitting: 3, hasted: 4, leeching: 5 });
-const ELITE_NAME = [null, 'shielded', 'molten', 'splitting', 'hasted', 'leeching'];
+// What a figure is dressed as (3 bits in a set's key): nothing, an elite of some kind, or a shielded one with no shield.
+const SKIN = table({ shielded: 1, molten: 2, splitting: 3, hasted: 4, leeching: 5 });
+const SKIN_NAME = [null, 'shielded', 'molten', 'splitting', 'hasted', 'leeching', 'shielded'];
+const SPENT = 6;
 
 // A shooter's bow is baked at nine elevations, 15 degrees apart, from 60 down to 60 up (4 bits in the sprite key).
 const AIM_STEP = Math.PI / 12;
 const AIM_LEVEL = 4;
 
-// Sizes are baked in steps of 5%. A pose is never baked larger than MAX_SPRITE_PX device pixels; past that (a
-// giant on a dense screen) it is baked as large as allowed and stretched the rest of the way.
+// Sizes are baked in steps of 5%. A pose is never baked larger than MAX_SPRITE_PX device pixels; past that (the
+// champion on a dense screen) it is baked as large as allowed and stretched the rest of the way.
 const SIZE_STEP = 0.05;
 const SIZE_ONE = 20;
 const SIZE_MIN = 8; // 0.4
 const SIZE_MAX = 50; // 2.5
-const MAX_SPRITE_PX = 300000;
-const SIZE_KEEP = 20; // seconds the poses of an unusual size outlive the last enemy drawn at it
+const MAX_SPRITE_PX = 140000;
+const SET_KEEP = 20; // seconds a set of poses outlives the last enemy drawn from it
 
-// The brute is by far the largest pose: eleven skeletons' worth of pixels. Sprites that large are not copied for
-// the other facing (they are mirrored as they are drawn), and their white hit flash is baked at half size.
-const LARGE = ENEMY_ART.map((art) => (art.box[2] - art.box[0]) * (art.box[3] - art.box[1]) > 30000);
+const stepOf = (sc) => (typeof sc === 'number' && sc > 0 && sc !== 1 ? clamp(Math.round(sc / SIZE_STEP), SIZE_MIN, SIZE_MAX) : SIZE_ONE);
 
-const sizeStep = (e) => {
-  const sc = e.scale;
-  return typeof sc === 'number' && sc > 0 && sc !== 1 ? clamp(Math.round(sc / SIZE_STEP), SIZE_MIN, SIZE_MAX) : SIZE_ONE;
-};
+// ---- baking ------------------------------------------------------------------------------------------------------
 
 /**
- * One pose as a sprite, at the size `z`: art `k`, frame `f`, aim step `a`, with or without a shield, facing right
- * or left, tint slot `t`, elite slot `e`. Variants are made from the plain left-facing pose: tinted, then rimmed
- * for an elite, then mirrored. Each sprite carries `dens`, the device pixels per world pixel it was baked at, and
- * `up`, how far it must be stretched to reach its drawn size (1 for almost everything).
+ * The box a pose really paints in, in its own units, facing left: found once by painting it small, without its textures
+ * and its light, on a canvas kept in ordinary memory, where looking at the pixels costs nothing.
  */
-function sprite(z, k, f, a, sh, right, t, e) {
-  const key = (((((k * 32 + f) * 16 + a) * 2 + sh) * 2 + right) * 8 + t) * 8 + e;
+const bounds = new Map();
+const LOOK = 0.5; // pixels per unit
+let sheet = null;
+function boundsOf(k, f, a, kit) {
+  const key = (k * 32 + f) * 16 + a;
+  let b = bounds.get(key);
+  if (b) return b;
+  const [x0, y0, x1, y1] = ENEMY_ART[k].box;
+  const w = Math.ceil((x1 - x0) * LOOK);
+  const h = Math.ceil((y1 - y0) * LOOK);
+  if (!sheet) {
+    const side = Math.max(...ENEMY_ART.map(({ box }) => Math.max(box[2] - box[0], box[3] - box[1])));
+    sheet = makeCanvas(side * LOOK, side * LOOK).getContext('2d', { willReadFrequently: true });
+    sheet.createPattern = () => ({ setTransform() {} }); // no textures: they never reach past an outline
+  }
+  const plain = (K) => ({ ...K, light: { ...K.light, rim: null, bounce: null, cast: { ...K.light.cast, alpha: 0 } } });
+  sheet.setTransform(1, 0, 0, 1, 0, 0);
+  sheet.clearRect(0, 0, w, h);
+  sheet.save();
+  sheet.setTransform(LOOK, 0, 0, LOOK, -x0 * LOOK, -y0 * LOOK);
+  ENEMY_ART[k].draw(sheet, f, (a - AIM_LEVEL) * AIM_STEP, { K: plain(kit.K), KF: plain(kit.KF), KBIG: plain(kit.KBIG) });
+  sheet.restore();
+  const px = sheet.getImageData(0, 0, w, h).data;
+  let l = w; let r = -1; let t = h; let low = -1;
+  for (let i = 3, y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++, i += 4) if (px[i] > 5) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; low = y; }
+  }
+  b = r < 0 ? [0, 0, 1, 1] : [x0 + l / LOOK - 1, y0 + t / LOOK - 1, x0 + (r + 1) / LOOK + 1, y0 + (low + 1) / LOOK + 1];
+  bounds.set(key, b);
+  return b;
+}
+
+/**
+ * One pose as a sprite, from the set `z`: art `k`, frame `f`, aim step `a`, facing right or left. Painted art is painted
+ * again for the other facing. Each sprite carries `dens`, the device pixels per unit it was baked at, `up`, how far it
+ * must be stretched to reach its drawn size (1 for almost everything), and `plain`, the same figure undressed.
+ */
+function sprite(z, k, f, a, right) {
+  const key = ((k * 32 + f) * 16 + a) * 2 + right;
   let s = z.map.get(key);
   if (s) return s;
-  let from = null;
   const art = ENEMY_ART[k];
-  if (e) { from = sprite(z, k, f, a, sh, right, t, 0); s = rim(from, ELITE_COLOR[ELITE_NAME[e]], 3 * from.dens); }
-  else if (t === TINT.FLASH && LARGE[k]) {
-    from = sprite(z, k, f, a, sh, right, 0, 0);
-    s = silhouetteHalf(from, TINTS[t][0]);
-    s.dens = from.dens / 2;
-    s.up = from.up * 2;
-    from = null;
-  } else if (t) { from = sprite(z, k, f, a, sh, right, 0, 0); s = tint(from, TINTS[t][0], TINTS[t][1]); }
-  else if (right && !art.lit) { from = sprite(z, k, f, a, sh, 0, 0, 0); s = mirror(from); } // flat art: the same picture turned round
+  if (z.base) s = dress(sprite(z.base, k, f, a, right), SKIN_NAME[z.skin], z.skin === SPENT, art, z.kit.KF, right === 1);
   else {
-    // painted art is painted again for the other facing, so the light stays where it is in the picture
-    const x0 = right ? -art.box[2] : art.box[0];
-    const x1 = right ? -art.box[0] : art.box[2];
-    s = bake(z.dens[k], x0, art.box[1], x1, art.box[3], (c) => {
+    const [x0, y0, x1, y1] = boundsOf(k, f, a, z.kit);
+    const dens = Math.min(z.S, Math.sqrt(MAX_SPRITE_PX / ((x1 - x0) * (y1 - y0))));
+    s = bake(dens, right ? -x1 : x0, y0, right ? -x0 : x1, y1, (c) => {
       c.lineJoin = 'round';
       if (right) c.scale(-1, 1);
-      c.save();
       art.draw(c, f, (a - AIM_LEVEL) * AIM_STEP, z.kit);
-      c.restore();
-      if (sh && art.shield) drawShield(c, art.shield[0], art.shield[1], art.shield[2]);
     });
-    s.dens = z.dens[k];
-    s.up = z.up[k];
+    s.dens = dens;
+    s.up = z.S / dens;
+    s.plain = s;
   }
-  if (from) { s.dens = from.dens; s.up = from.up; }
   z.map.set(key, s);
   return s;
 }
@@ -102,65 +117,7 @@ function aimStep(aim, right) {
   return clamp(Math.round(rot / AIM_STEP), -AIM_LEVEL, AIM_LEVEL) + AIM_LEVEL;
 }
 
-// ---- small overlay sprites --------------------------------------------------------------------------------------
-
-function ice(g, k, z) {
-  const art = ENEMY_ART[k];
-  const w = art.w * z.sc + 8;
-  const h = art.h * z.sc + 8;
-  return g.sprite(`ov|ice${k}|${z.q}`, -w - 4, -h - 6, w + 4, 8, (c) => {
-    rr(c, -w, -h, w * 2, h + 3, 9);
-    c.fillStyle = 'rgba(170, 222, 250, 0.5)'; c.fill();
-    inkLine(c, 3);
-    c.beginPath(); seg(c, -w + 7, -h + 8, -w + 7, -h + 22); seg(c, -w + 13, -h + 7, -w + 13, -h + 12); seg(c, w - 8, -14, w - 8, -6);
-    inkLine(c, 3, WHITE);
-  });
-}
-/** The round badge beside an elite's health bar. `broken`: a shielded elite whose shield is gone. */
-function badge(g, e, broken) {
-  const name = ELITE_NAME[e];
-  return g.sprite(`ov|badge${e}${broken ? 'x' : ''}`, -13, -13, 13, 13, (c) => {
-    circ(c, 0, 0, 10); fillInk(c, broken ? STEEL : ELITE_COLOR[name], 2.5);
-    c.lineJoin = 'round';
-    if (name === 'shielded') {
-      fillInkP(c, P('M-5 -5L5 -5L5 0Q5 5 0 7Q-5 5 -5 0Z'), BONE, 1.8);
-      if (broken) { c.beginPath(); c.moveTo(1.5, -6.5); c.lineTo(-1.5, -1.5); c.lineTo(1.5, 1); c.lineTo(-1, 7.5); inkLine(c, 1.8); } // cracked through
-    } else if (name === 'molten') {
-      fillInkP(c, P('M0 -7Q6 -1 4.5 3Q3 7 0 7Q-3 7 -4.5 3Q-5 -1 -2 -3Q-1 -1 0 -7Z'), BONE, 1.8);
-    } else if (name === 'splitting') {
-      circ(c, -3.6, 0, 3.3); fillInk(c, BONE, 1.8);
-      circ(c, 3.6, 0, 3.3); fillInk(c, BONE, 1.8);
-    } else if (name === 'hasted') {
-      c.beginPath(); c.moveTo(-5.5, -4.5); c.lineTo(-1.5, 0); c.lineTo(-5.5, 4.5); c.moveTo(0.5, -4.5); c.lineTo(4.5, 0); c.lineTo(0.5, 4.5);
-      inkLine(c, 2.6);
-    } else {
-      fillInkP(c, P('M0 -7Q5.5 0 4 3.5Q2.5 7 0 7Q-2.5 7 -4 3.5Q-5.5 0 0 -7Z'), BONE, 1.8);
-    }
-  });
-}
-/** What floats over a champion's head: a crown, and an arrow pointing down at it. */
-const crown = (g) => g.sprite('ov|crown', -18, -25, 18, 16, (c) => {
-  c.lineJoin = 'round';
-  poly(c, [-8, 3, 8, 3, 0, 13]); fillInk(c, RED, 2.5);
-  fillInkP(c, P('M-12 0L-14 -17L-6 -8L0 -20L6 -8L14 -17L12 0Z'), GOLD, 2.5);
-});
-function healthBar(g, cx, top, w, h, hp, framed) {
-  const ctx = g.ctx;
-  g.world();
-  if (framed) { // a champion's bar sits in a gold frame
-    rr(ctx, cx - w / 2 - 3.5, top - 3.5, w + 7, h + 7, (h + 7) / 2);
-    ctx.fillStyle = GOLD; ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
-  }
-  rr(ctx, cx - w / 2, top, w, h, h / 2);
-  ctx.fillStyle = BONE; ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
-  const inner = h - 6;
-  const iw = (w - 6) * clamp01(hp);
-  if (iw > 0.5) { rr(ctx, cx - w / 2 + 3, top + 3, Math.max(iw, inner), inner, inner / 2); ctx.fillStyle = RED; ctx.fill(); }
-}
-
-// ---- per-enemy logic ---------------------------------------------------------------------------------------------
+// ---- which picture -------------------------------------------------------------------------------------------------
 
 /** Which of the four looks a rusher has (and the pile it leaves, and what gets up out of that): two in five are the plain one. */
 const lookOf = (id) => ((id % 5) + 5) % 5 % 4;
@@ -175,197 +132,338 @@ function artOf(e, id) {
     default: return RUSHER_ARTS[lookOf(id)]; // rushers, and anything not drawn yet
   }
 }
+// the arts each kind needs, for baking ahead: a rusher may leave a pile
+const ARTS_OF = table({
+  [ENEMY.RUSHER]: [...RUSHER_ARTS, ART.PILE], [ENEMY.SHOOTER]: [ART.SHOOTER], [ENEMY.FLYER]: [ART.FLYER, ART.FLYER_HELM],
+  [ENEMY.BURSTER]: [ART.BURSTER], [ENEMY.BRUTE]: [ART.BRUTE], [ENEMY.PILE]: [ART.PILE],
+});
 
 /** Walk cycle driven by distance, so feet do not slide; `id` de-synchronises the crowd. A bigger body takes longer strides. */
 const stride = (e, id, len, n) => Math.floor(frac((num(e.facing, -1) * num(e.x)) / len + id * 0.37) * n) % n;
+/** Standing about: mostly still, and now and then the other thing it does. */
+const idle = (g, id, F) => F.IDLE + (frac(g.t * 0.31 + id * 0.37) < 0.3 ? 1 : 0);
 
 function frameOf(g, k, e, id, sc) {
   const st = e.state;
   const stT = num(e.stateT);
-  const still = Math.abs(num(e.vx)) < 6;
+  const still = Math.abs(num(e.vx)) < 6 || st === 'frozen';
   switch (k) {
     case ART.SHOOTER:
+      if (st === 'spawn') return SHOOTER.RISE + (stT < SPAWN_TIME * 0.55 ? 0 : 1);
       if (st === 'windup') return stT < 0.14 ? SHOOTER.DRAW1 : SHOOTER.DRAW2;
       if (st === 'attack') return SHOOTER.LOOSE;
       if (st === 'stun') return SHOOTER.STUN;
-      if (still || st === 'frozen' || st === 'spawn') return SHOOTER.IDLE;
-      return SHOOTER.WALK + stride(e, id, 40 * sc, SHOOTER.WALK_N);
+      return still ? idle(g, id, SHOOTER) : SHOOTER.WALK + stride(e, id, 40 * sc, SHOOTER.WALK_N);
     case ART.FLYER:
     case ART.FLYER_HELM:
       if (st === 'stun') return FLYER.STUN + (Math.floor(g.t * 9 + id) % FLYER.STUN_N);
       if (st === 'frozen') return FLYER.FLAP + 1;
       if (st === 'windup') return FLYER.REAR;
-      if (st === 'attack' || st === 'charge') return FLYER.DIVE + Math.min(FLYER.DIVE_N - 1, Math.floor((stT / DIVE_TIME) * FLYER.DIVE_N)); // the swoop is an arc: down, through, up
+      if (st === 'attack' || st === 'charge') return FLYER.DIVE + clamp(Math.floor((stT / DIVE_TIME) * FLYER.DIVE_N), 0, FLYER.DIVE_N - 1); // the swoop is an arc: down, through, up
       return FLYER.FLAP + (Math.floor((g.t * 3.4 + id * 0.37) * FLYER.FLAP_N) % FLYER.FLAP_N);
     case ART.BURSTER:
       if (st === 'stun') return BURSTER.STUN;
-      if (st === 'fuse') return BURSTER.FUSE + Math.min(BURSTER.FUSE_N - 1, Math.floor((stT / FUSE_TIME) * BURSTER.FUSE_N));
-      if (still || st === 'frozen' || st === 'spawn') return BURSTER.IDLE;
-      return BURSTER.RUN + stride(e, id, 40 * sc, BURSTER.RUN_N);
+      if (st === 'fuse') return BURSTER.FUSE + clamp(Math.floor((stT / FUSE_TIME) * BURSTER.FUSE_N), 0, BURSTER.FUSE_N - 1);
+      return still || st === 'spawn' ? BURSTER.IDLE : BURSTER.RUN + stride(e, id, 40 * sc, BURSTER.RUN_N);
     case ART.BRUTE:
-      if (st === 'windup') return BRUTE.WIND + Math.min(BRUTE.WIND_N - 1, Math.floor(stT * 9));
+      if (st === 'windup') return BRUTE.WIND + clamp(Math.floor(stT * 9), 0, BRUTE.WIND_N - 1);
       if (st === 'charge') return BRUTE.CHARGE + stride(e, id, 110 * sc, BRUTE.CHARGE_N);
       if (st === 'attack') return BRUTE.SLAM + (stT < 0.1 ? 0 : 1);
       if (st === 'stun') return BRUTE.STUN;
-      if (still || st === 'frozen' || st === 'spawn') return BRUTE.IDLE;
-      return BRUTE.WALK + stride(e, id, BRUTE_STRIDE * sc, BRUTE.WALK_N);
-    case ART.PILE:
-      return lookOf(id) * PILE.FRAMES + (stT > 1.4 ? PILE.RATTLE + (Math.floor(g.t * 11 + id) % 2) : (g.t * 0.9 + id * 0.37) % 1 < 0.4 ? 1 : 0); // breathes; rattles before it gets back up
+      return still || st === 'spawn' ? BRUTE.IDLE : BRUTE.WALK + stride(e, id, BRUTE_STRIDE * sc, BRUTE.WALK_N);
+    case ART.PILE: // breathes; rattles before it gets back up
+      return lookOf(id) * PILE.FRAMES + (stT > 1.4 ? PILE.RATTLE + (Math.floor(g.t * 11 + id) & 1) : frac(g.t * 0.6 + id * 0.37) < 0.45 ? 1 : 0);
     default:
+      if (st === 'spawn') return RUSHER.RISE + (stT < SPAWN_TIME * 0.55 ? 0 : 1);
       if (st === 'windup') return RUSHER.WINDUP;
       if (st === 'attack') return stT < 0.08 ? RUSHER.SWING : RUSHER.HIT;
       if (st === 'stun') return RUSHER.STUN;
-      if (still || st === 'frozen' || st === 'spawn') return RUSHER.IDLE;
-      return RUSHER.RUN + stride(e, id, 46 * sc, RUSHER.RUN_N);
+      return still ? idle(g, id, RUSHER) : RUSHER.RUN + stride(e, id, 46 * sc, RUSHER.RUN_N);
   }
 }
 
-function tintOf(g, k, e) {
-  if (num(e.flash, 99) < FLASH_TIME) return TINT.FLASH;
-  const st = e.state;
-  if (st === 'frozen' || num(e.frost) > 0.05) return TINT.FROST;
-  if (k === ART.BURSTER && st === 'fuse') {
-    const t = num(e.stateT);
-    const beat = frac(7 * t + 16 * t * t); // the flashing speeds up as the fuse runs down
-    return beat < 0.5 ? (t > FUSE_TIME * 0.55 ? TINT.WHITE_HOT : TINT.HOT) : TINT.NONE;
-  }
-  if (k === ART.BRUTE && st === 'windup') return Math.floor(num(e.stateT) * 12) % 2 ? TINT.NONE : TINT.TELL;
-  if (k === ART.BRUTE && st === 'charge') return Math.floor(g.t * 16) % 2 ? TINT.TELL : TINT.NONE;
-  if (num(e.blight) > 0.05) return TINT.BLIGHT;
-  return TINT.NONE;
-}
+// ---- the layer -----------------------------------------------------------------------------------------------------
 
-// Every plain pose of every enemy, as k * 32 + f: what `prewarm` works through.
-const POSES = [];
-ENEMY_ART.forEach((art, k) => { for (let f = 0; f < art.frames; f++) POSES.push(k * 32 + f); });
-const PREWARM_PER_FRAME = 4;
-const PREWARM_MS = 2.5; // and never more than this much of one frame
+const TRICKLE_MS = 1.2; // what baking ahead may cost a frame of play, on average
 const clock = () => (typeof performance !== 'undefined' ? performance.now() : 0);
+const NEVER = -1e7; // far off any canvas
 
-/** @param {{prewarm?: boolean}} [options] prewarm: bake the plain poses a few a frame from the start (the game does; the gallery's close-ups do not) */
+/** @param {{prewarm?: boolean}} [options] prewarm: when a kind turns up that has not been baked, bake the rest of its poses a few a frame (the game does; the gallery's close-ups do not) */
 export function createEnemies(options = {}) {
   const rows = [[], [], [], [], []]; // back to front: brutes, three depth rows of walkers, flyers
-  const over = []; // enemies that need the overlay pass, and the depth offset each was drawn with
-  const overDy = [];
+  const picks = []; // one record per enemy drawn this frame, used again every frame
+  let used = 0;
   const champions = [];
-  const sizes = new Map(); // size step -> { q, sc, kit, map, dens[], up[], seen }: the poses baked at that size
+  const sets = new Map(); // size step * 8 + skin -> { q, skin, base, S, sc, kit, map, seen }
   const shields = new Map(); // id -> true for every shielded elite seen with its shield up: a break shows once
-  let owner = null; // the sprite cache `sizes` belongs to: a new pixel scale or light starts over
-  let one = null; // the ordinary size
-  let warmAt = 0;
+  const feet = new Map(); // id -> { y, at, still }: where a walker last stood, since a view does not say who is in the air
+  let owner = null; // the sprite cache `sets` belongs to: a new pixel scale or light starts over
+  const known = new Set(); // the kinds (and sizes) that are baked, or are being
+  const todo = []; // jobs left for the trickle
+  let owed = 0; // ms the trickle is ahead of its allowance
+  let lastT = 0;
 
-  function sizeFor(g, q) {
-    let z = sizes.get(q);
+  function claim(g) {
+    if (owner === g.cache) return;
+    owner = g.cache;
+    sets.clear();
+    known.clear();
+    todo.length = 0;
+  }
+
+  function setFor(g, q, skin) {
+    const key = q * 8 + skin;
+    let z = sets.get(key);
     if (!z) {
-      const sc = q * SIZE_STEP;
-      z = { q, sc, kit: g.kit, map: q === SIZE_ONE ? g.cache : new Map(), dens: [], up: [], seen: 0 };
-      for (const art of ENEMY_ART) {
-        const want = g.S * sc;
-        const dens = Math.min(want, Math.sqrt(MAX_SPRITE_PX / ((art.box[2] - art.box[0]) * (art.box[3] - art.box[1]))));
-        z.dens.push(dens);
-        z.up.push(want / dens);
-      }
-      sizes.set(q, z);
+      z = { q, skin, base: skin ? setFor(g, q, 0) : null, S: g.S * q * SIZE_STEP, sc: q * SIZE_STEP, kit: g.kit, map: key === SIZE_ONE * 8 ? g.cache : new Map(), seen: Infinity };
+      sets.set(key, z);
     }
-    z.seen = g.t;
     return z;
   }
 
-  /** Poses are baked on first use; this bakes them ahead, a few a frame, so the first big wave does not have to. */
-  function prewarm() {
-    const t0 = clock();
-    for (let n = 0; n < PREWARM_PER_FRAME && warmAt < POSES.length * 2 && (n === 0 || clock() - t0 < PREWARM_MS); n++, warmAt++) {
-      const pose = POSES[warmAt >> 1];
-      if (warmAt & 1 && LARGE[pose >> 5] && !ENEMY_ART[pose >> 5].lit) continue; // a large pose has no copy facing right
-      sprite(one, pose >> 5, pose & 31, AIM_LEVEL, 0, warmAt & 1, 0, 0);
+  /** One small job for every pose (and its shadow) that a kind of enemy can strike at a size, both ways round. None, if they have been handed out. */
+  function jobs(g, type, scale) {
+    const q = stepOf(scale);
+    const out = [];
+    if (known.has(`${type}${q}`)) return out;
+    known.add(`${type}${q}`);
+    for (const k of ARTS_OF[type] || []) {
+      const art = ENEMY_ART[k];
+      for (let f = 0; f < art.frames; f++) {
+        if (art.spare && art.spare.includes(f)) continue;
+        const aimed = art.aimed && f >= art.aimed[0] && f <= art.aimed[1];
+        for (let a = aimed ? 0 : AIM_LEVEL; a <= (aimed ? AIM_LEVEL * 2 : AIM_LEVEL); a++) {
+          for (let right = 0; right < 2; right++) out.push(() => { const s = sprite(setFor(g, q, 0), k, f, a, right); if (!art.flies && !s.shade) g.shadow(s, NEVER, 0, art.foot); });
+        }
+      }
     }
+    return out;
   }
 
-  /** A champion is the encounter's goal: a gold sunburst rises behind it, under every body. */
-  function sunburst(g, e) {
+  /**
+   * What warm() did not foresee, or a change of the window's size threw away, is baked from when its kind is first seen:
+   * one pose, and then none for as many frames as it takes to have cost each of them TRICKLE_MS.
+   */
+  function trickle() {
+    owed = Math.max(0, owed - TRICKLE_MS);
+    if (owed > 0 || !todo.length) return;
+    const t0 = clock();
+    todo.pop()();
+    owed = clock() - t0;
+  }
+
+  /** The ground a walker's shadow falls on: where it stands, or last stood. */
+  function standing(id, y, dt) {
+    let w = feet.get(id);
+    if (!w) feet.set(id, (w = { y, at: y, still: 0 }));
+    else if (dt > 0) {
+      w.still = Math.abs(y - w.y) / dt < 12 ? w.still + dt : 0;
+      if (w.still > 0.03) w.at = y;
+      w.y = y;
+    }
+    return w.at;
+  }
+
+  // ---- before the bodies ----
+
+  /** Everything the passes need to know about one enemy, worked out once. */
+  function pick(g, e, dy, dt) {
+    const o = picks[used] || (picks[used] = {});
+    used++;
+    const id = idNum(e.id);
+    const k = artOf(e, id);
+    const art = ENEMY_ART[k];
+    const st = e.state;
+    let skin = SKIN[e.elite] || 0;
+    if (skin === SKIN.shielded && e.shield !== true) skin = SPENT;
+    const z = setFor(g, stepOf(e.scale), skin);
+    z.seen = g.t;
+    if (z.base) z.base.seen = g.t;
+    if (options.prewarm && (z.q === SIZE_ONE || e.champion === true)) for (const job of jobs(g, e.type, e.scale)) todo.push(job);
+    const right = num(e.facing, num(e.vx) > 0 ? 1 : -1) > 0 ? 1 : 0;
+    const a = k === ART.SHOOTER && (st === 'windup' || st === 'attack') ? aimStep(e.aim, right) : AIM_LEVEL;
+    o.e = e; o.id = id; o.k = k; o.art = art; o.skin = skin; o.sc = z.sc; o.right = right; o.dy = dy;
+    o.s = sprite(z, k, frameOf(g, k, e, id, z.sc), a, right);
+    // on whole device pixels, so that what is laid over a figure sits exactly on it
+    o.x = Math.round(num(e.x) * g.S) / g.S;
+    o.y = Math.round((num(e.y) + dy) * g.S) / g.S;
+    o.rise = st === 'spawn' && num(e.stateT) < SPAWN_TIME ? clamp01(num(e.stateT) / SPAWN_TIME) : 1;
+    o.at = art.flies ? 0 : standing(e.id, num(e.y), dt);
+    return o;
+  }
+
+  function shadow(g, o, groundY) {
+    const ctx = g.ctx;
+    const s = o.s.plain;
+    if (o.art.flies) { // a faint smudge on the ground says how high it is
+      const h = groundY - num(o.e.y);
+      if (h < 0 || h > 260 || o.rise < 1) return;
+      const spot = g.sprite('ov|crowshade', -20, -5, 20, 5, (c) => { const { col } = g.kit.K.light.ground; const f = c.createRadialGradient(0, 0, 0, 0, 0, 20); f.addColorStop(0, col); f.addColorStop(1, `${col}00`); c.scale(1, 0.24); c.fillStyle = f; c.fillRect(-20, -20, 40, 40); });
+      ctx.globalAlpha = 0.42 * (1 - h / 300);
+      g.blitK(spot, o.x, groundY + 2, o.sc * (1 - h / 520));
+      ctx.globalAlpha = 1;
+      return;
+    }
+    const ledge = Math.abs(o.at - groundY) > 2;
+    if (o.rise < 1) { risingShadow(g, o, s, ledge); return; }
+    const lift = o.at - num(o.e.y);
+    if (lift < -6 || lift > 84) return; // off a ledge, or well up in the air
+    if (lift > 1) ctx.globalAlpha = 1 - lift / 84;
+    g.shadow(s, o.x, o.at + o.dy, o.art.foot, ledge, s.up);
+    if (lift > 1) ctx.globalAlpha = 1;
+  }
+
+  /** The shadow of as much of a body as is out of the ground: the rest of it is cut away and what is left moved up to the feet. */
+  function risingShadow(g, o, s, ledge) {
+    const slot = ledge ? 'shadeLedge' : 'shade';
+    if (!s[slot]) g.shadow(s, NEVER, 0, o.art.foot, ledge);
+    const sh = s[slot];
+    const G = g.kit.K.light.ground;
+    const under = s.oy * (1 - easeOut(o.rise)); // how much of it is still down there
+    const cut = Math.round(sh.oy + (under * (ledge ? 0.05 : G.flat)) / sh.up);
+    if (cut >= sh.h) return;
+    const k = sh.up * s.up;
+    const back = under * G.shear * (g.kit.K.light.dir[0] < 0 ? 1 : -1) * s.up;
+    g.dev();
+    g.ctx.drawImage(sh.img, 0, cut, sh.w, sh.h - cut, o.x * g.S + g.ox - sh.ox * k - back, o.y * g.S + g.oy, sh.w * k, (sh.h - cut) * k);
+  }
+
+  /** A champion is the encounter's goal: the sun (or the moon) has found it, and goes where it goes. */
+  function spotlight(g, e) {
     const ctx = g.ctx;
     const art = ENEMY_ART[artOf(e, idNum(e.id))];
-    const sc = sizeStep(e) * SIZE_STEP;
+    const sc = stepOf(e.scale) * SIZE_STEP;
+    const up = e.state === 'spawn' ? clamp01(num(e.stateT) / SPAWN_TIME) : 1;
+    const w = Math.round(Math.max(art.w * 1.9, 46) * sc);
+    const h = Math.round(Math.max(art.h * 2.1, 230) * sc);
+    const key = `ov|shaft${w}x${h}`;
+    let s = g.cache.get(key);
+    if (!s) g.cache.set(key, (s = shaft(g, w, h)));
     const x = num(e.x);
-    const y = num(e.y);
-    const up = e.state === 'spawn' ? easeOut(clamp01(num(e.stateT) / SPAWN_TIME)) : 1; // grows as the champion climbs out
-    const r = (Math.max(art.h * 0.66, art.w * 1.6) * sc + 26) * (0.35 + 0.65 * up) * (1 + 0.035 * Math.sin(g.t * 5));
-    const cy = y - art.h * sc * 0.5 * up;
-    g.world();
-    ctx.save();
-    ctx.beginPath(); ctx.rect(x - r - 4, cy - r - 4, r * 2 + 8, y - cy + r + 4); ctx.clip(); // never below its feet
-    ctx.lineJoin = 'round';
-    ctx.globalAlpha = 0.9;
-    burst(ctx, x, cy, r, r * 0.76, 14, g.t * 0.45); ctx.fillStyle = GOLD; ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
-    ctx.globalAlpha = 0.75;
-    burst(ctx, x, cy, r * 0.74, r * 0.6, 14, -g.t * 0.3); ctx.fillStyle = BONE; ctx.fill();
-    ctx.restore();
+    const y = num(e.y) + 2;
+    const was = ctx.globalCompositeOperation;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = up * (0.7 + 0.08 * Math.sin(g.t * 0.9) + 0.04 * Math.sin(g.t * 2.3));
+    g.blitK(s, x, y, s.up);
+    const night = g.kit.K.level.air.glow;
+    const dust = mote(g, night ? '#b9ccff' : '#ffdf9c', 'dust');
+    const lean = (night ? 0.42 : -0.46) * h;
+    for (let i = 0; i < 14; i++) { // dust, turning over in it
+      const p = frac(i * 0.618 + g.t * (0.018 + (i % 5) * 0.006));
+      const across = Math.sin(i * 2.4 + g.t * 0.35) * w * 0.8 * (1 - p * 0.45);
+      ctx.globalAlpha = up * Math.sin(p * Math.PI) * (0.35 + 0.3 * Math.sin(g.t * 1.7 + i));
+      if (ctx.globalAlpha > 0.02) g.blitK(dust, x + across + lean * (1 - p) * 0.8, y - h * (1 - p) * 0.8, 0.5 + (i % 3) * 0.2);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = was;
+  }
+
+  // ---- the bodies ----
+
+  /** Lay one status over a body, as light. */
+  function lay(g, o, kind, alpha, k, add) {
+    if (alpha <= 0.02) return;
+    const v = veil(o.s.plain, kind);
+    const ctx = g.ctx;
+    ctx.globalAlpha = Math.min(1, alpha);
+    if (add) ctx.globalCompositeOperation = 'lighter';
+    g.blitK(v, o.x, o.y, v.up * k);
+    if (add) ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
   }
 
-  function body(g, e, dy, fx) {
-    const id = idNum(e.id);
-    const k = artOf(e, id);
-    const art = ENEMY_ART[k];
-    const elite = ELITE_SLOT[e.elite] || 0;
-    const right = num(e.facing, num(e.vx) > 0 ? 1 : -1) > 0 ? 1 : 0;
+  function body(g, o, fx) {
+    const { e, k, art, s, x, y } = o;
     const st = e.state;
     const stT = num(e.stateT);
-    const q = sizeStep(e);
-    const z = q === SIZE_ONE ? one : sizeFor(g, q);
-    const sc = z.sc;
-    const shield = e.shield === true && art.shield ? 1 : 0;
-    const a = k === ART.SHOOTER && (st === 'windup' || st === 'attack') ? aimStep(e.aim, right) : AIM_LEVEL;
-    const flip = right === 1 && LARGE[k] && !art.lit; // mirrored as it is drawn, from the pose that faces left
-    const s = sprite(z, k, frameOf(g, k, e, id, sc), a, shield, flip ? 0 : right, tintOf(g, k, e), elite);
-    const up = s.up; // 1 unless this pose was baked smaller than it is drawn
-    const x = num(e.x);
-    const y = num(e.y) + dy;
-    if (st === 'spawn' && stT < SPAWN_TIME) {
-      const p = clamp01(stT / SPAWN_TIME);
-      if ((k === ART.FLYER || k === ART.FLYER_HELM)) g.blitK(s, x, y, Math.max(0.05, easeOutBack(p)) * up);
+    let up = s.up; // 1 unless this pose was baked smaller than it is drawn
+    if (o.rise < 1) {
+      const p = o.rise;
+      if (art.flies) g.blitK(s, x, y, Math.max(0.05, easeOutBack(p)) * up);
       else {
-        g.blitRise(s, x + (p < 0.8 ? Math.sin(stT * 46) * 1.5 : 0), y, easeOut(p), up, flip);
-        g.blitK(dirt(g), x, y + 1, (0.7 + 0.5 * Math.sin(p * Math.PI)) * (k === ART.BRUTE ? 2.2 : 1) * sc);
+        g.blitRise(s, x + (p < 0.8 ? Math.sin(stT * 46) * 1.2 : 0), y, easeOut(p), up);
+        const wide = Math.max(1, (art.foot / 13) * o.sc);
+        g.blitK(g.sprite(`ov|earth${wide.toFixed(1)}`, -30 * wide, -12 * wide, 30 * wide, 8 * wide, (c) => { c.scale(wide, wide); earth(c, g.kit.K); }), x, y + 1, 0.62 + 0.4 * Math.sin(p * Math.PI));
       }
-    } else if (k === ART.BURSTER && st === 'fuse') {
-      g.blitK(s, x, y, (1 + 0.26 * clamp01(stT / FUSE_TIME) + 0.03 * Math.sin(stT * 60)) * up);
-    } else {
-      // standing about: a small bob now and then
-      const bob = k !== ART.FLYER && k !== ART.FLYER_HELM && st === 'move' && Math.abs(num(e.vx)) < 6 && Math.sin(g.t * 5 + id) > 0.6 ? -1 : 0;
-      if (flip) g.blitFlip(s, x, y + bob, up);
-      else if (up === 1) g.blit(s, x, y + bob);
-      else g.blitK(s, x, y + bob, up);
+      return;
     }
-    if (elite === ELITE_SLOT.shielded) { // the moment a shield goes, it goes in pieces
-      if (e.shield === true) shields.set(e.id, true);
-      else if (shields.delete(e.id) && fx && art.shield) fx.shieldBreak(x + (right ? -1 : 1) * art.shield[0] * sc, y + art.shield[1] * sc);
+    let beat = 0;
+    if (k === ART.BURSTER) {
+      const ctx = g.ctx;
+      if (st === 'fuse') { // it swells, and the light in it comes faster and harder
+        const p = clamp01(stT / FUSE_TIME);
+        beat = 1 - frac(6 * stT + 18 * stT * stT);
+        up *= 1 + 0.15 * p + 0.05 * beat * p;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.35 + 0.5 * beat;
+        g.blitK(aura(g, '#ff7a22', 'hot'), x, y - 31 * o.sc, (0.9 + 0.5 * p + 0.35 * beat) * o.sc);
+      } else {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.07 + 0.33 * g.kit.K.level.air.glow;
+        g.blitK(aura(g, '#b4d850', 'marsh'), x, y - 31 * o.sc, (0.86 + 0.05 * Math.sin(g.t * 3 + o.id)) * o.sc);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
     }
-    if (elite || k === ART.BRUTE || e.champion === true || st === 'stun' || st === 'frozen' ||
-      (st === 'windup' && !RUSHER_ARTS.includes(k)) ||
-      num(e.burn) > 0.05 || num(e.frost) > 0.05 || num(e.shock) > 0.05 || num(e.blight) > 0.05) {
-      over.push(e);
-      overDy.push(dy);
+    if (up === 1) g.blit(s, x, y);
+    else g.blitK(s, x, y, up);
+
+    if (num(e.flash, 99) < FLASH_TIME) lay(g, o, 'flash', 1, up);
+    else {
+      const frost = num(e.frost);
+      const burn = num(e.burn);
+      if (beat > 0.5) { // each beat, the light comes through all of him
+        const ctx = g.ctx;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = (beat - 0.5) * 0.8;
+        g.blitK(aura(g, '#ff9a3c', 'core'), x, y - 31 * o.sc, 0.56 * o.sc * up);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+      }
+      if (st === 'frozen') lay(g, o, 'frost', 1, up);
+      else if (frost > 0.05) lay(g, o, 'frost', 0.45 + 0.5 * frost, up);
+      if (num(e.blight) > 0.05) lay(g, o, 'blight', 0.62 + 0.38 * num(e.blight) + 0.08 * Math.sin(g.t * 4 + o.id), up);
+      if (burn > 0.05) lay(g, o, 'burn', (0.7 + 0.3 * burn) * (0.84 + 0.16 * Math.sin(g.t * 23 + o.id) * Math.sin(g.t * 9.1 + o.id * 2)), up);
+      if (num(e.shock) > 0.05) lay(g, o, 'shock', hash2(o.id, Math.floor(g.t * 18)) % 5 < 3 ? 0.9 : 0.15, up, true);
+      if (k === ART.BRUTE) {
+        if (st === 'windup') lay(g, o, 'tell', 0.35 + 0.65 * (0.5 - 0.5 * Math.cos(stT * stT * 34 + stT * 14)), up);
+        else if (st === 'charge') lay(g, o, 'tell', 0.62 + 0.2 * Math.sin(g.t * 40), up);
+      }
     }
+    if (o.skin === SKIN.shielded) shields.set(e.id, true);
+    else if (o.skin === SPENT && shields.delete(e.id) && fx && art.gear) fx.shieldBreak(x + (o.right ? -1 : 1) * art.gear[0] * o.sc, y + art.gear[1] * o.sc); // the moment a shield goes, it goes in pieces
   }
 
-  function overlay(g, e, dy) {
-    const id = idNum(e.id);
-    const k = artOf(e, id);
-    const art = ENEMY_ART[k];
-    const elite = ELITE_SLOT[e.elite] || 0;
+  // ---- over the bodies ----
+
+  /** Whether anything is drawn over this one at all: most have nothing. */
+  const marked = (o) => o.skin || o.k === ART.BRUTE || o.e.champion === true || o.e.state === 'stun' || o.e.state === 'frozen' ||
+    (o.e.state === 'windup' && (o.k === ART.SHOOTER || o.art.flies)) ||
+    num(o.e.burn) > 0.05 || num(o.e.frost) > 0.05 || num(o.e.shock) > 0.05 || num(o.e.blight) > 0.05;
+
+  function healthBar(g, x, top, w, h, hp) {
+    const inner = h - 5;
+    g.blit(barFrame(g, w, h), x, top);
+    const fill = barFill(g, w - 5, inner);
+    const n = Math.round((fill.w - 4) * clamp01(hp)); // (2 px of the sprite each side are margin)
+    if (n > 0) g.ctx.drawImage(fill.img, 0, 0, n + 2, fill.h, Math.round((x - w / 2 + 2.5) * g.S) + g.ox - fill.ox, Math.round((top + 2.5) * g.S) + g.oy - fill.oy, n + 2, fill.h);
+  }
+
+  function overlay(g, o) {
+    const { e, id, k, art, sc, x, y, skin } = o;
     const champion = e.champion === true;
-    const z = sizeFor(g, sizeStep(e));
-    const x = num(e.x);
-    const y = num(e.y) + dy;
-    const h = art.h * z.sc;
-    const w = art.w * z.sc;
+    const h = art.h * sc;
+    const w = art.w * sc;
     const st = e.state;
     const t = g.t;
     if (st === 'spawn' && num(e.stateT) < SPAWN_TIME * 0.7) return;
+    const ahead = o.right ? 1 : -1;
 
-    if (st === 'frozen') g.blit(ice(g, k, z), x, y);
+    if (st === 'frozen') {
+      const iw = Math.round(w + 9 * Math.min(sc, 1.4));
+      const ih = Math.round(h + 7 * sc);
+      g.blit(g.sprite(`ov|ice${iw}x${ih}`, -iw * 1.2 - 2, -ih * 1.08 - 3, iw * 1.2 + 2, 7, (c) => ice(c, g.kit, iw, ih)), x, y);
+    }
     const burn = num(e.burn);
     if (burn > 0.05) {
       const f = Math.floor(t * 11) + id;
@@ -399,31 +497,56 @@ export function createEnemies(options = {}) {
         g.blit(smallStar(g), x + Math.cos(a) * (w * 0.7 + 4), y - h - 6 + Math.sin(a) * 3.5);
       }
     }
-
-    let top = y - h - 10; // where the next thing above the head goes
-    if (k === ART.BRUTE || elite || champion) {
-      const big = k === ART.BRUTE;
-      const bw = (big ? 76 : 46) * (champion ? 1.38 : clamp(z.sc, 0.75, 1.25)); // a champion's bar is wider, whatever its size
-      const bh = champion ? (big ? 15 : 12) : big ? 13 : 10;
-      top -= bh + (big ? 0 : 4) + (champion ? 4 : 0);
-      healthBar(g, x, top, bw, bh, num(e.hp, 1), champion);
-      if (elite) {
-        const broken = elite === ELITE_SLOT.shielded && e.shield !== true;
-        g.blit(badge(g, elite, broken), x - bw / 2 - (champion ? 13 : 9), top + bh / 2 + Math.sin(t * 4 + id) * 1.2);
+    if (skin === SKIN.molten) { // embers, going up
+      const ember = mote(g, '#ff7a22', 'ember');
+      for (let i = 0; i < 4; i++) {
+        const p = frac(t * (0.55 + i * 0.09) + id * 0.21 + i * 0.27);
+        g.blitK(ember, x + Math.sin(i * 2.1 + id + t * 1.6) * w * 0.8, y - h * (0.25 + 0.95 * p), (1.1 - p) * 0.95);
+      }
+    } else if (skin === SKIN.hasted) { // it is being chased, by a wasp
+      const a = t * 5.2 + id;
+      g.blit(wasp(g, Math.floor(t * 24) & 1), x + Math.cos(a) * (w + 9) - ahead * 3, y - h * 0.86 + Math.sin(a * 2.3) * 8);
+    } else if (skin === SKIN.leeching && art.gear) { // whatever is going, it goes in the flask
+      const red = mote(g, '#ff4a62', 'red');
+      const gx = x - ahead * art.gear[0] * sc;
+      const gy = y + art.gear[1] * sc;
+      for (let i = 0; i < 4; i++) {
+        const p = frac(t * 0.8 + i * 0.25 + id * 0.17);
+        const a = i * 1.9 + id + p * 2.2;
+        const far = (1 - p * p) * (w + 22 * sc);
+        g.blitK(red, gx + Math.cos(a) * far, gy + Math.sin(a) * far * 0.8, 0.45 + 0.65 * p);
       }
     }
-    if (champion) { // the crown bobs over the one that has to fall
-      top -= 15;
-      g.blit(crown(g), x, top - 2 + Math.sin(t * 5) * 2.5);
-      top -= 24;
+
+    let top = y - h - 9; // where the next thing above the head goes
+    if (k === ART.BRUTE || skin || champion) {
+      const big = k === ART.BRUTE;
+      const bw = Math.round((big ? 76 : 46) * (champion ? 1.38 : clamp(sc, 0.75, 1.25))); // a champion's bar is wider, whatever its size
+      const bh = champion ? 11 : big ? 10 : 9;
+      top -= bh + 3;
+      healthBar(g, x, top, bw, bh, num(e.hp, 1));
+      if (champion) g.blit(barCrown(g), x - bw / 2 - 12, top + bh / 2);
+      if (skin) g.blit(eliteStud(g, SKIN_NAME[skin], skin === SPENT), champion ? x + bw / 2 + 11 : x - bw / 2 - 7, top + bh / 2);
     }
-    if (st === 'windup' && (k === ART.SHOOTER || k === ART.BRUTE || (k === ART.FLYER || k === ART.FLYER_HELM))) {
+    if (st === 'windup' && (k === ART.SHOOTER || k === ART.BRUTE || art.flies)) {
       const big = k === ART.BRUTE ? 1.5 : 1;
-      g.blitK(bang(g), x, top - 16 * big, big * (1 + 0.14 * Math.sin(t * 26)));
+      g.blitK(bang(g), x, top - 14 * big, big * (1 + 0.14 * Math.sin(t * 26)));
     }
   }
 
   return {
+    /** What to bake before a mission starts: every pose its enemies can strike, and its champion's at the champion's size. */
+    warm(g, mission) {
+      claim(g);
+      const out = [];
+      for (const zone of list(mission && mission.zones)) {
+        if (!zone) continue;
+        for (const type in zone.mix) if (zone.mix[type] > 0) out.push(...jobs(g, type, 1));
+        if (zone.lock && zone.lock.type === 'slay') out.push(...jobs(g, zone.lock.enemy, TUNING.slay.scale));
+      }
+      return out;
+    },
+
     /**
      * Draw every enemy between world x `left` and `right`.
      * @param {object[]} enemies EnemyView list
@@ -431,12 +554,12 @@ export function createEnemies(options = {}) {
      * @param [fx] the effects layer, told when an elite's shield breaks
      */
     draw(g, enemies, groundY, left, right, fx) {
-      if (owner !== g.cache) { owner = g.cache; sizes.clear(); warmAt = 0; } // a new pixel scale or light: start over
-      one = sizeFor(g, SIZE_ONE);
-      if (options.prewarm) prewarm();
+      claim(g);
+      trickle();
+      const dt = g.t - lastT;
+      lastT = g.t;
       for (const r of rows) r.length = 0;
-      over.length = 0;
-      overDy.length = 0;
+      used = 0;
       champions.length = 0;
       for (const e of list(enemies)) {
         if (!e || typeof e !== 'object') continue;
@@ -447,19 +570,20 @@ export function createEnemies(options = {}) {
         else if (e.type === ENEMY.BRUTE) rows[0].push(e);
         else rows[1 + (e.type === ENEMY.BURSTER ? 2 : (((idNum(e.id) * 7) % 3) + 3) % 3)].push(e);
       }
-      for (const e of champions) sunburst(g, e);
-      // walkers get a little depth, so a crowd reads as rows instead of one flat line
+      for (const e of champions) spotlight(g, e);
+      // walkers get a little depth, so a crowd reads as rows instead of one flat line; each row's shadows lie under its bodies
       for (let r = 0; r < rows.length; r++) {
-        for (const e of rows[r]) {
-          const d = r === 4 ? 0 : r === 0 ? 2 : Math.abs(num(e.y) - groundY) < 2 ? (r - 1) * 3 : r - 1;
-          body(g, e, d, fx);
-        }
+        const from = used;
+        for (const e of rows[r]) pick(g, e, r === 4 ? 0 : r === 0 ? 2 : Math.abs(num(e.y) - groundY) < 2 ? (r - 1) * 3 : r - 1, dt);
+        for (let i = from; i < used; i++) shadow(g, picks[i], groundY);
+        for (let i = from; i < used; i++) body(g, picks[i], fx);
       }
-      for (let i = 0; i < over.length; i++) overlay(g, over[i], overDy[i]);
-      if (sizes.size > 1) { // forget sizes nobody has been drawn at for a while (a champion that fell, split copies long gone)
-        for (const [q, z] of sizes) if (q !== SIZE_ONE && (g.t - z.seen > SIZE_KEEP || g.t < z.seen)) sizes.delete(q);
+      for (let i = 0; i < used; i++) if (marked(picks[i])) overlay(g, picks[i]);
+      if (sets.size > 1) { // forget the sets nobody has been drawn from for a while (a champion that fell, split copies long gone)
+        for (const [key, z] of sets) if (key !== SIZE_ONE * 8 && g.t - z.seen > SET_KEEP) sets.delete(key);
       }
       if (shields.size > 64) shields.clear();
+      if (feet.size > 400) feet.clear();
     },
   };
 }
