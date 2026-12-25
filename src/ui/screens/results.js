@@ -28,13 +28,13 @@ export function mountResults(ctx, { summary }) {
   const cell = (glyph, name, value, extra = '') => h('div', { class: 'bb-tally-cell', 'data-tally': name.toLowerCase().replace(/\s+/g, '-') },
     icon(glyph), h('dt', { text: name }), h('dd', null, value, extra ? h('small', { text: extra }) : null));
   const tally = h('dl', { class: 'bb-tally', 'aria-label': 'The tally' },
-    cell('score', 'Score', whole(view.score)),
+    cell('cup', 'Score', whole(view.score)),
     cell('clock', 'Time', clock(view.time)),
     cell('skull', 'Bonked', whole(view.kills)),
     cell('coin', 'Gold', whole(view.gold)),
     cell('spark', 'XP', whole(view.xp)),
     cell('flame', 'Peak Fervor', view.fervorPeak > 0 ? `+${view.fervorPeak * 25}%` : 'None'),
-    cell('down2', 'Downed', view.downs === 1 ? 'Once' : view.downs > 0 ? `${whole(view.downs)} times` : 'Never'));
+    cell('broken', 'Downed', view.downs === 1 ? 'Once' : view.downs > 0 ? `${whole(view.downs)} times` : 'Never'));
   const levelUps = view.levelUps.length > 0
     ? h('div', { class: 'bb-levelups' }, view.levelUps.map((up) => h('div', { class: 'bb-levelup', 'data-levelup': up.to }, icon('star'), h('span', { text: levelUpLine(up) }))))
     : null;

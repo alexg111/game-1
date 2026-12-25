@@ -31,12 +31,11 @@
   #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   #ui { position: fixed; inset: 0; pointer-events: none; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-weight: 700; color: #2b2233; }
   #ui > * { pointer-events: auto; }
-  #sheet { position: fixed; inset: 0; overflow: auto; background: #f6dba8; padding: 16px; font: 800 12px 'Nunito', 'Trebuchet MS', sans-serif; color: #2b2233; }
-  #sheet .cell { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; width: 104px; margin: 0 6px 12px 0; text-align: center; vertical-align: top; }
-  #sheet .tile { width: 68px; height: 68px; box-sizing: border-box; border: 3px solid #2b2233; border-radius: 14px; box-shadow: 0 3px 0 #2b2233; display: grid; place-items: center; }
-  #sheet .tile svg { width: 48px; height: 48px; }
-  #sheet .big svg { width: 96px; height: 96px; }
+  #sheet { overflow: auto; padding: 16px; background: #e9dcc0; }
+  #sheet .cell { display: inline-flex; flex-direction: column; align-items: center; gap: 5px; margin: 0 8px 12px 0; text-align: center; vertical-align: top; font-size: 11px; line-height: 1.15; }
+  #sheet .cell .bb-tile { cursor: default; }
   #sheet h2 { font: 900 18px 'Grandstander', 'Trebuchet MS', sans-serif; margin: 6px 0 8px; }
+  #sheet .sign svg { width: 40px; height: 40px; }
 </style>
 </head>
 <body>
@@ -52,7 +51,9 @@ import { generateItem } from '../src/game/items.js';
 import { LEVEL_CAP, xpToNext } from '../src/game/progression.js';
 import { activeCharacter, applyMissionResult, equip, newSave, rankUpTalent, switchClass } from '../src/game/save.js';
 import { createRng } from '../src/shared/rng.js';
-import { DRAWN_BASES, classEmblem, icon, itemIcon, kindIcon } from '../src/ui/icons.js';
+import { ITEM_ART } from '../src/render/art/items.js';
+import { painted } from '../src/render/item-icons.js';
+import { SIGN_NAMES, classEmblem, icon, itemIcon } from '../src/ui/icons.js';
 import { createUi } from '../src/ui/ui.js';
 
 const params = new URLSearchParams(location.search);
@@ -179,28 +180,45 @@ const deepFreeze = (value) => {
 
 // ---- the picture sheet ------------------------------------------------------------------------------------------
 
-function showIcons() {
+async function showIcons() {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = '../src/ui/ui.css';
+  await new Promise((done) => { link.onload = done; document.head.append(link); });
   const sheet = document.createElement('div');
   sheet.id = 'sheet';
-  const tints = ['#f3ecdc', '#cfeed2', '#c9e3f7', '#e5d3f7'];
+  sheet.className = 'bb-app';
+  document.getElementById('ui').append(sheet);
   const title = (text) => { const el = document.createElement('h2'); el.textContent = text; sheet.append(el); };
-  const cell = (node, label, tint = '#fff3d6', big = false) => {
-    const wrap = document.createElement('div'); wrap.className = 'cell';
-    const tile = document.createElement('div'); tile.className = big ? 'big' : 'tile'; if (!big) tile.style.background = tint;
-    tile.append(node);
-    const text = document.createElement('div'); text.textContent = label;
-    wrap.append(tile, text); sheet.append(wrap);
+  const cell = (node, label, width) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'cell';
+    wrap.style.width = `${width}px`;
+    const text = document.createElement('div');
+    text.textContent = label;
+    wrap.append(node, text);
+    sheet.append(wrap);
   };
-  title('Item bases, at tile size');
-  BASES.forEach((base, i) => cell(itemIcon({ base: base.id, slot: base.slot }), base.name, tints[i % 4]));
-  title('Item bases, large');
-  BASES.forEach((base) => cell(itemIcon({ base: base.id, slot: base.slot }), base.id, '', true));
-  title('Kinds, screen pictures, class emblems');
-  for (const slot of ITEM_SLOTS) cell(kindIcon(slot), slot);
-  for (const name of ['coin', 'star', 'starEmpty', 'gem', 'bell', 'heart', 'up', 'down', 'same', 'check', 'lock', 'plus', 'clock', 'skull', 'flame', 'spark', 'down2', 'score', 'chest']) cell(icon(name), name);
-  for (const id of Object.keys(CLASSES)) cell(classEmblem(id), id);
-  document.body.append(sheet);
-  window.__undrawn = BASES.filter((base) => !DRAWN_BASES.includes(base.id)).map((base) => base.id);
+  const tile = (base, rarity) => {
+    const node = document.createElement('span');
+    node.className = `bb-tile bb-r${rarity}`;
+    node.dataset.base = base.id;
+    node.append(itemIcon({ base: base.id, rarity }));
+    return node;
+  };
+  title('Every item base, 48 px');
+  BASES.forEach((base) => cell(tile(base, 2), base.name, 48));
+  title('Every item base, 128 px');
+  BASES.forEach((base) => cell(tile(base, 2), base.name, 128));
+  title('The five rarities');
+  for (let rarity = 0; rarity <= 4; rarity++) for (const size of [48, 80]) cell(tile(BASES[(rarity * 7 + 4) % BASES.length], rarity), `${rarity}`, size);
+  title('Signs and class emblems');
+  const sign = (node) => { const wrap = document.createElement('span'); wrap.className = 'sign'; wrap.append(node); return wrap; };
+  for (const name of SIGN_NAMES) cell(sign(icon(name)), name, 56);
+  for (const id of Object.keys(CLASSES)) cell(sign(classEmblem(id)), id, 56);
+  window.__undrawn = BASES.filter((base) => !Object.hasOwn(ITEM_ART, base.id)).map((base) => base.id);
+  await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+  await painted();
 }
 
 // ---- a frozen frame of the game behind the pause screen --------------------------------------------------------
@@ -222,7 +240,7 @@ async function paintGame() {
 // ---- go -------------------------------------------------------------------------------------------------------------
 
 async function start() {
-  if (screen === 'icons') { showIcons(); return; }
+  if (screen === 'icons') { await showIcons(); return; }
 
   let save = { new: seedNew, rich: seedRich, full: seedFull }[stateName]();
   if (params.get('cap') === '1') {
@@ -259,6 +277,7 @@ async function start() {
   // and for the frame that paints them, so "ready" means the picture is complete.
   await import('../src/render/portrait.js').catch(() => null);
   await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+  await painted();
 }
 
 start().then(() => { window.__ready = true; }, (error) => { window.__error = String((error && error.stack) || error); throw error; });
