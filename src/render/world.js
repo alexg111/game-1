@@ -7,13 +7,13 @@ import { VIEW_W } from '../shared/contracts.js';
 import { createRng, hash32 } from '../shared/rng.js';
 import { mix, rgba } from './art/color.js';
 import { CURIOS, TILE, curio, groundTile, growth } from './art/ground.js';
-import { ellipse, glow, paint, spline } from './art/paint.js';
+import { glow, paint, spline } from './art/paint.js';
 import { BELL_AT, POST, belfryOpening, bell, deck, headstone, hour, post, tower } from './art/props.js';
 import { MAT } from './art/tex.js';
 import { GATE, LAMP, VEIL, bareTree, block, bush, fence, gateLeaf, lampGlow, lantern, padlock, pillars, veil } from './art/yard.js';
 import { warmGraves } from './spawners.js';
 import { castShadow } from './sprites.js';
-import { clamp01, easeOutBack, hash2, list, num, rand2 } from './util.js';
+import { easeOutBack, hash2, list, num, rand2 } from './util.js';
 
 const TOWER_TILT = -0.052; // 3 degrees, and counting
 const TOWER_SINK = 10; // how far below the ground line its foot is
