@@ -85,7 +85,7 @@ const rimOf = (g, v) => softSprite(g, `area|rim${v}`, -114, -114, 114, 114, (c) 
   const heat = 1 - off / 6;
   const glow = r < 99 ? 1 - (99 - r) / 36 : 1 - (r - 99) / 13;
   ramp(LAVA, heat > 0 ? 0.55 + heat * 0.5 : 0.5, out);
-  out[3] = (heat > 0 ? 0.35 + 0.65 * smooth(0, 0.6, heat) : 0.35 * within(glow) ** 2) * (1 - 0.6 * smooth(20, 50, y));
+  out[3] = (heat > 0 ? 0.35 + 0.65 * smooth(0, 0.6, heat) : 0.35 * within(glow) ** 2) * (1 - 0.72 * smooth(16, 44, y));
 }));
 const fillOf = (g) => softSprite(g, 'area|fill', -100, -100, 100, 100, (c) => {
   const f = c.createRadialGradient(0, 0, 0, 0, 0, 98);
@@ -111,20 +111,19 @@ const band = (g) => softSprite(g, 'area|band', -100, -30, 100, 16, (c) => {
 const post = (g) => softSprite(g, 'area|post', -9, -46, 9, 8, (c) => { c.scale(0.2, 1); haze(c, 0, -14, 32, '#ffd978', 0.85); c.scale(1.6, 0.18); haze(c, 0, 14, 28, '#fff3c4', 0.9); });
 
 /** Three sweeps of steel, seen from straight above: each a bright edge with the air it has cut trailing behind it. */
-const sweep = (g) => softSprite(g, 'area|sweep', -104, -104, 104, 104, (c) => {
-  const N = 26;
-  for (let k = 0; k < 3; k++) {
-    for (let i = 0; i < N; i++) {
-      const t = i / N; // 0 at the tail, 1 at the blade
-      const a = (k / 3) * TAU + t * 1.75;
-      c.strokeStyle = k ? '#eef4fa' : '#ffdf94';
-      c.beginPath(); c.arc(0, 0, 97 - 17 * t, a, a + 1.75 / N + 0.012);
-      c.globalAlpha = 0.5 * t * t; c.lineWidth = 34 * t; c.stroke();
-      c.beginPath(); c.arc(0, 0, 97, a, a + 1.75 / N + 0.012);
-      c.globalAlpha = t; c.lineWidth = 1.5 + 5 * t; c.stroke();
-    }
-  }
-});
+const sweep = (g) => softSprite(g, 'area|sweep', -104, -104, 104, 104, (c) => pixels(c, -104, -104, 104, 104, (x, y, out) => {
+  const r = Math.hypot(x, y);
+  if (r < 58 || r > 103) return;
+  const turn = frac(Math.atan2(y, x) / TAU + 1) * 3; // which of the three, and how far along it
+  const t = (turn % 1) * 1.18; // 0 at the tail, 1 at the blade
+  if (t > 1) return;
+  const wide = 6 + 34 * t;
+  const body = within((r - (101 - wide)) / wide) * (r < 101 ? 1 : (103 - r) / 2);
+  const edge = within(1 - Math.abs(r - 98.5) / (1.4 + 2.6 * t));
+  const [red, green, blue] = turn < 1 ? [255, 224, 150] : [238, 244, 250];
+  out[0] = red; out[1] = green; out[2] = blue;
+  out[3] = Math.min(1, body * body * 0.55 * t + edge * t * 1.1) * smooth(1, 0.97, t);
+}));
 
 // ---- the areas -------------------------------------------------------------------------------------------------
 
