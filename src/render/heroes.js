@@ -1,385 +1,358 @@
-// Heroes. There are only ever a few, and their weapon arm follows a free aim angle, so they are drawn as vectors
-// every frame instead of being baked. All four classes share one rig: a pose (from HeroView.anim) places the
-// feet, leans and squashes the body, and the class supplies the body and the weapon arm.
+// Heroes: from a HeroView to a figure on the screen. The poses are in art/poses.js, the figures themselves in
+// art/fletcher.js and its neighbours, and art/rig.js puts one together from baked parts on a stage of its own size.
+// From that stage come the body, its shadow on the ground, the halo, the white flash and the smear of a dash.
 //
-// Drawings face right with the centre of the feet at (0, 0); the Fletcher is the mockup's, point for point.
+// Between frames the renderer remembers a little about each hero (how far through his stride he is, the pose he is
+// coming from), so that his feet stay where they are put and one pose flows into the next. Without that memory (the
+// gallery's cells, portraits) the same view always gives the same picture.
 
 import { smallStar } from './bits.js';
 import { textStyle } from './gfx.js';
-import { INK, BONE, RED, GOLD, WHITE, SKIN, CHEEK, TUNIC, BOOT, WOOD, STEEL, MOUND, display } from './palette.js';
+import { display } from './palette.js';
 import { familyOf } from './names.js';
-import {
-  P, TAU, circ, dab, ell, fillInk, fillInkP, ink2, inkLine, isSilhouette, poly, rr, seg, silhouette, twinkle,
-} from './shapes.js';
-import { clamp01, easeOut, idNum, num, table } from './util.js';
-import * as W from './weapon-art.js';
+import { clamp, clamp01, easeOut, frac, idNum, list, num, table } from './util.js';
+import { rgba } from './art/color.js';
+import * as FLETCHER from './art/fletcher.js';
+import { between, gaitOf, poseOf } from './art/poses.js';
+import { livePen, penFor } from './art/rig.js';
+import { CREAM, INK } from './art/ui.js';
+import { makeCanvas } from './sprites.js';
 
-const HIP_PIVOT = 14; // the body leans and squashes about a point this far above the feet
+const TAU = Math.PI * 2;
+const DEG = 180 / Math.PI;
 const KEY_STYLE = textStyle(display(800, 13), INK);
+const NO_INFO = Object.freeze({ sinceShot: 99, sinceLand: 99, sinceHurt: 99 });
 
-/** Brow, eye, mouth and cheek around an eye at (ex, ey). mood: 0 calm, 1 wide-eyed, 2 gritted, 3 out cold. */
-function face(ctx, ex, ey, mood, mouth = true) {
-  circ(ctx, ex - 7, ey + 6, 3); dab(ctx, CHEEK);
-  if (mood !== 3) { circ(ctx, ex, ey, mood === 1 ? 2.7 : 2); dab(ctx, INK); }
-  ctx.beginPath();
-  if (mood === 3) {
-    seg(ctx, ex - 2.5, ey - 2.5, ex + 2.5, ey + 2.5);
-    seg(ctx, ex - 2.5, ey + 2.5, ex + 2.5, ey - 2.5);
-  } else if (mood === 1) seg(ctx, ex - 4, ey - 8, ex + 4, ey - 7.5);
-  else if (mood === 2) seg(ctx, ex - 4, ey - 7.5, ex + 4, ey - 3.5);
-  else seg(ctx, ex - 4, ey - 6, ex + 4, ey - 4);
-  if (mouth) {
-    if (mood === 1) { ctx.moveTo(ex + 4.5, ey + 7); ctx.arc(ex + 2.5, ey + 7, 2, 0, TAU); } else seg(ctx, ex, ey + 7, ex + 4, ey + 6);
+// ---- what each class does with its hands -----------------------------------------------------------------------
+
+/** The bow between two shots: loosed, a new arrow on the string, drawn again. `s`: seconds since the last one left. */
+function bowArm(a) {
+  if (a.charge > 0) return { pull: a.charge, hand: a.charge, loaded: true, kick: 0 };
+  if (a.family === 'crossbow') return { pull: 0, hand: 1, loaded: !a.firing || a.since > 0.05, kick: clamp01(1 - a.since / 0.09) };
+  if (!a.firing && a.since > 0.3) { // at rest: an arrow on the string, hardly drawn
+    const k = 0.16 + 0.84 * a.raise * clamp01(1.6 - a.since * 2);
+    return { pull: k, hand: k, loaded: true, kick: 0 };
   }
-  inkLine(ctx, 2.2);
+  const s = a.since < 5 ? a.since : frac(a.clock / 0.24) * 0.24; // no shot seen: run the cycle off the clock
+  if (s < 0.045) return { pull: 0, hand: 1 + 0.3 * easeOut(s / 0.045), loaded: false, kick: 1 - s / 0.06 };
+  if (s < 0.1) return { pull: 0, hand: 1.3 * (1 - (s - 0.045) / 0.055), loaded: false, kick: clamp01(1 - s / 0.12) };
+  const k = easeOut(clamp01((s - 0.1) / 0.1));
+  return { pull: k, hand: k, loaded: true, kick: 0 };
 }
 
-/** A cloak thrown wide for a glide; `flap` wobbles it. */
-function cloak(ctx, color, flap) {
-  ctx.beginPath();
-  ctx.moveTo(-10, -44); ctx.quadraticCurveTo(-34, -66 + flap, -56, -60 + flap * 2);
-  ctx.quadraticCurveTo(-44, -44, -48, -30 - flap); ctx.quadraticCurveTo(-30, -30, -12, -22);
-  ctx.closePath();
-  fillInk(ctx, color);
+const CLASSES = table({
+  fletcher: { id: 'fletcher', build: FLETCHER.BUILD, draw: FLETCHER.fletcher, arm: bowArm },
+});
+const classOf = (id) => CLASSES[id] || CLASSES.fletcher; // an unknown class is drawn as the Fletcher
+
+// ---- memory ----------------------------------------------------------------------------------------------------
+
+const memories = new WeakMap(); // Gfx -> Map(hero id -> what is remembered of that hero)
+
+function recall(g, h) {
+  let all = memories.get(g);
+  if (!all) { all = new Map(); memories.set(g, all); }
+  let m = all.get(h.id);
+  const x = num(h.x);
+  if (!m || Math.abs(x - m.x) > 300 || g.t < m.t) { // a new hero, or one who has been put somewhere else
+    if (all.size > 16) all.clear(); // a party is four; this is only a guard
+    m = { t: g.t, x, phase: null, anim: null, from: null, last: null, at: 0, raise: 0, calm: 9, hand: null };
+    all.set(h.id, m);
+  }
+  m.x = x;
+  m.dt = Math.min(0.1, g.t - m.t);
+  m.t = g.t;
+  return m;
 }
 
-// ---- Fletcher: the mockup's hooded archer ---------------------------------------------------------------------
+/** Where a hero's shots leave his hand, as an offset from his feet, or null if he has not been seen lately. */
+export function handOf(g, id) {
+  const all = memories.get(g);
+  const m = all && all.get(id);
+  return m && m.hand && g.t - m.t < 0.2 ? m.hand : null;
+}
 
-const fletcher = {
-  hipX: 5, hipY: -16, legW: 7, shoe: 7, stride: 1, pivot: [19, -30], tip: 54, top: 93,
-  body(ctx, p) {
-    if (p.cape) cloak(ctx, RED, p.flap);
-    ctx.save();
-    ctx.translate(-16, -50); ctx.rotate(p.tail);
-    poly(ctx, [-1, -2, -21, -11, -12, 4]); fillInk(ctx, RED);
-    ctx.restore();
-    rr(ctx, -15, -40, 30, 28, 10); fillInk(ctx, TUNIC);
-    ctx.beginPath(); seg(ctx, -14, -23, 14, -23); inkLine(ctx, 2.5);
-    fillInkP(ctx, P('M-19 -41Q-26 -72 -1 -76Q22 -76 22 -54Q22 -42 11 -39Z'), RED);
-    circ(ctx, 7, -53, 11); fillInk(ctx, SKIN);
-    fillInkP(ctx, P('M-2 -75Q6 -93 18 -91Q14 -80 5 -73Z'), GOLD, 2.5);
-    face(ctx, 11, -54, p.mood);
-  },
-  /** since: seconds since this hero last loosed; firing/charge from the view. */
-  arm(a) {
-    if (a.charge > 0) return { rot: 0, push: 0, pull: a.charge, loaded: true };
-    if (!a.firing) return { rot: 0, push: 0, pull: 0.3, loaded: true };
-    const s = a.since < 5 ? a.since : (a.t % 0.24); // no shot events seen: run the cycle off the clock
-    if (s < 0.05) return { rot: 0, push: 0, pull: 0, loaded: false }; // just loosed
-    return { rot: 0, push: 0, pull: easeOut(clamp01((s - 0.05) / 0.13)), loaded: true }; // drawing the next one
-  },
-  drawArm(ctx, m) {
-    if (m.weapon === 'crossbow') { // stock, a short prod across the front, the bolt on top
-      ctx.beginPath(); seg(ctx, -12, 0, 12, 0); ink2(ctx, SKIN, 4, 8);
-      ctx.beginPath(); seg(ctx, 6, 2, 40, 2); ink2(ctx, MOUND, 5, 9);
-      ctx.beginPath(); ctx.moveTo(34, -16); ctx.quadraticCurveTo(44 - m.pull * 3, 2, 34, 20); ink2(ctx, WOOD, 3.5, 7.5);
-      const sx = 34 - 14 * m.pull;
-      ctx.beginPath(); ctx.moveTo(34, -16); ctx.lineTo(sx, 2); ctx.lineTo(34, 20); inkLine(ctx, 1.5);
-      if (m.loaded) { ctx.translate(sx + 34, 2); W.bolt(ctx); }
-      return;
-    }
-    const tall = m.weapon === 'longbow' ? 1.22 : 1; // a longbow is the same bow, taller
-    ctx.beginPath(); ctx.moveTo(18, -28 * tall); ctx.quadraticCurveTo(44 - m.pull * 4, 0, 18, 28 * tall); ink2(ctx, WOOD, 4, 8);
-    const sx = 18 - 16 * m.pull;
-    ctx.beginPath(); ctx.moveTo(18, -28 * tall); ctx.lineTo(sx, 0); ctx.lineTo(18, 28 * tall); inkLine(ctx, 1.5);
-    ctx.beginPath(); seg(ctx, -12, 0, 20, 0); ink2(ctx, SKIN, 4, 8);
-    if (m.loaded) { ctx.translate(sx + 48, 0); W.arrow(ctx); }
-  },
-};
+// ---- posing ----------------------------------------------------------------------------------------------------
 
-// ---- Reaver: stocky, bearded, and never short of an axe ---------------------------------------------------------
-
-const REAVER_TUNIC = '#4f6f9f';
-const BEARD = '#e8893a';
-const reaver = {
-  hipX: 8, hipY: -15, legW: 9, shoe: 8.5, stride: 0.9, pivot: [13, -35], tip: 38, top: 90,
-  body(ctx, p) {
-    if (p.cape) cloak(ctx, '#8c4a3a', p.flap);
-    ctx.save(); ctx.translate(-15, -44); ctx.rotate(-0.6); W.axe(ctx); ctx.restore(); // the spare, across the back
-    rr(ctx, -21, -46, 42, 35, 13); fillInk(ctx, REAVER_TUNIC);
-    ctx.beginPath(); seg(ctx, -20, -22, 20, -22); inkLine(ctx, 2.5);
-    rr(ctx, -4.5, -26.5, 9, 9, 2); fillInk(ctx, GOLD, 2);
-    rr(ctx, -20, -52, 38, 11, 5.5); fillInk(ctx, BONE, 2.5); // fur collar
-    circ(ctx, 5, -60, 13.5); fillInk(ctx, SKIN);
-    fillInkP(ctx, P('M-7 -59Q-9 -38 8 -33Q23 -38 19 -59Q13 -51 6 -52Q0 -51 -7 -59Z'), BEARD);
-    fillInkP(ctx, P('M-7 -74Q-18 -77 -17 -90Q-9 -84 -3 -78Z'), BONE, 2.5);
-    fillInkP(ctx, P('M15 -76Q26 -79 26 -91Q18 -85 11 -79Z'), BONE, 2.5);
-    fillInkP(ctx, P('M-9 -63Q-9 -80 5 -80Q19 -80 19 -63Z'), STEEL);
-    ctx.beginPath(); seg(ctx, -8, -67, 18, -67); inkLine(ctx, 2);
-    face(ctx, 10, -57, p.mood === 0 ? 2 : p.mood, false);
-  },
-  arm(a) {
-    if (!a.firing && !(a.charge > 0)) return { rot: 0.1, push: 0, loaded: true }; // at the ready, axe held out in front
-    const s = a.since < 5 ? a.since : (a.t % 0.36);
-    if (s < 0.08) return { rot: 0.6, push: 3, loaded: false }; // just let go
-    const k = easeOut(clamp01((s - 0.08) / 0.2));
-    return { rot: 0.6 - 2.3 * k, push: 0, loaded: s > 0.12 }; // reach back for the next one
-  },
-  drawArm(ctx, m) {
-    ctx.beginPath(); seg(ctx, -6, 0, 18, 0); ink2(ctx, SKIN, 6.5, 10.5);
-    if (m.loaded) {
-      ctx.save();
-      ctx.translate(21, -9); ctx.rotate(0.2);
-      if (m.weapon === 'hammer') W.hammer(ctx); else W.axe(ctx, m.weapon === 'greataxe');
-      ctx.restore();
-    }
-    circ(ctx, 20, 0, 5.5); fillInk(ctx, SKIN, 2.5);
-  },
-};
-
-// ---- Hexer and Warden: stand-ins until their milestone, but nobody will mix them up ----------------------------
-
-const ROBE = '#a05aa8';
-const HAT = '#7d4390';
-const hexer = {
-  hipX: 6, hipY: -8, legW: 6, shoe: 6, stride: 0.6, pivot: [12, -34], tip: 40, top: 102,
-  body(ctx, p) {
-    if (p.cape) cloak(ctx, HAT, p.flap);
-    fillInkP(ctx, P('M-13 -44L13 -44L19 -5Q0 1 -19 -5Z'), ROBE);
-    ctx.beginPath(); seg(ctx, -15, -26, 15, -26); inkLine(ctx, 2.5);
-    twinkle(ctx, 0, -15, 5.5); fillInk(ctx, GOLD, 1.8);
-    circ(ctx, 5, -54, 11); fillInk(ctx, SKIN);
-    fillInkP(ctx, P('M-2 -50Q3 -30 14 -48Q7 -45 -2 -50Z'), BONE, 2.5);
-    fillInkP(ctx, P('M-8 -62Q-2 -90 -16 -102Q8 -100 17 -62Z'), HAT);
-    ell(ctx, 4, -62, 20, 5.5); fillInk(ctx, HAT);
-    ctx.beginPath(); ctx.moveTo(-8, -69); ctx.quadraticCurveTo(4, -66, 16, -69); inkLine(ctx, 3, GOLD);
-    face(ctx, 10, -55, p.mood, false);
-  },
-  arm(a) {
-    const s = a.since < 5 ? a.since : (a.t % 0.3);
-    return { rot: 0, push: a.firing ? 5 * (1 - clamp01(s / 0.12)) : 0, glow: a.firing ? 1 : 0.6, loaded: true };
-  },
-  drawArm(ctx, m) {
-    ctx.beginPath(); seg(ctx, 14, 0, 35, 0); ink2(ctx, WOOD, 3, 7);
-    ctx.beginPath(); seg(ctx, -6, 0, 11, 0); ink2(ctx, ROBE, 6, 10);
-    circ(ctx, 14, 0, 3.8); fillInk(ctx, SKIN, 2.2);
-    twinkle(ctx, 39, 0, 8 * m.glow); fillInk(ctx, GOLD, 1.8);
-  },
-};
-
-const TABARD = '#dba63e';
-const SHIELD = '#2f8f9d';
-const warden = {
-  hipX: 6, hipY: -15, legW: 8, shoe: 7.5, stride: 0.9, pivot: [2, -38], tip: 46, top: 78,
-  body(ctx, p) {
-    if (p.cape) cloak(ctx, SHIELD, p.flap);
-    rr(ctx, -16, -44, 32, 31, 9); fillInk(ctx, TABARD);
-    ctx.beginPath(); seg(ctx, -15, -24, 15, -24); inkLine(ctx, 2.5);
-    circ(ctx, 5, -56, 11.5); fillInk(ctx, SKIN);
-    fillInkP(ctx, P('M-6 -60Q-6 -75 5 -75Q16 -75 16 -60Z'), STEEL);
-    rr(ctx, -13, -62.5, 36, 6.5, 3.2); fillInk(ctx, STEEL, 2.5);
-    face(ctx, 10, -54.5, p.mood);
-    fillInkP(ctx, P('M6 -47L30 -47L30 -27Q30 -13 18 -7Q6 -13 6 -27Z'), SHIELD);
-    ctx.beginPath(); seg(ctx, 18, -45, 18, -10); seg(ctx, 8, -33, 28, -33); inkLine(ctx, 2.5, GOLD);
-    circ(ctx, 18, -33, 4); fillInk(ctx, GOLD, 2);
-  },
-  arm(a) {
-    const s = a.since < 5 ? a.since : (a.t % 0.4);
-    if (!a.firing) return { rot: 0, push: 0, loaded: true };
-    return s < 0.1 ? { rot: 0, push: 12, loaded: false } : { rot: 0, push: -8 * clamp01((s - 0.1) / 0.2), loaded: true };
-  },
-  drawArm(ctx, m) {
-    ctx.beginPath(); seg(ctx, -8, 0, 9, 0); ink2(ctx, SKIN, 5, 9);
-    if (m.loaded) { ctx.save(); ctx.translate(36, -1); W.javelin(ctx, SHIELD); ctx.restore(); }
-    circ(ctx, 10, 0, 4.2); fillInk(ctx, SKIN, 2.2);
-  },
-};
-
-const CLASSES = table({ fletcher, reaver, hexer, warden });
-const classOf = (id) => CLASSES[id] || fletcher; // an unknown class is drawn as the Fletcher
-
-// ---- poses ------------------------------------------------------------------------------------------------------
-
-function poseOf(h, cls, t, faceDir, sinceLand) {
-  const p = {
-    rot: 0, dx: 0, dy: 0, sx: 1, sy: 1, lf: [-7, 0], rf: [7, 0],
-    tail: 0, cape: false, flap: 0, mood: 0, streak: 0, lie: 0,
-  };
-  const aT = num(h.animT, t);
-  const anim = h.down ? 'down' : h.anim;
+/** Everything the art needs to draw a hero: his class, pose and hands, and which way he faces. */
+function stand(h, info, m, clock) {
+  const cls = classOf(h.classId);
+  const down = !!h.down || h.anim === 'down';
+  const anim = down ? 'down' : h.anim;
+  const simFacing = num(h.facing, 1) < 0 ? -1 : 1;
+  const aim = num(h.aim, simFacing < 0 ? Math.PI : 0);
+  // the body faces where the weapon points, so the arm never crosses behind the back
+  let face = simFacing;
+  if (!down && Math.abs(Math.cos(aim)) > 0.12) face = Math.cos(aim) < 0 ? -1 : 1;
   const vx = num(h.vx);
-  const fwd = vx * faceDir >= 0 ? 1 : -1; // -1: moving backwards while aiming the other way
-  switch (anim) {
-    case 'run': {
-      const speed = Math.max(140, Math.abs(vx) || 330);
-      const ph = ((aT * speed) / 118) * TAU; // one full cycle every 118 px
-      const s = Math.sin(ph);
-      const c = Math.cos(ph);
-      p.lf = [(-2 + 10 * s * fwd) * cls.stride, -Math.max(0, c) * 7];
-      p.rf = [(2 - 10 * s * fwd) * cls.stride, -Math.max(0, -c) * 7];
-      p.dy = -Math.abs(s) * 2.5;
-      p.rot = fwd > 0 ? 0.1 : -0.07;
-      p.tail = -0.3 + 0.14 * Math.sin(ph * 2);
-      break;
+  const back = vx * face < 0;
+  const speed = Math.max(90, Math.abs(vx) || 330);
+  const build = cls.build;
+
+  // how far through the stride: by the ground covered, so that a foot that is down stays put
+  const stride = gaitOf(build, speed, back).stride;
+  let phase = frac(((back ? -1 : 1) * num(h.animT) * speed) / stride);
+  if (m) {
+    if (m.phase !== null && anim === 'run') phase = frac(m.phase + (vx * face * m.dt) / stride);
+    m.phase = anim === 'run' ? phase : null;
+  }
+
+  const firing = !!h.firing || num(h.charge) > 0;
+  let raise = firing ? 1 : 0;
+  if (m) { // the weapon comes up at once and sinks again a while after the last shot
+    m.calm = firing ? 0 : m.calm + m.dt;
+    const want = m.calm < 0.5 ? 1 : 0;
+    m.raise += (want - m.raise) * (1 - Math.exp(-m.dt * (want ? 30 : 7)));
+    raise = m.raise;
+  }
+
+  let pose = poseOf(build, anim, { t: num(h.animT, clock), clock, phase, speed, back, ready: raise, id: idNum(h.id) % 7 });
+  const land = num(info.sinceLand, 99);
+  if (land < 0.18 && (anim === 'idle' || anim === 'run')) { // the knees give on touching down
+    const k = Math.sin(clamp01(1 - land / 0.18) * Math.PI * 0.5) ** 2;
+    pose.h -= build.leg * 0.17 * k; pose.lean += 7 * k; pose.lift += 0.7 * k;
+  }
+  if (m) {
+    if (m.anim !== anim) { m.from = m.last; m.at = clock; m.anim = anim; }
+    const over = anim === 'dodge' || anim === 'slam' ? 0.04 : 0.09;
+    if (m.from) {
+      const k = clamp01((clock - m.at) / over);
+      if (k < 1) pose = between(m.from, pose, k * k * (3 - 2 * k)); else m.from = null;
     }
-    case 'jump': p.lf = [-8, -10]; p.rf = [5, -3]; p.sx = 0.95; p.sy = 1.06; p.tail = -1; p.rot = 0.05; break;
-    case 'fall': p.lf = [-10, -4]; p.rf = [9, -7]; p.tail = 0.9 + 0.1 * Math.sin(t * 22); p.mood = 1; p.rot = -0.04; break;
-    case 'dodge':
-      p.rot = 0.5 * fwd; p.dy = 6; p.lf = [-17 * fwd, -5]; p.rf = [-6 * fwd, -1];
-      p.sx = 1.08; p.sy = 0.93; p.tail = -0.35; p.mood = 2; p.streak = fwd;
-      break;
-    case 'slide': p.rot = -0.42; p.dy = 12; p.dx = -4; p.lf = [9, -1]; p.rf = [19, -3]; p.tail = -0.25; p.mood = 2; p.streak = 1; break;
-    case 'slam': p.sx = 0.9; p.sy = 1.12; p.lf = [-4, 1]; p.rf = [4, 1]; p.tail = 1.35; p.mood = 2; p.streak = 2; break;
-    case 'glide':
-      p.rot = 0.22; p.lf = [-13, -6]; p.rf = [-5, -2]; p.cape = true; p.flap = 3 * Math.sin(t * 13);
-      p.tail = 0.3 + 0.08 * Math.sin(t * 14);
-      break;
-    case 'down': p.lie = easeOut(clamp01(aT / 0.22)); p.mood = 3; p.tail = 1; break;
-    default: p.dy = Math.sin(t * 2.6 + idNum(h.id)) * 0.9; p.tail = 0.05 * Math.sin(t * 2.6); break;
+    m.last = pose;
   }
-  if (sinceLand < 0.14 && (anim === 'idle' || anim === 'run')) { // a little squash on touching down
-    const k = 1 - sinceLand / 0.14;
-    p.sy *= 1 - 0.16 * k; p.sx *= 1 + 0.1 * k; p.dy += 2 * k;
-  }
-  return p;
+
+  const act = {
+    aim: Math.atan2(-Math.sin(aim), Math.cos(aim) * face) * DEG, raise, clock, // degrees above level
+    family: familyOf(h.look && h.look.primary),
+  };
+  Object.assign(act, cls.arm({ firing, charge: clamp01(num(h.charge)), since: num(info.sinceShot, 99), clock, raise, family: act.family }));
+  return { cls, pose, act, face, down, anim, aim, vx };
 }
 
-function streaks(ctx, kind, t) {
-  if (isSilhouette()) return;
-  ctx.globalAlpha = 0.55;
-  ctx.beginPath();
-  if (kind === 2) { // plunging down: lines above
-    for (let i = 0; i < 3; i++) {
-      const x = -15 + i * 15;
-      const y = -100 - (i % 2) * 8;
-      seg(ctx, x, y, x, y - 18 - ((i * 7 + Math.floor(t * 30)) % 3) * 6);
-    }
-  } else { // dashing: lines behind
-    const dir = kind < 0 ? 1 : -1;
-    for (let i = 0; i < 3; i++) {
-      const y = -58 + i * 19;
-      const x = 30 + (i % 2) * 8;
-      seg(ctx, dir * x, y, dir * (x + 20 + ((i * 5 + Math.floor(t * 30)) % 3) * 7), y);
+/** Paint a hero straight onto `ctx`, feet at the origin, afresh: for portraits. */
+export function paintHero(ctx, kit, h, act) {
+  const s = stand(h, NO_INFO, null, 0);
+  s.cls.draw(livePen(ctx, kit.KF, s.face > 0 ? -1 : 1), s.pose, { ...s.act, ...act });
+}
+
+// ---- light and shade --------------------------------------------------------------------------------------------
+
+const SMALL = 4; // the stage shrunk by this much and stretched again is soft without any blurring
+const SOFTEST = 9;
+
+/** The figure on the stage as a soft shape in one colour, `small` times smaller. */
+function soften(g, fig, color, small) {
+  const slot = `hero|soft${small}`;
+  let s = g.cache.get(slot);
+  if (!s) {
+    const img = makeCanvas(fig.w / small, fig.h / small);
+    s = { img, ctx: img.getContext('2d'), ox: fig.ox / small, oy: fig.oy / small };
+    s.ctx.imageSmoothingQuality = small > 5 ? 'medium' : 'low';
+    g.cache.set(slot, s);
+  }
+  s.ctx.globalCompositeOperation = 'copy';
+  s.ctx.drawImage(fig.img, 0, 0, fig.w / small, fig.h / small);
+  s.ctx.globalCompositeOperation = 'source-in';
+  s.ctx.fillStyle = color;
+  s.ctx.fillRect(0, 0, s.img.width, s.img.height);
+  return s;
+}
+
+/** A pool of dark where something touches the ground. */
+const pool = (g) => g.sprite('hero|pool', -16, -5, 16, 5, (c) => {
+  const G = g.kit.K.light.ground;
+  c.scale(1, 0.26);
+  const r = c.createRadialGradient(0, 0, 0, 0, 0, 16);
+  r.addColorStop(0, rgba(G.col, 0.85)); r.addColorStop(0.45, rgba(G.col, 0.45)); r.addColorStop(1, rgba(G.col, 0));
+  c.fillStyle = r; c.fillRect(-16, -16, 32, 32);
+});
+
+/** What is under (x, y): the height of the nearest ledge or the ground, and how far it reaches. Null if nobody knows. */
+function floorUnder(mission, x, y) {
+  const gy = num(mission && mission.groundY, NaN);
+  let floor = gy >= y - 4 ? { y: gy, x0: -Infinity, x1: Infinity, ledge: false } : null;
+  for (const p of list(mission && mission.platforms)) {
+    if (p && p.y >= y - 4 && x > p.x - 8 && x < p.x + p.w + 8 && !(floor && floor.y <= p.y)) floor = { y: p.y, x0: p.x, x1: p.x + p.w, ledge: true };
+  }
+  return floor;
+}
+
+/** His shadow: his own shape laid along the ground away from the light, and the dark under each foot. */
+function shade(g, fig, x, y, s, floor) {
+  const { ctx } = g;
+  const G = g.kit.K.light.ground;
+  const up = Math.max(0, floor.y - y);
+  const fade = clamp01(1 - up / 260); // softer and further off the higher he is
+  if (fade <= 0) return;
+  const side = g.kit.K.light.dir[0] < 0 ? 1 : -1;
+  const flat = floor.ledge ? 0.05 : G.flat; // a ledge has little ground in front of it for a shadow to fall on
+  const spot = pool(g);
+  ctx.save();
+  if (floor.ledge) { g.world(); ctx.beginPath(); ctx.rect(floor.x0, floor.y - 20, floor.x1 - floor.x0, 40); ctx.clip(); }
+  const sm = soften(g, fig, G.col, SMALL);
+  ctx.setTransform(SMALL, 0, -side * G.shear * SMALL, -flat * SMALL, (x + side * G.shear * up) * g.S + g.ox, (floor.y + flat * up) * g.S + g.oy);
+  ctx.globalAlpha = (G.passes > 1 ? 0.66 : 0.4) * fade * fade;
+  ctx.drawImage(sm.img, -sm.ox, -sm.oy);
+  g.dirty();
+  if (up > 6 || s.down) {
+    ctx.globalAlpha = 0.55 * fade;
+    g.blitXY(spot, x, floor.y, s.down ? 2.6 : 1.7 - fade * 0.5, 1.2);
+  } else {
+    const p = s.pose;
+    for (const [u, h] of [[p.nu, p.nh], [p.fu, p.fh]]) {
+      const k = clamp01(1.25 - (h + up) / 13);
+      if (k > 0) { ctx.globalAlpha = 0.85 * k; g.blitK(spot, x + s.face * (u + 1.5), floor.y, 0.5 + 0.18 * k); }
     }
   }
-  inkLine(ctx, 2.5);
+  ctx.restore();
+  g.dirty();
+}
+
+/** Soft light all round him: a glow in the air, and his own shape a little larger than himself. */
+function halo(g, fig, x, y, color, amount) {
+  const { ctx } = g;
+  const air = g.sprite(`hero|glow${color}`, -62, -70, 62, 70, (c) => {
+    c.scale(1, 1.12);
+    const r = c.createRadialGradient(0, 0, 8, 0, 0, 62);
+    r.addColorStop(0, rgba(color, 0.5)); r.addColorStop(0.5, rgba(color, 0.2)); r.addColorStop(1, rgba(color, 0));
+    c.fillStyle = r; c.fillRect(-62, -62, 124, 124);
+  });
+  ctx.globalCompositeOperation = 'screen';
+  ctx.globalAlpha = Math.min(1, amount * 0.85);
+  g.blit(air, x, y - 38);
+  const sm = soften(g, fig, color, SOFTEST);
+  ctx.globalAlpha = amount * 0.26;
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU;
+    ctx.setTransform(SOFTEST, 0, 0, SOFTEST, x * g.S + g.ox + Math.cos(a) * 3 * g.S, y * g.S + g.oy + Math.sin(a) * 3 * g.S);
+    ctx.drawImage(sm.img, -sm.ox, -sm.oy);
+  }
   ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  g.dirty();
 }
 
-/** The figure itself, facing right, feet at the origin. `m` is the weapon arm's state; `angle` its local aim. */
-function figure(ctx, cls, p, m, angle, t) {
-  if (p.streak) streaks(ctx, p.streak, t);
-  if (p.lie > 0) { // flat on its back, face to the sky
-    ctx.translate(0, 17 * p.lie); ctx.translate(0, -38); ctx.rotate(-Math.PI / 2 * p.lie); ctx.translate(0, 38);
+/** What the eye keeps of something fast: his own colours drawn out behind him along (dx, dy), and a few fine streaks. */
+function smear(g, fig, x, y, dx, dy) {
+  const { ctx } = g;
+  const across = dy !== 0;
+  const slot = across ? 'hero|smearDown' : 'hero|smear';
+  let s = g.cache.get(slot);
+  if (!s) { // squeezed to a few pixels along the way he goes: stretched out again, that is a blur
+    const img = across ? makeCanvas(fig.w / 3, 14) : makeCanvas(14, fig.h / 3);
+    s = { img, ctx: img.getContext('2d') };
+    s.ctx.imageSmoothingQuality = 'high';
+    g.cache.set(slot, s);
   }
-  const c = Math.cos(p.rot);
-  const s = Math.sin(p.rot);
-  const bx = (x, y) => p.dx + x * p.sx * c - (y + HIP_PIVOT) * p.sy * s;
-  const by = (x, y) => -HIP_PIVOT + p.dy + x * p.sx * s + (y + HIP_PIVOT) * p.sy * c;
-  ctx.beginPath();
-  seg(ctx, bx(-cls.hipX, cls.hipY), by(-cls.hipX, cls.hipY), p.lf[0], p.lf[1] - 2);
-  seg(ctx, bx(cls.hipX, cls.hipY), by(cls.hipX, cls.hipY), p.rf[0], p.rf[1] - 2);
-  inkLine(ctx, cls.legW);
-  ell(ctx, p.lf[0] - 2, p.lf[1] - 1, cls.shoe, cls.shoe * 0.58); fillInk(ctx, BOOT, 2.5);
-  ell(ctx, p.rf[0] + 3, p.rf[1] - 1, cls.shoe, cls.shoe * 0.58); fillInk(ctx, BOOT, 2.5);
-  ctx.save();
-  ctx.translate(p.dx, -HIP_PIVOT + p.dy); ctx.rotate(p.rot); ctx.scale(p.sx, p.sy); ctx.translate(0, HIP_PIVOT);
-  cls.body(ctx, p);
-  ctx.restore();
-  if (p.lie > 0.5) return; // out cold: no weapon arm
-  ctx.save();
-  ctx.translate(bx(cls.pivot[0], cls.pivot[1]), by(cls.pivot[0], cls.pivot[1]));
-  ctx.rotate(angle + m.rot);
-  if (m.push) ctx.translate(m.push, 0);
-  cls.drawArm(ctx, m);
-  ctx.restore();
+  const { width: w, height: h } = s.img;
+  s.ctx.globalCompositeOperation = 'copy';
+  const near = 60 * g.S; // only the body itself, not the whole stage
+  if (across) s.ctx.drawImage(fig.img, 0, fig.oy - 90 * g.S, fig.w, 90 * g.S, 0, 0, w, h);
+  else s.ctx.drawImage(fig.img, fig.ox - near / 2, 0, near, fig.h, 0, 0, w, h);
+  s.ctx.globalCompositeOperation = 'destination-in';
+  const l = across ? s.ctx.createLinearGradient(0, h, 0, 0) : s.ctx.createLinearGradient(dx > 0 ? w : 0, 0, dx > 0 ? 0 : w, 0);
+  l.addColorStop(0.08, 'rgba(0,0,0,0)'); l.addColorStop(0.28, 'rgba(0,0,0,0.75)'); l.addColorStop(0.45, 'rgba(0,0,0,0.42)'); l.addColorStop(1, 'rgba(0,0,0,0)');
+  s.ctx.fillStyle = l; s.ctx.fillRect(0, 0, w, h);
+  g.dev();
+  const long = 120 * g.S;
+  const px = x * g.S + g.ox;
+  const py = y * g.S + g.oy;
+  if (across) ctx.drawImage(s.img, px - fig.ox, py - 20 * g.S - long, fig.w, long);
+  else ctx.drawImage(s.img, dx > 0 ? px - long : px, py - fig.oy, long, fig.h);
+
+  g.world();
+  const pale = g.kit.K.light.rim.col;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    const n = (i * 7 + Math.floor(g.t * 30)) % 5;
+    const off = (i - 2) * 11 + (n - 2) * 1.6;
+    const [sx, sy] = dx ? [x - dx * (18 + n * 5), y - 30 + off] : [x + off * 0.8, y - dy * (30 + n * 6)];
+    const len = 34 + n * 13;
+    const f = ctx.createLinearGradient(sx, sy, sx - dx * len, sy - dy * len);
+    f.addColorStop(0, rgba(pale, 0)); f.addColorStop(0.2, rgba(pale, 0.45)); f.addColorStop(1, rgba(pale, 0));
+    ctx.strokeStyle = f; ctx.lineWidth = 0.9 + (i % 2) * 0.5;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - dx * len, sy - dy * len); ctx.stroke();
+  }
 }
+
+// ---- the interface over their heads -------------------------------------------------------------------------------
 
 function chargeRing(g, x, y, charge) {
-  const ctx = g.ctx;
+  const { ctx } = g;
   const full = charge >= 0.995;
+  g.world();
   ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.arc(x, y, 11, 0, TAU);
-  ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.stroke();
-  ctx.strokeStyle = BONE; ctx.lineWidth = 4; ctx.stroke();
-  ctx.beginPath(); ctx.arc(x, y, 11, -Math.PI / 2, -Math.PI / 2 + TAU * clamp01(charge));
-  ctx.strokeStyle = full && Math.floor(g.t * 12) % 2 ? WHITE : full ? GOLD : RED; ctx.lineWidth = 4; ctx.stroke();
+  const ring = (w, col, a = 1) => { ctx.lineWidth = w; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(x, y, 9, -Math.PI / 2, -Math.PI / 2 + TAU * a); ctx.stroke(); };
+  ring(6.4, rgba(INK, 0.9)); ring(4.6, CREAM); ring(3.2, '#2c2230');
+  ring(3.2, full ? (Math.floor(g.t * 12) % 2 ? '#fffbe8' : '#f6cc52') : '#e0a93a', clamp01(charge));
 }
 
-function lifeBar(g, cx, top, hp) {
-  const ctx = g.ctx;
-  rr(ctx, cx - 21, top, 42, 9, 4.5);
-  ctx.fillStyle = BONE; ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
-  if (hp > 0.02) { rr(ctx, cx - 18.5, top + 2.5, Math.max(4, 37 * clamp01(hp)), 4, 2); ctx.fillStyle = RED; ctx.fill(); }
+function lifeBar(g, cx, y, hp) {
+  const { ctx } = g;
+  const w = 40;
+  g.world();
+  const box = (x, top, bw, bh, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x, top, bw, bh, bh / 2); ctx.fill(); };
+  box(cx - w / 2 - 2.4, y - 2.4, w + 4.8, 9.8, rgba(INK, 0.85));
+  box(cx - w / 2 - 1.4, y - 1.4, w + 2.8, 7.8, CREAM);
+  box(cx - w / 2, y, w, 5, '#241a26');
+  if (hp > 0.02) { box(cx - w / 2, y, Math.max(5, w * hp), 5, '#cf4a35'); box(cx - w / 2 + 1.5, y + 0.9, Math.max(2, w * hp - 3), 1.2, 'rgba(255,225,205,0.45)'); }
 }
 
-const NO_INFO = Object.freeze({ sinceShot: 99, sinceLand: 99, sinceHurt: 99 });
+/** The key to hold over a hero who can be raised. */
+const key = (g) => g.sprite('@hero|key', -16, -16, 16, 18, (c) => {
+  c.save(); c.shadowColor = 'rgba(7,5,12,0.45)'; c.shadowBlur = 4 * g.S; c.shadowOffsetY = 1.5 * g.S; c.fillStyle = INK; c.beginPath(); c.roundRect(-11, -11, 22, 23.5, 6); c.fill(); c.restore();
+  c.fillStyle = '#d9caa4'; c.beginPath(); c.roundRect(-10, -10, 20, 21.5, 5); c.fill();
+  c.fillStyle = CREAM; c.beginPath(); c.roundRect(-10, -10, 20, 18.5, 5); c.fill();
+  c.font = KEY_STYLE.font; c.textAlign = 'center'; c.fillStyle = INK; c.fillText('F', 0, 4);
+});
+
+// ---- drawing ----------------------------------------------------------------------------------------------------
 
 /**
  * Draw one hero from a HeroView.
- * @param {object} [info] what the renderer remembers about this hero: seconds since its last shot, landing and hurt
+ * @param {object} [info] what the renderer remembers about this hero: seconds since the last shot, landing and hurt.
+ *                 The frozen default means nothing is known, and then nothing is remembered between frames either
  * @param {boolean} [isMe] the view's own hero: no health bar over its head (the HUD has it)
+ * @param {object} [mission] MissionDef: where the ground and the ledges are, for his shadow. No mission, no shadow
  */
-export function drawHero(g, h, info = NO_INFO, isMe = true) {
-  const ctx = g.ctx;
-  const t = g.t;
-  const cls = classOf(h.classId);
+export function drawHero(g, h, info = NO_INFO, isMe = true, mission = null) {
+  const { ctx } = g;
   const x = num(h.x);
   const y = num(h.y);
-  const down = !!h.down || h.anim === 'down';
-  const simFacing = num(h.facing, 1) < 0 ? -1 : 1;
-  const aim = num(h.aim, simFacing < 0 ? Math.PI : 0);
-  const whirl = h.ability === 'whirl' && !down;
+  const m = Object.isFrozen(info) ? null : recall(g, h);
+  const s = stand(h, info, m, g.t);
+  const { cls, pose, down, anim, aim, face } = s;
 
-  // the body faces where the weapon points, so the arm never crosses behind the back
-  let faceDir = simFacing;
-  const ca = Math.cos(aim);
-  if (!down && h.anim !== 'slide' && Math.abs(ca) > 0.12) faceDir = ca < 0 ? -1 : 1;
-  if (whirl) faceDir = Math.floor(t * 12) % 2 ? 1 : -1; // spinning
+  const pen = penFor(g);
+  pen.begin(cls.id, face > 0 ? -1 : 1);
+  const [hx, hy] = cls.draw(pen, pose, s.act);
+  const hand = { x: -hx * face, y: hy };
+  if (m) m.hand = hand;
+  const fig = pen.figure;
 
-  const p = poseOf(h, cls, t, faceDir, num(info.sinceLand, 99));
-  const m = cls.arm({ firing: !!h.firing, charge: num(h.charge), since: num(info.sinceShot, 99), t });
-  m.weapon = familyOf(h.look && h.look.primary); // what is in the hand follows the family of what is equipped
-  let angle = faceDir > 0 ? aim : Math.PI - aim;
-  if (whirl) { angle = 0; m.rot = 0; m.loaded = true; }
-
-  g.world();
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(faceDir, 1);
-  ctx.lineJoin = 'round';
-  const hurt = num(info.sinceHurt, 99) < 0.09;
-  try {
-    if (hurt) {
-      silhouette(WHITE, 0); // a hit: one white frame or two
-      ctx.save(); figure(ctx, cls, p, m, angle, t); ctx.restore();
-    } else {
-      if (h.invuln && !down) { // immune: a bright halo that flickers between white and gold
-        silhouette(Math.floor(t * 10) % 2 ? GOLD : WHITE, 8);
-        ctx.save(); figure(ctx, cls, p, m, angle, t); ctx.restore();
-      } else if (h.ability && !down) { // the class ability is running: a steady gold halo
-        silhouette(GOLD, 6);
-        ctx.save(); figure(ctx, cls, p, m, angle, t); ctx.restore();
-      }
-      silhouette(null);
-      figure(ctx, cls, p, m, angle, t);
-    }
-  } finally {
-    silhouette(null);
-    ctx.restore();
+  const floor = floorUnder(mission, x, y);
+  if (floor) shade(g, fig, x, y, s, floor);
+  if (anim === 'dodge' || anim === 'slide') smear(g, fig, x, y, s.vx < 0 ? -1 : 1, 0);
+  else if (anim === 'slam') smear(g, fig, x, y, 0, 1);
+  if (!down && h.invuln) halo(g, fig, x, y, '#fff6dc', 0.75 + 0.35 * Math.sin(g.t * 26));
+  else if (!down && h.ability) halo(g, fig, x, y, '#ffc65a', 0.85 + 0.12 * Math.sin(g.t * 9));
+  if (num(info.sinceHurt, 99) < 0.09) { // a hit: white for a frame or two
+    pen.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    pen.ctx.globalCompositeOperation = 'source-atop';
+    pen.ctx.fillStyle = 'rgba(255,252,244,0.86)';
+    pen.ctx.fillRect(0, 0, fig.w, fig.h);
   }
+  g.blit(fig, x, y);
 
-  // the rest is not mirrored
   const charge = num(h.charge);
-  if (charge > 0.02 && !down) {
-    const c = Math.cos(p.rot);
-    const s = Math.sin(p.rot);
-    const px = p.dx + cls.pivot[0] * p.sx * c - (cls.pivot[1] + HIP_PIVOT) * p.sy * s;
-    const py = -HIP_PIVOT + p.dy + cls.pivot[0] * p.sx * s + (cls.pivot[1] + HIP_PIVOT) * p.sy * c;
-    chargeRing(g, x + faceDir * px + Math.cos(aim) * (cls.tip + 20), y + py + Math.sin(aim) * (cls.tip + 20), charge);
-  }
-  if (!isMe && !down) lifeBar(g, x, y - cls.top - 16, num(h.hp, 1) / Math.max(1, num(h.maxHp, 1)));
+  if (charge > 0.02 && !down) chargeRing(g, x + hand.x + Math.cos(aim) * 24, y + hand.y + Math.sin(aim) * 24, clamp(charge, 0, 1));
+  if (!isMe && !down) lifeBar(g, x, y - cls.build.tall - 16, clamp01(num(h.hp, 1) / Math.max(1, num(h.maxHp, 1))));
   if (down) {
     for (let i = 0; i < 3; i++) {
-      const a = t * 5 + (i * TAU) / 3;
-      g.blit(smallStar(g), x - faceDir * 34 + Math.cos(a) * 15, y - 42 + Math.sin(a) * 4);
+      const a = g.t * 5 + (i * TAU) / 3;
+      g.blit(smallStar(g), x - face * 34 + Math.cos(a) * 13, y - 26 + Math.sin(a) * 4);
     }
-    if (!isMe) { // an ally can be raised: show the key
-      const ky = y - 78 + Math.sin(t * 4) * 2;
-      g.world();
-      rr(ctx, x - 11, ky - 11, 22, 22, 6); ctx.fillStyle = BONE; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
-      g.text(KEY_STYLE, 'F', x, ky + 5, 0.5);
-    }
+    if (!isMe) g.blit(key(g), x, y - 62 + Math.sin(g.t * 4) * 2); // an ally can be raised: show the key
   }
 }
