@@ -1,7 +1,8 @@
 // Vector art for the Risen. Every pose is drawn facing LEFT with the centre of the feet at (0, 0), exactly as
 // in the tone mockup; enemies.js bakes the poses into sprites and mirrors them for the other direction.
 //
-// Each entry of ENEMY_ART has: box (the area a pose may paint), frames (named frame numbers), draw(ctx, frame, aim),
+// Each entry of ENEMY_ART has: box (the area a pose may paint), frames (how many), draw(ctx, frame, aim), lit (painted
+// under the picture's light: the pose that faces right is painted again, not mirrored),
 // a few measurements the overlay code uses (h: height of the head top, w: half width), and shield: where an
 // elite's shield hangs in front of it, as [x, y, size].
 
@@ -10,6 +11,8 @@ import {
   ELITE_COLOR,
 } from './palette.js';
 import { P, TAU, burst, circ, ell, fillInk, fillInkP, ink2, inkLine, inkLineP, rr, seg } from './shapes.js';
+import { skeleton } from './art/skeleton.js';
+import { KF } from './art/style.js';
 
 /** Two small crosses for a stunned face. */
 function crossEyes(ctx, x1, y1, x2, y2, r) {
@@ -19,61 +22,42 @@ function crossEyes(ctx, x1, y1, x2, y2, r) {
   inkLine(ctx, 2);
 }
 
-// ---- rusher: bone rabble with a club; the second variant wears a pot --------------------------------------------
+// ---- rusher: bone rabble. A cut-out skeleton (art/skeleton.js) posed frame by frame; four of them go round ------
 
 export const RUSHER = { RUN: 0, RUN_N: 8, IDLE: 8, WINDUP: 9, SWING: 10, HIT: 11, STUN: 12 };
 
-function rusherPose(f) {
-  if (f < RUSHER.RUN_N) {
-    const a = (f / RUSHER.RUN_N) * TAU;
-    const s = Math.sin(a);
-    const c = Math.cos(a);
-    const by = -1.6 * Math.abs(s);
-    const hand = [-17 + 1.2 * c, -33 + by + 1.5 * s];
-    return {
-      by, hx: 0, hy: by * 0.4,
-      lf: [-6 + 8 * s, -1 - 4 * Math.max(0, -c)], rf: [6 - 8 * s, -1 - 4 * Math.max(0, c)],
-      hand, tip: [hand[0] - 8 + 2.5 * s, hand[1] - 14 + 1.5 * c], off: [15 + 2 * s, -15 + by - 2.5 * s],
-    };
-  }
-  switch (f) {
-    case RUSHER.WINDUP: return { by: 0, hx: 1.5, hy: -0.5, lf: [-8, -1], rf: [9, -1], hand: [-10, -40], tip: [-1, -56], off: [14, -20] };
-    case RUSHER.SWING: return { by: 0, hx: -1, hy: 0, lf: [-9, -1], rf: [9, -1], hand: [-20, -31], tip: [-35, -39], off: [13, -14] };
-    case RUSHER.HIT: return { by: 1, hx: -3.5, hy: 1.5, lf: [-11, -1], rf: [8, -1], hand: [-19, -21], tip: [-35, -13], off: [12, -12] };
-    case RUSHER.STUN: return { by: 1, hx: 1, hy: 2, lf: [-8, -1], rf: [8, -1], hand: [-13, -13], tip: [-21, -3], off: [13, -12], dizzy: true };
-    default: return { by: 0, hx: 0, hy: 0, lf: [-9, -1], rf: [10, -2], hand: [-17, -33], tip: [-25, -47], off: [15, -15] }; // the mockup's pose
-  }
+const D2R = TAU / 360;
+/** The lurching run: each leg swings from the hip, the knee folding as the foot comes through; the club stays up. */
+function rusherRun(f) {
+  const ph = (f / RUSHER.RUN_N) * TAU;
+  const leg = (p) => {
+    const thigh = 5 + 33 * Math.sin(p);
+    const fold = 9 + 54 * Math.max(0, Math.cos(p)) ** 1.4; // most bent in the middle of the swing forward
+    return [thigh, thigh - fold];
+  };
+  const s = Math.sin(ph);
+  return {
+    lean: 13 + 3 * Math.sin(ph * 2), head: -5 + 4 * Math.sin(ph * 2 + 1), jaw: 9 + 9 * Math.abs(s),
+    legN: leg(ph), legF: leg(ph + Math.PI),
+    armN: [122 + 10 * s, 150 + 16 * Math.sin(ph + 0.6)], armF: [46 - 15 * s, 92 - 13 * s], tool: -18 + 8 * s,
+  };
 }
-
-function drawRusher(ctx, f, pot) {
-  const o = rusherPose(f);
-  const by = o.by;
-  ctx.beginPath();
-  seg(ctx, -3, -13 + by, o.lf[0], o.lf[1]);
-  seg(ctx, 3, -13 + by, o.rf[0], o.rf[1]);
-  seg(ctx, -7, -23 + by, o.hand[0], o.hand[1]);
-  seg(ctx, 7, -23 + by, o.off[0], o.off[1]);
-  ink2(ctx, BONE, 3, 7);
-  rr(ctx, -8, -27 + by, 16, 15, 5); fillInk(ctx, BONE);
-  ctx.beginPath(); seg(ctx, -4, -22 + by, 4, -22 + by); seg(ctx, -4, -17 + by, 4, -17 + by); inkLine(ctx, 2);
-  ctx.beginPath(); seg(ctx, o.hand[0], o.hand[1], o.tip[0], o.tip[1]); ink2(ctx, WOOD, 5, 9);
-  const hx = -1 + o.hx;
-  const hy = -39 + by + o.hy;
-  circ(ctx, hx, hy, 12); fillInk(ctx, BONE);
-  if (o.dizzy) crossEyes(ctx, hx - 5, hy - 2, hx + 3.5, hy - 1, 2.6);
-  else {
-    ctx.fillStyle = INK;
-    ell(ctx, hx - 5, hy - 2, 3, 4.2); ctx.fill();
-    ell(ctx, hx + 3.5, hy - 1, 2.4, 3.2); ctx.fill();
-  }
-  ctx.beginPath(); seg(ctx, hx - 7, hy + 6, hx + 3, hy + 6); seg(ctx, hx - 4, hy + 4, hx - 4, hy + 8); seg(ctx, hx - 1, hy + 4, hx - 1, hy + 8);
-  inkLine(ctx, 1.6);
-  if (pot) {
-    ctx.beginPath();
-    ctx.moveTo(hx - 12, hy - 7); ctx.lineTo(hx - 10, hy - 19); ctx.lineTo(hx + 10, hy - 19); ctx.lineTo(hx + 12, hy - 7); ctx.closePath();
-    fillInk(ctx, STEEL);
-    ctx.beginPath(); seg(ctx, hx + 10, hy - 15, hx + 17, hy - 15); inkLine(ctx, 3);
-  }
+const RUSHER_POSE = {
+  [RUSHER.IDLE]: 'stand',
+  [RUSHER.WINDUP]: 'wind',
+  [RUSHER.SWING]: 'swing',
+  [RUSHER.HIT]: { lean: 27, head: 7, jaw: 26, legN: [44, 18], legF: [-32, -42], armN: [28, 66], armF: [58, 100], tool: 64 },
+  [RUSHER.STUN]: { lean: -7, head: 15, jaw: 34, legN: [13, -7], legF: [-15, -26], armN: [-14, 22], armF: [-30, -8], tool: -156 },
+};
+// what each of the four wears and carries: the plain one, the saucepan, the colander, and the one with its own arm
+const RUSHER_KIT = [
+  { weapon: 'club', rag: '#8a7a5c', seed: 3 },
+  { weapon: 'club', hat: 'pan', crack: true, seed: 5 },
+  { weapon: 'club', hat: 'colander', rag: '#5d6650', gap: true, seed: 8 },
+  { weapon: 'arm', rag: '#6f4a3c', gap: true, seed: 11 },
+];
+function drawRusher(ctx, f, kit) {
+  skeleton(ctx, KF, f < RUSHER.RUN_N ? rusherRun(f) : RUSHER_POSE[f] || 'stand', RUSHER_KIT[kit]);
 }
 
 // ---- shooter: a grave archer in a feathered cap. Technically an archer. ------------------------------------------
@@ -341,12 +325,16 @@ export function drawShield(ctx, x, y, k) {
 
 /** Order matters: enemies.js packs the index into its sprite keys. */
 export const ENEMY_ART = [
-  { name: 'rusher', box: [-42, -66, 26, 4], h: 52, w: 14, frames: 13, shield: [-15, -21, 1], draw: (c, f) => drawRusher(c, f, false) },
-  { name: 'rusher-pot', box: [-42, -66, 26, 4], h: 58, w: 14, frames: 13, shield: [-15, -21, 1], draw: (c, f) => drawRusher(c, f, true) },
+  { name: 'rusher', box: [-40, -90, 36, 5], h: 61, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f) => drawRusher(c, f, 0) },
+  { name: 'rusher-pot', box: [-40, -90, 36, 5], h: 67, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f) => drawRusher(c, f, 1) },
   { name: 'shooter', box: [-46, -76, 30, 12], h: 62, w: 14, frames: 11, shield: [-14, -16, 0.85], draw: drawShooter },
   { name: 'flyer', box: [-30, -46, 34, 12], h: 26, w: 16, frames: 8, shield: [-13, -4, 0.62], draw: drawFlyer },
   { name: 'burster', box: [-36, -80, 32, 4], h: 64, w: 22, frames: 8, shield: [-21, -25, 1.05], draw: drawBurster },
   { name: 'brute', box: [-166, -208, 80, 6], h: 166, w: 54, frames: 18, shield: [-54, -56, 2.5], draw: drawBrute },
   { name: 'pile', box: [-24, -32, 28, 4], h: 24, w: 18, frames: 2, shield: null, draw: drawPile },
+  { name: 'rusher-colander', box: [-40, -90, 36, 5], h: 68, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f) => drawRusher(c, f, 2) },
+  { name: 'rusher-arm', box: [-40, -90, 36, 5], h: 61, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f) => drawRusher(c, f, 3) },
 ];
-export const ART = { RUSHER: 0, RUSHER_POT: 1, SHOOTER: 2, FLYER: 3, BURSTER: 4, BRUTE: 5, PILE: 6 };
+export const ART = { RUSHER: 0, RUSHER_POT: 1, SHOOTER: 2, FLYER: 3, BURSTER: 4, BRUTE: 5, PILE: 6, RUSHER_COLANDER: 7, RUSHER_ARM: 8 };
+/** The four looks of the bone rabble, by art index. */
+export const RUSHER_ARTS = [0, 1, 7, 8];

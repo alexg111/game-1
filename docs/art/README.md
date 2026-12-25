@@ -4,13 +4,22 @@ The owner approved this look on 25 December 2026, after playing the first build 
 less cartoony and more realistic while keeping the humour. It replaces the flat storybook-comic look the game
 was first built in. The dry, cheeky narrator has not changed.
 
-The two pictures in this folder are the reference. When in doubt, match them.
+The pictures in this folder are the reference. When in doubt, match them.
+
+**The owner's refinement, the same day:** "Mixed: keep the cleaner interface, grittier edges and wear. Light can
+be dependent on mission". So the look to build is a mix of the two levels pictured here:
+
+- the interface of "Illustrated": clean cream cards and a gold button;
+- the edges and wear of "Rendered": no contour line, light makes the edges, heavier rust, verdigris and fraying;
+- light chosen per mission: the low afternoon sun of "Illustrated" for some, the blue hour of "Rendered" for others.
 
 **Status:** the game's art is being rebuilt in this style. Until that lands, the build still draws the earlier
 storybook-comic look.
 
 - `illustrated-gameplay.jpg`: a moment of play.
 - `illustrated-up-close.jpg`: the hero, the dead, the champion, a grave, loot and the interface, large.
+- `rendered-gameplay.jpg` and `rendered-up-close.jpg`: the second level, for its edges, wear and night light.
+- `STATUS.md`: how far the rebuild has got.
 
 ## What makes the look
 

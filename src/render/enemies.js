@@ -10,7 +10,7 @@
 // been on screen for a while. A champion also gets a sunburst behind it and a crown over its head.
 
 import { ENEMY, SPAWN_TIME } from '../shared/contracts.js';
-import { ART, BRUTE, BURSTER, ENEMY_ART, FLYER, PILE, RUSHER, SHOOTER, drawShield } from './enemy-art.js';
+import { ART, BRUTE, BURSTER, ENEMY_ART, FLYER, PILE, RUSHER, RUSHER_ARTS, SHOOTER, drawShield } from './enemy-art.js';
 import { bang, bubble, dirt, flame, smallStar, snow, zap } from './bits.js';
 import { INK, BONE, RED, GOLD, WHITE, STEEL, ELITE_COLOR } from './palette.js';
 import { P, burst, circ, fillInk, fillInkP, inkLine, poly, rr, seg } from './shapes.js';
@@ -60,19 +60,23 @@ function sprite(z, k, f, a, sh, right, t, e) {
   let s = z.map.get(key);
   if (s) return s;
   let from = null;
-  if (right) { from = sprite(z, k, f, a, sh, 0, t, e); s = mirror(from); }
-  else if (e) { from = sprite(z, k, f, a, sh, 0, t, 0); s = rim(from, ELITE_COLOR[ELITE_NAME[e]], 3 * from.dens); }
+  const art = ENEMY_ART[k];
+  if (e) { from = sprite(z, k, f, a, sh, right, t, 0); s = rim(from, ELITE_COLOR[ELITE_NAME[e]], 3 * from.dens); }
   else if (t === TINT.FLASH && LARGE[k]) {
-    from = sprite(z, k, f, a, sh, 0, 0, 0);
+    from = sprite(z, k, f, a, sh, right, 0, 0);
     s = silhouetteHalf(from, TINTS[t][0]);
     s.dens = from.dens / 2;
     s.up = from.up * 2;
     from = null;
-  } else if (t) { from = sprite(z, k, f, a, sh, 0, 0, 0); s = tint(from, TINTS[t][0], TINTS[t][1]); }
+  } else if (t) { from = sprite(z, k, f, a, sh, right, 0, 0); s = tint(from, TINTS[t][0], TINTS[t][1]); }
+  else if (right && !art.lit) { from = sprite(z, k, f, a, sh, 0, 0, 0); s = mirror(from); } // flat art: the same picture turned round
   else {
-    const art = ENEMY_ART[k];
-    s = bake(z.dens[k], art.box[0], art.box[1], art.box[2], art.box[3], (c) => {
+    // painted art is painted again for the other facing, so the light stays where it is in the picture
+    const x0 = right ? -art.box[2] : art.box[0];
+    const x1 = right ? -art.box[0] : art.box[2];
+    s = bake(z.dens[k], x0, art.box[1], x1, art.box[3], (c) => {
       c.lineJoin = 'round';
+      if (right) c.scale(-1, 1);
       c.save();
       art.draw(c, f, (a - AIM_LEVEL) * AIM_STEP);
       c.restore();
@@ -163,7 +167,7 @@ function artOf(e, id) {
     case ENEMY.BURSTER: return ART.BURSTER;
     case ENEMY.BRUTE: return ART.BRUTE;
     case ENEMY.PILE: return ART.PILE;
-    default: return ((id % 3) + 3) % 3 === 0 ? ART.RUSHER_POT : ART.RUSHER; // rushers, and anything not drawn yet
+    default: return RUSHER_ARTS[((id % 5) + 5) % 5 % 4]; // rushers, and anything not drawn yet: two in five are the plain one
   }
 }
 
@@ -228,6 +232,8 @@ function tintOf(g, k, e) {
 const POSES = [];
 ENEMY_ART.forEach((art, k) => { for (let f = 0; f < art.frames; f++) POSES.push(k * 32 + f); });
 const PREWARM_PER_FRAME = 4;
+const PREWARM_MS = 2.5; // and never more than this much of one frame
+const clock = () => (typeof performance !== 'undefined' ? performance.now() : 0);
 
 /** @param {{prewarm?: boolean}} [options] prewarm: bake the plain poses a few a frame from the start (the game does; the gallery's close-ups do not) */
 export function createEnemies(options = {}) {
@@ -260,7 +266,8 @@ export function createEnemies(options = {}) {
 
   /** Poses are baked on first use; this bakes them ahead, a few a frame, so the first big wave does not have to. */
   function prewarm() {
-    for (let n = 0; n < PREWARM_PER_FRAME && warmAt < POSES.length * 2; n++, warmAt++) {
+    const t0 = clock();
+    for (let n = 0; n < PREWARM_PER_FRAME && warmAt < POSES.length * 2 && (n === 0 || clock() - t0 < PREWARM_MS); n++, warmAt++) {
       const pose = POSES[warmAt >> 1];
       if (warmAt & 1 && LARGE[pose >> 5]) continue; // a large pose has no copy facing right
       sprite(one, pose >> 5, pose & 31, AIM_LEVEL, 0, warmAt & 1, 0, 0);
@@ -329,7 +336,7 @@ export function createEnemies(options = {}) {
       else if (shields.delete(e.id) && fx && art.shield) fx.shieldBreak(x + (right ? -1 : 1) * art.shield[0] * sc, y + art.shield[1] * sc);
     }
     if (elite || k === ART.BRUTE || e.champion === true || st === 'stun' || st === 'frozen' ||
-      (st === 'windup' && k !== ART.RUSHER && k !== ART.RUSHER_POT) ||
+      (st === 'windup' && !RUSHER_ARTS.includes(k)) ||
       num(e.burn) > 0.05 || num(e.frost) > 0.05 || num(e.shock) > 0.05 || num(e.blight) > 0.05) {
       over.push(e);
       overDy.push(dy);
