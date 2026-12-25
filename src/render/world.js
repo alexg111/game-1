@@ -1,229 +1,124 @@
-// The level itself, at world depth: the wonky bell tower, headstones and other decor placed from the mission's
-// seed, platforms and their posts, gates (and the ward over a closed one), and the grass-and-soil ground. Everything is drawn back to front and
-// tucked a couple of pixels into the ground band, as in the mockup.
+// The level itself, at world depth: the leaning bell tower, the scenery placed from the mission's seed, gates (and
+// the ward over a closed one), ledges on their posts, lumps of old masonry, and the ground. Everything is drawn back
+// to front, tucked a couple of pixels into the ground so that its grass covers the feet of things, and painted once
+// into sprites (art/props.js, art/yard.js, art/ground.js).
 
-import { VIEW_W, VIEW_H } from '../shared/contracts.js';
+import { VIEW_W } from '../shared/contracts.js';
 import { createRng, hash32 } from '../shared/rng.js';
-import { twinkle } from './bits.js';
-import {
-  INK, BONE, RED, GOLD, WHITE, DARK, PLANK, POST, STONE, STONE_DARK, STEEL, MOUND, themeOf,
-} from './palette.js';
-import { P, circ, ell, fillInk, fillInkP, ink2, inkLine, poly, rr, seg } from './shapes.js';
-import { mirror } from './sprites.js';
-import { clamp01, easeOutBack, hash2, list, num } from './util.js';
+import { mix, rgba } from './art/color.js';
+import { CURIOS, TILE, curio, groundTile, growth } from './art/ground.js';
+import { ellipse, glow, paint, spline } from './art/paint.js';
+import { BELL_AT, POST, belfryOpening, bell, deck, headstone, hour, post, tower } from './art/props.js';
+import { GATE, LAMP, VEIL, bareTree, block, bush, fence, gateLeaf, lampGlow, lantern, padlock, pillars, veil } from './art/yard.js';
+import { warmGraves } from './spawners.js';
+import { castShadow } from './sprites.js';
+import { clamp01, easeOutBack, hash2, list, num, rand2 } from './util.js';
 
-const TOWER_TILT = -0.052; // the mockup's 3 degrees
-const BELL_PIVOT_Y = -318;
-const GATE_HALF = 30; // half the opening between the pillars
+const TOWER_TILT = -0.052; // 3 degrees, and counting
+const TOWER_SINK = 10; // how far below the ground line its foot is
 const GATE_OPEN_TIME = 0.7;
-const GATE_TOP = 232; // how far above the ground the pillars end and the ward begins
-const MARGIN = 140; // cull distance beyond the view edges
+const LOCK_Y = -74;
+const MARGIN = 150; // cull distance beyond the view edges
+const CURIO_CELL = 830; // about one buried thing to this many pixels of ground
+const SLICE = 8; // the ward is drawn in slices this high
 
-// ---- decor ----------------------------------------------------------------------------------------------------
+// ---- scenery ----------------------------------------------------------------------------------------------------
+// Each kind: how often it turns up, the box it is painted in, how it is painted (v: which of its variants), how many
+// variants there are, and whether it is tall (its shadow must not reach past the turf).
 
-const BACK_KINDS = { stoneRound: 4, cross: 3, stoneSlant: 3, stoneWide: 2, tree: 1, fence: 2, lantern: 0.7, bush: 2 };
-const FRONT_KINDS = { tuft: 6, flower: 2, mushroom: 1, pebble: 2 };
-const BACK_BOX = [-64, -136, 64, 6];
-const FRONT_BOX = [-16, -22, 16, 6];
+const HEADSTONES = [
+  { kind: 'round', w: 36, h: 62, tilt: -0.08 }, { kind: 'round', w: 34, h: 46, tilt: 0.05, lines: false }, { kind: 'round', w: 40, h: 58, tilt: 0.03 },
+  { kind: 'shoulder', w: 40, h: 62, tilt: -0.03 }, { kind: 'shoulder', w: 36, h: 52, tilt: 0.1 }, { kind: 'point', w: 32, h: 52, tilt: 0.06 }, { kind: 'point', w: 34, h: 58, tilt: -0.05, lines: false },
+  { kind: 'low', w: 54, h: 34, tilt: 0.02 }, { kind: 'low', w: 48, h: 30, tilt: -0.05, lines: false },
+];
+const CROSSES = [{ w: 36, h: 56, tilt: 0.1 }, { w: 34, h: 64, tilt: -0.04 }, { w: 38, h: 50, tilt: -0.13 }];
+const TREES = [[190, 7], [176, 21], [168, 5], [182, 3]]; // height, seed
+const stoneAt = (c, K, o, v) => headstone(c, K, { ...o, seed: v + 11 });
+const SCENERY = {
+  headstone: { weight: 8, variants: HEADSTONES.length, box: [-36, -72, 40, 6], paint: (c, kit, v) => stoneAt(c, kit.K, HEADSTONES[v], v) },
+  cross: { weight: 3, variants: CROSSES.length, box: [-32, -72, 36, 6], paint: (c, kit, v) => stoneAt(c, kit.K, { ...CROSSES[v], kind: 'cross' }, v) },
+  tree: { weight: 1.3, variants: TREES.length, box: [-132, -205, 132, 6], tall: true, paint: (c, kit, v) => bareTree(c, kit.K, ...TREES[v]) },
+  fence: { weight: 2, variants: 3, box: [-46, -48, 46, 6], paint: (c, kit, v) => fence(c, kit.KF, v + 1) },
+  lantern: { weight: 1, variants: 2, box: [-8, -104, 32, 6], tall: true, paint: (c, kit, v) => lantern(c, kit.KF, v + 1) },
+  bush: { weight: 2, variants: 3, box: [-46, -50, 46, 4], paint: (c, kit, v) => bush(c, kit.K, 25 + v * 4, v + 1) },
+};
+const BACK_WEIGHTS = Object.fromEntries(Object.entries(SCENERY).map(([kind, s]) => [kind, s.weight]));
+const FRONT_WEIGHTS = { tuft: 6, flower: 2, mushroom: 1, pebble: 2 };
+// Here and there, a stone that can still be read. Each turns up once before any turns up twice.
+const LAST_WORDS = ['WRONG\nPLOT', 'WORTH\nIT', 'PTO', 'MOST\nOF TOM', 'STILL\nHERE', 'ASK\nMAUD'];
+const WORDS_EVERY = 5; // headstones to an inscription
 
-function drawBackDecor(ctx, kind, v, col) {
-  ctx.lineJoin = 'round';
-  if (kind === 'stoneRound') {
-    fillInkP(ctx, P('M-18 2L-18 -44Q0 -66 18 -44L18 2Z'), STONE);
-    ctx.beginPath(); seg(ctx, -8, -34, 8, -34); seg(ctx, -6, -25, 6, -25); inkLine(ctx, 2);
-  } else if (kind === 'cross') {
-    fillInkP(ctx, P('M-6 2L-6 -26L-18 -26L-18 -38L-6 -38L-6 -52L6 -52L6 -38L18 -38L18 -26L6 -26L6 2Z'), STONE);
-  } else if (kind === 'stoneSlant') {
-    fillInkP(ctx, P('M-18 2L-16 -32Q0 -50 16 -32L18 2Z'), STONE);
-    ctx.beginPath(); seg(ctx, -8, -24, 8, -24); inkLine(ctx, 2);
-  } else if (kind === 'stoneWide') {
-    rr(ctx, -25, -31, 50, 35, 9); fillInk(ctx, STONE);
-    ctx.beginPath(); seg(ctx, -14, -20, 14, -20); seg(ctx, -10, -11, 10, -11); inkLine(ctx, 2);
-    if (v % 2) { ctx.beginPath(); ctx.moveTo(12, -31); ctx.lineTo(8, -24); ctx.lineTo(13, -19); inkLine(ctx, 2); } // a crack
-  } else if (kind === 'tree') {
-    // a bare, wonky tree: trunk and three branches
-    ctx.beginPath();
-    ctx.moveTo(-2, 2); ctx.quadraticCurveTo(6, -40, -4, -78); ctx.quadraticCurveTo(-8, -100, 4, -124);
-    ctx.moveTo(-3, -70); ctx.quadraticCurveTo(-24, -86, -34, -108);
-    ctx.moveTo(1, -52); ctx.quadraticCurveTo(22, -62, 34, -88);
-    ctx.moveTo(-2, -96); ctx.quadraticCurveTo(14, -104, 20, -118);
-    ink2(ctx, MOUND, 6, 11);
-  } else if (kind === 'fence') {
-    ctx.beginPath(); seg(ctx, -34, -18, 34, -15); ink2(ctx, POST, 4, 8);
-    for (let i = 0; i < 4; i++) {
-      const x = -30 + i * 20 + ((v >> i) & 1);
-      const h = 26 + ((v >> (i + 3)) & 3) * 2;
-      ctx.beginPath(); ctx.moveTo(x - 4, 2); ctx.lineTo(x - 4, -h); ctx.lineTo(x, -h - 6); ctx.lineTo(x + 4, -h); ctx.lineTo(x + 4, 2);
-      ctx.closePath(); fillInk(ctx, PLANK, 2.5);
-    }
-  } else if (kind === 'lantern') {
-    ctx.beginPath(); seg(ctx, 0, 2, 0, -86); seg(ctx, 0, -84, 18, -84); ink2(ctx, POST, 4, 9);
-    ctx.beginPath(); seg(ctx, 17, -82, 17, -74); inkLine(ctx, 2);
-    rr(ctx, 10, -74, 14, 18, 4); fillInk(ctx, GOLD, 2.5);
-    rr(ctx, 8, -77, 18, 5, 2); fillInk(ctx, DARK, 2);
-  } else { // bush
-    ctx.beginPath();
-    ctx.moveTo(-30, 2); ctx.quadraticCurveTo(-36, -18, -18, -20); ctx.quadraticCurveTo(-12, -38, 6, -30);
-    ctx.quadraticCurveTo(24, -36, 26, -16); ctx.quadraticCurveTo(38, -10, 30, 2); ctx.closePath();
-    fillInk(ctx, col.grassDark);
-    ctx.beginPath(); ctx.moveTo(-12, -14); ctx.quadraticCurveTo(-6, -20, 0, -14); ctx.moveTo(8, -18); ctx.quadraticCurveTo(13, -23, 18, -17);
-    inkLine(ctx, 2);
-  }
+/** Things behind the fighting sit back in the air a little, so that whatever is in front of them reads first. */
+function setBack(c, K, amt) {
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = 'source-atop';
+  c.fillStyle = rgba(mix(K.level.hills[2], K.light.shadowCol, 0.35), amt);
+  c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+  c.restore();
 }
 
-function drawFrontDecor(ctx, kind, v, col) {
-  if (kind === 'tuft') {
-    // flat blades, no outline: set dressing should not compete with the things you can hit
-    ctx.fillStyle = col.grass;
-    ctx.beginPath();
-    ctx.moveTo(-8, 1); ctx.lineTo(-9, -8); ctx.lineTo(-4, -2); ctx.lineTo(-1, -12); ctx.lineTo(2, -2); ctx.lineTo(8, -8); ctx.lineTo(7, 1);
-    ctx.closePath(); ctx.fill();
-  } else if (kind === 'flower') {
-    ctx.strokeStyle = col.grass; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
-    ctx.beginPath(); seg(ctx, 0, 1, 1, -8); ctx.stroke();
-    circ(ctx, 1, -10, 4); fillInk(ctx, [GOLD, BONE, '#f4b7a0'][v % 3], 2);
-    ctx.fillStyle = INK; circ(ctx, 1, -10, 1.1); ctx.fill();
-  } else if (kind === 'mushroom') {
-    rr(ctx, -2.5, -7, 5, 9, 2); fillInk(ctx, BONE, 2);
-    ctx.beginPath(); ctx.moveTo(-8, -6); ctx.quadraticCurveTo(0, -18, 8, -6); ctx.closePath(); fillInk(ctx, RED, 2);
-    ctx.fillStyle = BONE; circ(ctx, -2, -9, 1.3); ctx.fill(); circ(ctx, 3, -8, 1.1); ctx.fill();
-  } else { // pebble
-    ell(ctx, 0, -1, 7, 4.5); fillInk(ctx, STONE_DARK, 2.5);
-  }
+function scenerySprite(g, d) {
+  const { box, paint: draw, tall } = SCENERY[d.kind];
+  const key = d.words ? `@dec|${d.words}` : `dec|${d.kind}|${d.v}`;
+  return g.sprite(key, box[0], box[1], box[2], box[3], (c) => {
+    if (d.words) headstone(c, g.kit.K, { kind: d.v % 2 ? 'shoulder' : 'round', w: 48, h: 62, tilt: d.v % 3 ? -0.04 : 0.05, seed: 30 + d.v, text: d.words, px: 17 });
+    else draw(c, g.kit, d.v);
+    setBack(c, g.kit.K, tall ? 0.16 : 0.27);
+  });
 }
 
-function drawSoilDetail(ctx, kind, col) {
-  ctx.lineCap = 'round';
-  if (kind === 0) { // a buried bone
-    ctx.strokeStyle = col.soilLight; ctx.lineWidth = 5;
-    ctx.beginPath(); seg(ctx, -10, 3, 10, -3); ctx.stroke();
-    ctx.fillStyle = col.soilLight;
-    circ(ctx, -11, 1, 3.5); ctx.fill(); circ(ctx, -9, 5, 3.5); ctx.fill();
-    circ(ctx, 9, -5, 3.5); ctx.fill(); circ(ctx, 11, -1, 3.5); ctx.fill();
-  } else if (kind === 1) { // pebbles
-    ctx.fillStyle = col.soilDark;
-    ell(ctx, -8, 0, 7, 4.5); ctx.fill(); ell(ctx, 7, 3, 4.5, 3); ctx.fill(); ell(ctx, 3, -5, 3, 2); ctx.fill();
-  } else if (kind === 2) { // a root
-    ctx.strokeStyle = col.soilDark; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(-14, -6); ctx.quadraticCurveTo(-4, 6, 4, -1); ctx.quadraticCurveTo(10, -6, 15, 4); ctx.stroke();
-  } else { // layered streaks
-    ctx.strokeStyle = col.soilDark; ctx.lineWidth = 3;
-    ctx.beginPath(); seg(ctx, -16, -3, 2, -3); seg(ctx, -4, 4, 16, 4); ctx.stroke();
-  }
+// ---- sprites of the rest ------------------------------------------------------------------------------------------
+
+const tileSprite = (g, v) => g.sprite(`ground|${v}`, -TILE.seam, -TILE.up, TILE.step, TILE.down, (c) => groundTile(c, g.kit.K, v));
+const curioSprite = (g, i) => g.sprite(`@curio|${i}`, -40, -30, 40, 30, (c) => curio(c, g.kit.K, CURIOS[i]));
+const growthSprite = (g, kind, v) => g.sprite(`front|${kind}|${v}`, -17, -24, 18, 6, (c) => growth(c, g.kit.K, kind, v));
+const lampSprite = (g) => g.sprite('lampglow', -92, -92, 92, 92, lampGlow);
+/** What a sprite throws on the ground, kept with the sprite. Tall things throw it along the turf, not over its edge. */
+const shadeOf = (g, s, tall) => s.shade || (s.shade = castShadow(s, g.S, g.kit.K, 0, tall ? 0.05 : undefined));
+
+const size = (v, most) => Math.min(most, Math.max(1, Math.round(v)));
+/** How a ledge w wide is held up: where its posts stand, and which way their braces lean. */
+function postsOf(w) {
+  if (w < POST.one) return [[w / 2, []]];
+  return w < 170 ? [[POST.in, []], [w - POST.in, []]] : [[POST.in, [1]], [w - POST.in, [-1]]];
 }
+const deckSprite = (g, w, v) => g.sprite(`deck|${w}|${v}`, -4, -11, w + 6, 36, (c) => deck(c, g.kit.K, w, postsOf(w).map((p) => p[0]), v));
+const postSprite = (g, h, braces) => g.sprite(`post|${h}|${braces}`, braces.includes(-1) ? -52 : -10, 20 - h, braces.includes(1) ? 52 : 10, 5, (c) => post(c, g.kit.KF, h, braces, 1 + braces.length + (braces[0] || 0)));
+const blockSprite = (g, w, h) => g.sprite(`block|${w}|${h}`, -4, -12, w + 4, Math.max(27, h) + 5, (c) => block(c, g.kit.KF, w, h, 1 + (w % 7)));
+const deckVariant = (p) => hash2(num(p.x), 5) % 2;
 
-// ---- tower ----------------------------------------------------------------------------------------------------
+const towerSprite = (g) => g.sprite('tower', -92, -506, 72, 6, (c) => { c.rotate(TOWER_TILT); tower(c, g.kit.K); setBack(c, g.kit.K, 0.1); });
+const bellSprite = (g) => g.sprite('bell', -20, -4, 20, 44, (c) => bell(c, g.kit.K));
 
-function drawTower(ctx) {
-  ctx.rotate(TOWER_TILT);
-  ctx.beginPath(); ctx.rect(-45, -360, 90, 360); fillInk(ctx, STONE_DARK, 3.5);
-  fillInkP(ctx, P('M-57 -356L0 -462L57 -356Z'), RED, 3.5);
-  fillInkP(ctx, P('M-24 -276L-24 -318Q0 -344 24 -318L24 -276Z'), DARK, 3);
-  rr(ctx, -8, -210, 16, 30, 8); fillInk(ctx, DARK);
-  rr(ctx, -8, -134, 16, 30, 8); fillInk(ctx, DARK);
-  ctx.beginPath();
-  seg(ctx, -34, -238, -20, -238); seg(ctx, 22, -164, 36, -164); seg(ctx, -32, -74, -18, -74);
-  seg(ctx, 14, -300, 30, -300); seg(ctx, -30, -30, -12, -30); seg(ctx, 10, -96, 28, -96);
-  inkLine(ctx, 2.5);
-}
+const gateParts = (g) => ({
+  pillars: g.sprite('gate|pillars', -66, -240, 74, 6, (c) => pillars(c, g.kit.KF)),
+  leafL: g.sprite('gate|leafL', -6, -200, 34, 4, (c) => gateLeaf(c, g.kit.KF, 1)),
+  leafR: g.sprite('gate|leafR', -34, -200, 6, 4, (c) => gateLeaf(c, g.kit.KF, -1)), // painted, not mirrored: the light comes from one side
+  locked: g.sprite('gate|locked', -20, -22, 20, 14, (c) => padlock(c, g.kit.KF, true)),
+  lock: g.sprite('gate|lock', -14, -18, 14, 14, (c) => padlock(c, g.kit.KF, false)),
+});
+const veilSprite = (g, v) => g.sprite(`gate|veil${v}`, -VEIL.half, 0, VEIL.half, VEIL.h, (c) => veil(c, g.kit.K, v));
+const moteSprite = (g) => g.sprite('gate|mote', -7, -7, 7, 7, (c) => { glow(c, 0, 0, 7, g.kit.K.level.air.glow ? '#cfe6ff' : '#fffaf0', 0.8); glow(c, 0, 0, 2.4, '#ffffff', 0.9); });
 
-function drawBell(ctx, swing) {
-  // hangs from the top of the belfry opening; (0, 0) is the pivot
-  ctx.rotate(swing);
-  fillInkP(ctx, P('M-14 32Q-14 4 0 2Q14 4 14 32Z'), GOLD, 3);
-  ctx.fillStyle = INK;
-  circ(ctx, Math.sin(-swing * 1.8) * 9, 33, 3.6);
-  ctx.fill();
-}
+const dustSprite = (g) => g.sprite('bell|dust', -14, -14, 14, 14, (c) => {
+  const col = hour(g.kit.K, mix(g.kit.K.pal.stone, g.kit.K.pal.bone, 0.5));
+  for (const [x, y, r] of [[-3, 1, 10], [4, -3, 8], [2, 5, 7]]) glow(c, x, y, r, col, 0.4, 'source-over');
+});
+/** A pigeon with somewhere else to be. frame: 0 wings up, 1 level, 2 down. dir: which way it is leaving. */
+const birdSprite = (g, frame, dir) => g.sprite(`bird|${frame}|${dir}`, -11, -10, 11, 9, (c) => {
+  const { K } = g.kit;
+  const col = mix(K.pal.stone, K.pal.slate, 0.35);
+  c.scale(dir, 1);
+  const wing = (dx, tone) => paint(c, K, spline([[1 + dx, -1, 0.2], [2 + dx, [-6, -2.4, 3][frame]], [-1 + dx, [-9, -3, 7][frame], 0.2], [-4 + dx, [-4, -0.6, 3][frame]]]), { col: tone, box: [-6, -9, 5, 7], kind: 'soft', tex: MAT_FEATHER, rim: false });
+  wing(1.4, mix(col, K.pal.slate, 0.4));
+  paint(c, K, spline([[6.6, -1.6, 0.2], [5, -3.2], [2.6, -2.2], [-3, -1.6], [-8, -0.4, 0.2], [-7.4, 1, 0.2], [-2, 1.8], [3, 1.4]]), { col, box: [-8, -3.4, 7, 2], kind: 'cyl', axis: 'x' });
+  wing(0, mix(col, K.pal.stone, 0.3));
+  c.fillStyle = '#1b161c'; c.beginPath(); c.arc(5, -2, 0.5, 0, 7); c.fill();
+});
+const MAT_FEATHER = [['fiber', 0.1, 'overlay', 0.4]];
 
-// ---- platforms and gates ----------------------------------------------------------------------------------------
-
-function drawPlank(ctx, w, col) {
-  rr(ctx, 0, 6, w, 22, 9); fillInk(ctx, PLANK);
-  ctx.beginPath();
-  for (let x = 46; x < w - 30; x += 88) seg(ctx, x, 14 + ((x * 7) % 9), x + 16, 14 + ((x * 7) % 9));
-  inkLine(ctx, 2, '#b98d58');
-  rr(ctx, 6, -1, w - 12, 10, 5); fillInk(ctx, col.platGrass);
-}
-
-function drawBlock(ctx, w, h, col) {
-  rr(ctx, 0, 5, w, Math.max(22, h - 5), 7); fillInk(ctx, STONE_DARK);
-  ctx.beginPath();
-  for (let y = 20, r = 0; y < h - 8; y += 18, r++) for (let x = 16 + (r % 2) * 22; x < w - 20; x += 54) seg(ctx, x, y, x + 13, y);
-  inkLine(ctx, 2.5);
-  rr(ctx, 4, -1, w - 8, 10, 5); fillInk(ctx, col.platGrass);
-}
-
-function drawPillars(ctx) {
-  for (const sx of [-1, 1]) {
-    const x = sx * (GATE_HALF + 11);
-    ctx.beginPath(); ctx.rect(x - 11, -204, 22, 208); fillInk(ctx, STONE_DARK);
-    ctx.beginPath(); seg(ctx, x - 6, -160, x + 2, -160); seg(ctx, x - 1, -104, x + 7, -104); seg(ctx, x - 7, -48, x + 1, -48); inkLine(ctx, 2.5);
-    rr(ctx, x - 16, -214, 32, 12, 4); fillInk(ctx, STONE);
-    circ(ctx, x, -224, 10); fillInk(ctx, STONE);
-  }
-}
-
-const IRON = '#5c4b66';
-function drawLeaf(ctx) {
-  // the left leaf; (0, 0) is the foot of its hinge, bars run to x = 30 (the middle of the gate)
-  const tops = [-150, -166, -182];
-  ctx.beginPath();
-  seg(ctx, 1, -30, 29, -30); seg(ctx, 1, -128, 29, -128);
-  for (let i = 0; i < 3; i++) seg(ctx, 5 + i * 10, -3, 5 + i * 10, tops[i]);
-  ink2(ctx, IRON, 4.5, 9);
-  for (let i = 0; i < 3; i++) {
-    const x = 5 + i * 10;
-    poly(ctx, [x, tops[i] - 13, x + 5, tops[i] - 2, x, tops[i] + 4, x - 5, tops[i] - 2]);
-    fillInk(ctx, IRON, 2.5);
-  }
-}
-
-function drawLock(ctx) {
-  ctx.beginPath(); ctx.arc(0, -8, 6.5, Math.PI, 0); inkLine(ctx, 7); inkLine(ctx, 3, STEEL);
-  rr(ctx, -10, -8, 20, 17, 4); fillInk(ctx, GOLD);
-  ctx.fillStyle = INK; circ(ctx, 0, -1, 2.4); ctx.fill(); ctx.fillRect(-1, 0, 2, 5);
-}
-
-/** How far the ward's edge wanders from straight at height y. */
-const waver = (y, t) => 4 * Math.sin(y * 0.034 + t * 2.3) + 2 * Math.sin(y * 0.083 - t * 3.4);
-
-/**
- * The ward over a closed gate. In the simulation a closed gate is a wall with no top, so the air above the pillars
- * shimmers all the way up to `top` (a world y): nobody who jumps that high should meet a wall they cannot see.
- * `k` is how much of the ward is left: 1 while the gate is shut, falling to 0 as it opens.
- */
-function drawWard(g, x, groundY, top, k) {
-  const y0 = groundY - GATE_TOP;
-  if (k <= 0.02 || !(top < y0)) return;
-  const ctx = g.ctx;
-  const t = g.t;
-  const half = (GATE_HALF - 2) * k;
-  const step = Math.max(24, (y0 - top) / 40);
-  g.world();
-  ctx.beginPath();
-  ctx.moveTo(x - half, y0);
-  for (let y = y0 - step; y > top; y -= step) ctx.lineTo(x - half + waver(y, t), y);
-  ctx.lineTo(x - half, top); ctx.lineTo(x + half, top);
-  for (let y = top + step; y < y0; y += step) ctx.lineTo(x + half + waver(y + 190, t), y);
-  ctx.lineTo(x + half, y0);
-  ctx.closePath();
-  ctx.fillStyle = WHITE; ctx.strokeStyle = WHITE; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
-  ctx.globalAlpha = 0.2 * k; ctx.fill();
-  ctx.globalAlpha = 0.6 * k; ctx.stroke();
-  ctx.globalAlpha = 1;
-  // motes of light climbing the ward
-  const span = y0 - top;
-  const n = Math.min(12, Math.max(3, Math.round(span / 62)));
-  const s = twinkle(g);
-  for (let i = 0; i < n; i++) {
-    const u = (t * 0.12 + i / n + 0.37 * (i % 3)) % 1;
-    const size = (0.34 + 0.3 * Math.abs(Math.sin(t * 3.1 + i * 1.7))) * Math.min(1, k * 1.6) * Math.min(1, u * 8, (1 - u) * 8);
-    if (size > 0.05) g.blitK(s, x + Math.sin(i * 2.4 + t * 0.9) * half * 0.72, y0 - u * span, size);
-  }
-}
-
-// ---- the world ------------------------------------------------------------------------------------------------
+// ---- where things stand ---------------------------------------------------------------------------------------------
 
 const MAX_WIDTH = 200000; // far wider than any mission: keeps decor placement bounded whatever `width` says
 
@@ -232,24 +127,31 @@ function buildLayout(mission) {
   const seed = num(mission.decor && mission.decor.seed, 1);
   const avoid = [];
   for (const z of list(mission.zones)) {
-    for (const s of list(z && z.spawners)) if (s) avoid.push([num(s.x) - 120, num(s.x) + 105]);
+    for (const s of list(z && z.spawners)) if (s) avoid.push([num(s.x) - 125, num(s.x) + 110]);
     if (z) avoid.push([num(z.x1) - 75, num(z.x1) + 75]);
   }
-  if (mission.end) avoid.push([num(mission.end.x) - 80, num(mission.end.x) + 80]);
+  if (mission.end) avoid.push([num(mission.end.x) - 90, num(mission.end.x) + 80]);
   if (mission.start) avoid.push([num(mission.start.x) - 50, num(mission.start.x) + 50]); // nothing behind the hero at the start
   const free = (x) => { for (const a of avoid) if (x > a[0] && x < a[1]) return false; return true; };
 
   const back = [];
+  let stones = 0;
+  let trees = -1e9;
   let rng = createRng(hash32(seed, 'decor-back'));
   for (let x = rng.range(30, 130); x < width; x += rng.range(85, 230)) {
-    const kind = rng.weighted(BACK_KINDS);
-    const item = { x, kind, v: rng.int(0, 255), tilt: rng.int(-1, 1), flip: rng.chance(0.5) };
-    if (free(x)) back.push(item);
+    let kind = rng.weighted(BACK_WEIGHTS);
+    const roll = rng.int(0, 255);
+    if (!free(x)) continue;
+    if (kind === 'tree') { if (x - trees < 520) kind = 'bush'; else trees = x; } // never two of them in one view's half
+    const item = { x, kind, v: roll % SCENERY[kind].variants, words: null };
+    if (kind === 'headstone' && stones++ % WORDS_EVERY === 1) { const i = (seed + Math.floor(stones / WORDS_EVERY)) % LAST_WORDS.length; item.words = LAST_WORDS[Math.abs(i | 0)]; item.v = Math.abs(i | 0); }
+    back.push(item);
   }
   const front = [];
   rng = createRng(hash32(seed, 'decor-front'));
   for (let x = rng.range(10, 80); x < width; x += rng.range(40, 150)) {
-    front.push({ x, kind: rng.weighted(FRONT_KINDS), v: rng.int(0, 255) });
+    const item = { x, kind: rng.weighted(FRONT_WEIGHTS), v: rng.int(0, 2), dy: rng.int(0, 11) };
+    if (free(x)) front.push(item);
   }
   return { back, front, seed: seed | 0 };
 }
@@ -265,29 +167,113 @@ export function createWorld() {
     return layout;
   }
 
-  function gateSprites(g) {
-    const pillars = g.sprite('gate|pillars', -60, -238, 60, 6, drawPillars);
-    const leafL = g.sprite('gate|leafL', -6, -200, 36, 6, drawLeaf);
-    let leafR = g.cache.get('gate|leafR');
-    if (!leafR) { leafR = mirror(leafL); g.cache.set('gate|leafR', leafR); }
-    const lock = g.sprite('gate|lock', -14, -20, 14, 14, drawLock);
-    return { pillars, leafL, leafR, lock };
+  /** One leaf, swung `turn` radians toward us about its hinge at (x, y): it narrows, and its free end comes down. */
+  function drawLeaf(g, s, x, y, turn, dir) {
+    if (turn <= 0) { g.blit(s, x, y); return; }
+    g.ctx.setTransform(Math.max(0.06, Math.cos(turn)), 0.12 * Math.sin(turn) * dir, 0, 1, Math.round(x * g.S) + g.ox, Math.round(y * g.S) + g.oy);
+    g.ctx.drawImage(s.img, -s.ox, -s.oy);
+    g.dirty();
   }
 
   /** One gate at (x, groundY); `open` runs from 0 (shut) to 1 (open). Exported through the world for the gallery. */
   function drawGate(g, x, groundY, open) {
-    const sp = gateSprites(g);
-    const k = 1 - 0.84 * clamp01(open);
-    g.blitXY(sp.leafL, x - GATE_HALF, groundY + 2, k, 1);
-    g.blitXY(sp.leafR, x + GATE_HALF, groundY + 2, k, 1);
-    g.blit(sp.pillars, x, groundY + 2);
-    if (open <= 0) g.blit(sp.lock, x, groundY - 92);
+    const sp = gateParts(g);
+    const y = groundY + 2;
+    const turn = 1.42 * Math.min(1.08, open);
+    drawLeaf(g, sp.leafL, x - GATE.half, y, turn, 1);
+    drawLeaf(g, sp.leafR, x + GATE.half, y, turn, -1);
+    g.blit(sp.pillars, x, y);
+    if (open <= 0) g.blit(sp.locked, x, groundY + LOCK_Y);
+    else { const k = Math.min(1, open * open); g.blitRot(sp.lock, x - 7 * k, groundY + LOCK_Y + (-5 - LOCK_Y) * k, 1.9 * k); } // the padlock drops off, and lies where it fell
   }
 
-  /** One plank ledge with the left end of its walking surface at (x, y). */
-  function drawLedge(g, x, y, w, col) {
-    g.blit(g.sprite(`plank|${col.name}|${w}`, -3, -4, w + 3, 31, (c) => drawPlank(c, w, col)), x, y);
+  /** One ledge with the left end of its walking surface at (x, y). */
+  function drawLedge(g, x, y, w) {
+    g.blit(deckSprite(g, w, 0), x, y);
   }
+
+  /**
+   * The ward over a closed gate. In the simulation a closed gate is a wall with no top, so the air above the pillars
+   * hangs in bright threads all the way up to `top` (a world y): nobody who jumps that high should meet a wall they
+   * cannot see. Two veils climb past one another at different speeds, each slice of them blown a little aside.
+   * `k` is how much of the ward is left: 1 while the gate is shut, falling to 0 as it opens.
+   */
+  function drawWard(g, x, groundY, top, k) {
+    const y0 = groundY - GATE.top + 22;
+    if (k <= 0.02 || !(top < y0)) return;
+    const { ctx, t, S } = g;
+    const rows = VEIL.h / SLICE;
+    const n = Math.min(400, Math.ceil((y0 - top) / SLICE) + 1);
+    g.dev();
+    for (let v = 0; v < 2; v++) {
+      const s = veilSprite(g, v);
+      const climb = t * (v ? 34 : 13) / SLICE;
+      const whole = Math.floor(climb);
+      const part = climb - whole;
+      for (let i = 0; i < n; i++) {
+        const y = y0 - (i + part) * SLICE;
+        const row = (((rows - 1 - i + whole) % rows) + rows) % rows;
+        const sway = 3.4 * Math.sin(y * 0.034 + t * 2.3 + v * 2) + 1.7 * Math.sin(y * 0.083 - t * 3.4);
+        ctx.globalAlpha = Math.min(1, (i + part) / 6) * k * (0.82 + 0.18 * Math.sin(t * 1.7 + y * 0.013 + v * 2.6));
+        const w = s.w * (0.55 + 0.45 * k);
+        ctx.drawImage(s.img, 0, s.oy + row * SLICE * S, s.w, SLICE * S, (x + sway) * S + g.ox - w / 2, y * S + g.oy, w, SLICE * S + 0.6);
+      }
+    }
+    ctx.globalAlpha = 1;
+    // motes climbing it
+    const span = y0 - top;
+    const count = Math.min(12, Math.max(3, Math.round(span / 62)));
+    const mote = moteSprite(g);
+    for (let i = 0; i < count; i++) {
+      const u = (t * 0.12 + i / count + 0.37 * (i % 3)) % 1;
+      const r = (0.4 + 0.35 * Math.abs(Math.sin(t * 3.1 + i * 1.7))) * Math.min(1, k * 1.6, u * 8, (1 - u) * 8);
+      if (r > 0.05) g.blitK(mote, x + Math.sin(i * 2.4 + t * 0.9) * GATE.half * 0.72, y0 - u * span, r);
+    }
+  }
+
+  /** The tower at the end of the mission, its bell, and what the bell shakes loose: dust, and the pigeons who live there. */
+  function drawTower(g, x, gy) {
+    const { ctx } = g;
+    const y = gy + TOWER_SINK;
+    g.blit(towerSprite(g), x, y);
+    const ring = Math.exp(-bellT * 1.1);
+    const swing = 0.42 * ring * Math.sin(bellT * 9) + 0.05 * Math.sin(g.t * 1.4);
+    const cos = Math.cos(TOWER_TILT);
+    const sin = Math.sin(TOWER_TILT);
+    const inTower = (tx, ty) => [x + tx * cos - ty * sin, y + tx * sin + ty * cos];
+    ctx.save();
+    g.world();
+    ctx.translate(x, y); ctx.rotate(TOWER_TILT);
+    ctx.clip(belfryOpening());
+    const [bx, by] = inTower(...BELL_AT);
+    g.blitRot(bellSprite(g), bx, by, TOWER_TILT + swing);
+    ctx.restore();
+    g.dirty();
+    if (bellT > 5) return;
+    const dust = dustSprite(g);
+    for (let i = 0; i < 14; i++) { // out of the belfry, and off the eaves
+      const u = (bellT - i * 0.07) / (1.5 + rand2(i, 3) * 0.9);
+      if (u <= 0 || u >= 1) continue;
+      const eaves = i % 3 === 0;
+      const [dx, dy] = inTower(eaves ? -52 + rand2(i, 1) * 100 : -26 + rand2(i, 1) * 44, eaves ? -352 : -279);
+      ctx.globalAlpha = 0.75 * (1 - u) * Math.min(1, u * 6);
+      g.blitK(dust, dx + (rand2(i, 2) - 0.4) * 34 * u, dy + 22 * u + 46 * u * u, 0.35 + u * 0.9);
+    }
+    for (let i = 0; i < 4; i++) {
+      const u = bellT - 0.12 - i * 0.16;
+      if (u <= 0 || u >= 3.2) continue;
+      const dir = i === 1 ? 1 : -1;
+      const [sx, sy] = inTower(-4 + dir * 14, -292);
+      const px = sx + dir * (62 + i * 17) * u + dir * 9 * u * u;
+      const py = sy - (74 + i * 13) * u + 7 * u * u + 3 * Math.sin(u * 9 + i);
+      ctx.globalAlpha = Math.min(1, u * 8, (3.2 - u) * 1.4);
+      const beat = (u * 9 + i * 0.7) % 1;
+      g.blitK(birdSprite(g, beat < 0.35 ? 0 : beat < 0.6 ? 1 : 2, dir), px, py, 1.05 - u * 0.16);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  const platformsOf = (mission) => list(mission && mission.platforms).filter((p) => p && p.w > 0);
 
   return {
     /** The bell rang. */
@@ -295,57 +281,63 @@ export function createWorld() {
     bellPosition(mission) {
       const ex = num(mission && mission.end && mission.end.x, 0);
       const gy = num(mission && mission.groundY, 600);
-      return { x: ex - 16, y: gy - 295 }; // the belfry, allowing for the tower's lean
+      return { x: ex - 20, y: gy - 303 }; // the middle of the bell, allowing for the tower's lean
     },
     drawGate,
     drawLedge,
     drawWard,
 
+    /** Small jobs that bake everything a mission's scenery is made of, for the renderer's prepare(). */
+    warm(g, mission) {
+      const lay = layoutFor(mission);
+      const jobs = [];
+      const gy = num(mission && mission.groundY, 600);
+      for (let v = 0; v < TILE.kinds; v++) jobs.push(() => tileSprite(g, v));
+      for (let i = 0; i < CURIOS.length; i++) jobs.push(() => curioSprite(g, i));
+      for (const kind of Object.keys(FRONT_WEIGHTS)) for (let v = 0; v < 3; v++) jobs.push(() => growthSprite(g, kind, v));
+      const met = new Set();
+      for (const d of lay.back) { const key = d.words || `${d.kind}${d.v}`; if (!met.has(key)) { met.add(key); jobs.push(() => shadeOf(g, scenerySprite(g, d), SCENERY[d.kind].tall)); } }
+      for (const p of platformsOf(mission)) {
+        const w = size(p.w, 4000);
+        if (p.oneWay === false) { jobs.push(() => shadeOf(g, blockSprite(g, w, size(num(p.h, 22), 2000)))); continue; }
+        jobs.push(() => deckSprite(g, w, deckVariant(p)));
+        const h = Math.round(gy - num(p.y));
+        if (h > 40) for (const [, braces] of postsOf(w)) jobs.push(() => shadeOf(g, postSprite(g, size(h, 2000), braces), true));
+      }
+      jobs.push(() => shadeOf(g, gateParts(g).pillars, true), () => veilSprite(g, 0), () => veilSprite(g, 1), () => { moteSprite(g); lampSprite(g); dustSprite(g); });
+      if (mission && mission.end) jobs.push(() => shadeOf(g, towerSprite(g), true), () => bellSprite(g), () => { for (let f = 0; f < 3; f++) for (const dir of [-1, 1]) birdSprite(g, f, dir); });
+      return [...jobs, ...warmGraves(g, mission)];
+    },
+
     /** Everything behind the characters, up to and including the ground. */
     draw(g, view, cam, dt) {
-      const ctx = g.ctx;
+      const { ctx } = g;
       const mission = view.mission || {};
       const lay = layoutFor(view.mission);
-      const col = themeOf(mission.decor && mission.decor.theme);
       const gy = num(mission.groundY, 600);
       const left = cam.x - MARGIN;
       const right = cam.x + VIEW_W + MARGIN;
       bellT += dt;
+      const shades = []; // [shadow sprite, x]: what stands here throws them on the turf, once the turf is there
 
       // the bell tower at the end of the mission
       if (mission.end && typeof mission.end.x === 'number' && mission.end.x > left - 60 && mission.end.x < right + 60) {
-        const ex = mission.end.x;
-        g.blit(g.sprite('tower', -92, -470, 92, 14, drawTower), ex, gy + 10);
-        const ring = Math.exp(-bellT * 1.1);
-        const swing = 0.42 * ring * Math.sin(bellT * 9) + 0.05 * Math.sin(g.t * 1.4);
-        g.world();
-        ctx.save();
-        ctx.translate(ex, gy + 10);
-        ctx.rotate(TOWER_TILT);
-        if (ring > 0.12) {
-          // sound arcs either side of the belfry, as in the mockup, pulsing while the bell rings
-          const k = 1 + 0.1 * Math.sin(bellT * 18);
-          ctx.save();
-          ctx.translate(0, -305); ctx.scale(k, k); ctx.translate(0, 305);
-          ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.lineCap = 'round';
-          ctx.stroke(P('M34 -324Q48 -306 38 -286M50 -334Q70 -306 54 -276M-34 -324Q-48 -306 -38 -286M-50 -334Q-70 -306 -54 -276'));
-          ctx.restore();
-        }
-        ctx.translate(0, BELL_PIVOT_Y);
-        drawBell(ctx, swing);
-        ctx.restore();
+        drawTower(g, mission.end.x, gy);
+        shades.push([shadeOf(g, towerSprite(g), true), mission.end.x]);
       }
 
       // headstones and friends
+      const lit = g.kit.K.level.air.glow > 0;
       for (const d of lay.back) {
         if (d.x < left || d.x > right) continue;
-        const key = `dec|${col.name}|${d.kind}|${d.v & 7}|${d.tilt}|${d.flip ? 1 : 0}`;
-        const s = g.sprite(key, BACK_BOX[0], BACK_BOX[1], BACK_BOX[2], BACK_BOX[3], (c) => {
-          if (d.flip) c.scale(-1, 1);
-          c.rotate(d.tilt * 0.06);
-          drawBackDecor(c, d.kind, d.v & 7, col);
-        });
-        g.blit(s, d.x, gy);
+        const s = scenerySprite(g, d);
+        g.blit(s, d.x, gy + 2);
+        shades.push([shadeOf(g, s, SCENERY[d.kind].tall), d.x]);
+        if (lit && d.kind === 'lantern') {
+          ctx.globalAlpha = 0.88 + 0.08 * Math.sin(g.t * 7.3 + d.x) + 0.04 * Math.sin(g.t * 17.1 + d.x);
+          g.blit(lampSprite(g), d.x + LAMP[0], gy + 2 + LAMP[1]);
+          ctx.globalAlpha = 1;
+        }
       }
 
       // gates
@@ -358,53 +350,40 @@ export function createWorld() {
         const gx = num(gate.x);
         if (gx < left || gx > right) continue;
         drawGate(g, gx, gy, st.open >= 1 ? 1 : st.open <= 0 ? 0 : easeOutBack(st.open));
+        shades.push([shadeOf(g, gateParts(g).pillars, true), gx]);
         if (st.open < 1) drawWard(g, gx, gy, cam.y - 40, 1 - st.open);
       }
 
-      // platform posts, then platforms
-      const plats = list(mission.platforms);
-      g.world();
-      ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.fillStyle = POST; ctx.lineJoin = 'round';
+      // the posts of the ledges, then the ledges, and the masonry
+      const plats = platformsOf(mission).filter((p) => p.x + p.w >= left && p.x <= right);
       for (const p of plats) {
-        if (!p || !(p.w > 0) || p.x + p.w < left || p.x > right) continue;
-        const top = p.y + (p.oneWay === false ? num(p.h, 22) - 2 : 26);
-        const h = gy + 2 - top;
-        if (h < 6) continue;
-        if (p.w < 96) { ctx.fillRect(p.x + p.w / 2 - 7, top, 14, h); ctx.strokeRect(p.x + p.w / 2 - 7, top, 14, h); continue; }
-        ctx.fillRect(p.x + 26, top, 14, h); ctx.strokeRect(p.x + 26, top, 14, h);
-        ctx.fillRect(p.x + p.w - 40, top, 14, h); ctx.strokeRect(p.x + p.w - 40, top, 14, h);
+        const h = Math.round(gy - num(p.y));
+        if (p.oneWay === false || !(h > 40)) continue;
+        for (const [px, braces] of postsOf(size(p.w, 4000))) {
+          const s = postSprite(g, size(h, 2000), braces);
+          g.blit(s, p.x + px, gy + 2);
+          shades.push([shadeOf(g, s, true), p.x + px]);
+        }
       }
       for (const p of plats) {
-        if (!p || !(p.w > 0) || p.x + p.w < left || p.x > right) continue;
-        const w = Math.min(4000, Math.round(p.w));
-        const h = Math.min(2000, Math.max(1, Math.round(num(p.h, 22))));
-        if (p.oneWay !== false) { drawLedge(g, p.x, p.y, w, col); continue; }
-        const s = g.sprite(`block|${col.name}|${w}|${h}`, -3, -4, w + 3, Math.max(27, h) + 4, (c) => drawBlock(c, w, h, col));
-        g.blit(s, p.x, p.y);
+        const w = size(p.w, 4000);
+        if (p.oneWay !== false) { g.blit(deckSprite(g, w, deckVariant(p)), p.x, p.y); continue; }
+        g.blit(blockSprite(g, w, size(num(p.h, 22), 2000)), p.x, p.y);
       }
 
-      // ground: grass band, soil, two ink lines
-      g.world();
-      const gx0 = cam.x - 40; // a little wider than the view, so the shake never shows an edge
-      const gw = VIEW_W + 80;
-      ctx.fillStyle = col.grass; ctx.fillRect(gx0, gy, gw, 26);
-      ctx.fillStyle = col.soil; ctx.fillRect(gx0, gy + 24, gw, VIEW_H - (gy - cam.y) + 40);
-      ctx.fillStyle = INK; ctx.fillRect(gx0, gy - 1.5, gw, 3); ctx.fillRect(gx0, gy + 23.5, gw, 3);
+      // the ground: its pieces from left to right, each over the end of the last
+      for (let i = Math.floor((cam.x - 60) / TILE.step); i * TILE.step - TILE.seam < cam.x + VIEW_W + 40; i++) {
+        const v = (i & 1) * 2 + (hash2(i, lay.seed + 77) & 1); // never the same piece twice running
+        g.blit(tileSprite(g, v), i * TILE.step, gy);
+      }
+      for (const [s, x] of shades) g.blitK(s, x, gy + 2, s.up);
 
-      // things buried in the soil, then tufts and flowers in front of the ground line
-      for (let i = Math.floor(left / 170); i * 170 < right; i++) {
+      // something somebody lost, down in the soil; then what grows in the grass
+      for (let i = Math.floor(left / CURIO_CELL); i * CURIO_CELL < right; i++) {
         const r = hash2(i, lay.seed + 401);
-        if (r % 3 === 0) continue;
-        const kind = (r >>> 4) % 4;
-        const s = g.sprite(`soil|${col.name}|${kind}`, -18, -10, 18, 10, (c) => drawSoilDetail(c, kind, col));
-        g.blit(s, i * 170 + ((r >>> 8) % 130), gy + 42 + ((r >>> 16) % 46));
+        if (r % 4 !== 0) g.blit(curioSprite(g, (((i + lay.seed) % CURIOS.length) + CURIOS.length) % CURIOS.length), i * CURIO_CELL + 60 + ((r >>> 8) % (CURIO_CELL - 120)), gy + 54 + ((r >>> 20) % 26));
       }
-      for (const d of lay.front) {
-        if (d.x < left || d.x > right) continue;
-        const v = d.v % 3;
-        const [bx0, by0, bx1, by1] = FRONT_BOX;
-        g.blit(g.sprite(`front|${col.name}|${d.kind}|${v}`, bx0, by0, bx1, by1, (c) => drawFrontDecor(c, d.kind, v, col)), d.x, gy);
-      }
+      for (const d of lay.front) if (d.x > left && d.x < right) g.blit(growthSprite(g, d.kind, d.v), d.x, gy + d.dy);
     },
   };
 }
