@@ -35,6 +35,15 @@ export function bake(S, x0, y0, x1, y1, draw) {
   return { img, ox, oy, w: img.width, h: img.height };
 }
 
+/** A small soft picture enlarged once, smoothly, so that drawing it is a plain copy from then on. */
+export function enlarge(small, w, h) {
+  const img = makeCanvas(Math.round(w), Math.round(h));
+  const ctx = img.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(small, 0, 0, img.width, img.height);
+  return img;
+}
+
 /** The same sprite facing the other way. */
 export function mirror(s) {
   const img = makeCanvas(s.w, s.h);

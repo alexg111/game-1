@@ -44,11 +44,18 @@ let run = null;
 let paused = false;
 const perf = { step: [], draw: [], frame: [] };
 
-function startMission(missionId) {
+let starting = 0; // counts starts, so that a second one overtakes the first
+
+async function startMission(missionId) {
   const def = missions[missionId];
   if (!def) return;
   const light = params.get('light');
   const mission = light ? { ...def, decor: { ...def.decor, light } } : def;
+  const mine = ++starting;
+  run = null;
+  if (ui.showLoading) ui.showLoading(mission); else ui.hide();
+  await renderer.prepare(mission, ui.loadingProgress);
+  if (mine !== starting) return;
   const character = activeCharacter(save);
   const stats = computeHeroStats(character, save);
   const seed = fixedSeed ?? ((Date.now() ^ (Math.random() * 0x100000000)) >>> 0);
