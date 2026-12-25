@@ -7,7 +7,7 @@
 // for the spine, 0 is upright and positive leans forward.
 
 import { rng } from './rand.js';
-import { rgba, mix, darken } from './color.js';
+import { rgba, mix } from './color.js';
 import { MAT, pattern } from './tex.js';
 import { paint, strand, spline, poly, ellipse, rrect, fold } from './paint.js';
 
@@ -499,26 +499,15 @@ export function bonePile(ctx, K, o = {}, f = 0) {
 /**
  * Named poses. Each is nothing but angles (see the top of the file):
  *   lean, head, jaw; legN / legF: [thigh, shin]; armN / armF: [upper arm, forearm]; tool: weapon angle off the forearm;
- *   x: how far the hips are off the middle of the feet; for a bow: aim (degrees its arrow points above level) and nock (true: the near hand has the string, an arrow on it)
+ *   x: how far the hips are off the middle of the feet;
+ *   for a bow: aim (degrees its arrow points above level) and nock (true: the near hand has the string, an arrow on it)
  */
 export const POSES = {
   stand: { lean: 3, head: 0, jaw: 4, legN: [6, -4], legF: [-8, -10], armN: [12, 38], armF: [-10, 16], tool: -30 },
-  lurch: { lean: 14, head: -6, jaw: 16, legN: [34, 6], legF: [-26, -52], armN: [128, 150], armF: [44, 96], tool: -18 },
-  stride: { lean: 9, head: -3, jaw: 8, legN: [-22, -44], legF: [30, 12], armN: [140, 172], armF: [-30, 20], tool: -26 },
   swing: { lean: 20, head: 4, jaw: 22, legN: [40, 14], legF: [-30, -38], armN: [62, 96], armF: [70, 118], tool: 24 },
   wind: { lean: -4, head: -10, jaw: 12, legN: [16, -8], legF: [-18, -30], armN: [164, 206], armF: [20, 70], tool: -50 },
-  hit: { lean: -22, head: -24, jaw: 30, legN: [48, 40], legF: [10, -30], armN: [-40, 10], armF: [-70, -30], tool: -80 },
   climb: { lean: 16, head: -14, jaw: 10, legN: [10, 0], legF: [0, 0], armN: [118, 96], armF: [100, 84], tool: 0 },
-  draw: { lean: -4, head: 2, jaw: 3, legN: [14, -2], legF: [-16, -12], armN: [-96, 98], armF: [96, 98], tool: 0, aim: 6, nock: true },
 };
-
-/** Angles a little off a named pose, by seed: no two of a crowd stand alike. */
-export function jitter(pose, seed, amt = 7) {
-  const r = rng(seed * 7919 + 13);
-  const j = (v) => v + (r() - 0.5) * 2 * amt;
-  const p = POSES[pose] || pose;
-  return { lean: j(p.lean) * 0.8, head: j(p.head), jaw: Math.max(0, j(p.jaw)), legN: p.legN.map(j), legF: p.legF.map(j), armN: p.armN.map(j), armF: p.armF.map(j), tool: j(p.tool) };
-}
 
 /**
  * Draw a skeleton, feet on (0, 0), facing left.
