@@ -116,7 +116,7 @@ export function createRenderer(canvas) {
     g.origin(lbx, lby);
     const hp = v.hud && num(v.hud.maxHp) > 0 ? num(v.hud.hp) / v.hud.maxHp : 1;
     fx.drawScreen(g, hp > 0 && hp <= 0.25);
-    hud.draw(g, v, dt);
+    hud.draw(g, v, dt, camera.x);
 
     if (lbx > 0 || lby > 0) { // letterbox bars, over anything that spilled past the view
       g.dev();

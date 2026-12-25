@@ -1,11 +1,13 @@
 // Vector art for the Risen. Every pose is drawn facing LEFT with the centre of the feet at (0, 0), exactly as
 // in the tone mockup; enemies.js bakes the poses into sprites and mirrors them for the other direction.
 //
-// Each entry of ENEMY_ART has: box (the area a pose may paint), frames (named frame numbers), draw(ctx, frame),
-// and a few measurements the overlay code uses (h: height of the head top, w: half width).
+// Each entry of ENEMY_ART has: box (the area a pose may paint), frames (named frame numbers), draw(ctx, frame, aim),
+// a few measurements the overlay code uses (h: height of the head top, w: half width), and shield: where an
+// elite's shield hangs in front of it, as [x, y, size].
 
 import {
   INK, BONE, RED, GOLD, WHITE, WOOD, STONE, STONE_LIGHT, STEEL, CAP, CROW, CROW_WING, BLUSH, BLOAT, BLOAT_LIGHT, DARK,
+  ELITE_COLOR,
 } from './palette.js';
 import { P, TAU, burst, circ, ell, fillInk, fillInkP, ink2, inkLine, inkLineP, rr, seg } from './shapes.js';
 
@@ -78,7 +80,16 @@ function drawRusher(ctx, f, pot) {
 
 export const SHOOTER = { WALK: 0, WALK_N: 6, IDLE: 6, DRAW1: 7, DRAW2: 8, LOOSE: 9, STUN: 10 };
 
-function drawShooter(ctx, f) {
+// To shoot, the archer raises the bow to its cheek: the arrow then lies along y = -31, close to where the simulation
+// looses the shot from (14 px ahead, 0.7 of the body up). Aiming up or down turns bow, string and arrow about this
+// point on that line, at the neck.
+const BOW_PIVOT = [-4, -31];
+
+/**
+ * @param {number} [aim] radians the bow is raised above level (negative: lowered); only the drawing and loosing
+ *   frames use it. The pose faces left, so a raised bow points up and to the left.
+ */
+function drawShooter(ctx, f, aim = 0) {
   let by = 0;
   let lf = [-6, -1];
   let rf = [7, -1];
@@ -88,6 +99,7 @@ function drawShooter(ctx, f) {
   let bend = -12; // how far the bow bellies out
   let dizzy = false;
   let squint = 1;
+  let rot = 0;
   if (f < SHOOTER.WALK_N) {
     const a = (f / SHOOTER.WALK_N) * TAU;
     const s = Math.sin(a);
@@ -98,23 +110,38 @@ function drawShooter(ctx, f) {
     bow = [-16, -24 + by];
     grip = [-4, -19 + by];
   } else if (f === SHOOTER.DRAW1) {
-    pull = [2, -23]; bend = -13; squint = 0.8;
+    bow = [-16, -31]; pull = [2, -30.5]; bend = -13; squint = 0.8; rot = aim;
   } else if (f === SHOOTER.DRAW2) {
-    pull = [9, -23]; bend = -15; squint = 0.55;
+    bow = [-16, -31]; pull = [9, -30.5]; bend = -15; squint = 0.55; rot = aim;
   } else if (f === SHOOTER.LOOSE) {
-    grip = [11, -21]; bend = -11;
+    bow = [-16, -31]; grip = [11, -28]; bend = -11; rot = aim;
   } else if (f === SHOOTER.STUN) {
     bow = [-13, -12]; grip = [11, -12]; by = 1; dizzy = true;
   }
-  const hand = pull || grip;
+  // Aiming: bow, string and arrow turn about the pivot, and the bow arm reaches out a little so a raised bow clears
+  // the face. The hands follow; the shoulders stay where they are.
+  const cr = Math.cos(rot);
+  const sr = Math.sin(rot);
+  const reach = 7 * Math.abs(sr);
+  const ax = BOW_PIVOT[0] - cr * reach;
+  const ay = BOW_PIVOT[1] - sr * reach;
+  const turned = (p) => {
+    const dx = p[0] - BOW_PIVOT[0];
+    const dy = p[1] - BOW_PIVOT[1];
+    return [ax + dx * cr - dy * sr, ay + dx * sr + dy * cr];
+  };
+  const hand = rot ? turned(pull || grip) : pull || grip;
+  const bowHand = rot ? turned(bow) : bow;
   ctx.beginPath();
   seg(ctx, -3, -13 + by, lf[0], lf[1]);
   seg(ctx, 3, -13 + by, rf[0], rf[1]);
-  seg(ctx, -7, -23 + by, bow[0], bow[1]);
+  seg(ctx, -7, -23 + by, bowHand[0], bowHand[1]);
   seg(ctx, 7, -23 + by, hand[0], hand[1]);
   ink2(ctx, BONE, 3, 7);
   rr(ctx, -8, -27 + by, 16, 15, 5); fillInk(ctx, BONE);
   // bow and string
+  ctx.save();
+  if (rot) { ctx.translate(ax, ay); ctx.rotate(rot); ctx.translate(-BOW_PIVOT[0], -BOW_PIVOT[1]); }
   const bx = bow[0] - 1;
   ctx.beginPath(); ctx.moveTo(bx, bow[1] - 18); ctx.quadraticCurveTo(bx + bend, bow[1], bx, bow[1] + 18); ink2(ctx, WOOD, 3, 7);
   ctx.beginPath(); ctx.moveTo(bx, bow[1] - 18);
@@ -126,8 +153,10 @@ function drawShooter(ctx, f) {
     ctx.beginPath(); ctx.moveTo(bx - 19, bow[1]); ctx.lineTo(bx - 10, bow[1] - 4.5); ctx.lineTo(bx - 10, bow[1] + 4.5); ctx.closePath();
     fillInk(ctx, DARK, 2);
   }
+  ctx.restore();
   const hx = -1;
   const hy = -39 + by * 1.3 + (dizzy ? 2 : 0);
+  if (rot) { ctx.translate(hx, hy); ctx.rotate(rot * 0.35); ctx.translate(-hx, -hy); } // the head follows the aim a little
   circ(ctx, hx, hy, 12); fillInk(ctx, BONE);
   if (dizzy) crossEyes(ctx, hx - 5, hy, hx + 3.5, hy + 1, 2.6);
   else {
@@ -295,14 +324,29 @@ function drawPile(ctx, f) {
   ctx.restore();
 }
 
+// ---- an elite's shield: hangs in front of the body until it is broken ------------------------------------------
+
+/** A heater shield centred on (x, y), `k` times the size a skeleton carries (20 x 29 px). */
+export function drawShield(ctx, x, y, k) {
+  const lw = (3 * Math.min(k, 1.35)) / k; // outlines stay near the weight of the body's own
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  fillInkP(ctx, P('M-10 -14L10 -14L10 1Q10 11 0 15Q-10 11 -10 1Z'), ELITE_COLOR.shielded, lw);
+  ctx.beginPath(); seg(ctx, 0, -10.5, 0, 10.5); seg(ctx, -6.5, -4, 6.5, -4);
+  ctx.lineCap = 'round'; ctx.strokeStyle = BONE; ctx.lineWidth = 3.2; ctx.stroke();
+  circ(ctx, 0, -4, 3.2); fillInk(ctx, GOLD, lw * 0.6);
+  ctx.restore();
+}
+
 /** Order matters: enemies.js packs the index into its sprite keys. */
 export const ENEMY_ART = [
-  { name: 'rusher', box: [-42, -66, 26, 4], h: 52, w: 14, frames: 13, draw: (c, f) => drawRusher(c, f, false) },
-  { name: 'rusher-pot', box: [-42, -66, 26, 4], h: 58, w: 14, frames: 13, draw: (c, f) => drawRusher(c, f, true) },
-  { name: 'shooter', box: [-40, -72, 26, 4], h: 62, w: 14, frames: 11, draw: drawShooter },
-  { name: 'flyer', box: [-30, -46, 34, 12], h: 26, w: 16, frames: 8, draw: drawFlyer },
-  { name: 'burster', box: [-32, -80, 32, 4], h: 64, w: 22, frames: 8, draw: drawBurster },
-  { name: 'brute', box: [-166, -208, 80, 6], h: 166, w: 54, frames: 18, draw: drawBrute },
-  { name: 'pile', box: [-24, -32, 28, 4], h: 24, w: 18, frames: 2, draw: drawPile },
+  { name: 'rusher', box: [-42, -66, 26, 4], h: 52, w: 14, frames: 13, shield: [-15, -21, 1], draw: (c, f) => drawRusher(c, f, false) },
+  { name: 'rusher-pot', box: [-42, -66, 26, 4], h: 58, w: 14, frames: 13, shield: [-15, -21, 1], draw: (c, f) => drawRusher(c, f, true) },
+  { name: 'shooter', box: [-46, -76, 30, 12], h: 62, w: 14, frames: 11, shield: [-14, -16, 0.85], draw: drawShooter },
+  { name: 'flyer', box: [-30, -46, 34, 12], h: 26, w: 16, frames: 8, shield: [-13, -4, 0.62], draw: drawFlyer },
+  { name: 'burster', box: [-36, -80, 32, 4], h: 64, w: 22, frames: 8, shield: [-21, -25, 1.05], draw: drawBurster },
+  { name: 'brute', box: [-166, -208, 80, 6], h: 166, w: 54, frames: 18, shield: [-54, -56, 2.5], draw: drawBrute },
+  { name: 'pile', box: [-24, -32, 28, 4], h: 24, w: 18, frames: 2, shield: null, draw: drawPile },
 ];
 export const ART = { RUSHER: 0, RUSHER_POT: 1, SHOOTER: 2, FLYER: 3, BURSTER: 4, BRUTE: 5, PILE: 6 };

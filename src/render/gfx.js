@@ -111,12 +111,27 @@ export function createGfx(ctx) {
     ctx.drawImage(s.img, -s.w / 2, -s.h / 2);
     g.mode = -1;
   };
-  /** Blit only the top part of a sprite, cut at the anchor line: `p` in 0..1 of the sprite has risen. */
-  g.blitRise = (s, x, y, p) => {
+  /** Blit mirrored left to right about the anchor (and scaled by k): a large sprite facing the other way, without a second copy. */
+  g.blitFlip = (s, x, y, k = 1) => {
+    ctx.setTransform(-k, 0, 0, k, Math.round(x * g.S) + g.ox, Math.round(y * g.S) + g.oy);
+    ctx.drawImage(s.img, -s.ox, -s.oy);
+    g.mode = -1;
+  };
+  /**
+   * Blit only the top part of a sprite, cut at the anchor line: `p` in 0..1 of the sprite has risen. `k` scales it;
+   * `flip` mirrors it left to right.
+   */
+  g.blitRise = (s, x, y, p, k = 1, flip = false) => {
     const vis = Math.round(s.oy * p);
     if (vis <= 0) return;
+    if (flip) {
+      ctx.setTransform(-k, 0, 0, k, Math.round(x * g.S) + g.ox, Math.round(y * g.S) + g.oy);
+      ctx.drawImage(s.img, 0, 0, s.w, vis, -s.ox, -vis, s.w, vis);
+      g.mode = -1;
+      return;
+    }
     if (g.mode !== 0) g.dev();
-    ctx.drawImage(s.img, 0, 0, s.w, vis, Math.round(x * g.S) + g.ox - s.ox, Math.round(y * g.S) + g.oy - vis, s.w, vis);
+    ctx.drawImage(s.img, 0, 0, s.w, vis, Math.round(x * g.S) + g.ox - s.ox * k, Math.round(y * g.S) + g.oy - vis * k, s.w * k, vis * k);
   };
 
   /** Cached sprite of one line of text. The anchor is the left end of the baseline; `tw` is the advance in world units. */

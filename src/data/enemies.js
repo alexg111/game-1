@@ -1,5 +1,6 @@
 // Enemy behaviours, their level-1 numbers, and each faction's skin and elemental profile.
-// Gold and XP are what the default drop roller pays (sim/drops.js); they match the game task's tables.
+// Gold and XP are the single source for what a kill pays: the simulation's default drop roller (sim/drops.js)
+// and the game's roller (game/drops.js) both read `gold` and `xp` from ENEMIES and SPAWNER.
 // Health is multiplied by enemyHealthScale(level) and damage by enemyDamageScale(level) (shared/scaling.js).
 // Sizes are the body: w wide, h tall, anchored at the centre of the feet. It is what walks into platforms and
 // what has to touch a hero to hurt them. Where the art stands taller or wider than the body, hitW and hitH
@@ -21,6 +22,7 @@ export const FACTIONS = Object.freeze({
   }),
 });
 
+/** Every behaviour's level-1 numbers, by ENEMY value. Each has `gold` and `xp`: what one kill pays before Fervor and level scaling. */
 export const ENEMIES = Object.freeze({
   // Runs and jumps at the nearest hero and swings up close. One hit to kill.
   [ENEMY.RUSHER]: Object.freeze({

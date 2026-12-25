@@ -1,11 +1,12 @@
 // The level itself, at world depth: the wonky bell tower, headstones and other decor placed from the mission's
-// seed, platforms and their posts, gates, and the grass-and-soil ground. Everything is drawn back to front and
+// seed, platforms and their posts, gates (and the ward over a closed one), and the grass-and-soil ground. Everything is drawn back to front and
 // tucked a couple of pixels into the ground band, as in the mockup.
 
 import { VIEW_W, VIEW_H } from '../shared/contracts.js';
 import { createRng, hash32 } from '../shared/rng.js';
+import { twinkle } from './bits.js';
 import {
-  INK, BONE, RED, GOLD, DARK, PLANK, POST, STONE, STONE_DARK, STEEL, MOUND, themeOf,
+  INK, BONE, RED, GOLD, WHITE, DARK, PLANK, POST, STONE, STONE_DARK, STEEL, MOUND, themeOf,
 } from './palette.js';
 import { P, circ, ell, fillInk, fillInkP, ink2, inkLine, poly, rr, seg } from './shapes.js';
 import { mirror } from './sprites.js';
@@ -15,6 +16,7 @@ const TOWER_TILT = -0.052; // the mockup's 3 degrees
 const BELL_PIVOT_Y = -318;
 const GATE_HALF = 30; // half the opening between the pillars
 const GATE_OPEN_TIME = 0.7;
+const GATE_TOP = 232; // how far above the ground the pillars end and the ward begins
 const MARGIN = 140; // cull distance beyond the view edges
 
 // ---- decor ----------------------------------------------------------------------------------------------------
@@ -183,6 +185,44 @@ function drawLock(ctx) {
   ctx.fillStyle = INK; circ(ctx, 0, -1, 2.4); ctx.fill(); ctx.fillRect(-1, 0, 2, 5);
 }
 
+/** How far the ward's edge wanders from straight at height y. */
+const waver = (y, t) => 4 * Math.sin(y * 0.034 + t * 2.3) + 2 * Math.sin(y * 0.083 - t * 3.4);
+
+/**
+ * The ward over a closed gate. In the simulation a closed gate is a wall with no top, so the air above the pillars
+ * shimmers all the way up to `top` (a world y): nobody who jumps that high should meet a wall they cannot see.
+ * `k` is how much of the ward is left: 1 while the gate is shut, falling to 0 as it opens.
+ */
+function drawWard(g, x, groundY, top, k) {
+  const y0 = groundY - GATE_TOP;
+  if (k <= 0.02 || !(top < y0)) return;
+  const ctx = g.ctx;
+  const t = g.t;
+  const half = (GATE_HALF - 2) * k;
+  const step = Math.max(24, (y0 - top) / 40);
+  g.world();
+  ctx.beginPath();
+  ctx.moveTo(x - half, y0);
+  for (let y = y0 - step; y > top; y -= step) ctx.lineTo(x - half + waver(y, t), y);
+  ctx.lineTo(x - half, top); ctx.lineTo(x + half, top);
+  for (let y = top + step; y < y0; y += step) ctx.lineTo(x + half + waver(y + 190, t), y);
+  ctx.lineTo(x + half, y0);
+  ctx.closePath();
+  ctx.fillStyle = WHITE; ctx.strokeStyle = WHITE; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+  ctx.globalAlpha = 0.2 * k; ctx.fill();
+  ctx.globalAlpha = 0.6 * k; ctx.stroke();
+  ctx.globalAlpha = 1;
+  // motes of light climbing the ward
+  const span = y0 - top;
+  const n = Math.min(12, Math.max(3, Math.round(span / 62)));
+  const s = twinkle(g);
+  for (let i = 0; i < n; i++) {
+    const u = (t * 0.12 + i / n + 0.37 * (i % 3)) % 1;
+    const size = (0.34 + 0.3 * Math.abs(Math.sin(t * 3.1 + i * 1.7))) * Math.min(1, k * 1.6) * Math.min(1, u * 8, (1 - u) * 8);
+    if (size > 0.05) g.blitK(s, x + Math.sin(i * 2.4 + t * 0.9) * half * 0.72, y0 - u * span, size);
+  }
+}
+
 // ---- the world ------------------------------------------------------------------------------------------------
 
 const MAX_WIDTH = 200000; // far wider than any mission: keeps decor placement bounded whatever `width` says
@@ -259,6 +299,7 @@ export function createWorld() {
     },
     drawGate,
     drawLedge,
+    drawWard,
 
     /** Everything behind the characters, up to and including the ground. */
     draw(g, view, cam, dt) {
@@ -317,6 +358,7 @@ export function createWorld() {
         const gx = num(gate.x);
         if (gx < left || gx > right) continue;
         drawGate(g, gx, gy, st.open >= 1 ? 1 : st.open <= 0 ? 0 : easeOutBack(st.open));
+        if (st.open < 1) drawWard(g, gx, gy, cam.y - 40, 1 - st.open);
       }
 
       // platform posts, then platforms

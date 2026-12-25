@@ -16,3 +16,10 @@ The builders keep their own lists in `docs/decisions-sim.md`, `docs/decisions-re
 11. **Commits follow tests.** Work is committed to the repository as each milestone passes its tests, not while a piece is half built.
 12. **No sound.** The plan lists sound after v1.
 13. **R is the keyboard alternative for the heavy attack** (right mouse is the main one), since potions no longer use it.
+14. **Each encounter opens its own way.** Close the graves, hold out, or bring down a champion; spawners are optional unless they are the condition. The first mission uses one of each. Alternative: every gate opens by destroying spawners, as the plan first said.
+15. **The first mission is tuned to a bot's 4 to 6.5 minutes** (a 90-second holdout, a champion with six times a brute's health), on the guess that a person takes 6.5 to 9. The plan asks for 8 to 10. Alternative: a longer holdout, a tougher champion or a fourth encounter, once people have played it.
+16. **A run is about 775 kills, so rewards per kill are small.** The plan's loot rates assumed far fewer kills. Gear now drops from 1 common enemy in 120 (the plan said 1 in 40), elites are 1 enemy in 80 and always drop gear, and a run leaves about 18 items and 16 heavy charges. Alternative: a thinner horde with richer kills.
+17. **New characters start with a heavy weapon** (Firepot for the Fletcher, Powder Keg for the Reaver), so the heavy button works in the first mission. Alternative: a primary only, as the brief said.
+18. **Levelling and prices are set from a bot's first mission**: two levels from the first run, 750 gold to start. Alternative: set them from people's runs.
+19. **Leaving a mission from the pause screen counts as failing it**: what was picked up is kept, there is no mission chest. Alternative: lose everything, or no way to leave.
+20. **The champion is a larger brute with a name** (1.4 times the size). Alternative: a distinct boss enemy, which belongs with the content milestone.

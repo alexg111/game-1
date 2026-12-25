@@ -54,6 +54,22 @@ export function tint(s, color, alpha = 1) {
   return { img, ox: s.ox, oy: s.oy, w: s.w, h: s.h };
 }
 
+/**
+ * A flat-colour silhouette of the sprite at half its resolution, to be drawn stretched to twice its size. For the
+ * white flash of a large sprite: it is on screen for a few frames, and a full-size copy would cost four times the memory.
+ */
+export function silhouetteHalf(s, color) {
+  const w = Math.ceil(s.w / 2);
+  const h = Math.ceil(s.h / 2);
+  const img = makeCanvas(w, h);
+  const ctx = img.getContext('2d');
+  ctx.drawImage(s.img, 0, 0, s.w / 2, s.h / 2);
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, w, h);
+  return { img, ox: s.ox / 2, oy: s.oy / 2, w, h };
+}
+
 /** The sprite with a coloured rim `r` device pixels wide around its silhouette (the elite look). */
 export function rim(s, color, r) {
   const sil = tint(s, color, 1);

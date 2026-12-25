@@ -7,6 +7,7 @@ import { ENEMY } from '../shared/contracts.js';
 import { createRng, hash32 } from '../shared/rng.js';
 import { rewardScale } from '../shared/scaling.js';
 import { ENEMIES, SPAWNER } from '../data/enemies.js';
+import { TUNING } from '../data/tuning.js';
 import { clampLevel } from './modifiers.js';
 import { generateItem, rollRarity } from './items.js';
 
@@ -14,12 +15,12 @@ import { generateItem, rollRarity } from './items.js';
 export const ELITE_REWARD_MULT = 5;
 /** So is a champion, the target of a 'slay' encounter. One that is also an elite is worth both: 25 times. */
 export const CHAMPION_REWARD_MULT = 5;
-/** Each Fervor step adds this share of gold and XP. */
-export const FERVOR_REWARD_STEP = 0.25;
+/** Each Fervor step adds this share of gold and XP (0.25). Fervor and food are tuned in data/tuning.js. */
+export const FERVOR_REWARD_STEP = TUNING.fervor.goldXpPerStep;
 /** Fervor has five steps above none. */
-export const FERVOR_MAX_STEP = 5;
-/** Chance of food from any rewarded death, before the hero's food find. */
-export const FOOD_CHANCE = 0.03;
+export const FERVOR_MAX_STEP = TUNING.fervor.steps.length - 1;
+/** Chance of food from any rewarded death, before the hero's food find (0.03). */
+export const FOOD_CHANCE = TUNING.food.dropChance;
 /** Chance of one heavy-weapon charge: about 20 a mission of 800 kills, 7 elites and 3 spawners. */
 export const CHARGE_CHANCE = Object.freeze({ common: 0.01, spawner: 0.5, elite: 1 });
 /** Chance of a piece of gear; a champion always leaves one. About 15 to 20 pieces a mission. */

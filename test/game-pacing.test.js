@@ -19,43 +19,47 @@ const levelsFrom = (xp) => {
 };
 
 test('pacing: the numbers as they stand today', () => {
-  assert.equal(FIRST_MISSION_XP, 1700);
-  assert.equal(FIRST_MISSION_GOLD, 1500);
-  assert.deepEqual([SELL_BASE, PRICE_MULT, RESPEC_GOLD_PER_POINT, STARTING_GOLD], [8, 10, 40, 250]);
-  assert.deepEqual([1, 2, 3, 4, 10, 20, 29].map(xpToNext), [700, 920, 1180, 1480, 4120, 11720, 21980]);
+  assert.equal(FIRST_MISSION_XP, 4900);
+  assert.equal(FIRST_MISSION_GOLD, 4400);
+  assert.deepEqual([SELL_BASE, PRICE_MULT, RESPEC_GOLD_PER_POINT, STARTING_GOLD], [23, 10, 117, 750]);
+  assert.deepEqual([1, 2, 3, 4, 10, 20, 29].map(xpToNext), [2020, 2650, 3400, 4270, 11880, 33780, 63350]);
   let total = 0;
   for (let level = 1; level < 30; level++) total += xpToNext(level);
-  assert.equal(total, 255780, 'XP from level 1 to the cap');
+  assert.equal(total, 737280, 'XP from level 1 to the cap');
 });
 
-test('pacing: the brief\'s first mission pays what the two numbers say, and is worth roughly two levels', () => {
-  // Ten minutes at level 1: about 300 kills in the plan's mix and the spawners of three encounters.
-  const kills = { rusher: 189, shooter: 47, flyer: 32, burster: 22, brute: 10, spawner: 6 };
+test('pacing: the first mission pays what the two numbers say, and is worth roughly two levels', () => {
+  // `barrowfields-1` as a bot plays it with a new Fletcher (medians of 16 runs): what dies, eight of them
+  // elites, and the champion.
+  const kills = { rusher: 525, shooter: 124, flyer: 79, burster: 59, brute: 23, spawner: 4 };
+  const elites = { rusher: 5, shooter: 1, flyer: 1, burster: 1 };
   const run = (fervorOf) => {
     const roll = createDropRoller({ missionLevel: 1, classId: 'fletcher' });
     let xp = 0;
     let gold = 0;
     let n = 0;
+    const die = (type, more) => {
+      n += 1;
+      const drops = roll(
+        { seq: n, enemyId: n, type, elite: null, x: 0, y: 0, killerId: 'h1', cause: 'hit', level: 1, rewarded: true, element: null, power: 0, champion: false, ...more },
+        { heroId: 'h1', classId: 'fletcher', fervorStep: fervorOf(n), goldFind: 1, xpGain: 1, foodFind: 1, seed: n * 104729 },
+      );
+      xp += drops.xp;
+      gold += drops.gold;
+    };
     for (const [type, count] of Object.entries(kills)) {
-      for (let i = 0; i < count; i++) {
-        n += 1;
-        const drops = roll(
-          { seq: n, enemyId: n, type, elite: null, x: 0, y: 0, killerId: 'h1', cause: 'hit', level: 1, rewarded: true },
-          { heroId: 'h1', classId: 'fletcher', fervorStep: fervorOf(n), goldFind: 1, xpGain: 1, foodFind: 1, seed: n * 104729 },
-        );
-        xp += drops.xp;
-        gold += drops.gold;
-      }
+      for (let i = 0; i < count; i++) die(type, i < (elites[type] || 0) ? { elite: 'hasted' } : null);
     }
+    die('brute', { champion: true });
     return { xp, gold, levels: levelsFrom(xp) };
   };
-  const typical = run((n) => [0, 1, 1, 2, 2, 3][n % 6]); // Fervor comes and goes: step 1.5 on average
+  const typical = run((n) => [2, 3, 3, 4, 4, 5][n % 6]); // Fervor comes and goes: step 3.5 on average, as measured
   assert.ok(Math.abs(typical.xp / FIRST_MISSION_XP - 1) < 0.1, `${typical.xp} XP against ${FIRST_MISSION_XP}`);
   assert.ok(Math.abs(typical.gold / FIRST_MISSION_GOLD - 1) < 0.1, `${typical.gold} gold against ${FIRST_MISSION_GOLD}`);
   assert.ok(typical.levels >= 1.8 && typical.levels <= 2.4, `${typical.levels.toFixed(2)} levels`);
   const cold = run(() => 0);
   const hot = run(() => 4);
-  assert.ok(cold.levels >= 1.4 && cold.levels < typical.levels, `no Fervor at all: ${cold.levels.toFixed(2)} levels`);
+  assert.ok(cold.levels >= 1 && cold.levels < typical.levels, `no Fervor at all: ${cold.levels.toFixed(2)} levels`);
   assert.ok(hot.levels > typical.levels && hot.levels <= 3, `Fervor held high: ${hot.levels.toFixed(2)} levels`);
 });
 

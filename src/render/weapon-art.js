@@ -2,7 +2,7 @@
 // Pointed things point along +x with the tip near (0, 0); thrown, spinning things are centred on their grip.
 
 import { BONE, RED, GOLD, WHITE, WOOD, WOOD_LIGHT, BLADE, STEEL, DARK, MOUND } from './palette.js';
-import { circ, fillInk, ink2, inkLine, poly, rr, seg } from './shapes.js';
+import { P, circ, fillInk, fillInkP, ink2, inkLine, poly, rr, seg } from './shapes.js';
 
 /** The mockup's arrow: 38 px long, steel head at x = 2, fletching (in `fletch`) at the tail. */
 export function arrow(ctx, fletch = RED) {
@@ -84,4 +84,15 @@ export function orb(ctx, main = '#c77ddb', light = '#f3d9ff') {
 export function spear(ctx, trim = STEEL) {
   ctx.beginPath(); seg(ctx, -52, 0, -6, 0); ink2(ctx, MOUND, 4.5, 8.5);
   poly(ctx, [10, 0, -8, -8, -3, 0, -8, 8]); fillInk(ctx, trim, 2.5);
+}
+
+/**
+ * A shockwave rolling along the ground toward +x: a pale crest about 44 px tall, centred on (0, 0), with the dust
+ * it kicks up behind it.
+ */
+export function crest(ctx) {
+  circ(ctx, -21, 15, 6); fillInk(ctx, '#b3906a', 2);
+  circ(ctx, -11, 18, 4.5); fillInk(ctx, '#b3906a', 2);
+  fillInkP(ctx, P('M-18 22Q-3 14 1 -4Q4 -19 17 -22Q10 -9 12 5Q14 15 22 22Z'), WHITE, 3);
+  ctx.beginPath(); ctx.moveTo(-6, 18); ctx.quadraticCurveTo(4, 10, 6, -6); inkLine(ctx, 2, '#cdbb9c');
 }

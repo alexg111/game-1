@@ -22,14 +22,14 @@ export function createScene(options) {
      * @param g Gfx, with the world origin set
      * @param view ViewState (any part may be missing)
      * @param {number} left,right world x range to draw
-     * @param [fx] the effects layer, for what it remembers about each hero (last shot, landing, hurt)
+     * @param [fx] the effects layer: it remembers each hero's last shot, landing and hurt, and is told when a shield breaks
      */
     draw(g, view, left, right, fx) {
       const mission = view.mission || null;
       const gy = num(mission && mission.groundY, 600);
       for (const sp of list(view.spawners)) if (sp && sp.x > left && sp.x < right) drawSpawner(g, sp, mission);
       areas.under(g, view.areas, left, right);
-      enemies.draw(g, view.enemies, gy, left, right);
+      enemies.draw(g, view.enemies, gy, left, right, fx);
       drawPickups(g, view.pickups, left, right);
       drawShots(g, view.shots, left, right);
       drawProjectiles(g, view.projectiles, left, right);

@@ -7,11 +7,11 @@
 import { smallStar } from './bits.js';
 import { textStyle } from './gfx.js';
 import { INK, BONE, RED, GOLD, WHITE, SKIN, CHEEK, TUNIC, BOOT, WOOD, STEEL, MOUND, display } from './palette.js';
-import { lookName } from './projectiles.js';
+import { familyOf } from './names.js';
 import {
   P, TAU, circ, dab, ell, fillInk, fillInkP, ink2, inkLine, isSilhouette, poly, rr, seg, silhouette, twinkle,
 } from './shapes.js';
-import { clamp01, easeOut, idNum, num } from './util.js';
+import { clamp01, easeOut, idNum, num, table } from './util.js';
 import * as W from './weapon-art.js';
 
 const HIP_PIVOT = 14; // the body leans and squashes about a point this far above the feet
@@ -69,7 +69,7 @@ const fletcher = {
     return { rot: 0, push: 0, pull: easeOut(clamp01((s - 0.05) / 0.13)), loaded: true }; // drawing the next one
   },
   drawArm(ctx, m) {
-    if (m.weapon === 'bolt') { // a crossbow: stock, a short prod across the front, the bolt on top
+    if (m.weapon === 'crossbow') { // stock, a short prod across the front, the bolt on top
       ctx.beginPath(); seg(ctx, -12, 0, 12, 0); ink2(ctx, SKIN, 4, 8);
       ctx.beginPath(); seg(ctx, 6, 2, 40, 2); ink2(ctx, MOUND, 5, 9);
       ctx.beginPath(); ctx.moveTo(34, -16); ctx.quadraticCurveTo(44 - m.pull * 3, 2, 34, 20); ink2(ctx, WOOD, 3.5, 7.5);
@@ -185,8 +185,8 @@ const warden = {
   },
 };
 
-const CLASSES = { fletcher, reaver, hexer, warden };
-const classOf = (id) => CLASSES[id] || fletcher;
+const CLASSES = table({ fletcher, reaver, hexer, warden });
+const classOf = (id) => CLASSES[id] || fletcher; // an unknown class is drawn as the Fletcher
 
 // ---- poses ------------------------------------------------------------------------------------------------------
 
@@ -330,8 +330,7 @@ export function drawHero(g, h, info = NO_INFO, isMe = true) {
 
   const p = poseOf(h, cls, t, faceDir, num(info.sinceLand, 99));
   const m = cls.arm({ firing: !!h.firing, charge: num(h.charge), since: num(info.sinceShot, 99), t });
-  const primary = h.look && typeof h.look.primary === 'string' ? h.look.primary : '';
-  m.weapon = primary.includes('long') ? 'longbow' : lookName(primary); // what is in the hand follows what is equipped
+  m.weapon = familyOf(h.look && h.look.primary); // what is in the hand follows the family of what is equipped
   let angle = faceDir > 0 ? aim : Math.PI - aim;
   if (whirl) { angle = 0; m.rot = 0; m.loaded = true; }
 
@@ -384,7 +383,3 @@ export function drawHero(g, h, info = NO_INFO, isMe = true) {
     }
   }
 }
-
-/** Display name of a class id, for the HUD. */
-export const CLASS_NAMES = { fletcher: 'Fletcher', reaver: 'Reaver', hexer: 'Hexer', warden: 'Warden' };
-export const ABILITY_NAMES = { fletcher: 'Volley', reaver: 'Whirl', hexer: 'Cataclysm', warden: 'Bulwark' };

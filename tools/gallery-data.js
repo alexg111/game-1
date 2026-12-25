@@ -1,15 +1,17 @@
 // Hand-made ViewStates for the render gallery (tools/gallery.html). No simulation runs here: every scene is a
 // pure function of the frame number, so the same URL always draws the same picture.
 //
-//   crowd     the stress scene: 150 enemies on one screen, about 200 projectiles and shots, spawners at every
-//             stage, an open and a closed gate, every pickup, four heroes, every kind of area, a Toll
+//   crowd     the stress scene: 150 enemies on one screen (a champion, split copies and elites among them), about
+//             200 projectiles and shots, spawners at every stage, an open and a closed gate, every pickup, four
+//             heroes, every kind of area, a Toll
 //   mockup    the tone mockup's own composition, for a side-by-side check of the look
 //   closeups  every entity, state and pose, large, in labelled grids (several pages)
-//   fx        one of each effect, labelled, retriggered every 1.5 seconds
+//   fx        one of each effect, labelled, retriggered every 1.5 seconds (three pages)
 //   hud       HUD states, 2.5 seconds each: one per lock type, low health, gate open, mission complete and failed
 //   sparse    deliberately broken and half-empty views: the renderer must shrug them off
+//   portraits the camp's hero portraits (src/render/portrait.js); drawn by the gallery page itself, not from a view
 
-import { CLASS, ELEMENT, ELITE_MOD, ENEMY, FX, MISSION_STATE, PICKUP } from '../src/shared/contracts.js';
+import { CLASS, ELEMENT, ELITE_MOD, ENEMY, FX, MISSION_STATE, PICKUP, SPAWN_TIME } from '../src/shared/contracts.js';
 import { createRng } from '../src/shared/rng.js';
 
 export const DT = 1 / 60;
@@ -46,16 +48,19 @@ export function hero(id, classId, x, y, more) {
 }
 
 export function enemy(id, type, x, y, more) {
-  return { id, type, x, y, vx: 0, facing: -1, hp: 1, state: 'move', stateT: 0, elite: null, burn: 0, frost: 0, shock: 0, blight: 0, flash: 99, ...more };
+  return {
+    id, type, x, y, vx: 0, facing: -1, hp: 1, state: 'move', stateT: 0, elite: null, burn: 0, frost: 0, shock: 0, blight: 0, flash: 99,
+    scale: 1, shield: false, champion: false, ...more,
+  };
 }
 
 const objectiveOf = (more) => ({
-  zone: 0, zones: 3, lock: 'graves', spawnersLeft: 3, spawnersTotal: 3, timeLeft: null, target: null, targetHp: null, gateOpen: false, ...more,
+  zone: 0, zones: 1, lock: 'graves', spawnersLeft: 3, spawnersTotal: 3, timeLeft: null, target: null, targetHp: null, gateOpen: false, ...more,
 });
 
 export function hudOf(more, objective) {
   return {
-    hp: 100, maxHp: 100, fervorStep: 0, fervorFill: 0, ability: 0, gold: 0, xp: 0, kills: 0, heavyCharges: 2, heavyMax: 2,
+    level: 6, hp: 100, maxHp: 100, fervorStep: 0, fervorFill: 0, ability: 0, gold: 0, xp: 0, kills: 0, heavyCharges: 2, heavyMax: 2,
     secondWinds: 2, objective: objectiveOf(objective), beat: 'build', tollIn: 20, state: MISSION_STATE.PLAYING, time: 0, ...more,
   };
 }
@@ -106,7 +111,7 @@ export const ARENA = deepFreeze({
 
 // ---- crowd ------------------------------------------------------------------------------------------------------
 
-const SPAWN = 0.6;
+const SPAWN = SPAWN_TIME;
 const HERO_X = 331;
 const WARDEN_X = 432;
 const REAVER_X = 212;
@@ -134,6 +139,7 @@ const CROWD = (() => {
   }
   const elites = [ELITE_MOD.SHIELDED, ELITE_MOD.HASTED, ELITE_MOD.SPLITTING, ELITE_MOD.LEECHING];
   [7, 23, 41, 66].forEach((w, i) => { walkers[w].elite = elites[i]; walkers[w].v *= 0.6; });
+  [30, 32, 52].forEach((w) => { walkers[w].scale = 0.7; }); // what a splitting elite leaves behind
 
   const still = []; // { id, type, x, y, kind }
   const P2 = 366;
@@ -153,26 +159,28 @@ const CROWD = (() => {
   }
   const brutes = [
     { id: id++, home: 1206, dir: -1, off: 0.2 }, { id: id++, home: 1010, dir: -1, off: 0.75, elite: ELITE_MOD.MOLTEN },
-    { id: id++, home: 868, dir: -1, off: 2.0 }, { id: id++, home: 742, dir: -1, off: 5.6 }, { id: id++, home: 30, dir: 1, off: 6.6 },
+    { id: id++, home: 868, dir: -1, off: 2.0 }, { id: id++, home: 30, dir: 1, off: 6.6 },
+    { id: id++, home: 700, dir: -1, off: 5.6, champion: true, scale: 1.4, reach: 0.35 }, // paces the gap between the ledges
   ];
   return { walkers, still, piles, flyers, brutes };
 })();
 
-/** A brute's nine-second round: walk in, wind up, charge, slam, see stars, walk back. */
+/** A brute's nine-second round: walk in, wind up, charge, slam, see stars, walk back. `reach` shortens the trip. */
 function bruteAt(b, t) {
   const c = (t + b.off) % 9.1;
   const d = b.dir;
+  const k = b.reach || 1;
   let x = b.home;
   let state = 'move';
   let stateT = c;
-  let vx = 70 * d;
+  let vx = 70 * k * d;
   let facing = d;
-  if (c < 1.4) x += d * 70 * c;
-  else if (c < 2.2) { x += d * 98; state = 'windup'; stateT = c - 1.4; vx = 0; }
-  else if (c < 2.7) { x += d * (98 + 520 * (c - 2.2)); state = 'charge'; stateT = c - 2.2; vx = 520 * d; }
-  else if (c < 3.0) { x += d * 358; state = 'attack'; stateT = c - 2.7; vx = 0; }
-  else if (c < 4.0) { x += d * 358; state = 'stun'; stateT = c - 3.0; vx = 0; }
-  else { x += d * (358 - 70 * (c - 4.0)); stateT = c - 4.0; vx = -70 * d; facing = -d; }
+  if (c < 1.4) x += d * 70 * k * c;
+  else if (c < 2.2) { x += d * 98 * k; state = 'windup'; stateT = c - 1.4; vx = 0; }
+  else if (c < 2.7) { x += d * k * (98 + 520 * (c - 2.2)); state = 'charge'; stateT = c - 2.2; vx = 520 * k * d; }
+  else if (c < 3.0) { x += d * 358 * k; state = 'attack'; stateT = c - 2.7; vx = 0; }
+  else if (c < 4.0) { x += d * 358 * k; state = 'stun'; stateT = c - 3.0; vx = 0; }
+  else { x += d * k * (358 - 70 * (c - 4.0)); stateT = c - 4.0; vx = -70 * k * d; facing = -d; }
   return { x, state, stateT, vx, facing };
 }
 
@@ -203,7 +211,8 @@ function crowd(frame) {
     const inFire = Math.abs(x - FIRE_POOL.x) < FIRE_POOL.r;
     enemies.push(enemy(w.id, w.type, x, GROUND, {
       vx: rising ? 0 : w.dir * w.v, facing: w.dir, state: rising ? 'spawn' : 'move', stateT: rising ? c : c - SPAWN,
-      elite: w.elite || null, hp: w.elite ? 0.3 + 0.6 * hashf(w.id, 3) : 1,
+      elite: w.elite || null, hp: w.elite ? 0.3 + 0.6 * hashf(w.id, 3) : 1, scale: w.scale || 1,
+      shield: w.elite === ELITE_MOD.SHIELDED && c < life * 0.6, // holds its shield for most of the walk, then loses it
       burn: inFire ? 1 : 0, frost: Math.abs(x - FROST_POOL.x) < FROST_POOL.r ? 0.7 : 0,
       shock: w.id % 17 === 0 ? 1 : 0, blight: w.id % 19 === 0 ? 0.8 : 0,
     }));
@@ -219,16 +228,18 @@ function crowd(frame) {
     }
     const c = (t + s.phase) % 2.2;
     const state = c < 1.55 ? 'move' : c < 1.95 ? 'windup' : 'attack';
-    enemies.push(enemy(s.id, ENEMY.SHOOTER, s.x, s.y, {
-      facing, state, stateT: c < 1.55 ? c : c < 1.95 ? c - 1.55 : c - 1.95, elite: s.elite || null, hp: s.id % 4 === 0 ? 0.5 : 1,
-      flash: s.id % 4 === 0 ? frac(t * 0.7 + s.phase) * 1.4 : 99,
-    }));
     const target = s.id % 3 === 0 ? { x: WARDEN_X, y: GROUND - 30 } : s.id % 3 === 1 ? { x: HERO_X, y: GROUND - 30 } : { x: HEXER.x, y: HEXER.y - 30 };
-    const ox = s.x + facing * 18;
-    const oy = s.y - 24;
+    const ox = s.x + facing * 14; // where the simulation looses a shot from: 14 px ahead, 0.7 of the body up
+    const oy = s.y - 35;
     const dx = target.x - ox;
     const dy = target.y - oy;
     const dist = Math.hypot(dx, dy);
+    const seen = enemy(s.id, ENEMY.SHOOTER, s.x, s.y, {
+      facing, state, stateT: c < 1.55 ? c : c < 1.95 ? c - 1.55 : c - 1.95, elite: s.elite || null, hp: s.id % 4 === 0 ? 0.5 : 1,
+      flash: s.id % 4 === 0 ? frac(t * 0.7 + s.phase) * 1.4 : 99,
+    });
+    if (state !== 'move') seen.aim = Math.atan2(dy, dx); // the line of fire, as the simulation sends it
+    enemies.push(seen);
     const since = (c - 1.95 + 2.2) % 2.2;
     const flight = dist / 380;
     const bats = s.id % 3 === 0; // the Warden bats these back
@@ -260,8 +271,16 @@ function crowd(frame) {
     if (frame > 0 && tick(frame, hitEvery, -b.off)) events.push({ type: FX.HIT, x: at.x, y: GROUND - 60, value: 8, hero: 'h1' });
     enemies.push(enemy(b.id, ENEMY.BRUTE, at.x, GROUND, {
       vx: at.vx, facing: at.facing, state: at.state, stateT: at.stateT, hp: 0.25 + 0.6 * hashf(b.id, 1), flash: sinceHit, elite: b.elite || null,
-      burn: Math.abs(at.x - FIRE_POOL.x) < FIRE_POOL.r ? 0.7 : 0,
+      burn: Math.abs(at.x - FIRE_POOL.x) < FIRE_POOL.r ? 0.7 : 0, champion: !!b.champion, scale: b.scale || 1,
     }));
+    if (b.elite === ELITE_MOD.MOLTEN) { // a molten elite leaves fire where it walked: a patch every 0.6 s, burning for 2.5 s
+      for (let j = 0; j < 5; j++) {
+        const n = Math.floor(t / 0.6) - j;
+        const born = n * 0.6;
+        if (n < 0 || t - born >= 2.5) continue;
+        areas.push({ id: 9100 + (n % 50), kind: 'hazard', x: bruteAt(b, born).x, y: GROUND, r: 34, ttl: 2.5 - (t - born), element: ELEMENT.FIRE });
+      }
+    }
   }
 
   // one burster that never learns: stands, fizzes, goes off, repeats
@@ -403,7 +422,7 @@ export const ROAD = deepFreeze({
   zones: [
     { x0: 0, x1: 2100, spawners: [{ x: 900, y: GROUND }, { x: 1700, y: GROUND }], mix: { rusher: 70, shooter: 20, flyer: 10 }, tollSize: 8, lock: { type: 'graves' } },
     { x0: 2100, x1: 4100, spawners: [{ x: 2900, y: GROUND }], mix: { rusher: 60, shooter: 15, flyer: 15, burster: 10 }, tollSize: 10, lock: { type: 'holdout', seconds: 60 } },
-    { x0: 4100, x1: 5900, spawners: [{ x: 4800, y: GROUND }], mix: { rusher: 60, shooter: 15, flyer: 10, burster: 10, brute: 5 }, tollSize: 12, lock: { type: 'slay', enemy: ENEMY.BRUTE, elite: null, healthMult: 3 } },
+    { x0: 4100, x1: 5900, spawners: [{ x: 4800, y: GROUND }], mix: { rusher: 60, shooter: 15, flyer: 10, burster: 10, brute: 5 }, tollSize: 12, lock: { type: 'slay', enemy: ENEMY.BRUTE, elite: null, healthMult: 3, name: 'the Barrow Giant' } },
   ],
   start: { x: 160 }, end: { x: 6180 }, stars: [400, 800, 1200], decor: { theme: 'barrowfields', seed: 23 },
 });
@@ -411,16 +430,18 @@ export const ROAD = deepFreeze({
 // ---- hud --------------------------------------------------------------------------------------------------------
 
 export const HUD_STATE_FRAMES = 150;
+/** Where on the road each state's hero starts: inside the zone its objective names. */
+const HUD_SPOTS = [420, 1060, 2700, 3300, 4400, 4560, 5050, 0, 0, 3600];
 /** One entry per HUD state: its name, and the frame at which the gallery test takes its picture. */
-export const HUD_STATES = ['fresh', 'graves', 'holdout', 'holdout-urgent', 'slay-waiting', 'slay', 'gate-open', 'complete', 'failed'];
+export const HUD_STATES = ['fresh', 'graves', 'holdout', 'holdout-urgent', 'slay-waiting', 'slay-coming', 'slay', 'gate-open', 'complete', 'failed'];
 
 function hudScene(frame) {
   const n = Math.floor(frame / HUD_STATE_FRAMES) % HUD_STATES.length;
   const f = frame % HUD_STATE_FRAMES; // frames into this state
   const s = f * DT;
   const name = HUD_STATES[n];
-  const hx = 420 + n * 640 + s * 40;
-  const classes = [CLASS.FLETCHER, CLASS.FLETCHER, CLASS.REAVER, CLASS.FLETCHER, CLASS.HEXER, CLASS.WARDEN, CLASS.REAVER, CLASS.FLETCHER, CLASS.FLETCHER];
+  const hx = HUD_SPOTS[n] + s * 40;
+  const classes = [CLASS.FLETCHER, CLASS.FLETCHER, CLASS.REAVER, CLASS.FLETCHER, CLASS.HEXER, CLASS.REAVER, CLASS.WARDEN, CLASS.REAVER, CLASS.FLETCHER, CLASS.FLETCHER];
   const me = hero('h1', classes[n], hx, GROUND, { vx: 40, anim: 'run', animT: s, aim: -0.2 });
   const events = [];
   const enemies = [];
@@ -460,16 +481,25 @@ function hudScene(frame) {
         { ...one, zone: 1, lock: 'holdout', timeLeft: Math.max(0, 8.4 - s) },
       );
       break;
-    case 'slay-waiting':
+    case 'slay-waiting': // the target is known from the start; its health is null until it appears
       hud = hudOf(
-        { ...base, hp: 44, maxHp: 70, fervorStep: 1, fervorFill: 0.2, ability: 0.6, heavyCharges: 3, heavyMax: 3, tollIn: 18 - s },
-        { ...one, zone: 2, lock: 'slay', target: null, targetHp: null },
+        { ...base, level: 1, hp: 44, maxHp: 70, fervorStep: 1, fervorFill: 0.2, ability: 0.6, heavyCharges: 3, heavyMax: 3, tollIn: 18 - s },
+        { ...one, zone: 2, lock: 'slay', target: ENEMY.BRUTE, targetHp: null },
       );
       break;
+    case 'slay-coming': { // it has appeared, a screen and more ahead: the banner announces it, the edge of the view points at it
+      const here = f >= 2;
+      if (here) enemies.push(enemy(n * 10 + 9, ENEMY.BRUTE, hx + 980 - s * 70, GROUND, { vx: -70, champion: true, scale: 1.4 }));
+      hud = hudOf(
+        { ...base, level: 12, hp: 96, maxHp: 120, fervorStep: 2, fervorFill: 0.5, ability: 0.75, heavyCharges: 1, tollIn: 15 - s },
+        { ...one, zone: 2, lock: 'slay', target: ENEMY.BRUTE, targetHp: here ? 1 : null },
+      );
+      break;
+    }
     case 'slay': { // the champion is up; a Toll lands on top of it to prove the banner and the bar share the space
       if (f === 2) toll();
       const hp = 0.64 - s * 0.05;
-      enemies.push(enemy(n * 10 + 9, ENEMY.BRUTE, hx + 420 - s * 20, GROUND, { vx: -70, hp, flash: frac(s * 1.5) * 0.66 }));
+      enemies.push(enemy(n * 10 + 9, ENEMY.BRUTE, hx + 470 - s * 20, GROUND, { vx: -70, hp, flash: frac(s * 1.5) * 0.66, champion: true, scale: 1.4 }));
       hud = hudOf(
         { ...base, hp: 132, maxHp: 150, fervorStep: 5, fervorFill: 0, ability: 0.3, heavyCharges: 2, beat: 'toll', tollIn: null },
         { ...one, zone: 2, lock: 'slay', target: ENEMY.BRUTE, targetHp: hp },
@@ -518,6 +548,8 @@ function hudScene(frame) {
   me.hp = hud.hp;
   me.maxHp = hud.maxHp;
   if (name !== 'gate-open' && name !== 'complete') me.x = hx;
+  hud.objective.zones = ROAD.zones.length;
+  gates.forEach((gate, i) => { if (i < hud.objective.zone) gate.open = true; }); // the gates already behind the hero
   return viewOf(frame, ROAD, { heroes: [me], enemies, spawners, gates, events, hud });
 }
 
@@ -530,24 +562,31 @@ export const FX_SPOTS = [
   ['deflect', 820], ['shove', 900], ['hero hurt', 985], ['heal', 1060], ['pickups', 1140], ['fervor', 1220],
 ];
 export const FX_SPOTS_2 = [
-  ['dodge', 1420], ['land, jump', 1520], ['grave stage', 1680], ['grave closed', 1900], ['gate opens', 2090], ['ability', 2230], ['heavy', 2350], ['spawn', 2440],
+  ['dodge', 1420], ['land, jump', 1520], ['grave stage', 1680], ['grave closed', 1900], ['gate opens', 2090], ['ability', 2230], ['heavy: firepot', 2350], ['spawn', 2440],
 ];
+export const FX_SPOTS_3 = [
+  ['shield breaks', 2680], ['heavy: thunder horn', 2860], ['shockwave (perk)', 3120], ['heavy: ballista bolt', 3420], ['toll (rings from the bell)', 3690],
+];
+/** The labels of each page of the fx scene; the camera shows one screen of the stage per page. */
+export const FX_PAGES = [FX_SPOTS, FX_SPOTS_2, FX_SPOTS_3];
+const FX_HERO_X = [300, 1800, 3500]; // where the view's own hero hovers on each page: the camera follows it
 
 const FX_STAGE = deepFreeze({
-  id: 'gallery-fx', name: 'Effects', intro: '', type: 'march', realm: 'barrowfields', faction: 'risen', level: 1, width: 2560, groundY: GROUND,
+  id: 'gallery-fx', name: 'Effects', intro: '', type: 'march', realm: 'barrowfields', faction: 'risen', level: 1, width: 3840, groundY: GROUND,
   platforms: [], zones: [{ x0: 0, x1: 2090, spawners: [{ x: 1680, y: GROUND }, { x: 1900, y: GROUND }], mix: {}, tollSize: 0 }],
-  start: { x: 60 }, end: { x: 3200 }, stars: [1, 2, 3], decor: { theme: 'barrowfields', seed: 2 },
+  start: { x: 60 }, end: { x: 3690 }, stars: [1, 2, 3], decor: { theme: 'barrowfields', seed: 2 },
 });
 
-/** page 0 shows the first screen of effects, page 1 the second. */
+/** Each page shows one screen of the stage: page 0 the first, page 1 the second, page 2 the third. */
 function fxScene(frame, page = 0) {
   const f = frame % FX_PERIOD;
   const round = Math.floor(frame / FX_PERIOD);
   const s = f * DT;
   const events = [];
   const y = GROUND;
-  // the view's own hero hovers out of the way; the camera, pinned to one end of the stage, shows that half
-  const heroes = [hero('h1', CLASS.FLETCHER, page ? 2300 : 300, 400, { anim: 'glide', aim: 0.4, hp: 62 })];
+  const shown = Math.max(0, Math.min(FX_PAGES.length - 1, page | 0));
+  // the view's own hero hovers out of the way; the camera follows it to that page's screen of the stage
+  const heroes = [hero('h1', CLASS.FLETCHER, FX_HERO_X[shown], 400, { anim: 'glide', aim: 0, hp: 62 })];
   heroes.push(hero('h2', CLASS.WARDEN, 880, y, { aim: 0 }));
   heroes.push(hero('h3', CLASS.FLETCHER, 985, y, { aim: -0.3 }));
   heroes.push(hero('h4', CLASS.REAVER, 1060, y, { aim: -0.2, hp: 60 }));
@@ -557,6 +596,9 @@ function fxScene(frame, page = 0) {
   heroes.push(hero('h7', CLASS.REAVER, 1520, y + hop, { anim: s < 0.25 ? 'jump' : s < 0.5 ? 'fall' : 'idle', aim: -0.2 }));
   heroes.push(hero('h8', CLASS.FLETCHER, 2230, y, { aim: -0.5, ability: s < 1 ? 'volley' : null }));
   heroes.push(hero('h9', CLASS.REAVER, 2350, y, { aim: -0.4 }));
+  heroes.push(hero('h10', CLASS.REAVER, 2860, y, { aim: -0.15, look: { ...LOOKS[CLASS.REAVER], heavy: 'thunderhorn' } }));
+  heroes.push(hero('h11', CLASS.REAVER, 3060, y, { aim: 0 }));
+  heroes.push(hero('h12', CLASS.FLETCHER, 3420, y, { aim: Math.PI + 0.22, facing: -1, look: { ...LOOKS[CLASS.FLETCHER], heavy: 'ballistabolt' } }));
   const spawners = [
     spawnerOf(1, 1680, 0.6, round % 2 ? 2 : 1, { flash: s }),
     spawnerOf(2, 1900, 0, 2, { dead: f >= 1, flash: 99 }),
@@ -586,11 +628,21 @@ function fxScene(frame, page = 0) {
     events.push({ type: FX.ABILITY, x: 2230, y: y - 28, kind: 'volley', hero: 'h8' });
     events.push({ type: FX.HEAVY, x: 2350 + 30, y: y - 40, kind: 'firepot', element: ELEMENT.FIRE, hero: 'h9' });
     events.push({ type: FX.SPAWN, x: 2440, y, kind: ENEMY.RUSHER });
+    events.push({ type: FX.HEAVY, x: 2860 + 30, y: y - 40, kind: 'thunderhorn', element: null, r: 260, hero: 'h10' });
+    events.push({ type: FX.SHOVE, x: 3060 + 30, y: y - 28, hero: 'h11' });
+    events.push({ type: FX.HEAVY, x: 3420 - 30, y: y - 40, kind: 'ballistabolt', element: null, r: 800, hero: 'h12' }); // (1400 in the game; shortened to stay on this page)
+    if (shown === 2) { events.push({ type: FX.BEAT, x: 3500, y, kind: 'toll' }); events.push({ type: FX.TOLL, x: 3500, y }); }
   }
   if (f === 30) events.push({ type: FX.LAND, x: 1520, y, hero: 'h7' });
-  const enemies = [enemy(1, ENEMY.RUSHER, 2440, y, { state: s < SPAWN ? 'spawn' : 'move', stateT: s })];
+  const enemies = [
+    enemy(1, ENEMY.RUSHER, 2440, y, { state: s < SPAWN ? 'spawn' : 'move', stateT: s }),
+    // a shielded elite, hit from behind at the start of every round: the shield is up for one frame, then gone
+    enemy(2, ENEMY.RUSHER, 2680, y, { elite: ELITE_MOD.SHIELDED, shield: f < 1, hp: 0.8 }),
+  ];
+  // the shockwave perk: a shove sends a wave along the ground (700 px/s for half a second)
+  const projectiles = s < 0.5 ? [{ id: 1, owner: 'h11', kind: 'wave', x: 3060 + 700 * s, y: y - 22, vx: 700, vy: 0, size: 22, element: null }] : [];
   return viewOf(frame, FX_STAGE, {
-    heroes, enemies, spawners, gates, events,
+    heroes, enemies, spawners, gates, events, projectiles,
     hud: hudOf({ hp: 62, fervorStep: round % 2 ? 2 : 3, tollIn: null, gold: 5 * round, kills: round * 3, time: frame * DT }, { spawnersLeft: 1, spawnersTotal: 2, gateOpen: f >= 1 }),
   });
 }
@@ -610,14 +662,22 @@ function nonsense(frame) {
       hero('h2', undefined, NaN, Infinity, { anim: null }),
     ],
     enemies: [
-      enemy('seven', 'wobbler', 500, 600, { state: 'pondering', elite: 'sparkly', facing: 0, hp: -3, flash: 'never', stateT: null }),
-      enemy(NaN, ENEMY.BRUTE, 600, 600, { stateT: 'soon', burn: 9, frost: -2, shock: NaN, blight: '1' }),
+      enemy('seven', 'wobbler', 500, 600, { state: 'pondering', elite: 'sparkly', facing: 0, hp: -3, flash: 'never', stateT: null, scale: 'big', shield: 'up', champion: 1 }),
+      enemy(NaN, ENEMY.BRUTE, 600, 600, { stateT: 'soon', burn: 9, frost: -2, shock: NaN, blight: '1', scale: 1e9, champion: true, aim: 'up' }),
       enemy(3, ENEMY.FLYER, Infinity, NaN, {}),
+      enemy(4, ENEMY.SHOOTER, 700, 600, { state: 'windup', aim: NaN, scale: -2, shield: true, elite: ELITE_MOD.SHIELDED }),
+      enemy(5, ENEMY.SHOOTER, 740, 600, { state: 'attack', aim: Infinity, scale: 0, champion: true }),
+      enemy(6, ENEMY.PILE, 780, 600, { scale: NaN, shield: true, champion: true, elite: ELITE_MOD.SHIELDED }),
+      enemy({}, ENEMY.RUSHER, 820, 600, { scale: 0.0001, aim: 99999 }),
     ],
     spawners: [{ id: 'grave', x: 800, y: 600, stage: 9, hp: 12, flash: -1 }, { id: 2, x: 950, y: 600, stage: -1, hp: NaN, dead: 'yes' }],
     gates: [{ id: 'g', x: 1100, open: 1 }, { x: NaN, open: false }],
     shots: [{ id: 1, kind: 99, x: 300, y: 300, vx: 0, vy: 0 }, { id: 2, kind: null, x: 320, y: 300, vx: NaN, vy: NaN, deflected: 'no' }],
-    projectiles: [{ id: 1, kind: 'trebuchet', x: 340, y: 300, vx: 10, vy: 0, size: -4, element: 'cheese' }, { id: 2, x: 360, y: 300 }],
+    projectiles: [
+      { id: 1, kind: 'trebuchet', x: 340, y: 300, vx: 10, vy: 0, size: -4, element: 'cheese' }, { id: 2, x: 360, y: 300 },
+      { id: 3, kind: 'constructor', x: 380, y: 300, vx: 0, vy: 0 }, { id: 4, kind: 'wave', x: 400, y: 300, vx: NaN, size: 1e9 },
+      { id: 5, kind: 'toString', x: 420, y: 300, vx: -5, vy: 0, size: NaN },
+    ],
     pickups: [
       { id: 1, kind: 'crown', x: 420, y: 594, amount: 'many', rarity: 17, ttl: -1 },
       { id: 2, kind: PICKUP.ITEM, x: 460, y: 594, rarity: -3, ttl: NaN },
@@ -628,6 +688,8 @@ function nonsense(frame) {
       { id: 3, kind: 'telegraph', x: 820, y: 560, r: NaN, ttl: 'soon' },
       { id: 4, kind: 'whirl', x: 900, y: 570 },
       { id: 5, kind: 'volley', x: 1000, y: 600, r: 1e9 },
+      { id: 6, kind: 'hazard', x: 1100, y: 600, r: NaN, ttl: 'soon', element: 'jam' },
+      { id: 7, kind: 'hazard', x: 1150, y: NaN, r: 1e9 },
     ],
     events: [
       { type: 'confetti' }, { type: FX.HIT }, { type: FX.CRIT, x: 'left', y: null, value: 'lots' },
@@ -636,11 +698,13 @@ function nonsense(frame) {
       { type: FX.FERVOR_UP }, { type: FX.FERVOR_DOWN, hero: 12 }, { type: FX.TOLL }, { type: FX.GATE_OPEN },
       { type: FX.MISSION_END, kind: 'draw' }, { type: FX.PICKUP, kind: 'crown', value: {} }, { type: FX.HEAL, value: -5 },
       { type: FX.HERO_HURT, value: NaN }, { type: FX.BEAT, kind: 'interval' }, { type: FX.SPAWNER_DEAD }, { type: FX.ABILITY, kind: 'kazoo' },
+      { type: FX.HEAVY, kind: 'ballistabolt', hero: 'h1', r: 'far' }, { type: FX.HEAVY, kind: 'thunderhorn', hero: 'h1', r: -1e9 },
+      { type: FX.HEAVY, kind: 'constructor', hero: 'h2', r: NaN }, { type: FX.HEAVY, kind: 7, hero: 'nobody' },
     ],
     hud: {
-      hp: 'plenty', maxHp: null, fervorStep: 12, fervorFill: -1, ability: 4, gold: -50, xp: 'some', kills: NaN, heavyCharges: 99,
+      level: 'six', hp: 'plenty', maxHp: null, fervorStep: 12, fervorFill: -1, ability: 4, gold: -50, xp: 'some', kills: NaN, heavyCharges: 99,
       heavyMax: 99, secondWinds: -2, beat: 'jazz', tollIn: 'later', state: 'paused', time: -4,
-      objective: { lock: 'riddle', spawnersLeft: 9, spawnersTotal: 2, timeLeft: 'soon', target: 'wobbler', targetHp: 7 },
+      objective: { zone: 'last', zones: 1e9, lock: 'riddle', spawnersLeft: 9, spawnersTotal: 2, timeLeft: 'soon', target: 'wobbler', targetHp: 7 },
     },
   });
 }
@@ -669,6 +733,15 @@ const SPARSE = [
   (f) => viewOf(f, ARENA, {
     me: 'h9', heroes: [hero('h1', CLASS.REAVER, 331, 600, { down: true, anim: 'down' })],
     hud: hudOf({ state: MISSION_STATE.FAILED }, { lock: 'holdout', timeLeft: null }),
+  }),
+  (f) => viewOf(f, { ...ARENA, faction: 'constructor', zones: [{ lock: { type: 'slay', name: 42 } }, null] }, { // a slay target nobody has a name for
+    heroes: [hero('h1', 'toString', 331, 600, { look: { primary: 'hasOwnProperty', heavy: '__proto__' } })],
+    enemies: [enemy(1, ENEMY.FLYER, 5000, 300, { champion: true, scale: 1.4 }), enemy(2, ENEMY.RUSHER, -4000, 600, { champion: true })],
+    hud: hudOf({ level: -3 }, { zone: -7, zones: 2.5, lock: 'slay', target: 'valueOf', targetHp: 0.5 }),
+  }),
+  (f) => viewOf(f, { ...ARENA, zones: 'many' }, {
+    heroes: [hero('h1', CLASS.WARDEN, 331, 600, { look: { primary: 99, heavy: {} } })],
+    hud: hudOf({ level: Infinity }, { zone: 5, zones: 40, lock: 'slay', target: ENEMY.SHOOTER, targetHp: null }),
   }),
   (f) => deepFreeze(crowd(f + 40)), // a frozen view: the renderer may not write to what it is given
 ];
@@ -735,7 +808,7 @@ export const CLOSEUPS = [
     rows: [
       [
         ...[ELITE_MOD.SHIELDED, ELITE_MOD.MOLTEN, ELITE_MOD.SPLITTING, ELITE_MOD.HASTED, ELITE_MOD.LEECHING].map((mod, i) => (
-          { label: `elite: ${mod}`, zoom: 1.8, dx: 8, make: (t) => one(E(ENEMY.RUSHER, { ...walk(t, 150), elite: mod, hp: 0.9 - i * 0.15 }, i === 2 ? 3 : 1)) })),
+          { label: `elite: ${mod}`, zoom: 1.8, dx: 8, make: (t) => one(E(ENEMY.RUSHER, { ...walk(t, 150), elite: mod, shield: mod === ELITE_MOD.SHIELDED, hp: 0.9 - i * 0.15 }, i === 2 ? 3 : 1)) })),
         { label: 'elite shooter', zoom: 1.8, dx: 8, make: () => one(E(ENEMY.SHOOTER, { elite: ELITE_MOD.LEECHING, hp: 0.5 })) },
         { label: 'elite flyer', zoom: 1.8, dx: 8, lift: 46, make: () => one(E(ENEMY.FLYER, { elite: ELITE_MOD.HASTED, hp: 0.8, vx: -90 })) },
         { label: 'elite burster', zoom: 1.8, dx: 8, make: (t) => one(E(ENEMY.BURSTER, { ...walk(t, 210), elite: ELITE_MOD.MOLTEN, hp: 0.7 })) },
@@ -751,7 +824,7 @@ export const CLOSEUPS = [
         { label: 'shocked flyer', zoom: 2, lift: 46, make: () => one(E(ENEMY.FLYER, { shock: 1, vx: -90 })) },
       ],
       [
-        { label: 'elite brute: shielded', zoom: 0.86, w: 2, dx: 40, make: (t) => one(E(ENEMY.BRUTE, { x: ((t * 70) % 100) - 50, vx: -70, elite: ELITE_MOD.SHIELDED, hp: 0.8 })) },
+        { label: 'elite brute: shielded', zoom: 0.86, w: 2, dx: 40, make: (t) => one(E(ENEMY.BRUTE, { x: ((t * 70) % 100) - 50, vx: -70, elite: ELITE_MOD.SHIELDED, shield: true, hp: 0.8 })) },
         { label: 'brute: frozen', zoom: 0.9, w: 2, dx: 40, make: () => one(E(ENEMY.BRUTE, { state: 'frozen', frost: 1, hp: 0.5 })) },
         { label: 'brute: burning and blighted', zoom: 0.9, w: 2, dx: 40, make: () => one(E(ENEMY.BRUTE, { burn: 1, blight: 1, hp: 0.3 })) },
         { label: 'brute: spawn', zoom: 0.95, w: 2, dx: 40, make: (t) => one(E(ENEMY.BRUTE, { state: 'spawn', stateT: (t * 0.5) % 0.75, hp: 1 })) },
@@ -821,6 +894,7 @@ export const CLOSEUPS = [
         { label: 'hostile: bone arrow', zoom: 2, dx: 24, make: () => ({ shots: [{ id: 1, kind: 'bonearrow', x: 0, y: -24, vx: -380, vy: 0, deflected: false }] }) },
         { label: 'hostile, deflected', zoom: 2, dx: 24, make: () => ({ shots: [{ id: 1, kind: 'bonearrow', x: 0, y: -24, vx: 532, vy: 0, deflected: true }] }) },
         { label: 'falling (volley)', zoom: 2, dx: 24, make: () => proj('volley', null, { vx: 180, vy: 1500, y: -30 }) },
+        { label: 'shockwave (perk)', zoom: 2, dx: 4, make: () => proj('wave', null, { y: -22, vx: 700, size: 22 }) },
       ],
     ],
   },
@@ -835,19 +909,61 @@ export const CLOSEUPS = [
         { label: 'grave on a ledge', zoom: 1.25, lift: 30, ledge: 150, make: () => ({ mission: { groundY: 999, decor: { theme: 'barrowfields' } }, spawners: [spawnerOf(6, 0, 0.7, 0, { y: 0 })] }) },
       ],
       [
-        { label: 'gate: shut', zoom: 0.7, gate: 0, make: () => ({}) },
-        { label: 'gate: opening', zoom: 0.7, gate: 0.5, make: () => ({}) },
-        { label: 'gate: open', zoom: 0.7, gate: 1, make: () => ({}) },
-        { label: 'pool: fire', zoom: 1.2, w: 1.5, make: () => ({ areas: [{ id: 1, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.FIRE }] }) },
-        { label: 'pool: frost', zoom: 1.2, w: 1.5, make: () => ({ areas: [{ id: 2, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.FROST }] }) },
-        { label: 'pool: blight', zoom: 1.2, w: 1.5, make: () => ({ areas: [{ id: 3, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.BLIGHT }] }) },
+        { label: 'gate: shut, with its ward', zoom: 0.5, gate: 0, make: () => ({}) },
+        { label: 'gate: opening', zoom: 0.5, gate: 0.5, make: () => ({}) },
+        { label: 'gate: open', zoom: 0.5, gate: 1, make: () => ({}) },
+        { label: 'pool: fire (the heroes\' own)', zoom: 1.2, w: 1.5, make: () => ({ areas: [{ id: 1, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.FIRE }] }) },
+        { label: 'hazard: a molten elite\'s fire', zoom: 1.2, w: 1.5, make: (t) => ({ areas: [-1, 0, 1].map((i) => ({ id: 10 + i, kind: 'hazard', x: i * 74, y: 0, r: 34, ttl: i < 0 ? 0.45 * (1 - (t % 1)) : 2, element: ELEMENT.FIRE })) }) },
+        { label: 'telegraph: a blast is coming', zoom: 1, w: 1.5, make: (t) => ({ areas: [{ id: 4, kind: 'telegraph', x: 0, y: -60, r: 64, ttl: 1 - (t % 1), element: null }] }) },
       ],
       [
-        { label: 'telegraph (danger)', zoom: 1, w: 1.5, make: (t) => ({ areas: [{ id: 4, kind: 'telegraph', x: 0, y: -60, r: 64, ttl: 1 - (t % 1), element: null }] }) },
-        { label: 'volley: target zone', zoom: 0.5, w: 2, make: () => ({ areas: [{ id: 5, kind: 'volley', x: 0, y: 0, r: 300, ttl: 1, element: null }] }) },
+        { label: 'standing in a hazard', zoom: 1.2, w: 1.3, dx: -10, make: () => ({ ...H(CLASS.FLETCHER, { aim: -0.2 }), areas: [{ id: 21, kind: 'hazard', x: 4, y: 0, r: 34, ttl: 2, element: ELEMENT.FIRE }] }) },
+        { label: 'volley: target zone', zoom: 0.5, w: 1.6, make: () => ({ areas: [{ id: 5, kind: 'volley', x: 0, y: 0, r: 300, ttl: 1, element: null }] }) },
         { label: 'whirl', zoom: 1, w: 1.5, make: () => ({ ...H(CLASS.REAVER, { ability: 'whirl' }), areas: [{ id: 6, kind: 'whirl', x: 0, y: -28, r: 95, ttl: 2, element: null }] }) },
-        { label: 'pool: storm', zoom: 1.2, w: 1.5, make: () => ({ areas: [{ id: 7, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.STORM }] }) },
-        { label: 'pool: radiant', zoom: 1.2, w: 1.5, make: () => ({ areas: [{ id: 8, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.RADIANT }] }) },
+        { label: 'pool: frost', zoom: 1.2, w: 1.3, make: () => ({ areas: [{ id: 2, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.FROST }] }) },
+        { label: 'pool: blight', zoom: 1.2, w: 1.3, make: () => ({ areas: [{ id: 3, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.BLIGHT }] }) },
+        { label: 'pool: storm', zoom: 1.2, w: 1.3, make: () => ({ areas: [{ id: 7, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.STORM }] }) },
+        { label: 'pool: radiant', zoom: 1.2, w: 1.3, make: () => ({ areas: [{ id: 8, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.RADIANT }] }) },
+      ],
+    ],
+  },
+  {
+    title: 'Champions, sizes, shields and a shooter\'s aim',
+    rows: [
+      [
+        { label: 'champion: the slay target, 1.4 times the size', zoom: 0.6, w: 2.3, dx: 30, make: (t) => one(E(ENEMY.BRUTE, { x: ((t * 70) % 100) - 50, vx: -70, hp: 0.63, champion: true, scale: 1.4 })) },
+        { label: 'an ordinary brute, for scale', zoom: 0.6, w: 1.5, dx: 26, make: (t) => one(E(ENEMY.BRUTE, { x: ((t * 70) % 100) - 50, vx: -70, hp: 0.63 })) },
+        { label: 'champion: rusher', zoom: 1.35, make: (t) => one(E(ENEMY.RUSHER, { ...walk(t, 150), hp: 0.8, champion: true, scale: 1.4 })) },
+        { label: 'champion and elite', zoom: 1.35, dx: 8, make: () => one(E(ENEMY.SHOOTER, { hp: 0.5, champion: true, scale: 1.4, elite: ELITE_MOD.LEECHING })) },
+        { label: 'champion: flyer', zoom: 1.35, lift: 40, make: () => one(E(ENEMY.FLYER, { vx: -90, hp: 0.9, champion: true, scale: 1.4 })) },
+        { label: 'sizes 0.7 (a split copy), 1 and 1.4', zoom: 1.3, w: 1.5, make: () => ({ enemies: [E(ENEMY.RUSHER, { x: -52, scale: 0.7 }, 1), E(ENEMY.RUSHER, { x: -6 }, 2), E(ENEMY.RUSHER, { x: 52, scale: 1.4 }, 4)], cx: 0 }) },
+        { label: 'split copies of a brute', zoom: 0.6, w: 1.6, dx: 20, make: (t) => ({ enemies: [E(ENEMY.BRUTE, { x: -70, vx: -70, hp: 1, scale: 0.7, flash: (t % 0.4) < 0.2 ? 0.02 : 0.5 }, 1), E(ENEMY.BRUTE, { x: 70, facing: 1, vx: 70, hp: 0.4, scale: 0.7, burn: 1 }, 2)], cx: 0 }) },
+      ],
+      [
+        { label: 'shield up', zoom: 1.8, dx: 8, make: (t) => one(E(ENEMY.RUSHER, { ...walk(t, 150), elite: ELITE_MOD.SHIELDED, shield: true, hp: 0.9 })) },
+        { label: 'shield broken', zoom: 1.8, dx: 8, make: (t) => one(E(ENEMY.RUSHER, { ...walk(t, 150), elite: ELITE_MOD.SHIELDED, shield: false, hp: 0.6 })) },
+        { label: 'shield up, facing right', zoom: 1.8, dx: -8, make: () => one(E(ENEMY.RUSHER, { facing: 1, state: 'windup', stateT: 0.1, elite: ELITE_MOD.SHIELDED, shield: true, hp: 0.9 }, 3)) },
+        { label: 'shielded shooter', zoom: 1.8, dx: 8, make: () => one(E(ENEMY.SHOOTER, { state: 'windup', stateT: 0.3, aim: Math.PI + 0.3, elite: ELITE_MOD.SHIELDED, shield: true, hp: 0.9 })) },
+        { label: 'shielded burster', zoom: 1.8, dx: 8, make: (t) => one(E(ENEMY.BURSTER, { ...walk(t, 210), elite: ELITE_MOD.SHIELDED, shield: true, hp: 0.9 })) },
+        { label: 'shielded flyer', zoom: 1.8, dx: 8, lift: 46, make: () => one(E(ENEMY.FLYER, { vx: -90, elite: ELITE_MOD.SHIELDED, shield: true, hp: 0.9 })) },
+        { label: 'shielded brute: shield up', zoom: 0.72, w: 1.7, dx: 34, make: (t) => one(E(ENEMY.BRUTE, { x: ((t * 70) % 100) - 50, vx: -70, elite: ELITE_MOD.SHIELDED, shield: true, hp: 0.8 })) },
+        { label: 'shielded brute: broken', zoom: 0.72, w: 1.7, dx: 34, make: (t) => one(E(ENEMY.BRUTE, { x: ((t * 70) % 100) - 50, vx: -70, elite: ELITE_MOD.SHIELDED, shield: false, hp: 0.4 })) },
+      ],
+      [
+        ...[['60 up', 60], ['30 up', 30], ['level', 0], ['30 down', -30], ['60 down', -60]].map(([name, deg]) => (
+          { label: `drawing, aim ${name}`, zoom: 1.9, lift: deg < 0 ? 26 : 0, make: () => one(E(ENEMY.SHOOTER, { state: 'windup', stateT: 0.3, aim: Math.PI + (deg * Math.PI) / 180 })) })),
+        { label: 'facing right, 45 up', zoom: 1.9, make: () => one(E(ENEMY.SHOOTER, { facing: 1, state: 'windup', stateT: 0.3, aim: -Math.PI / 4 })) },
+        ...[['loosing, 40 up', -1, 40], ['loosing right, 20 down', 1, -20]].map(([name, facing, deg]) => ({
+          label: name, zoom: 1.5, w: 1.4, dx: -facing * 34, lift: deg < 0 ? 30 : 0,
+          make: (t) => { // the arrow leaves from where the simulation looses it, along the line of fire the view reports
+            const aim = facing > 0 ? (-deg * Math.PI) / 180 : Math.PI + (deg * Math.PI) / 180;
+            const far = 26 + ((t * 380) % 70);
+            return {
+              ...one(E(ENEMY.SHOOTER, { facing, state: 'attack', stateT: 0.05, aim })),
+              shots: [{ id: 1, kind: 'bonearrow', x: facing * 14 + Math.cos(aim) * far, y: -35 + Math.sin(aim) * far, vx: Math.cos(aim) * 380, vy: Math.sin(aim) * 380, deflected: false }],
+            };
+          },
+        })),
       ],
     ],
   },
@@ -855,6 +971,6 @@ export const CLOSEUPS = [
 
 // ---- the list -----------------------------------------------------------------------------------------------------
 
-/** Scenes drawn through createRenderer: name -> (frame, page) => ViewState. `closeups` is drawn by the gallery itself. */
+/** Scenes drawn through createRenderer: name -> (frame, page) => ViewState. `closeups` and `portraits` are drawn by the gallery itself. */
 export const SCENES = { crowd, mockup, hud: hudScene, fx: fxScene, sparse };
-export const SCENE_NAMES = ['crowd', 'mockup', 'closeups', 'fx', 'hud', 'sparse'];
+export const SCENE_NAMES = ['crowd', 'mockup', 'closeups', 'fx', 'hud', 'sparse', 'portraits'];

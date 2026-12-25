@@ -1,7 +1,7 @@
 // Small shared sprites: flames, sparks, bubbles, snowflakes, twinkles, the red "!" and friends. Enemies wear
 // them as status effects, areas are built from them, and the effects layer throws them about as particles.
 
-import { BONE, GOLD, MOUND, RED, WHITE, ELEMENT_COLOR } from './palette.js';
+import { BONE, DARK, GOLD, MOUND, RED, WHITE, ELEMENT_COLOR } from './palette.js';
 import { P, burst, circ, ell, fillInk, fillInkP, hitStar, ink2, poly, rr, seg, twinkle as twinklePath } from './shapes.js';
 
 /** A flame about 24 px tall, standing on its anchor; v picks one of three flicker frames. */
@@ -10,6 +10,16 @@ export function flame(g, v) {
     c.scale(v === 1 ? -1 : 1, v === 2 ? 1.18 : 1);
     fillInkP(c, P('M-6 1Q-10 -7 -4 -13Q-3 -8 0 -11Q-1 -18 5 -23Q4 -15 8 -9Q11 -3 6 1Z'), ELEMENT_COLOR.fire[0], 2.5);
     c.fillStyle = GOLD;
+    c.fill(P('M-2 0Q-5 -5 -1 -8Q1 -5 3 -9Q6 -4 3 0Z'));
+  });
+}
+
+/** A hostile flame: red with a dark heart, the same three flicker frames. Friendly fire is orange with a gold one. */
+export function badFlame(g, v) {
+  return g.sprite(`bit|badflame${v}`, -13, -30, 13, 5, (c) => {
+    c.scale(v === 1 ? -1 : 1, v === 2 ? 1.18 : 1);
+    fillInkP(c, P('M-6 1Q-10 -7 -4 -13Q-3 -8 0 -11Q-1 -18 5 -23Q4 -15 8 -9Q11 -3 6 1Z'), RED, 2.5);
+    c.fillStyle = DARK;
     c.fill(P('M-2 0Q-5 -5 -1 -8Q1 -5 3 -9Q6 -4 3 0Z'));
   });
 }

@@ -225,7 +225,7 @@ export const FX = Object.freeze({
  * What opens a zone's gate. Spawners are the goal only when the lock says so; otherwise closing them just slows the flood.
  *   graves:  every spawner in the zone is destroyed (the default when a zone has no lock)
  *   holdout: the heroes survive this many seconds after entering the zone
- *   slay:    the heroes kill the champion that appears as they near the zone's gate; `name` is what the HUD calls it ("the Barrow Giant")
+ *   slay:    the heroes kill the champion, which appears near the zone's gate when one of them passes the middle of the zone; `name` is what the HUD calls it ("the Barrow Giant")
  * @typedef {{type:'graves'} | {type:'holdout', seconds:number} | {type:'slay', enemy:string, elite:string|null, healthMult:number, name?:string}} ZoneLock
  */
 
@@ -275,9 +275,9 @@ export const FX = Object.freeze({
  * @property {SpawnerView[]} spawners
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
  * @property {{id:number, kind:string, x:number, y:number, vx:number, vy:number, deflected:boolean}[]} shots  hostile projectiles; kind names the look ('bonearrow')
- * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), or the ability id ('volley')
+ * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), the ability id ('volley'), or 'wave' for the shockwave perk
  * @property {{id:number, kind:string, x:number, y:number, amount:number, rarity:number, ttl:number}[]} pickups  this hero's own pickups; (x, y) is the centre of a 12 px box, so 6 px above what it rests on
- * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null}[]} areas  lingering areas. 'telegraph' (a blast about to happen), 'whirl' and 'hazard' (hostile, hurts heroes): (x, y) is the centre of a circle of radius r. 'pool' (friendly): the middle of the puddle at ground height. 'volley': the middle of the strip at ground height, r is half its length
+ * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null}[]} areas  lingering areas. 'telegraph' (a blast about to happen) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'volley': the middle of the strip at ground height, r is half its length
  * @property {FxEvent[]} events   everything that happened since the previous view() call
  * @property {HudView} hud
  */
@@ -313,7 +313,7 @@ export const FX = Object.freeze({
  * @property {number} vx
  * @property {number} facing    1 or -1
  * @property {number} hp        0..1
- * @property {'spawn'|'move'|'windup'|'attack'|'charge'|'fuse'|'stun'|'frozen'} state
+ * @property {'spawn'|'move'|'windup'|'attack'|'charge'|'fuse'|'stun'|'frozen'} state  'fuse' with hp 0 is a burster that has been killed and is about to go off
  * @property {number} stateT    seconds in the current state (for a pile: since it fell)
  * @property {string|null} elite
  * @property {number} burn      0..1 status intensities

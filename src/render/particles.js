@@ -1,13 +1,14 @@
 // The moving parts of the effects layer: particles, damage numbers, rings, comic-book blasts, motion lines,
-// shove arcs and the Toll's sound waves. fx.js decides what to throw; this module keeps it moving, retires it
-// and draws it.
+// shove arcs, a heavy bolt's streak, a horn's blast and the Toll's sound waves. fx.js decides what to throw; this
+// module keeps it moving, retires it and draws it.
 //
 // In keeping with the flat comic look, things shrink away rather than fade, which also keeps drawing cheap:
-// a particle is one sprite blit. Everything is capped.
+// a particle is one sprite blit. The Toll's rings are the exception: they cross the whole view, so they keep
+// their weight and fade instead of thinning to a hair. Everything is capped.
 
 import { twinkle as twinkleSprite } from './bits.js';
 import { textStyle } from './gfx.js';
-import { INK, BONE, RED, GOLD, WHITE, WOOD, STEEL, STONE, MOUND, HEAL, CROW_WING, BLOAT, display } from './palette.js';
+import { INK, BONE, RED, GOLD, WHITE, WOOD, STEEL, STONE, MOUND, HEAL, CROW_WING, BLOAT, ELITE_COLOR, display } from './palette.js';
 import { P, TAU, burst, circ, ell, fillInk, fillInkP, hitStar, ink2, inkLine, plus, poly, rr, seg } from './shapes.js';
 import { clamp, clamp01, easeOut, easeOutBack, easeOutCubic } from './util.js';
 
@@ -71,6 +72,7 @@ const SPRITES = {
     c.beginPath(); seg(c, -8, 0, 8, 0); inkLine(c, 1.4);
   } },
   chip: { r: 10, rot: 4, draw: (c) => { poly(c, [-6, 3, -3, -5, 5, -4, 7, 4, 0, 6]); fillInk(c, STONE, 2.2); } },
+  shieldChip: { r: 10, rot: 4, draw: (c) => { poly(c, [-6, 3, -3, -5, 5, -4, 7, 4, 0, 6]); fillInk(c, ELITE_COLOR.shielded, 2.2); } },
   crown: { r: 16, rot: 8, draw: (c) => { fillInkP(c, P('M-12 6L-10 -6L-5 2L0 -8L5 2L10 -6L12 6Z'), GOLD, 2.5); } },
   lock: { r: 16, rot: 4, draw: (c) => {
     c.beginPath(); c.arc(0, -4, 6, Math.PI, 0); ink2(c, STEEL, 2.8, 6.5);
@@ -90,6 +92,8 @@ export function createParticles(rng) {
   const blasts = [];
   const lines = [];
   const arcs = [];
+  const bolts = [];
+  const cones = [];
   const waves = [];
   let spriteCache = null;
   const sprites = new Map();
@@ -173,6 +177,16 @@ export function createParticles(rng) {
       if (arcs.length < 8) arcs.push({ x, y, dir, age: 0, life: 0.2 });
     },
 
+    /** A thick streak from (x, y) along (dx, dy) whose tail catches up with its head: a ballista bolt, gone in a blink. */
+    bolt(x, y, dx, dy, color = BONE) {
+      if (bolts.length < 6) bolts.push({ x, y, dx, dy, color, age: 0, life: 0.24 });
+    },
+
+    /** Three arcs blown out from (x, y) around the angle `a`, `half` radians to each side, as far as r: a horn's blast. */
+    cone(x, y, a, half, r) {
+      if (cones.length < 6) cones.push({ x, y, a, half, r, age: 0, life: 0.34 });
+    },
+
     /** Three sound waves rolling out from (x, y) and across the view, however far away that is: the Toll. */
     wave(x, y) {
       if (waves.length < 3) waves.push({ x, y, age: 0, life: 1.1 });
@@ -194,7 +208,7 @@ export function createParticles(rng) {
           if (p.vy > 90) { p.vy *= -0.35; p.vx *= 0.6; p.vr *= 0.5; } else { p.vy = 0; p.vx = 0; p.vr = 0; p.ay = 0; }
         }
       }
-      for (const arr of [numbers, rings, blasts, lines, arcs, waves]) {
+      for (const arr of [numbers, rings, blasts, lines, arcs, bolts, cones, waves]) {
         for (let i = arr.length - 1; i >= 0; i--) { arr[i].age += dt; if (arr[i].age >= arr[i].life) arr.splice(i, 1); }
       }
     },
@@ -202,7 +216,7 @@ export function createParticles(rng) {
     /** Draw everything between world x `left` and `right`. `viewY` is the world y of the middle of the view. */
     draw(g, left, right, viewY) {
       const ctx = g.ctx;
-      if (blasts.length || rings.length || lines.length || arcs.length || waves.length) g.world();
+      if (blasts.length || rings.length || lines.length || arcs.length || bolts.length || cones.length || waves.length) g.world();
       for (const b of blasts) { // pops to its radius, then collapses
         const u = b.age / b.life;
         const r = b.r * (u < 0.3 ? easeOutBack(u / 0.3) : 1 - easeOut((u - 0.3) / 0.7) * 0.85);
@@ -220,19 +234,46 @@ export function createParticles(rng) {
         ctx.strokeStyle = INK; ctx.lineWidth = w + 4; ctx.stroke();
         ctx.strokeStyle = r.color; ctx.lineWidth = w; ctx.stroke();
       }
-      for (const w of waves) {
+      for (const w of waves) { // three broad rings that keep their weight and fade as they grow
         const u = w.age / w.life;
         const mid = Math.hypot(w.x - (left + right) / 2, w.y - viewY); // from the source to the middle of the view
         const from = Math.max(0, mid - 800);
         const to = mid + 900;
+        for (let i = 0; i < 3; i++) {
+          const v = clamp01(u * 1.15 - i * 0.09);
+          const r = from + (to - from) * easeOut(v);
+          const alpha = clamp01((1 - v) / 0.55);
+          const width = (20 - i * 5) * (1 - 0.3 * v);
+          if (alpha < 0.03 || r < width) continue;
+          ctx.globalAlpha = alpha;
+          ctx.beginPath(); ctx.arc(w.x, w.y, r, 0, TAU);
+          ctx.strokeStyle = i === 1 ? GOLD : BONE; ctx.lineWidth = width; ctx.stroke();
+          ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(w.x, w.y, r + width / 2, 0, TAU); ctx.stroke();
+          ctx.beginPath(); ctx.arc(w.x, w.y, r - width / 2, 0, TAU); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+      for (const b of bolts) {
+        const u = b.age / b.life;
+        const head = easeOut(clamp01(u / 0.3));
+        const tail = clamp01((u - 0.18) / 0.82);
+        const width = 13 * (1 - 0.6 * u);
+        ctx.lineCap = 'round';
+        ctx.beginPath(); seg(ctx, b.x + b.dx * tail, b.y + b.dy * tail, b.x + b.dx * head, b.y + b.dy * head);
+        ctx.strokeStyle = INK; ctx.lineWidth = width + 4; ctx.stroke();
+        ctx.strokeStyle = b.color; ctx.lineWidth = width; ctx.stroke();
+      }
+      for (const c of cones) {
+        const u = c.age / c.life;
         ctx.lineCap = 'round';
         for (let i = 0; i < 3; i++) {
-          const r = from + (to - from) * easeOut(clamp01(u * 1.15 - i * 0.09));
-          const width = (11 - i * 3) * (1 - u);
-          if (width < 0.8 || r < 4) continue;
-          ctx.beginPath(); ctx.arc(w.x, w.y, r, 0, TAU);
+          const v = clamp01(u * 1.25 - i * 0.13);
+          const width = (10 - i * 2.5) * (1 - v);
+          if (v <= 0 || width < 0.8) continue;
+          ctx.beginPath(); ctx.arc(c.x, c.y, c.r * (0.16 + 0.84 * easeOut(v)), c.a - c.half, c.a + c.half);
           ctx.strokeStyle = INK; ctx.lineWidth = width + 4; ctx.stroke();
-          ctx.strokeStyle = i === 1 ? GOLD : BONE; ctx.lineWidth = width; ctx.stroke();
+          ctx.strokeStyle = i === 1 ? GOLD : WHITE; ctx.lineWidth = width; ctx.stroke();
         }
       }
       for (const a of arcs) {

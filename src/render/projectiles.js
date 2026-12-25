@@ -1,14 +1,19 @@
 // Things in flight: the heroes' projectiles and the horde's shots. Each is one small sprite, turned to face its
 // velocity (arrows, bolts, javelins, magic) or spun (axes, hammers, firepots), with a rim in its element's colour.
 // Hostile shots wear a red rim so they stand out among friendly arrows; a deflected shot turns gold and twinkles.
+//
+// A projectile's `kind` is the base id of the weapon that threw it. The weapon's family (src/data/items.js)
+// decides the look; the names are never matched here.
 
 import { GOLD, RED, WHITE, elementColor } from './palette.js';
+import { familyOf } from './names.js';
 import { TAU, fillInk, twinkle } from './shapes.js';
 import { bake, rim } from './sprites.js';
 import { clamp, idNum, list, num } from './util.js';
 import * as W from './weapon-art.js';
 
-// look: how a `kind` is drawn. turn: faces its velocity; spin: radians per second; grow: scales with `size` (base radius).
+// look: how a thing in flight is drawn. turn: faces its velocity; spin: radians per second; flip: faces left or right
+// only; grow: scales with `size` (the size it is drawn for).
 const LOOKS = {
   arrow: { box: [-40, -9, 6, 9], turn: true, draw: (c, col) => W.arrow(c, col ? col[0] : RED) },
   bolt: { box: [-29, -10, 8, 10], turn: true, draw: (c, col) => W.bolt(c, col ? col[0] : RED) },
@@ -21,32 +26,30 @@ const LOOKS = {
   pot: { box: [-13, -26, 13, 14], spin: 5, grow: 9, draw: (c, col) => W.firepot(c, col ? col[0] : undefined) },
   keg: { box: [-14, -26, 18, 15], draw: (c) => W.keg(c) },
   orb: { box: [-29, -12, 12, 12], turn: true, grow: 8, draw: (c, col) => (col ? W.orb(c, col[0], col[1]) : W.orb(c)) },
+  wave: { box: [-30, -26, 26, 26], flip: true, grow: 22, draw: (c) => W.crest(c) },
 };
 
-// The simulation sends the weapon's base id as `kind`. Ids that do not say what they throw are listed here;
-// the rest are matched on what the word contains (see docs/requests-render.md for the cleaner fix).
-const ALIASES = { clatterbow: 'bolt', orchardfeller: 'greataxe', volley: 'arrow' };
-const MAGIC = ['wand', 'staff', 'stave', 'orb', 'hex', 'censer', 'magic'];
-const lookNames = new Map();
+// What each weapon family throws. The first two rows are the families in src/data/items.js (a heavy's family is
+// its kind); the third is what the simulation sends that is not a weapon; the last is for classes whose weapons
+// are not in the data yet. An id the data does not know is read as a family, then as a look, then drawn plainly.
+const FAMILY_LOOK = new Map(Object.entries({
+  shortbow: 'arrow', longbow: 'arrow', crossbow: 'bolt', handaxe: 'axe', greataxe: 'greataxe',
+  lob: 'pot', bolt: 'spear', placed: 'keg',
+  volley: 'arrow', wave: 'wave', bonearrow: 'bone',
+  hammer: 'hammer', javelin: 'javelin', wand: 'orb', staff: 'orb',
+}));
+const lookByKind = new Map();
 function lookOf(kind, hostile) {
   const key = typeof kind === 'string' ? kind : '';
-  let name = lookNames.get(key);
-  if (name) return LOOKS[name];
-  const k = key.toLowerCase();
-  if (ALIASES[k]) name = ALIASES[k];
-  else if (k.includes('great') && k.includes('axe')) name = 'greataxe';
-  else if (k.includes('axe') || k.includes('hatchet')) name = 'axe';
-  else if (k.includes('hammer') || k.includes('maul')) name = 'hammer';
-  else if (k.includes('keg') || k.includes('barrel')) name = 'keg';
-  else if (k.includes('pot') || k.includes('bomb') || k.includes('lob')) name = 'pot';
-  else if (k.includes('ballista') || k.includes('harpoon')) name = 'spear';
-  else if (k.includes('bolt') || k.includes('cross')) name = 'bolt';
-  else if (k.includes('jav') || k.includes('dart') || k.includes('spear')) name = 'javelin';
-  else if (MAGIC.some((word) => k.includes(word))) name = 'orb';
-  else if (k.includes('bone')) name = 'bone';
-  else name = hostile ? 'bone' : 'arrow';
-  lookNames.set(key, name);
-  return LOOKS[name];
+  const memo = hostile ? `!${key}` : key;
+  let look = lookByKind.get(memo);
+  if (look) return look;
+  const family = familyOf(key);
+  look = LOOKS[FAMILY_LOOK.get(family)] || (Object.prototype.hasOwnProperty.call(LOOKS, family) ? LOOKS[family] : null)
+    || (hostile ? LOOKS.bone : LOOKS.arrow);
+  if (lookByKind.size > 256) lookByKind.clear(); // only ever a handful; a guard against a flood of made-up kinds
+  lookByKind.set(memo, look);
+  return look;
 }
 for (const name in LOOKS) LOOKS[name].name = name;
 
@@ -60,20 +63,25 @@ function sprite(g, look, element, rimColor, step, steps) {
   const key = `pj|${look.name}|${col ? element : ''}|${rimColor || ''}|${step}`;
   let s = g.cache.get(key);
   if (s) return s;
-  const a = (step / steps) * TAU;
-  const c = Math.cos(a);
-  const sn = Math.sin(a);
+  const flipped = look.flip && step === 1;
+  const a = look.flip ? 0 : (step / steps) * TAU;
+  const c = flipped ? -1 : Math.cos(a);
+  const sn = flipped ? 0 : Math.sin(a);
   const b = look.box;
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
   let y1 = -Infinity;
-  for (const [x, y] of [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]) { // the look's box, turned
-    const rx = x * c - y * sn;
-    const ry = x * sn + y * c;
+  for (const [x, y] of [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]) { // the look's box, turned (or mirrored)
+    const rx = x * c - (flipped ? 0 : y * sn);
+    const ry = flipped ? y : x * sn + y * c;
     x0 = Math.min(x0, rx); y0 = Math.min(y0, ry); x1 = Math.max(x1, rx); y1 = Math.max(y1, ry);
   }
-  s = bake(g.S, x0, y0, x1, y1, (ctx) => { ctx.lineJoin = 'round'; ctx.rotate(a); look.draw(ctx, col); });
+  s = bake(g.S, x0, y0, x1, y1, (ctx) => {
+    ctx.lineJoin = 'round';
+    if (flipped) ctx.scale(-1, 1); else ctx.rotate(a);
+    look.draw(ctx, col);
+  });
   const edge = rimColor || (col && col[0]);
   if (edge) s = rim(s, edge, 2 * g.S);
   g.cache.set(key, s);
@@ -93,6 +101,9 @@ function place(g, look, p, id, k, element, rimColor) {
   } else if (look.spin) {
     steps = SPIN_STEPS;
     step = ((Math.round((((vx < 0 ? -1 : 1) * (g.t * look.spin + id * 1.7)) / TAU) * steps) % steps) + steps) % steps;
+  } else if (look.flip) {
+    steps = 2;
+    step = vx < 0 ? 1 : 0;
   }
   const s = sprite(g, look, element, rimColor, step, steps);
   if (k === 1) g.blit(s, num(p.x), num(p.y));
@@ -122,9 +133,6 @@ export function drawShots(g, shots, left, right) {
     }
   }
 }
-
-/** What a weapon id throws: 'arrow', 'bolt', 'axe', 'greataxe', 'hammer' ... (heroes.js draws the matching weapon in hand). */
-export const lookName = (kind) => lookOf(kind, false).name;
 
 /** One projectile sprite by kind, pointing right: the Reaver's whirl borrows the axe. */
 export const projectileSprite = (g, kind, element) => sprite(g, lookOf(kind, false), element, null, 0, 1);

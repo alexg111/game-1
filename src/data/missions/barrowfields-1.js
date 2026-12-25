@@ -1,7 +1,7 @@
 // Barrowfields, mission 1: a March through three encounters, each with its own lock.
 //   1. graves:  two open graves to close. It teaches the spawner.
-//   2. holdout: survive 75 seconds in the chapel ruins. Its three graves are optional.
-//   3. slay:    the Barrow Giant, a barrow knight with four times the usual health, guards the road. Its three
+//   2. holdout: survive 90 seconds in the chapel ruins. Its three graves are optional.
+//   3. slay:    the Barrow Giant, a barrow knight with six times the usual health, guards the road. Its three
 //               graves are optional.
 // Then the walk to the bell at `end`. Platforms are {x, y} at the top-left corner; the ground is at y = 600.
 
@@ -64,7 +64,7 @@ export default {
     {
       x0: 2400,
       x1: 4900,
-      lock: { type: 'holdout', seconds: 75 },
+      lock: { type: 'holdout', seconds: 90 },
       spawners: [{ x: 3150, y: GROUND }, { x: 4390, y: TIER2 }, { x: 4700, y: GROUND }],
       mix: { rusher: 65, shooter: 15, flyer: 10, burster: 7, brute: 3 },
       tollSize: 24,
@@ -72,7 +72,7 @@ export default {
     {
       x0: 4900,
       x1: 8600,
-      lock: { type: 'slay', enemy: 'brute', elite: null, healthMult: 4, name: 'the Barrow Giant' },
+      lock: { type: 'slay', enemy: 'brute', elite: null, healthMult: 6, name: 'the Barrow Giant' },
       spawners: [{ x: 5560, y: GROUND }, { x: 6200, y: TIER3 }, { x: 7500, y: GROUND }],
       mix: { rusher: 63, shooter: 15, flyer: 10, burster: 8, brute: 4 },
       tollSize: 32,
@@ -80,6 +80,6 @@ export default {
   ],
   start: { x: 150 },
   end: { x: 8850 },
-  stars: [1500, 3000, 4500],
+  stars: [1200, 2600, 4000],
   decor: { theme: 'barrowfields', seed: 11 },
 };

@@ -1,10 +1,15 @@
-// Lingering areas: 'pool' (burning, frozen or blighted ground), 'telegraph' (a danger circle), 'volley' (the
-// stretch of ground the Fletcher's arrows are landing on; the arrows themselves are projectiles) and 'whirl'
-// (the Reaver's spin). Ground marks are drawn under the characters; warning rings and the whirl are drawn over
-// them, so a crowd can never hide a warning.
+// Lingering areas: 'pool' (the heroes' own burning, frozen or blighted ground), 'hazard' (hostile fire left by a
+// molten elite), 'telegraph' (a blast about to happen), 'volley' (the stretch of ground the Fletcher's arrows are
+// landing on; the arrows themselves are projectiles) and 'whirl' (the Reaver's spin). Ground marks are drawn
+// under the characters; warning rings, hostile flames and the whirl are drawn over them, so a crowd can never
+// hide a warning.
+//
+// Three things can look like fire on the ground, and each has its own language: a friendly pool is a bright
+// puddle with an ink outline and orange flames; a telegraph is a dashed red ring with a "!"; a hazard is scorched
+// black ground with a solid red edge and red, dark-hearted flames tall enough to stand in.
 
-import { bang, bubble, flame, shard, twinkle, zap } from './bits.js';
-import { GOLD, INK, RED, WHITE, elementColor } from './palette.js';
+import { badFlame, bang, bubble, flame, shard, twinkle, zap } from './bits.js';
+import { DARK, GOLD, INK, RED, WHITE, elementColor } from './palette.js';
 import { projectileSprite } from './projectiles.js';
 import { TAU, circ, ell } from './shapes.js';
 import { clamp, clamp01, frac, hash2, idNum, list, num, rand2 } from './util.js';
@@ -41,6 +46,38 @@ function pool(g, a, id) {
       const p = frac(g.t * 0.8 + rand2(i, id));
       g.blitK(bubble(g), fx, y - p * 20, (1.2 - p * 0.7) * size);
     } else g.blitK(twinkle(g), fx, y - 6 - rand2(i, id + 7) * 12, 0.3 + 0.6 * Math.abs(Math.sin(g.t * 4 + i * 1.9)));
+  }
+}
+
+/** The scorched patch under a hazard. (x, y) is where the molten elite stood: the fire spreads r to each side. */
+function scorch(g, a) {
+  const ctx = g.ctx;
+  const k = clamp01(num(a.ttl, 9) / FADE);
+  const r = radius(a, 34) * (0.4 + 0.6 * k);
+  const x = num(a.x);
+  const y = num(a.y);
+  const ry = clamp(r * 0.2, 5, 11);
+  g.world();
+  ell(ctx, x, y + 3, r + 4, ry + 3);
+  ctx.fillStyle = RED; ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+  ell(ctx, x, y + 3, r, ry);
+  ctx.fillStyle = DARK; ctx.fill();
+}
+
+/** A hazard's flames, drawn over whoever is standing in them. They flicker, and die down as the fire burns out. */
+function hazardFlames(g, a, id) {
+  const k = clamp01(num(a.ttl, 9) / FADE);
+  const r = radius(a, 34) * (0.4 + 0.6 * k);
+  const x = num(a.x);
+  const y = num(a.y);
+  const n = clamp(Math.round(r / 11), 2, 24);
+  const tick = Math.floor(g.t * 11);
+  for (let i = 0; i < n; i++) {
+    const u = n > 1 ? i / (n - 1) : 0.5;
+    const mid = 1 - Math.abs(u - 0.5) * 0.9; // tallest in the middle
+    const size = (0.95 + 0.6 * mid + 0.22 * rand2(i + tick, id)) * (0.45 + 0.55 * k);
+    g.blitK(badFlame(g, (tick + i * 2 + id) % 3), x - r * 0.82 + u * r * 1.64, y + 4, size);
   }
 }
 
@@ -140,18 +177,20 @@ export function createAreas() {
         if (!(a.x + r > left && a.x - r < right)) continue;
         const id = idNum(a.id);
         if (a.kind === 'pool') pool(g, a, id);
+        else if (a.kind === 'hazard') scorch(g, a);
         else if (a.kind === 'telegraph') telegraphFill(g, a, progressOf(a));
         else if (a.kind === 'volley') volleyMark(g, a);
         else if (a.kind !== 'whirl') unknown(g, a);
       }
     },
-    /** Warnings and the whirl, drawn after the characters. */
+    /** Warnings, hostile flames and the whirl, drawn after the characters. */
     over(g, areas, left, right) {
       for (const a of list(areas)) {
         if (!a) continue;
         const r = num(a.r, 60);
         if (!(a.x + r > left && a.x - r < right)) continue;
         if (a.kind === 'telegraph') telegraphRing(g, a);
+        else if (a.kind === 'hazard') hazardFlames(g, a, idNum(a.id));
         else if (a.kind === 'whirl') whirl(g, a, idNum(a.id));
       }
     },

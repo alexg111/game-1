@@ -1,16 +1,17 @@
-// The HUD, laid out and styled as in the tone mockup: health with a heart, five Fervor pips, second winds, the
-// objective pill, the Toll countdown, gold and kills, the ability ring and the heavy weapon. Banners carry the
-// narrator's voice; numbers and controls stay plain.
+// The HUD, laid out and styled as in the tone mockup: class and level, health with a heart, five Fervor pips,
+// second winds, the objective pill with the encounters along the road, the Toll countdown, gold and kills, the
+// ability ring and the heavy weapon. Banners carry the narrator's voice; numbers and controls stay plain.
+// Names (class, ability, heavy weapon, champion) come from the game's data through names.js.
 //
 // Everything is drawn in view coordinates (0..VIEW_W, 0..VIEW_H). Text sits on a thin halo of the colour behind
 // it (sky above, soil below), so it looks like the mockup over open sky and stays readable over anything else.
 
-import { ENEMY, FX, MISSION_STATE, VIEW_W } from '../shared/contracts.js';
+import { FX, MISSION_STATE, VIEW_W } from '../shared/contracts.js';
 import { textStyle } from './gfx.js';
-import { ABILITY_NAMES, CLASS_NAMES } from './heroes.js';
+import { abilityName, championName, className, itemName } from './names.js';
 import { INK, BONE, RED, GOLD, WHITE, STEEL, body, display, themeOf } from './palette.js';
-import { P, bell as bellPath, circ, fillInk, fillInkP, heart, rr } from './shapes.js';
-import { clamp, clamp01, commas, easeOut, easeOutBack, list, num, titleFromId } from './util.js';
+import { P, bell as bellPath, circ, fillInk, fillInkP, heart, poly, rr, seg } from './shapes.js';
+import { clamp, clamp01, commas, easeOut, easeOutBack, list, num, table } from './util.js';
 
 const LEFT = 30;
 const RIGHT = VIEW_W - 30;
@@ -21,15 +22,9 @@ const BANNER_HOLD = 3.2; // seconds
 const URGENT = 10; // the last seconds of a hold-out
 const TOLL_URGENT = 5;
 
-/** What the objective pill calls each kind of champion. */
-const CHAMPION_NAMES = {
-  [ENEMY.BRUTE]: 'Barrow Giant', [ENEMY.RUSHER]: 'Bone Rabble', [ENEMY.SHOOTER]: 'Grave Archer',
-  [ENEMY.FLYER]: 'Rude Crow', [ENEMY.BURSTER]: 'Bloated One', [ENEMY.PILE]: 'Bone Pile',
-};
-const championName = (target) => CHAMPION_NAMES[target] || titleFromId(target) || 'champion';
-
-/** Display names of the heavy weapons in play; other ids fall back to a tidied form of the id (see requests). */
-const HEAVY_NAMES = { firepot: 'Firepot', ballistabolt: 'Ballista Bolt', thunderhorn: 'Thunder Horn', powderkeg: 'Powder Keg' };
+const MAX_PIPS = 12; // encounters shown as pips beside the objective; no mission has this many
+const CROWN = 'M-12 0L-14 -17L-6 -8L0 -20L6 -8L14 -17L12 0Z';
+const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // The narrator. Dry, unimpressed, specific.
 const TOLL_LINES = [
@@ -38,16 +33,17 @@ const TOLL_LINES = [
   ['BONG! That bell again.', 'Somebody ought to break it. Possibly you.'],
   ['BONG! Company.', 'Nobody remembers inviting them.'],
 ];
-const GATE_LINES = {
+const GATE_LINES = table({
   graves: ['The gate gives up.', 'Every grave closed. Nobody left to hold it shut.'],
   holdout: ['The gate gives up.', 'You are still here. It did not expect that.'],
   slay: ['The gate gives up.', 'Its champion is down. It has reconsidered.'],
-};
+});
 const COMPLETE_LINES = ['CRACK! That is the bell done.', 'It will not be missed.'];
 const FAILED_LINES = ['And down you go.', 'The bell, meanwhile, is fine.'];
 const CHAMPION_LINES = ['Here it comes.', 'It does not look reasonable.'];
 
-const BANNER_COLORS = { toll: RED, gate: '#5aa585', complete: GOLD, failed: '#75657f', champion: RED };
+const DONE = '#5aa585'; // the green of an opened gate: its banner, and the encounters already behind the hero
+const BANNER_COLORS = { toll: RED, gate: DONE, complete: GOLD, failed: '#75657f', champion: RED };
 
 function clock(seconds) {
   const s = Math.max(0, Math.ceil(num(seconds)));
@@ -86,7 +82,7 @@ export function createHud() {
   let banner = null; // { kind, title, sub, age, hold }
   let tolls = 0;
   let lastState = MISSION_STATE.PLAYING;
-  let lastTarget = null;
+  let championHere = false; // the slay target has appeared (its health is known)
   let lastMission = null;
   let lastT = 0;
 
@@ -150,8 +146,25 @@ export function createHud() {
     if (b.sub && tin >= 1 && tout <= 0) g.text(st.sub, b.sub, MID, cy + 62 * fit + 8, 0.5);
   }
 
-  /** Draw the HUD. Call with the origin at the view's top-left corner. */
-  function draw(g, view, dt) {
+  /** At the edge of the view, on the side the champion is: a crown and an arrow, for as long as it is out of sight. */
+  function pointer(g, side, y) {
+    const ctx = g.ctx;
+    g.world();
+    ctx.save();
+    ctx.translate((side < 0 ? 36 : VIEW_W - 36) + side * (2 + 3 * Math.sin(g.t * 7)), y);
+    ctx.lineJoin = 'round';
+    poly(ctx, [side * 13, -10, side * 27, 0, side * 13, 10]); fillInk(ctx, RED, 2.5);
+    circ(ctx, 0, 0, 17); fillInk(ctx, BONE, 3);
+    ctx.translate(0, 8); ctx.scale(0.82, 0.82);
+    fillInkP(ctx, P(CROWN), GOLD, 2.5);
+    ctx.restore();
+  }
+
+  /**
+   * Draw the HUD. Call with the origin at the view's top-left corner.
+   * @param {number} [camX] world x of the view's left edge, to point at a champion that is out of sight
+   */
+  function draw(g, view, dt, camX) {
     const ctx = g.ctx;
     const hud = view.hud && typeof view.hud === 'object' ? view.hud : null;
     const mission = view.mission || {};
@@ -161,7 +174,7 @@ export function createHud() {
     const vt = num(view.t, lastT);
     if (view.mission !== lastMission || vt < lastT - 0.25) { // a new mission, or the same one started again: start clean
       lastMission = view.mission; banner = null; tolls = 0; lastStep = -1; shownHp = -1; lastGold = -1; windsMax = 0;
-      lastObjective = ''; lastTarget = null; lastState = MISSION_STATE.PLAYING;
+      lastObjective = ''; championHere = false; lastState = MISSION_STATE.PLAYING;
     }
     lastT = vt;
     if (banner) { banner.age += dt; if (banner.age > banner.hold + 0.25) banner = null; }
@@ -182,7 +195,11 @@ export function createHud() {
     }
 
     // ---- top left: who you are, health, Fervor, second winds --------------------------------------------------
-    if (me) g.text(st.title, CLASS_NAMES[me.classId] || titleFromId(me.classId), LEFT, 37);
+    if (me) {
+      const level = num(hud.level, 0);
+      const who = className(me.classId);
+      g.text(st.title, level >= 1 ? `${who} · Level ${Math.floor(level)}` : who, LEFT, 37);
+    }
 
     const maxHp = Math.max(1, num(hud.maxHp, 1));
     const hp = clamp(num(hud.hp), 0, maxHp);
@@ -255,13 +272,17 @@ export function createHud() {
     const lock = o.lock === 'holdout' || o.lock === 'slay' ? o.lock : 'graves';
     let text;
     let urgent = false;
+    let here = false; // a slay target that is up and has to come down
     if (o.gateOpen) text = 'Gate open. Onward.';
     else if (lock === 'holdout') {
       const left = num(o.timeLeft, 0);
       text = `Hold out: ${clock(left)}`;
       urgent = left > 0 && left <= URGENT;
-    } else if (lock === 'slay') text = o.target ? `Bring down the ${championName(o.target)}` : 'Something big is coming';
-    else {
+    } else if (lock === 'slay') {
+      // the target is known from the start; its health is null until it has appeared
+      here = !over && !!o.target && o.targetHp != null;
+      text = here ? `Bring down ${championName(mission, o)}` : 'Something big is coming';
+    } else {
       const total = Math.max(0, num(o.spawnersTotal) | 0);
       text = `Graves closed: ${clamp(total - (num(o.spawnersLeft) | 0), 0, total)} of ${total}`;
     }
@@ -270,13 +291,31 @@ export function createHud() {
     // in the last seconds of a hold-out the pill turns red and thumps once a second
     const thump = urgent ? 0.16 * Math.pow(1 - (num(o.timeLeft) - Math.floor(num(o.timeLeft))), 3) : 0;
     const pop = 1 + 0.18 * easeOut(objPop / 0.25) + thump;
-    const half = over ? 0 : pill(g, MID, 37, text, urgent ? st.pillHot : st.pill, urgent ? RED : BONE, pop);
+    const pillStyle = urgent ? st.pillHot : st.pill;
+    if (!over) pill(g, MID, 37, text, pillStyle, urgent ? RED : BONE, pop);
+    const half = over ? 0 : (g.textWidth(pillStyle, text) + 32) / 2; // at rest: its neighbours do not move when it pops
 
-    const champion = !over && lock === 'slay' && !o.gateOpen && o.target && o.targetHp != null;
-    if (!over && lock === 'slay' && !o.gateOpen && o.target && o.target !== lastTarget) { // the champion has just appeared
-      show('champion', [CHAMPION_LINES[0], `The ${championName(o.target)}. ${CHAMPION_LINES[1]}`]);
+    // the encounters along the road, left of the pill: done, this one, still to come
+    const zones = Math.min(MAX_PIPS, Math.max(0, num(o.zones) | 0));
+    if (!over && zones > 1) {
+      const zone = clamp(num(o.zone) | 0, 0, zones - 1);
+      const gap = 22;
+      const end = MID - half - 26; // the last pip
+      g.world();
+      ctx.lineCap = 'round';
+      ctx.beginPath(); seg(ctx, end - (zones - 1) * gap, 37, end, 37);
+      ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+      for (let i = 0; i < zones; i++) {
+        const now = i === zone && !o.gateOpen;
+        circ(ctx, end - (zones - 1 - i) * gap, 37, now ? 7.5 + 0.9 * Math.sin(t * 5) : 6.5);
+        ctx.fillStyle = now ? RED : i <= zone ? DONE : BONE; ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+      }
     }
-    lastTarget = lock === 'slay' ? o.target || null : null;
+
+    const champion = here;
+    if (here && !championHere) show('champion', [CHAMPION_LINES[0], `${capital(championName(mission, o))}. ${CHAMPION_LINES[1]}`]);
+    championHere = here;
     if (champion) { // a wide health bar for the one that matters
       const w = 420;
       const x = MID - w / 2;
@@ -290,8 +329,16 @@ export function createHud() {
       ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
       ctx.save();
       ctx.translate(x - 4, 82);
-      fillInkP(ctx, P('M-12 0L-14 -17L-6 -8L0 -20L6 -8L14 -17L12 0Z'), GOLD, 2.5); // a crown at the head of the bar
+      fillInkP(ctx, P(CROWN), GOLD, 2.5); // a crown at the head of the bar
       ctx.restore();
+      if (camX != null && num(o.targetHp) > 0) { // out of sight: say which way it is
+        for (const e of list(view.enemies)) {
+          if (!e || e.champion !== true) continue;
+          const sx = num(e.x) - num(camX);
+          if (sx < 20 || sx > VIEW_W - 20) pointer(g, sx < 20 ? -1 : 1, clamp(num(e.y) - num(mission.groundY, 600) + 530, 190, 540));
+          break;
+        }
+      }
     }
 
     if (hud.tollIn != null && !over) {
@@ -300,7 +347,7 @@ export function createHud() {
       const label = `Toll in ${clock(left)}`;
       const tw = g.textWidth(hot ? st.pillHot : st.pill, label);
       const w = tw + 52;
-      const x = MID + half + 10;
+      const x = MID + half + 14;
       g.world();
       rr(ctx, x, 22, w, 30, 15);
       ctx.fillStyle = hot ? RED : BONE; ctx.fill();
@@ -340,13 +387,12 @@ export function createHud() {
       ctx.beginPath(); ctx.arc(52, 678, 12 * pulse, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge);
       ctx.strokeStyle = ready ? GOLD : RED; ctx.lineWidth = 6; ctx.stroke();
     }
-    const abilityName = me ? ABILITY_NAMES[me.classId] || 'Ability' : 'Ability';
-    let x = 84 + g.text(ready ? st.footReady : st.foot, ready ? `Q: ${abilityName}, ready` : `Q: ${abilityName}`, 84, 683) + 26;
+    const ability = abilityName(me && me.classId);
+    let x = 84 + g.text(ready ? st.footReady : st.foot, ready ? `Q: ${ability}, ready` : `Q: ${ability}`, 84, 683) + 26;
     const heavyMax = Math.max(0, num(hud.heavyMax) | 0);
     if (heavyMax > 0) {
       const left = Math.max(0, num(hud.heavyCharges) | 0);
-      const id = me && me.look && me.look.heavy;
-      const name = HEAVY_NAMES[id] || titleFromId(id) || 'Heavy';
+      const name = itemName(me && me.look && me.look.heavy) || 'Heavy';
       g.world();
       for (let i = 0; i < Math.min(heavyMax, 6); i++) {
         rr(ctx, x + i * 13, 669, 9, 18, 4.5);

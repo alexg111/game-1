@@ -4,6 +4,11 @@ export { clamp } from '../shared/math.js';
 
 /** `v` if it is a finite number, else the fallback. The renderer never trusts optional fields. */
 export const num = (v, d = 0) => (typeof v === 'number' && v === v && v !== Infinity && v !== -Infinity ? v : d);
+/**
+ * A lookup table for keys that come from a ViewState. It has no prototype, so only its own keys find anything:
+ * an id such as 'constructor' or 'toString' gets undefined, not a method of Object.
+ */
+export const table = (entries) => Object.freeze(Object.assign(Object.create(null), entries));
 /** `v` if it is an array, else a shared empty list. */
 const EMPTY = Object.freeze([]);
 export const list = (v) => (Array.isArray(v) ? v : EMPTY);

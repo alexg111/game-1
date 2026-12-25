@@ -71,12 +71,28 @@ In co-op the horde state will ride inside the host player's published state; the
 createHordeSide({ mission, endpoint, seed })            // .step(dt)
 createHeroSide({ heroId, stats, mission, endpoint, dropRoller, seed })
                                                         // .step(input, dt)  .view() -> ViewState  .result() -> MissionResult | null
+                                                        // .abandon() -> MissionResult: leave now, as a failed mission
 createSession({ mission, heroes: [{ id, stats }], link: { rateHz, delayMs, jitterMs, loss }, dropRoller, seed })
                                                         // .step(inputsById, dt)  .hero(id)  .horde  .hub
 ```
 
 `createSession` is what `main.js` and the tests drive. Solo play is a session with one hero and the default link.
 A default `dropRoller` (gold, XP and food only) lives in `src/sim` so the simulation runs without `src/game`.
+
+### How the page fits together (`src/main.js`)
+
+`main.js` owns the save and the flow: title, camp, mission, results, camp.
+
+```js
+loadSave(localStorage)                                   // src/game/save.js: { save, status }
+computeHeroStats(activeCharacter(save), save)            // src/game/stats.js: HeroStats for the session
+createDropRoller({ missionLevel, classId })              // src/game/drops.js: per-hero loot
+applyMissionResult(save, result, rollMissionChest(...))  // banks gold, XP, items and stars; restocks the merchant
+createUi(root, host)                                     // src/ui/ui.js: showTitle, showCamp, showResults, showPause, hide
+```
+
+The camp never changes the save itself: it calls the pure actions in `src/game/save.js` and hands the new save
+to `host.setSave`, which stores it.
 
 ## Starting values
 
@@ -107,8 +123,11 @@ These are first guesses to tune against the plan's feel targets, not requirement
 ## Tests and commands
 
 ```
-npm test                  # node --test test/   (every *.test.js)
-node tools/serve.js 8080  # static server for the browser build and Playwright
+npm test                          # every unit test (test/*.test.js), no browser
+node test/e2e/play.mjs            # the whole game in headless Chromium, played by a bot; add --perf for frame times
+node test/e2e/render-gallery.mjs  # every piece of art and the HUD, as screenshots, with a draw-time check
+node test/e2e/ui-camp.mjs         # the camp screens: screenshots and click-through checks
+node tools/serve.js 8080          # static server for the browser build and Playwright
 ```
 
 - Simulation and game logic: `node:test`, no browser.

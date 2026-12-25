@@ -7,11 +7,14 @@
 
 import { ENEMY, FX, VIEW_H, VIEW_W } from '../shared/contracts.js';
 import { createRng } from '../shared/rng.js';
-import { BONE, GOLD, WHITE, RARITY_COLOR, elementColor } from './palette.js';
+import { TUNING } from '../data/tuning.js';
+import { familyOf } from './names.js';
+import { BONE, GOLD, WHITE, ELITE_COLOR, RARITY_COLOR, elementColor } from './palette.js';
 import { DEBRIS, NUMBER, POP, PUFF, createParticles } from './particles.js';
 import { clamp, list, num } from './util.js';
 
 const MAX_SHAKE = 13; // px at full trauma
+const CONE_HALF = (num(TUNING.heavy && TUNING.heavy.coneHalfAngle, 35) * Math.PI) / 180; // how wide a horn blows
 
 export function createFx() {
   const rng = createRng(0xbe11); // seeded: the same events always draw the same frame
@@ -157,11 +160,23 @@ export function createFx() {
         shake(0.5);
         flash = Math.max(flash, 0.22);
         break;
-      case FX.HEAVY:
+      case FX.HEAVY: { // a puff at the muzzle; a bolt and a horn have no projectile, so their reach is drawn here
+        const family = familyOf(ev.kind);
+        const h = heroOf(view, ev.hero);
+        if (h && (family === 'bolt' || family === 'cone')) {
+          const aim = num(h.aim, num(h.facing, 1) < 0 ? Math.PI : 0);
+          const col = elementColor(ev.element);
+          if (family === 'bolt') {
+            const reach = clamp(num(ev.r, 600), 0, 3000);
+            fx.bolt(x, y, Math.cos(aim) * reach, Math.sin(aim) * reach, col ? col[1] : BONE);
+          } else fx.cone(x, y, aim, CONE_HALF, clamp(num(ev.r, 260), 0, 1500));
+          shake(0.14);
+        }
         spray('smoke', x, y, 3, 110, 0.4, 0.9, PUFF);
         spray('ember', x, y, 4, 260, 0.3, 1, DEBRIS, 300);
         shake(0.16);
         break;
+      }
       case FX.DODGE: { // the mockup's motion lines, trailing behind the hero
         const h = heroOf(view, ev.hero);
         const dir = h ? (num(h.vx) < 0 ? -1 : num(h.vx) > 0 ? 1 : (num(h.facing, 1) < 0 ? -1 : 1)) : 1;
@@ -242,6 +257,13 @@ export function createFx() {
       flash = Math.max(0, flash - dt * 1.4);
       hurt = Math.max(0, hurt - dt * 2.2);
       fx.update(dt, floor);
+    },
+    /** A shielded elite's shield has just broken at (x, y): it goes in pieces. */
+    shieldBreak(x, y) {
+      ring(x, y, 8, 46, 0.3, ELITE_COLOR.shielded, 7);
+      spray('shieldChip', x, y, some(6), 250, 0.6, 1.1, DEBRIS, 900, 0.6, 12);
+      emit('starWhite', x, y, 0, 0, 0.24, 0.9, POP);
+      shake(0.12);
     },
     /** Everything in world space; call with the world origin set. */
     draw: fx.draw,

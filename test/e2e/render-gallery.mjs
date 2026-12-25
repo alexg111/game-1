@@ -3,11 +3,11 @@
 //   node test/e2e/render-gallery.mjs [--port 8124] [--frames 300] [--budget 8]
 //
 // It starts `node tools/serve.js <port>` itself, opens tools/gallery.html in headless Chromium at 1280 x 720 with
-// a device scale factor of 1, saves PNGs to test/e2e/out/, measures the average time of renderer.draw over the
-// crowd scene (150 enemies, about 200 projectiles and shots, effects), stops the server it started, and exits
-// non-zero on any page error, failed check, or an average above the budget.
+// a device scale factor of 1, saves PNGs to test/e2e/out/, checks the portraits (src/render/portrait.js), measures
+// the average time of renderer.draw over the crowd scene (150 enemies, about 200 projectiles and shots, effects),
+// stops the server it started, and exits non-zero on any page error, failed check, or an average above the budget.
 //
-// Not a node:test file on purpose, so `npm test` stays browser-free.
+// Not a node:test file on purpose: `npm test` runs test/*.test.js and stays browser-free.
 
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -17,8 +17,8 @@ import os from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// `node --test` with no file list runs every file under test/, this one included. It is a browser check, not a
-// unit test, so under the test runner it steps aside and `npm test` stays browser-free.
+// Should the test runner ever be pointed at this file (`node --test` with no file list runs everything under test/),
+// it steps aside: it is a browser check, not a unit test.
 if (process.env.NODE_TEST_CONTEXT) {
   console.log('skipped: render-gallery.mjs is a browser check; run it with `node test/e2e/render-gallery.mjs`');
   process.exit(0);
@@ -56,21 +56,29 @@ const SHOTS = [
   ['closeups-3-heroes', 'scene=closeups&page=2&frame=20'],
   ['closeups-4-pickups-projectiles', 'scene=closeups&page=3&frame=20'],
   ['closeups-5-spawners-gates-areas', 'scene=closeups&page=4&frame=20'],
+  ['closeups-6-champions-shields-aim', 'scene=closeups&page=5&frame=20'],
   ['fx-1', 'scene=fx&page=0&frame=98'],
   ['fx-2', 'scene=fx&page=1&frame=100'],
-  ['hud-1-fresh', 'scene=hud&frame=80'],
-  ['hud-2-graves-toll', 'scene=hud&frame=230'],
-  ['hud-3-holdout', 'scene=hud&frame=380'],
-  ['hud-4-holdout-urgent', 'scene=hud&frame=530'],
-  ['hud-5-slay-waiting', 'scene=hud&frame=680'],
-  ['hud-6-slay', 'scene=hud&frame=838'],
-  ['hud-7-gate-open', 'scene=hud&frame=980'],
-  ['hud-8-complete', 'scene=hud&frame=1130'],
-  ['hud-9-failed', 'scene=hud&frame=1280'],
-  ['sparse', 'scene=sparse&frame=59'], // six rounds of broken and half-empty views: must draw without throwing
+  ['fx-3', 'scene=fx&page=2&frame=95'],
+  ['hud-01-fresh', 'scene=hud&frame=80'],
+  ['hud-02-graves-toll', 'scene=hud&frame=230'],
+  ['hud-03-holdout', 'scene=hud&frame=380'],
+  ['hud-04-holdout-urgent', 'scene=hud&frame=530'],
+  ['hud-05-slay-waiting', 'scene=hud&frame=680'],
+  ['hud-06-slay-coming', 'scene=hud&frame=830'],
+  ['hud-07-slay', 'scene=hud&frame=988'],
+  ['hud-08-gate-open', 'scene=hud&frame=1130'],
+  ['hud-09-complete', 'scene=hud&frame=1280'],
+  ['hud-10-failed', 'scene=hud&frame=1430'],
+  ['toll-ring', 'scene=mockup&frame=24'], // a third of a second after the bell: the rings at full strength
+  ['sparse', 'scene=sparse&frame=71'], // six rounds of broken and half-empty views: must draw without throwing
+  ['portraits', 'scene=portraits&frame=0'],
 ];
 // The same scenes with every ViewState deep-frozen: any write to the input throws.
-const FROZEN = ['scene=crowd&frame=45&freeze=1', 'scene=mockup&frame=35&freeze=1', 'scene=fx&frame=120&freeze=1', 'scene=hud&frame=1300&freeze=1'];
+const FROZEN = [
+  'scene=crowd&frame=45&freeze=1', 'scene=mockup&frame=35&freeze=1', 'scene=fx&frame=120&freeze=1', 'scene=fx&page=2&frame=100&freeze=1',
+  'scene=hud&frame=1499&freeze=1',
+];
 
 mkdirSync(outDir, { recursive: true });
 const port = await pickPort();
@@ -138,6 +146,34 @@ try {
       && near(got.corner.x, got.cam.x) && near(got.corner.y, got.cam.y) && got.w === 2000 && got.h === 1520;
     if (ok) console.log('  mockup-letterboxed-2x.png (1000 x 760 at 2x: letterboxed, screenToWorld agrees with the camera)');
     else fail(`letterbox check: ${JSON.stringify(got)}`);
+  }
+
+  { // portraits: the backing store follows the CSS size and the device's pixels, the background stays clear, a redraw changes nothing
+    for (const dpr of [1, 2]) {
+      const page = await open('scene=portraits&frame=0', { width: 1280, height: 720 }, dpr);
+      const got = await page.evaluate(() => {
+        const all = [...document.querySelectorAll('canvas.portrait')];
+        const pixels = (c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+        const report = all.map((c) => {
+          const data = pixels(c);
+          let painted = 0;
+          for (let i = 3; i < data.length; i += 4) if (data[i] > 0) painted++;
+          const corners = [3, (c.width - 1) * 4 + 3, data.length - c.width * 4 + 3, data.length - 1].map((i) => data[i]);
+          return { css: [c.clientWidth, c.clientHeight], size: [c.width, c.height], painted: painted / (c.width * c.height), corners };
+        });
+        const before = all.map((c) => c.toDataURL());
+        window.__gallery.redraw();
+        window.__gallery.redraw();
+        const same = all.every((c, i) => c.toDataURL() === before[i]);
+        return { report, same, dpr: window.devicePixelRatio };
+      });
+      await page.close();
+      const bad = got.report.filter((r) => r.size[0] !== Math.round(r.css[0] * dpr) || r.size[1] !== Math.round(r.css[1] * dpr)
+        || r.corners.some((a) => a !== 0) || !(r.painted > 0.04 && r.painted < 0.7));
+      if (got.report.length >= 12 && bad.length === 0 && got.same && got.dpr === dpr) {
+        console.log(`  ${got.report.length} portraits at ${dpr}x: sized to their CSS box, transparent around the hero, unchanged by a redraw`);
+      } else fail(`portraits at ${dpr}x: ${JSON.stringify({ count: got.report.length, bad, same: got.same, dpr: got.dpr })}`);
+    }
   }
 
   // Draw time. The machine may be busy with other work, so an over-budget run gets one second chance.

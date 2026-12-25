@@ -23,7 +23,7 @@ import { blastAt } from './hero-damage.js';
 import { buildView } from './hero-view.js';
 
 const T = TUNING;
-const GATE_HALF = 8; // half the thickness of a closed gate
+const GATE_HALF = 30; // half the thickness of a closed gate: as wide as the gate is drawn
 const SHARED_PROJECTILES = T.link.maxSharedProjectiles;
 const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 0, fire: false, heavy: false, dodge: false, shove: false, ability: false, interact: false });
 
