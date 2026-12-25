@@ -417,7 +417,7 @@ export function createBackdrop() {
   /** One tile of hills, baked a little coarser than the screen: it is a long way off. */
   function hillTile(g, li, seed, i) {
     return cached(g, `bd|hill${li}|${seed}|${i}`, () => {
-      const D = Math.min(g.S, DENSE);
+      const D = Math.min(g.S, 1.5); // skylines are the one crisp edge back here
       const top = topOf(LAYERS[li]);
       const w = Math.round(TILE * D);
       const img = makeCanvas(w + 2, (FLOOR - top) * D); // a pixel to spare on each side, so stretched tiles meet
