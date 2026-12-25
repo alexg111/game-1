@@ -1,7 +1,7 @@
 // Vector art for the Risen. Every pose is drawn facing LEFT with the centre of the feet at (0, 0), exactly as
 // in the tone mockup; enemies.js bakes the poses into sprites and mirrors them for the other direction.
 //
-// Each entry of ENEMY_ART has: box (the area a pose may paint), frames (how many), draw(ctx, frame, aim), lit (painted
+// Each entry of ENEMY_ART has: box (the area a pose may paint), frames (how many), draw(ctx, frame, aim, kit), lit (painted
 // under the picture's light: the pose that faces right is painted again, not mirrored),
 // a few measurements the overlay code uses (h: height of the head top, w: half width), and shield: where an
 // elite's shield hangs in front of it, as [x, y, size].
@@ -12,7 +12,6 @@ import {
 } from './palette.js';
 import { P, TAU, burst, circ, ell, fillInk, fillInkP, ink2, inkLine, inkLineP, rr, seg } from './shapes.js';
 import { skeleton } from './art/skeleton.js';
-import { KF } from './art/style.js';
 
 /** Two small crosses for a stunned face. */
 function crossEyes(ctx, x1, y1, x2, y2, r) {
@@ -56,8 +55,8 @@ const RUSHER_KIT = [
   { weapon: 'club', hat: 'colander', rag: '#5d6650', gap: true, seed: 8 },
   { weapon: 'arm', rag: '#6f4a3c', gap: true, seed: 11 },
 ];
-function drawRusher(ctx, f, kit) {
-  skeleton(ctx, KF, f < RUSHER.RUN_N ? rusherRun(f) : RUSHER_POSE[f] || 'stand', RUSHER_KIT[kit]);
+function drawRusher(ctx, f, look, kit) {
+  skeleton(ctx, kit.KF, f < RUSHER.RUN_N ? rusherRun(f) : RUSHER_POSE[f] || 'stand', RUSHER_KIT[look]);
 }
 
 // ---- shooter: a grave archer in a feathered cap. Technically an archer. ------------------------------------------
@@ -325,15 +324,15 @@ export function drawShield(ctx, x, y, k) {
 
 /** Order matters: enemies.js packs the index into its sprite keys. */
 export const ENEMY_ART = [
-  { name: 'rusher', box: [-40, -90, 36, 5], h: 61, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f) => drawRusher(c, f, 0) },
-  { name: 'rusher-pot', box: [-40, -90, 36, 5], h: 67, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f) => drawRusher(c, f, 1) },
+  { name: 'rusher', box: [-40, -90, 36, 5], h: 61, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f, aim, kit) => drawRusher(c, f, 0, kit) },
+  { name: 'rusher-pot', box: [-40, -90, 36, 5], h: 67, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f, aim, kit) => drawRusher(c, f, 1, kit) },
   { name: 'shooter', box: [-46, -76, 30, 12], h: 62, w: 14, frames: 11, shield: [-14, -16, 0.85], draw: drawShooter },
   { name: 'flyer', box: [-30, -46, 34, 12], h: 26, w: 16, frames: 8, shield: [-13, -4, 0.62], draw: drawFlyer },
   { name: 'burster', box: [-36, -80, 32, 4], h: 64, w: 22, frames: 8, shield: [-21, -25, 1.05], draw: drawBurster },
   { name: 'brute', box: [-166, -208, 80, 6], h: 166, w: 54, frames: 18, shield: [-54, -56, 2.5], draw: drawBrute },
   { name: 'pile', box: [-24, -32, 28, 4], h: 24, w: 18, frames: 2, shield: null, draw: drawPile },
-  { name: 'rusher-colander', box: [-40, -90, 36, 5], h: 68, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f) => drawRusher(c, f, 2) },
-  { name: 'rusher-arm', box: [-40, -90, 36, 5], h: 61, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f) => drawRusher(c, f, 3) },
+  { name: 'rusher-colander', box: [-40, -90, 36, 5], h: 68, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f, aim, kit) => drawRusher(c, f, 2, kit) },
+  { name: 'rusher-arm', box: [-40, -90, 36, 5], h: 61, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f, aim, kit) => drawRusher(c, f, 3, kit) },
 ];
 export const ART = { RUSHER: 0, RUSHER_POT: 1, SHOOTER: 2, FLYER: 3, BURSTER: 4, BRUTE: 5, PILE: 6, RUSHER_COLANDER: 7, RUSHER_ARM: 8 };
 /** The four looks of the bone rabble, by art index. */

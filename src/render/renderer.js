@@ -2,6 +2,7 @@
 //
 //   const r = createRenderer(canvas);
 //   r.resize();                       // after the canvas element changes size (the canvas must be sized by CSS)
+//   await r.prepare(mission, onProgress); // optional: bakes what the mission will draw, a slice at a time
 //   r.draw(view, dtSeconds);          // one frame; also advances the renderer's own effects
 //   r.camera                          // { x, y, scale }: world position of the view's top-left corner, CSS px per world px
 //   r.screenToWorld(clientX, clientY) // -> { x, y } in world pixels, for mouse aiming
@@ -11,9 +12,15 @@
 // its own. Missing optional fields and unknown event types are tolerated.
 //
 // Layers, back to front: backdrop (sky, moon, clouds, hills) / world (tower, decor, gates, platforms, ground) /
-// scene (spawners, areas, enemies, pickups, shots, projectiles, heroes) / effects / HUD.
+// scene (spawners, areas, enemies, pickups, shots, projectiles, heroes) / effects / the air (light and dark over the
+// whole picture) / HUD.
+//
+// Everything in the world is painted once, under the light the mission asks for (mission.decor.light), into sprites
+// kept in g.cache. A layer may offer warm(g, mission): a list of small functions that each bake a sprite or two.
 
 import { FX, VIEW_H, VIEW_W } from '../shared/contracts.js';
+import { drawAir } from './art/air.js';
+import { warmTextures } from './art/tex.js';
 import { createBackdrop } from './backdrop.js';
 import { createCamera } from './camera.js';
 import { createFx } from './fx.js';
@@ -27,6 +34,8 @@ import { createWorld } from './world.js';
 /** Most device pixels drawn per world pixel: the backing store never exceeds 2560 x 1440. */
 const MAX_PIXEL_SCALE = 2;
 const CULL = 180; // world px beyond the view edges that are still drawn
+const SLICE_MS = 12; // how long prepare() bakes before it lets the page breathe
+const lightOf = (mission) => mission.decor && mission.decor.light;
 const NO_VIEW = Object.freeze({});
 const NO_MISSION = Object.freeze({ width: VIEW_W, groundY: 600 });
 
@@ -73,12 +82,31 @@ export function createRenderer(canvas) {
     };
   }
 
+  /**
+   * Bake what a mission will draw before it starts, so that nothing stalls once it has. Safe to skip: whatever has not
+   * been baked is baked when it is first drawn.
+   * @param {(share:number) => void} [onProgress] told how far along it is, 0..1
+   */
+  async function prepare(mission, onProgress) {
+    g.light(lightOf(mission));
+    const kit = g.kit;
+    const jobs = [...warmTextures()];
+    for (const layer of [backdrop, world, scene, fx, hud]) if (layer.warm) jobs.push(...layer.warm(g, mission));
+    for (let i = 0; i < jobs.length && g.kit === kit;) {
+      const until = performance.now() + SLICE_MS;
+      do jobs[i++](); while (i < jobs.length && performance.now() < until);
+      if (onProgress) onProgress(i / jobs.length);
+      await new Promise((next) => setTimeout(next));
+    }
+  }
+
   function draw(view, dtSeconds) {
     const v = view && typeof view === 'object' ? view : NO_VIEW;
     const dt = clamp(num(dtSeconds, 1 / 60), 0, 0.1);
     const mission = v.mission && typeof v.mission === 'object' ? v.mission : NO_MISSION;
     g.t += dt;
     g.dirty();
+    g.light(lightOf(mission));
 
     let me = null;
     for (const h of list(v.heroes)) if (h && h.id === v.me) me = h;
@@ -114,6 +142,7 @@ export function createRenderer(canvas) {
     fx.draw(g, left, right, camera.y + VIEW_H / 2);
 
     g.origin(lbx, lby);
+    drawAir(g);
     const hp = v.hud && num(v.hud.maxHp) > 0 ? num(v.hud.hp) / v.hud.maxHp : 1;
     fx.drawScreen(g, hp > 0 && hp <= 0.25);
     hud.draw(g, v, dt, camera.x);
@@ -134,5 +163,5 @@ export function createRenderer(canvas) {
   }
 
   resize();
-  return { resize, draw, camera, screenToWorld };
+  return { resize, prepare, draw, camera, screenToWorld };
 }

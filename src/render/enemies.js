@@ -78,7 +78,7 @@ function sprite(z, k, f, a, sh, right, t, e) {
       c.lineJoin = 'round';
       if (right) c.scale(-1, 1);
       c.save();
-      art.draw(c, f, (a - AIM_LEVEL) * AIM_STEP);
+      art.draw(c, f, (a - AIM_LEVEL) * AIM_STEP, z.kit);
       c.restore();
       if (sh && art.shield) drawShield(c, art.shield[0], art.shield[1], art.shield[2]);
     });
@@ -241,9 +241,9 @@ export function createEnemies(options = {}) {
   const over = []; // enemies that need the overlay pass, and the depth offset each was drawn with
   const overDy = [];
   const champions = [];
-  const sizes = new Map(); // size step -> { q, sc, map, dens[], up[], seen }: the poses baked at that size
+  const sizes = new Map(); // size step -> { q, sc, kit, map, dens[], up[], seen }: the poses baked at that size
   const shields = new Map(); // id -> true for every shielded elite seen with its shield up: a break shows once
-  let owner = null; // the sprite cache `sizes` belongs to: a new pixel scale starts over
+  let owner = null; // the sprite cache `sizes` belongs to: a new pixel scale or light starts over
   let one = null; // the ordinary size
   let warmAt = 0;
 
@@ -251,7 +251,7 @@ export function createEnemies(options = {}) {
     let z = sizes.get(q);
     if (!z) {
       const sc = q * SIZE_STEP;
-      z = { q, sc, map: q === SIZE_ONE ? g.cache : new Map(), dens: [], up: [], seen: 0 };
+      z = { q, sc, kit: g.kit, map: q === SIZE_ONE ? g.cache : new Map(), dens: [], up: [], seen: 0 };
       for (const art of ENEMY_ART) {
         const want = g.S * sc;
         const dens = Math.min(want, Math.sqrt(MAX_SPRITE_PX / ((art.box[2] - art.box[0]) * (art.box[3] - art.box[1]))));
@@ -424,7 +424,7 @@ export function createEnemies(options = {}) {
      * @param [fx] the effects layer, told when an elite's shield breaks
      */
     draw(g, enemies, groundY, left, right, fx) {
-      if (owner !== g.cache) { owner = g.cache; sizes.clear(); warmAt = 0; } // a new pixel scale: start over
+      if (owner !== g.cache) { owner = g.cache; sizes.clear(); warmAt = 0; } // a new pixel scale or light: start over
       one = sizeFor(g, SIZE_ONE);
       if (options.prewarm) prewarm();
       for (const r of rows) r.length = 0;

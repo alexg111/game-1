@@ -11,6 +11,7 @@
     &frame=N       draw frames 0..N in fixed 1/60 s steps, then stop: the same URL always gives the same picture
     &page=N        page of the scene, for closeups (0..5) and fx (0..2)
     &perf=N        measure the average time of renderer.draw over N frames (after a warm-up), then stop
+    &light=blueHour  draw the scene at another hour (a LIGHT value)
     &freeze=1      deep-freeze every ViewState first, to prove the renderer never writes to its input
 
   Without frame or perf the scene runs live. Left and right arrows change scene, up and down change page,
@@ -62,6 +63,9 @@ const fixedFrame = params.has('frame') ? Math.max(0, Number(params.get('frame'))
 const perfFrames = params.has('perf') ? Math.max(1, Number(params.get('perf')) | 0) : 0;
 const page = Math.max(0, Number(params.get('page')) | 0);
 const freeze = params.has('freeze');
+const light = params.get('light'); // draw a scene at another hour
+const lit = new Map(); // the renderer tells missions apart by identity: one copy each
+const missionIn = (m) => { if (!lit.has(m)) lit.set(m, { ...m, decor: { ...m.decor, light } }); return lit.get(m); };
 const canvas = document.getElementById('view');
 
 const state = { ready: false, error: null, scene: sceneName, frame: 0, perf: null };
@@ -78,7 +82,8 @@ const deepFreeze = (o) => {
 
 let renderer = null;
 function viewAt(frame) {
-  const v = SCENES[sceneName](frame, page);
+  let v = SCENES[sceneName](frame, page);
+  if (light && v && v.mission) v = { ...v, mission: missionIn(v.mission) };
   return freeze ? deepFreeze(v) : v;
 }
 
@@ -130,6 +135,7 @@ function drawCloseups(frame) {
   const t = frame * DT;
   g.t = t;
   g.dirty();
+  g.light(light);
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = INK; ctx.fillRect(0, 0, w, h);
@@ -153,9 +159,11 @@ function drawCloseups(frame) {
       g.scale(S); g.origin(ox, oy); g.world();
       ctx.save();
       ctx.beginPath(); ctx.rect(x, y, cw, rowH); ctx.clip();
-      ctx.fillStyle = col.sky; ctx.fillRect(x, y, cw, rowH);
-      ctx.fillStyle = col.grass; ctx.fillRect(x, groundY, cw, rowH);
-      ctx.fillStyle = INK; ctx.fillRect(x, groundY - 1.5, cw, 3);
+      const { sky, hills } = g.kit.K.level;
+      const air = ctx.createLinearGradient(0, y, 0, groundY);
+      air.addColorStop(0, sky.high); air.addColorStop(1, sky.mid);
+      ctx.fillStyle = air; ctx.fillRect(x, y, cw, rowH);
+      ctx.fillStyle = hills[2]; ctx.fillRect(x, groundY, cw, rowH);
       // the entity, at the cell's zoom, standing on the grass line
       const zoom = cell.zoom || 1;
       const made = cell.make(t);

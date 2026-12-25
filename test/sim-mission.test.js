@@ -1,7 +1,7 @@
 // The first mission: its data, and a whole run by one bot hero.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DT, ENEMY, VIEW_W } from '../src/shared/contracts.js';
+import { DT, ENEMY, LIGHT, VIEW_W } from '../src/shared/contracts.js';
 import { TUNING } from '../src/data/tuning.js';
 import { MISSIONS } from '../src/data/missions/index.js';
 import barrowfields1 from '../src/data/missions/barrowfields-1.js';
@@ -23,6 +23,11 @@ test('barrowfields-1: a March of about 9,000 px with three zones of 2, 3 and 3 s
   assert.ok(m.stars[0] > 0 && m.stars[0] < m.stars[1] && m.stars[1] < m.stars[2]);
   assert.equal(typeof m.decor.theme, 'string');
   assert.equal(typeof m.decor.seed, 'number');
+});
+
+test('every mission is drawn at an hour the renderer knows', () => {
+  for (const m of Object.values(MISSIONS)) assert.ok(Object.values(LIGHT).includes(m.decor.light), `${m.id}: ${m.decor.light}`);
+  assert.equal(barrowfields1.decor.light, LIGHT.AFTERNOON);
 });
 
 test('barrowfields-1: zones run left to right without gaps, and everything sits inside the level', () => {

@@ -1,5 +1,5 @@
 // How a form is painted: a silhouette filled with its local colour, then texture, then light and shadow from the
-// picture's one light, an optional rim light, and an optional thin contour. Everything here is plain Canvas 2D,
+// picture's one light, an optional rim light, and a thin contour. Everything here is plain Canvas 2D,
 // meant to run once when a sprite is baked: paths, gradients, clipping, the multiply / screen / overlay /
 // source-atop modes, and shadowBlur for soft shadows. No ctx.filter, no images.
 //
@@ -12,6 +12,9 @@
 
 import { rgba } from './color.js';
 import { pattern } from './tex.js';
+
+const OFF = 30000; // far enough off the canvas that only a shape's shadow lands on it
+const SOFT_FROM = 24; // device pixels: from this size up, a stroke would show as a hard inner ring
 
 /** A picture-space direction, as seen from the current drawing frame (unit length). */
 export function localDir(ctx, dx, dy) {
@@ -52,7 +55,6 @@ function span(box, lx, ly) {
 /** The soft shadow a part throws on whatever of its own figure is already painted under it. */
 function castOn(ctx, K, P, f, k) {
   const c = K.light.cast;
-  const OFF = 30000;
   ctx.save();
   ctx.globalCompositeOperation = 'source-atop';
   ctx.shadowColor = rgba(c.col, c.alpha * k);
@@ -188,7 +190,21 @@ export function paint(ctx, K, P, o) {
   }
   // the turn of the edge
   const ao = o.ao ?? 0.6;
-  if (ao > 0) {
+  if (ao > 0 && Math.min(w, h) * f >= SOFT_FROM) { // a large form: dark creeping in from everything outside it
+    const around = new Path2D();
+    around.rect(x0 - w, y0 - h, w * 3, h * 3);
+    around.addPath(P);
+    const m = ctx.getTransform();
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.shadowColor = rgba(Lt.shadowCol, Math.min(1, 0.8 * ao));
+    ctx.shadowBlur = Math.min(w, h) * 0.3 * f;
+    ctx.shadowOffsetX = OFF;
+    ctx.setTransform(m.a, m.b, m.c, m.d, m.e - OFF, m.f);
+    ctx.fillStyle = '#000';
+    ctx.fill(around, 'evenodd');
+    ctx.restore();
+  } else if (ao > 0) {
     ctx.globalCompositeOperation = 'multiply';
     ctx.lineJoin = 'round';
     ctx.strokeStyle = rgba(Lt.shadowCol, 0.2 * ao);

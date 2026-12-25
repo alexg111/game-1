@@ -109,16 +109,22 @@ try {
     return page;
   }
 
+  /** Work through a list a few pages at a time. The draw-time check at the end runs on its own. */
+  const atOnce = (items, work) => {
+    const queue = [...items];
+    return Promise.all(Array.from({ length: Math.min(4, os.cpus().length) }, async () => { while (queue.length) await work(queue.shift()); }));
+  };
+
   console.log(`render gallery: ${SHOTS.length} pictures to ${outDir}`);
-  for (const [name, query] of SHOTS) {
+  await atOnce(SHOTS, async ([name, query]) => {
     const page = await open(query);
     await page.screenshot({ path: resolve(outDir, `${name}.png`) });
     await page.close();
     console.log(`  ${name}.png`);
-  }
+  });
 
   console.log('checks');
-  for (const query of FROZEN) { const page = await open(query); await page.close(); }
+  await atOnce(FROZEN, async (query) => { const page = await open(query); await page.close(); });
   console.log(`  ${FROZEN.length} scenes drawn from deep-frozen views (the renderer does not write to its input)`);
 
   { // the same URL twice must give the same pixels

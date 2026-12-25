@@ -69,3 +69,18 @@ export const LEVELS = {
     ui: 'forged',
   },
 };
+
+// The owner's mix: "Mixed: keep the cleaner interface, grittier edges and wear. Light can be dependent on mission".
+// m1 is the low afternoon sun, m2 the blue hour; both have the painted interface, no contour and heavy wear. The
+// game's lights (src/render/art/style.js) are these two.
+LEVELS.m1 = {
+  ...LEVELS.r1, key: 'm1', name: 'Afternoon',
+  light: {
+    ...LEVELS.r1.light, keyAmt: 0.46, shadowCol: '#443a58', shadowAmt: 0.6,
+    cast: { col: '#1d1a2e', alpha: 0.46, blur: 1.6, dist: 1.5 },
+    ground: { ...LEVELS.r1.light.ground, alpha: 0.5 },
+    rim: { dir: [-0.62, -0.78], col: '#fff0c4', amt: 0.62, w: 0.3, px: 1 },
+  },
+  contour: null, texK: 1.3, wear: 1,
+};
+LEVELS.m2 = { ...LEVELS.r2, key: 'm2', name: 'Blue hour', ui: 'painted' };

@@ -5,6 +5,8 @@
 //               graves are optional.
 // Then the walk to the bell at `end`. Platforms are {x, y} at the top-left corner; the ground is at y = 600.
 
+import { LIGHT } from '../../shared/contracts.js';
+
 const GROUND = 600;
 const TIER1 = GROUND - 120; // one jump up
 const TIER2 = GROUND - 240; // a second jump, or the Fletcher's air jump
@@ -81,5 +83,5 @@ export default {
   start: { x: 150 },
   end: { x: 8850 },
   stars: [850, 1800, 2750], // score needed: about a third, two thirds and a little over the gold a bot collects (median 2,600)
-  decor: { theme: 'barrowfields', seed: 11 },
+  decor: { theme: 'barrowfields', seed: 11, light: LIGHT.AFTERNOON },
 };

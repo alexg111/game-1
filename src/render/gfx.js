@@ -6,8 +6,9 @@
 //  - vectors: call `g.world()` and then use `g.ctx` in world units.
 // Coordinates are world pixels relative to the current origin; `g.origin()` moves it (camera, parallax, HUD).
 
-import { bake } from './sprites.js';
+import { bake, castShadow } from './sprites.js';
 import { INK } from './palette.js';
+import { kitFor } from './art/style.js';
 
 const TEXT_CACHE_MAX = 500;
 
@@ -32,6 +33,8 @@ export function createGfx(ctx) {
     /** renderer clock in seconds; advances with draw() and drives every ambient animation */
     t: 0,
     cache: new Map(),
+    /** the light everything is painted under: see art/style.js. Change it with g.light() */
+    kit: kitFor(),
     mode: -1, // 0: identity (blits), 1: world transform, -1: unknown
   };
   caches.set(1, g.cache);
@@ -52,6 +55,16 @@ export function createGfx(ctx) {
       for (const key of [...caches.keys()]) if (key !== g.S) caches.delete(key);
       for (const key of [...textCaches.keys()]) if (key !== g.S) textCaches.delete(key);
     }
+  };
+
+  /** Pick the hour (a LIGHT value). Every sprite is baked under a light, so a new one starts the cache again. */
+  g.light = (name) => {
+    const kit = kitFor(name);
+    if (kit === g.kit) return;
+    g.kit = kit;
+    caches.clear();
+    g.cache = new Map();
+    caches.set(g.S, g.cache);
   };
 
   g.origin = (ox, oy) => {
@@ -79,6 +92,17 @@ export function createGfx(ctx) {
       g.cache.set(key, s);
     }
     return s;
+  };
+
+  /**
+   * The shadow a baked figure throws on what it stands on, baked on first use and kept with the sprite. Draw it at the
+   * figure's feet, before the figure. `foot`: radius of the dark right under it, in world units. `ledge`: it stands on
+   * a ledge, where there is little ground in front of it for a shadow to fall on.
+   */
+  g.shadow = (s, x, y, foot, ledge = false, k = 1) => {
+    const slot = ledge ? 'shadeLedge' : 'shade';
+    const sh = s[slot] || (s[slot] = castShadow(s, s.dens || g.S, g.kit.K, foot, ledge ? 0.05 : undefined));
+    g.blitK(sh, x, y, sh.up * k);
   };
 
   g.blit = (s, x, y) => {

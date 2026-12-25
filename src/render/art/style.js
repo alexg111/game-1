@@ -1,16 +1,21 @@
-// The look of the game, in one place: the light every sprite is painted under, the thin contour, and the local
-// colours of the materials. This is the "Illustrated" direction the owner approved: semi-realistic proportions,
-// forms modelled by one light from the upper left, a thin dark contour, materials that read apart.
+// The look of the game, in one place: the hours a mission can be lit by, and the local colours of the materials.
+// The owner's words for it: "Mixed: keep the cleaner interface, grittier edges and wear. Light can be dependent on
+// mission". So the materials, the heavy wear and the lack of a contour line are the same everywhere, and the light,
+// the sky and the air come from LIGHTS, picked by a mission's `decor.light` (LIGHT in src/shared/contracts.js).
 //
-//   light.dir      points TOWARD the light, in picture space (x right, y down)
+//   light.dir      points TOWARD the main light, in picture space (x right, y down)
 //   keyCol/keyAmt  the colour and strength of that light on a surface facing it
 //   shadowCol/Amt  the colour and depth of the side facing away
+//   amb            the colour of the air, multiplied into everything (null: daylight, colours are left alone)
 //   bounce         light thrown back up from the ground: [colour, amount]
+//   farCol/farAmt  how the far side of a figure (its other arm, its other leg) sits back
 //   cast           the soft shadow one part of a figure throws on the next (figure units)
-//   contour        a thin dark line round each form: faint toward the light, firmer away from it
+//   ground         the shadow a figure lays on the ground: flat = how squashed, shear = how far it leans
+//   rim            the light caught along the edge that faces r.dir: there is no contour, so this is what holds an edge
 //
-// A sprite baked under this light and then mirrored is lit from the wrong side. Where that would show (the hero,
-// the rabble, anything with lettering) the sprite is painted again facing the other way instead.
+// A sprite baked under a light and then mirrored is lit from the wrong side: paint it again facing the other way.
+
+import { LIGHT } from '../../shared/contracts.js';
 
 export const PAL = Object.freeze({
   bone: '#efe3c2', boneOld: '#e0d0a6', boneDark: '#b39f74',
@@ -25,29 +30,56 @@ export const PAL = Object.freeze({
   crow: '#2c2b38', crowSheen: '#565c8c', beak: '#403b34',
 });
 
-const LIGHT = Object.freeze({
-  dir: [-0.66, -0.75], keyCol: '#fff0cf', keyAmt: 0.4, shadowCol: '#544a62', shadowAmt: 0.47, amb: null, bounce: ['#d9c48a', 0.16],
-  farCol: '#4a4868', farAmt: 0.38,
-  cast: Object.freeze({ col: '#1d1a2e', alpha: 0.36, blur: 1.5, dist: 1.3 }),
-  ground: Object.freeze({ col: '#211d33', alpha: 0.4 }),
-  rim: null,
-});
+const LIGHTS = {
+  [LIGHT.AFTERNOON]: {
+    light: {
+      dir: [-0.66, -0.75], keyCol: '#fff0cf', keyAmt: 0.46, shadowCol: '#443a58', shadowAmt: 0.6, amb: null, bounce: ['#d9c48a', 0.16],
+      farCol: '#4a4868', farAmt: 0.38,
+      cast: { col: '#1d1a2e', alpha: 0.46, blur: 1.6, dist: 1.5 },
+      ground: { col: '#211d33', alpha: 0.5, blur: 1.6, flat: 0.16, shear: 0.9, passes: 1 },
+      rim: { dir: [-0.62, -0.78], col: '#fff0c4', amt: 0.62, w: 0.3, px: 1 },
+    },
+    // sun: [x, y] as shares of the sky's width and height, colour, strength
+    sky: {
+      top: '#52729c', high: '#89a2b6', mid: '#dfbd95', low: '#f3d7a2', sun: [-0.16, 0.34, '#ffe9b0', 0.5],
+      cloudLit: '#fff0cc', cloudMid: '#d2b3a6', cloudDark: '#8a84a2', cover: 0.56,
+      moon: { col: '#f4ecd2', amt: 0.72, halo: 0.12 }, stars: 0,
+    },
+    // glow 1: lamps and windows are lit; mist 0..1: how much lies in the hollows
+    air: { haze: '#f1dcb4', far: '#a9b9c0', amt: 0.5, mist: 0, glow: 0 },
+    hills: ['#84998a', '#6c8858', '#577340'], tree: '#23362b',
+    grade: { vignette: 0.2 },
+  },
+  [LIGHT.BLUE_HOUR]: {
+    light: {
+      dir: [-0.88, -0.47], keyCol: '#ffd9a8', keyAmt: 0.56, shadowCol: '#191f3f', shadowAmt: 0.68, amb: '#bfc5e3', bounce: ['#6f7fb0', 0.12],
+      farCol: '#121836', farAmt: 0.6,
+      cast: { col: '#090c1e', alpha: 0.55, blur: 1.7, dist: 1.8 },
+      ground: { col: '#080b1c', alpha: 0.62, blur: 1.5, flat: 0.15, shear: 1.85, passes: 2 },
+      rim: { dir: [0.82, -0.57], col: '#cfe1ff', amt: 0.78, w: 0.34, px: 1.15 },
+    },
+    sky: {
+      top: '#0d142f', high: '#1b2a50', mid: '#3d4874', low: '#74698c', sun: [-0.1, 1.0, '#ff9258', 0.72],
+      cloudLit: '#f0a070', cloudMid: '#3f4770', cloudDark: '#171e3c', cover: 0.6,
+      moon: { col: '#fbf6e4', amt: 1, halo: 0.3 }, stars: 90,
+    },
+    air: { haze: '#8794c4', far: '#4c5884', amt: 0.55, mist: 0.75, glow: 1 },
+    hills: ['#3b486d', '#2d3b5a', '#25354a'], tree: '#23362b',
+    grade: { vignette: 0.42 },
+  },
+};
 
-/** The air and the sky of the Barrowfields at the approved hour. */
-export const AIR = Object.freeze({
-  skyTop: '#52729c', skyHigh: '#89a2b6', skyMid: '#dfbd95', skyLow: '#f3d7a2',
-  cloudLit: '#fff0cc', cloudMid: '#d2b3a6', cloudDark: '#8a84a2',
-  moon: '#f4ecd2', haze: '#f1dcb4', far: '#a9b9c0',
-  hills: ['#84998a', '#6c8858', '#577340'], tree: '#23362b',
-});
+const freeze = (o) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze); } return o; };
 
-/** The kit for things that stand in the world. */
-export const K = Object.freeze({
-  light: LIGHT, contour: Object.freeze({ col: '#241a24', lit: 0.32, dark: 0.78, w: 0.3, px: 0.9 }),
-  texK: 1, wear: 0.5, pal: PAL, fig: false, castScale: 1,
-  level: Object.freeze({ key: 'r1', ui: 'painted', air: Object.freeze({ glow: 0, mist: 0, haze: AIR.haze }) }),
-});
-/** The kit for a figure built of parts: each part also shadows the parts under it. */
-export const KF = Object.freeze({ ...K, fig: true });
-/** The same, for the largest figures: their shadows are bigger in proportion. */
-export const KBIG = Object.freeze({ ...K, fig: true, castScale: 2.6 });
+/**
+ * A kit is everything a painter needs to know about the hour. `name` is the LIGHT it belongs to; `K` paints things that
+ * stand in the world, `KF` figures built of parts (each part also shadows the parts under it) and `KBIG` the largest
+ * figures, whose shadows are bigger in proportion. Sprites are baked under a kit: `g.kit` (gfx.js) is the current one.
+ */
+const KITS = Object.fromEntries(Object.entries(LIGHTS).map(([name, level]) => {
+  const K = { light: level.light, contour: null, texK: 1.3, wear: 1, pal: PAL, fig: false, castScale: 1, level };
+  return [name, freeze({ name, K, KF: { ...K, fig: true }, KBIG: { ...K, fig: true, castScale: 2.6 } })];
+}));
+
+/** The kit for a light; anything unknown gets the afternoon. */
+export const kitFor = (name) => (Object.hasOwn(KITS, name) ? KITS[name] : KITS[LIGHT.AFTERNOON]);

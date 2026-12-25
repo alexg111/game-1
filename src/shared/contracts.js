@@ -23,6 +23,7 @@ export const SLOT = Object.freeze({
 export const RARITY = Object.freeze(['common', 'fine', 'rare', 'epic', 'legendary']); // index is the rarity number
 export const PICKUP = Object.freeze({ GOLD: 'gold', FOOD: 'food', ITEM: 'item', CHARGE: 'charge', MOTE: 'mote' });
 export const BEAT = Object.freeze({ BUILD: 'build', TOLL: 'toll', BREATHER: 'breather' });
+export const LIGHT = Object.freeze({ AFTERNOON: 'afternoon', BLUE_HOUR: 'blueHour' }); // the hour a mission is drawn at: a low sun, or dusk with a moon and lamps lit
 export const MISSION_STATE = Object.freeze({ PLAYING: 'playing', COMPLETE: 'complete', FAILED: 'failed' });
 
 // Discrete things the renderer and audio react to. Emitted hero-side in ViewState.events.
@@ -245,7 +246,7 @@ export const FX = Object.freeze({
  * @property {{x:number}} start
  * @property {{x:number}} end     reaching it after the last gate completes the mission
  * @property {number[]} stars     score needed for 1, 2 and 3 stars
- * @property {{theme:string, seed:number}} decor
+ * @property {{theme:string, seed:number, light?:string}} decor  light: a LIGHT value, the afternoon when it is left out
  */
 
 /**

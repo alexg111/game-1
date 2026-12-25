@@ -28,7 +28,20 @@ const NOTES = {
     ['MATERIAL', 'No contour: light makes the edges. Metal glints, bone chalks, wool is matt.'],
     ['WEAR', 'Heavier rust, verdigris and fraying. Interface forged, stitched and nailed.'],
   ],
+  m1: [
+    ['EDGES', 'No contour line. Warm light catches the side that faces the sun.'],
+    ['WEAR', 'Heavy rust, verdigris, moss and frayed hems.'],
+    ['LIGHT', 'Low afternoon sun from the left. Each mission picks its own hour.'],
+    ['INTERFACE', 'Clean cream cards, ink lettering, one gold button.'],
+  ],
+  m2: [
+    ['EDGES', 'No contour line. Moonlight catches the side that faces the moon.'],
+    ['WEAR', 'Heavy rust, verdigris, moss and frayed hems.'],
+    ['LIGHT', 'The blue hour: a moon, a lit belfry, long shadows and mist.'],
+    ['INTERFACE', 'The same clean cards and gold button as by day.'],
+  ],
 };
+const TAGS = { r1: 'R1 \u00b7 ILLUSTRATED', r2: 'R2 \u00b7 RENDERED', m1: 'AFTERNOON', m2: 'BLUE HOUR' };
 
 export function drawClose(ctx, K0) {
   const key = K0.level.key;
@@ -87,7 +100,7 @@ export function drawClose(ctx, K0) {
   label(ctx, K, 'Gem and coins', 630, FLOOR + 21);
 
   // --- the interface pieces, on the earth ---
-  levelTag(ctx, K, 14, 14, key === 'r1' ? 'R1 \u00b7 ILLUSTRATED' : 'R2 \u00b7 RENDERED');
+  levelTag(ctx, K, 14, 14, TAGS[key]);
   const iconK = { ...K, light: { ...K.light, amb: null } };
   itemCard(ctx, K, 14, 502, 272, 204, {
     name: ['Sturdy Kettle Helm', 'of Long Arms'], kind: 'RARE \u00b7 HELM \u00b7 LEVEL 1', stats: ['+10 max health', '+18.9% pickup range'], flavour: 'Was a kettle. Still whistles in a high wind.',

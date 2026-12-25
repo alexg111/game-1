@@ -18,6 +18,9 @@ export function createScene(options) {
   const calm = Object.freeze({ sinceShot: 99, sinceLand: 99, sinceHurt: 99 });
 
   return {
+    /** Small jobs that bake what these layers will draw, for the renderer's prepare(). */
+    warm: (g, mission) => (enemies.warm ? enemies.warm(g, mission) : []),
+
     /**
      * @param g Gfx, with the world origin set
      * @param view ViewState (any part may be missing)

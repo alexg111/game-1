@@ -15,7 +15,8 @@ const HERO = 'hero-1';
 const END_PAUSE = 2.2; // seconds between the mission ending and the results, so the moment lands
 
 // Query parameters for automated runs: ?bot=1 lets a bot play, &speed=N runs the simulation N times faster,
-// &seed=N fixes the mission's seed, &mission=id and &class=id pick what the bot starts with.
+// &seed=N fixes the mission's seed, &mission=id and &class=id pick what the bot starts with, &light=blueHour (or
+// afternoon) overrides the hour the mission is drawn at.
 const params = new URLSearchParams(location.search);
 const speed = Math.max(1, Math.min(16, Number(params.get('speed')) || 1));
 const useBot = params.has('bot');
@@ -44,8 +45,10 @@ let paused = false;
 const perf = { step: [], draw: [], frame: [] };
 
 function startMission(missionId) {
-  const mission = missions[missionId];
-  if (!mission) return;
+  const def = missions[missionId];
+  if (!def) return;
+  const light = params.get('light');
+  const mission = light ? { ...def, decor: { ...def.decor, light } } : def;
   const character = activeCharacter(save);
   const stats = computeHeroStats(character, save);
   const seed = fixedSeed ?? ((Date.now() ^ (Math.random() * 0x100000000)) >>> 0);

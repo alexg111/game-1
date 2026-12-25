@@ -4,6 +4,8 @@
 // A sprite is { img, ox, oy, w, h }: a drawable, its size in device pixels, and where its anchor (the feet of a
 // character, the centre of a particle) sits inside it.
 
+import { rgba } from './art/color.js';
+
 const MAX_SIDE = 4096; // no sprite is ever this big; a wild size in a ViewState must not ask for gigabytes
 
 export function makeCanvas(w, h) {
@@ -83,4 +85,44 @@ export function rim(s, color, r) {
   }
   ctx.drawImage(s.img, p, p);
   return { img, ox: s.ox + p, oy: s.oy + p, w: img.width, h: img.height };
+}
+
+const OFF = 30000; // far enough off the canvas that only a shape's shadow lands on it
+
+/**
+ * The shadow the figure in `s` lays on the ground: its own silhouette thrown away from the light and toward the viewer,
+ * softened, with the dark right under its feet. Baked at half resolution (it is soft): draw it `up` times its size.
+ * @param {number} S device pixels per unit that `s` was baked at
+ * @param {object} K the kit it was painted with
+ * @param {number} foot radius of the dark under the feet, in units; 0 for none
+ * @param {number} [flat] how far toward the viewer it falls, per unit of height; the light's own by default
+ */
+export function castShadow(s, S, K, foot = 0, flat = K.light.ground.flat) {
+  const G = K.light.ground;
+  const q = 0.5;
+  const shear = G.shear * (K.light.dir[0] < 0 ? 1 : -1);
+  const pad = Math.ceil(G.blur * S * q * 1.5) + 2;
+  // a point h above the ground lands shear * h along it and flat * h toward us
+  const lean = shear * s.oy;
+  const left = Math.max(s.ox - Math.min(0, lean), foot * S);
+  const right = Math.max(s.w - s.ox + Math.max(0, lean), foot * S);
+  const ox = Math.ceil(left * q) + pad;
+  const oy = Math.ceil(Math.max(s.h - s.oy, foot * S) * Math.max(flat, 0.24) * q) + pad;
+  const img = makeCanvas(ox + right * q + pad, oy + Math.max(s.oy * flat, foot * S * 0.24) * q + pad);
+  const c = img.getContext('2d');
+  if (foot > 0) {
+    c.setTransform(S * q, 0, 0, S * q * 0.24, ox, oy);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, foot);
+    g.addColorStop(0, rgba(G.col, Math.min(1, G.alpha * 1.5)));
+    g.addColorStop(0.6, rgba(G.col, G.alpha * 0.7));
+    g.addColorStop(1, rgba(G.col, 0));
+    c.fillStyle = g;
+    c.fillRect(-foot, -foot, foot * 2, foot * 2);
+  }
+  c.shadowColor = rgba(G.col, G.alpha);
+  c.shadowBlur = G.blur * S * q;
+  c.shadowOffsetX = OFF;
+  c.setTransform(q, 0, -shear * q, -flat * q, ox - OFF, oy);
+  for (let i = 0; i < G.passes; i++) c.drawImage(s.img, -s.ox, -s.oy);
+  return { img, ox, oy, w: img.width, h: img.height, up: 1 / q };
 }

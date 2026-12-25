@@ -9,7 +9,15 @@ import { TAU } from './shapes.js';
 import { hash2, num, rand2 } from './util.js';
 import { rng } from './art/rand.js';
 import { mix, rgba } from './art/color.js';
-import { AIR, K } from './art/style.js';
+import { kitFor } from './art/style.js';
+
+// The afternoon only, for now: this module is about to learn the other hours.
+const { K } = kitFor();
+const { sky: SKY, air, hills, tree } = K.level;
+const AIR = {
+  skyTop: SKY.top, skyHigh: SKY.high, skyMid: SKY.mid, skyLow: SKY.low, cloudLit: SKY.cloudLit, cloudMid: SKY.cloudMid, cloudDark: SKY.cloudDark,
+  moon: SKY.moon.col, haze: air.haze, far: air.far, hills, tree,
+};
 
 const MOON_X = 1150;
 const MOON_Y = 152;

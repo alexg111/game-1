@@ -81,6 +81,9 @@ const MAKERS = {
   }),
 };
 
+/** One job per texture, to make them all ahead of time. */
+export const warmTextures = () => Object.keys(MAKERS).map((name) => () => { MAKERS[name](); });
+
 /** The tile canvas of a texture. */
 export const tileOf = (name) => MAKERS[name]();
 

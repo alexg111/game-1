@@ -1,7 +1,7 @@
 // Screenshots of the real game, for judging the new art in place.
 // From the project root:
 //   node tools/art-prototype/shots.mjs gallery <name> "<query>" [--scale 2] [--crop x y w h]    a scene of tools/gallery.html
-//   node tools/art-prototype/shots.mjs play <name> [--at 6,14,24] [--speed 1] [--scale 1] [--mission id] [--class id]
+//   node tools/art-prototype/shots.mjs play <name> [--at 6,14,24] [--speed 1] [--scale 1] [--class id] [--light blueHour] [--mission id]
 //                                                        the bot playing; one picture at each time (seconds), with draw times
 // Pictures go to test/e2e/out-art/. Page errors are printed.
 import { spawn } from 'node:child_process';
@@ -41,7 +41,7 @@ try {
   } else {
     const times = String(opt('at', '6,14,24')).split(',').map(Number);
     const mission = opt('mission', '');
-    await page.goto(`http://localhost:${port}/?bot=1&speed=${opt('speed', 1)}&seed=1&class=${opt('class', 'fletcher')}${mission ? `&mission=${mission}` : ''}`);
+    await page.goto(`http://localhost:${port}/?bot=1&speed=${opt('speed', 1)}&seed=1&class=${opt('class', 'fletcher')}${mission ? `&mission=${mission}` : ''}${opt('light', '') ? `&light=${opt('light', '')}` : ''}`);
     let t = 0;
     for (const at of times) {
       await page.waitForTimeout((at - t) * 1000);
