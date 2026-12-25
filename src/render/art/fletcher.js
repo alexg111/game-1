@@ -6,7 +6,7 @@ import { rgba, mix, lighten } from './color.js';
 import { MAT, pattern } from './tex.js';
 import { paint, strand, spline, poly, rrect, fold } from './paint.js';
 import { RAD, along, frame, ik, limb } from './parts.js';
-import { bone, layDown } from './rig.js';
+import { bone, clamp, layDown, legs, lerp, lerp2, turn } from './rig.js';
 import { bow, bowTips, crossbow } from './bows.js';
 
 /** His proportions, for the poses. */
@@ -17,12 +17,6 @@ const TORSO = 22.9; // hips to neck
 const SHOULDER = 8.2; // neck to shoulder
 const UPPER = 12;
 const FORE = 13.6;
-
-const lerp = (a, b, t) => a + (b - a) * t;
-const lerp2 = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t)];
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-/** (x, y) turned by `deg` and moved to `o`. */
-const turn = (o, deg, x, y) => { const c = Math.cos(deg * RAD); const s = Math.sin(deg * RAD); return [o[0] + x * c - y * s, o[1] + x * s + y * c]; };
 
 /** The arrow he shoots: nock at (0, 0), point toward -x. */
 export function arrow(ctx, K, len = 30, o = {}) {
@@ -83,6 +77,8 @@ const shoe = (far, toe) => (ctx, K) => {
     detail: (c) => { c.fillStyle = rgba('#1c130d', 0.85); c.fillRect(-toe - 1, 2.45, toe + 5, 0.9); c.globalAlpha = 0.45 * K.wear + 0.25; c.fillStyle = pattern(c, 'grime', 0.07, 3, 5); c.fillRect(-toe - 1, 0.6, toe + 5, 2.6); },
   });
 };
+
+const LEGS = { thigh: THIGH, shin: SHIN, wide: 5.6, half: 5, paintThigh: thigh, paintShin: shin, paintFoot: (far, side) => shoe(far, far ? (side ? 7.6 : 6.4) : 8.8) };
 
 const upperArm = (far) => (ctx, K) => limb(ctx, K, UPPER, 6.0, 5.0, K.pal.woolGreen, MAT.wool, { far, detail: (c) => { fold(c, K, [[-2.4, 7.4], [0, 8.4], [2.4, 7.6]], 0.4, 0.45); fold(c, K, [[-2.2, 9.6], [0, 10.4], [2.2, 9.8]], 0.4, 0.4); } });
 
@@ -301,22 +297,9 @@ export function fletcher(pen, p, act) {
 
   layDown(pen, p, 9);
 
-  // legs: the hips are square to us when he stands and turn side on when he runs
-  const hipN = [hip[0] - 2.7 * p.open, hip[1] + 0.4];
-  const hipF = [hip[0] + 2.9 * p.open, hip[1] + 0.6];
-  const ankN = [-p.nu, -p.nh];
-  const ankF = [-p.fu, -p.fh];
-  const kneeN = ik(hipN, ankN, THIGH, SHIN, 1);
-  const kneeF = ik(hipF, ankF, THIGH, SHIN, 1);
-
   if (p.wide > 0.05) pen.part(`cape${Math.floor(act.clock * 11) % 4}`, turn(neck, 0, 1, 1), -lean * 0.5 - 24 * (1 - p.wide), [-12, -32, 50, 8], cape(Math.floor(act.clock * 11) % 4), false, p.wide);
   pen.part('quiver', back(9.2, -9.4), 26 - lean, [-6, -9, 6, 18], quiver);
-  bone(pen, 'thighF', hipF, kneeF, THIGH, 5, thigh(0.45));
-  bone(pen, 'shinF', kneeF, ankF, SHIN, 5, shin(0.45));
-  pen.part('shoeF', ankF, -p.fp, [-9, -4, 4, 4], shoe(0.45, p.open > 0.6 ? 6.4 : 7.6));
-  bone(pen, 'thighN', hipN, kneeN, THIGH, 5, thigh(0), true);
-  bone(pen, 'shinN', kneeN, ankN, SHIN, 5, shin(0));
-  pen.part('shoeN', ankN, -p.np, [-10, -4, 4, 4], shoe(0, 8.8));
+  const [ka, kb] = legs(pen, p, lean, LEGS);
 
   // the arms, from the arrow back to the shoulders
   const A = aimArms(act, { neck, tilt, shBow, shDraw, headC, nod, ready, p });
@@ -325,10 +308,6 @@ export function fletcher(pen, p, act) {
 
   const tq = clamp(Math.round((tilt + lean) / 8), -4, 5) * 8;
   pen.part(`jack${tq}`, hip, -lean, [-11, -30, 11, -4], jack(tq));
-  const angle = (h, k) => Math.atan2(h[0] - k[0], k[1] - h[1]) / RAD - lean; // of a thigh, forward of the way his back hangs
-  const legs = [angle(hipN, kneeN), angle(hipF, kneeF)].map((v) => clamp(Math.round(v / 12), -5, 6) * 12);
-  const ka = Math.max(...legs);
-  const kb = Math.min(...legs);
   pen.part(`skirt${ka},${kb}`, hip, -lean, [-19, -9, 19, 17], (c, K) => { skirt(ka, kb)(c, K); belt(c, K); }, true);
 
   if (act.family === 'crossbow') {
@@ -353,7 +332,7 @@ export function fletcher(pen, p, act) {
     const mid = act.kick > 0 ? turn(A.string, A.turn, Math.sin(act.clock * 190) * 1.5 * act.kick, 0) : A.string; // it hums
     pen.line([ta, mid, tb], 0.42, dark);
     pen.line([ta, mid, tb].map((q) => [q[0] - 0.12, q[1]]), 0.18, rgba(lighten(pen.K.pal.linen, 0.2), pen.K.light.amb ? 0.6 : 0.9));
-    if (act.loaded) pen.part(`arrow${Math.round(A.len)}`, A.string, A.turn, [-A.len - 6, -3, 1, 3], (c, K) => arrow(c, K, Math.round(A.len)));
+    if (act.loaded) pen.part('arrow', A.string, A.turn, [-36, -3, 1, 3], (c, K) => arrow(c, K, 30));
   }
   bone(pen, 'foreD', A.elbowDraw, A.hand, FORE, 4, drawForearm, true);
   return A.nockTo;
@@ -401,7 +380,7 @@ function aimArms(act, b) {
   const bent = ik(shDraw, at, UPPER, FORE, -1);
   const e = cross ? 0.35 : clamp(hand, 0, 1); // (a loaded string takes the hand with it)
   return {
-    turn: aim, nockTo, fist: fistC, grip, string, hand: at, len: Math.hypot(nockTo[0] - string[0], nockTo[1] - string[1]) + 3.6,
+    turn: aim, nockTo, fist: fistC, grip, string, hand: at,
     elbowBow: ik(shBow, fistC, UPPER, FORE, -1), elbowDraw: lerp2(bent, full, e * e * (3 - 2 * e)),
   };
 }
@@ -410,5 +389,5 @@ function aimArms(act, b) {
 function limp({ neck, shBow, shDraw }) {
   const nockTo = [neck[0] - 10.5, neck[1] + 17];
   const hand = [shDraw[0] + 0.5, shDraw[1] - 22];
-  return { turn: 0, nockTo, fist: [nockTo[0] + 0.4, nockTo[1] + 2], grip: nockTo, string: nockTo, hand, len: 30, elbowBow: ik(shBow, nockTo, UPPER, FORE, 1), elbowDraw: [shDraw[0] - 1.5, shDraw[1] - 11] };
+  return { turn: 0, nockTo, fist: [nockTo[0] + 0.4, nockTo[1] + 2], grip: nockTo, string: nockTo, hand, elbowBow: ik(shBow, nockTo, UPPER, FORE, 1), elbowDraw: [shDraw[0] - 1.5, shDraw[1] - 11] };
 }

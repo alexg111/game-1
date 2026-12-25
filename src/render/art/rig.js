@@ -9,7 +9,7 @@
 
 import { bake, makeCanvas } from '../sprites.js';
 import { rgba } from './color.js';
-import { RAD } from './parts.js';
+import { RAD, ik } from './parts.js';
 
 const TURN = 15; // degrees between two paintings of one part
 const TURNS = 360 / TURN;
@@ -182,4 +182,33 @@ export function bone(pen, name, p, q, len, half, paint, cast = false) {
 /** Lay a figure over backwards: `p.lie` 1 is flat on his back, which is `back` units behind his middle, lying across where he stood. */
 export function layDown(pen, p, back) {
   if (p.lie > 0) pen.lay(90 * p.lie, -32 * p.lie, -back * p.lie);
+}
+
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const lerp2 = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t)];
+export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/** The point (x, y) of a frame at `o` turned by `deg`. */
+export const turn = (o, deg, x, y) => { const c = Math.cos(deg * RAD); const s = Math.sin(deg * RAD); return [o[0] + x * c - y * s, o[1] + x * s + y * c]; };
+
+/**
+ * Draw both legs of pose `p`, the far one first, under a back that leans `lean` degrees forward.
+ * @param {object} o  thigh, shin: lengths; wide: how far the hip joints are apart when he stands square to us; half: the
+ *                    room a limb needs to each side; paintThigh, paintShin (far) and paintFoot (far, side on) give the painters
+ * @returns {number[]} the thighs, in steps of 12 degrees forward of the way his back hangs: the foremost, the hindmost
+ */
+export function legs(pen, p, lean, o) {
+  const hip = [-p.u, -p.h];
+  const thighs = [];
+  for (const far of [true, false]) {
+    const n = far ? 'F' : 'N';
+    const from = [hip[0] + (far ? 0.5 : -0.5) * o.wide * p.open, hip[1] + 0.5];
+    const ankle = far ? [-p.fu, -p.fh] : [-p.nu, -p.nh];
+    const knee = ik(from, ankle, o.thigh, o.shin, 1);
+    bone(pen, `thigh${n}`, from, knee, o.thigh, o.half, o.paintThigh(far ? 0.45 : 0), !far);
+    bone(pen, `shin${n}`, knee, ankle, o.shin, o.half, o.paintShin(far ? 0.45 : 0));
+    const side = !far || p.open < 0.6;
+    pen.part(`foot${n}${side ? 1 : 0}`, ankle, far ? -p.fp : -p.np, [-12, -5, 5, 5], o.paintFoot(far ? 0.45 : 0, side));
+    thighs.push(clamp(Math.round((Math.atan2(from[0] - knee[0], knee[1] - from[1]) / RAD - lean) / 12), -5, 6) * 12);
+  }
+  return [Math.max(...thighs), Math.min(...thighs)];
 }

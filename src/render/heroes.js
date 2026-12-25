@@ -14,11 +14,13 @@ import { clamp, clamp01, easeOut, frac, idNum, list, num, table } from './util.j
 import { rgba } from './art/color.js';
 import * as FLETCHER from './art/fletcher.js';
 import { between, gaitOf, poseOf } from './art/poses.js';
+import * as REAVER from './art/reaver.js';
 import { livePen, penFor } from './art/rig.js';
 import { CREAM, INK } from './art/ui.js';
 import { makeCanvas } from './sprites.js';
 
 const TAU = Math.PI * 2;
+const SPIN = 15; // radians a second a whirling hero turns
 const DEG = 180 / Math.PI;
 const KEY_STYLE = textStyle(display(800, 13), INK);
 const NO_INFO = Object.freeze({ sinceShot: 99, sinceLand: 99, sinceHurt: 99 });
@@ -40,8 +42,22 @@ function bowArm(a) {
   return { pull: k, hand: k, loaded: true, kick: 0 };
 }
 
+/** An axe between two throws: over the top, down past his knee, round behind for the next one, and up by his ear. */
+function axeArm(a) {
+  if (a.whirl) return { whirl: true, loaded: true, swing: 0, reach: 1, follow: 0 };
+  const still = { swing: 122, reach: 0.3, loaded: true, follow: 0 };
+  if (!a.firing && a.since > 0.4) return still;
+  const beat = a.family === 'greataxe' ? 1.7 : 1; // a great axe takes its time
+  const s = (a.since < 5 ? a.since : frac(a.clock / 0.36) * 0.36) / beat;
+  if (s < 0.05) return { swing: 14 - (s / 0.05) * 50, reach: 1, loaded: false, follow: 1 };
+  if (s < 0.12) return { swing: -36 - ((s - 0.05) / 0.07) * 120, reach: 0.8, loaded: false, follow: 1 - (s - 0.05) / 0.07 };
+  const k = easeOut(clamp01((s - 0.12) / 0.1));
+  return { swing: 204 - 82 * k, reach: 0.8 - 0.5 * k, loaded: true, follow: 0 };
+}
+
 const CLASSES = table({
   fletcher: { id: 'fletcher', build: FLETCHER.BUILD, draw: FLETCHER.fletcher, arm: bowArm },
+  reaver: { id: 'reaver', build: REAVER.BUILD, draw: REAVER.reaver, arm: axeArm },
 });
 const classOf = (id) => CLASSES[id] || CLASSES.fletcher; // an unknown class is drawn as the Fletcher
 
@@ -56,20 +72,23 @@ function recall(g, h) {
   const x = num(h.x);
   if (!m || Math.abs(x - m.x) > 300 || g.t < m.t) { // a new hero, or one who has been put somewhere else
     if (all.size > 16) all.clear(); // a party is four; this is only a guard
-    m = { t: g.t, x, phase: null, anim: null, from: null, last: null, at: 0, raise: 0, calm: 9, hand: null };
+    m = { t: g.t, x, phase: null, anim: null, from: null, last: null, at: 0, raise: 0, calm: 9, hand: null, vx: 0, vy: 0 };
     all.set(h.id, m);
   }
   m.x = x;
+  m.vx = num(h.vx);
+  m.vy = num(h.vy);
   m.dt = Math.min(0.1, g.t - m.t);
   m.t = g.t;
   return m;
 }
 
-/** Where a hero's shots leave his hand, as an offset from his feet, or null if he has not been seen lately. */
+/** Where a hero's shots leave his hand, in world pixels, or null if he has not been seen lately. */
 export function handOf(g, id) {
   const all = memories.get(g);
   const m = all && all.get(id);
-  return m && m.hand && g.t - m.t < 0.2 ? m.hand : null;
+  const late = m ? g.t - m.t : 1; // seen a frame ago: he has moved on since
+  return m && m.hand && late < 0.2 ? { x: m.hand.x + m.vx * late, y: m.hand.y + m.vy * late } : null;
 }
 
 // ---- posing ----------------------------------------------------------------------------------------------------
@@ -84,6 +103,8 @@ function stand(h, info, m, clock) {
   // the body faces where the weapon points, so the arm never crosses behind the back
   let face = simFacing;
   if (!down && Math.abs(Math.cos(aim)) > 0.12) face = Math.cos(aim) < 0 ? -1 : 1;
+  const whirl = h.ability === 'whirl' && !down;
+  if (whirl) face = Math.cos(clock * SPIN) < 0 ? -1 : 1; // now one side of him, now the other
   const vx = num(h.vx);
   const back = vx * face < 0;
   const speed = Math.max(90, Math.abs(vx) || 330);
@@ -123,11 +144,11 @@ function stand(h, info, m, clock) {
   }
 
   const act = {
-    aim: Math.atan2(-Math.sin(aim), Math.cos(aim) * face) * DEG, raise, clock, // degrees above level
+    aim: whirl ? 0 : Math.atan2(-Math.sin(aim), Math.cos(aim) * face) * DEG, raise, clock, // degrees above level
     family: familyOf(h.look && h.look.primary),
   };
-  Object.assign(act, cls.arm({ firing, charge: clamp01(num(h.charge)), since: num(info.sinceShot, 99), clock, raise, family: act.family }));
-  return { cls, pose, act, face, down, anim, aim, vx };
+  Object.assign(act, cls.arm({ firing, charge: clamp01(num(h.charge)), since: num(info.sinceShot, 99), clock, raise, family: act.family, whirl }));
+  return { cls, pose, act, face, down, anim, aim, vx, whirl };
 }
 
 /** Paint a hero straight onto `ctx`, feet at the origin, afresh: for portraits. */
@@ -258,8 +279,9 @@ function smear(g, fig, x, y, dx, dy) {
   const long = 120 * g.S;
   const px = x * g.S + g.ox;
   const py = y * g.S + g.oy;
-  if (across) ctx.drawImage(s.img, px - fig.ox, py - 20 * g.S - long, fig.w, long);
-  else ctx.drawImage(s.img, dx > 0 ? px - long : px, py - fig.oy, long, fig.h);
+  const lead = 22 * g.S; // it starts inside him
+  if (across) ctx.drawImage(s.img, px - fig.ox, py - lead * 1.5 - long, fig.w, long);
+  else ctx.drawImage(s.img, dx > 0 ? px + lead - long : px - lead, py - fig.oy, long, fig.h);
 
   g.world();
   const pale = g.kit.K.light.rim.col;
@@ -274,6 +296,29 @@ function smear(g, fig, x, y, dx, dy) {
     ctx.strokeStyle = f; ctx.lineWidth = 0.9 + (i % 2) * 0.5;
     ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - dx * len, sy - dy * len); ctx.stroke();
   }
+}
+
+/** The blur of two blades going round him: the half behind him, or the half in front. */
+function blades(g, x, y, front) {
+  const N = 12; // a half turn, after which one blade is where the other was
+  const i = ((Math.floor(((g.t * SPIN) / Math.PI) * N) % N) + N) % N;
+  g.blit(g.sprite(`hero|blades${i}${front ? 'f' : 'b'}`, -52, -22, 52, 22, (c) => {
+    const { K } = g.kit;
+    const steel = K.light.amb ? '#c4cfe8' : '#fbf3dc';
+    c.lineCap = 'butt';
+    for (const half of [0, Math.PI]) {
+      const head = (i / N) * Math.PI + half;
+      for (let j = 0; j < 26; j++) { // from the blade back along the way it came
+        const a = head - j * 0.075;
+        if ((Math.sin(a) > 0) !== front) continue;
+        const near = 1 + 0.3 * Math.sin(a);
+        for (const [w, k] of [[11, 0.18], [6, 0.28], [2, 0.46]]) {
+          c.strokeStyle = rgba(steel, k * (1 - j / 26) ** 1.6); c.lineWidth = w * near;
+          c.beginPath(); c.ellipse(0, 0, 44, 13, 0, a - 0.08, a); c.stroke();
+        }
+      }
+    }
+  }), x, y - 49);
 }
 
 // ---- the interface over their heads -------------------------------------------------------------------------------
@@ -327,7 +372,7 @@ export function drawHero(g, h, info = NO_INFO, isMe = true, mission = null) {
   const pen = penFor(g);
   pen.begin(cls.id, face > 0 ? -1 : 1);
   const [hx, hy] = cls.draw(pen, pose, s.act);
-  const hand = { x: -hx * face, y: hy };
+  const hand = { x: x - hx * face, y: y + hy }; // where his shots leave him
   if (m) m.hand = hand;
   const fig = pen.figure;
 
@@ -335,7 +380,7 @@ export function drawHero(g, h, info = NO_INFO, isMe = true, mission = null) {
   if (floor) shade(g, fig, x, y, s, floor);
   if (anim === 'dodge' || anim === 'slide') smear(g, fig, x, y, s.vx < 0 ? -1 : 1, 0);
   else if (anim === 'slam') smear(g, fig, x, y, 0, 1);
-  if (!down && h.invuln) halo(g, fig, x, y, '#fff6dc', 0.75 + 0.35 * Math.sin(g.t * 26));
+  if (!down && h.invuln) halo(g, fig, x, y, '#fff6dc', 0.6 + 0.25 * Math.sin(g.t * 26));
   else if (!down && h.ability) halo(g, fig, x, y, '#ffc65a', 0.85 + 0.12 * Math.sin(g.t * 9));
   if (num(info.sinceHurt, 99) < 0.09) { // a hit: white for a frame or two
     pen.ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -343,10 +388,14 @@ export function drawHero(g, h, info = NO_INFO, isMe = true, mission = null) {
     pen.ctx.fillStyle = 'rgba(255,252,244,0.86)';
     pen.ctx.fillRect(0, 0, fig.w, fig.h);
   }
-  g.blit(fig, x, y);
+  if (s.whirl) { // turning on the spot: narrower as he comes side on
+    blades(g, x, y, false);
+    g.blitXY(fig, x, y, 0.55 + 0.45 * Math.abs(Math.cos(g.t * SPIN)), 1);
+    blades(g, x, y, true);
+  } else g.blit(fig, x, y);
 
   const charge = num(h.charge);
-  if (charge > 0.02 && !down) chargeRing(g, x + hand.x + Math.cos(aim) * 24, y + hand.y + Math.sin(aim) * 24, clamp(charge, 0, 1));
+  if (charge > 0.02 && !down) chargeRing(g, hand.x + Math.cos(aim) * 24, hand.y + Math.sin(aim) * 24, clamp(charge, 0, 1));
   if (!isMe && !down) lifeBar(g, x, y - cls.build.tall - 16, clamp01(num(h.hp, 1) / Math.max(1, num(h.maxHp, 1))));
   if (down) {
     for (let i = 0; i < 3; i++) {
