@@ -107,8 +107,8 @@ const veilSprite = (g, v) => g.sprite(`gate|veil${v}`, -VEIL.half, 0, VEIL.half,
 const moteSprite = (g) => g.sprite('gate|mote', -7, -7, 7, 7, (c) => { glow(c, 0, 0, 7, g.kit.K.level.air.glow ? '#cfe6ff' : '#fffaf0', 0.8); glow(c, 0, 0, 2.4, '#ffffff', 0.9); });
 
 const dustSprite = (g) => g.sprite('bell|dust', -14, -14, 14, 14, (c) => {
-  const col = hour(g.kit.K, mix(g.kit.K.pal.stone, g.kit.K.pal.bone, 0.5));
-  for (const [x, y, r] of [[-3, 1, 10], [4, -3, 8], [2, 5, 7]]) glow(c, x, y, r, col, 0.4, 'source-over');
+  const col = hour(g.kit.K, mix(g.kit.K.pal.stone, g.kit.K.pal.bone, 0.8));
+  for (const [x, y, r] of [[-3, 1, 11], [4, -3, 9], [2, 5, 9]]) glow(c, x, y, r, col, 0.75, 'source-over');
 });
 /** A pigeon with somewhere else to be. frame: 0 wings up, 1 level, 2 down. dir: which way it is leaving. */
 const birdSprite = (g, frame, dir) => g.sprite(`bird|${frame}|${dir}`, -11, -10, 11, 9, (c) => {

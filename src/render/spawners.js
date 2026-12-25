@@ -27,9 +27,9 @@ function drawStone(c, K, stage, text, raised) {
   if (stage < 2) { headstone(c, K, { ...o, cracked: stage === 1, tilt: stage ? 0.085 : 0.02 }); return; }
   headstone(c, K, { ...o, part: 'stump', tilt: 0.05 }); // snapped, and the rest of it lying in the grass
   const y = raised ? 1 : 11; // (there is not much room on a ledge)
-  glow(c, 42, y - 3, 30, K.light.ground.col, 0.55, 'source-over', 0.2);
+  glow(c, raised ? 20 : 42, y - 3, 30, K.light.ground.col, 0.55, 'source-over', 0.2);
   c.save(); // flat on its back, so we see it foreshortened
-  c.translate(39, y);
+  c.translate(raised ? 17 : 39, y);
   c.transform(1, 0.04, -0.5, raised ? 0.25 : 0.36, 0, 0);
   c.translate(0, 24);
   headstone(c, K, { ...o, part: 'top' });
@@ -46,9 +46,9 @@ function drawHeap(c, K, stage) {
 function drawBed(c, K, stage) {
   const C = K.pal;
   const r = rng(80);
-  const earth = spline([[-55, -10, 0.3], [-50, -21 + stage], [-34, -27 + stage * 2], [-4, -26 + stage], [24, -27.5 + stage * 2], [40, -21 + stage], [45, -10, 0.3]]);
-  paint(c, K, earth, { col: mix(C.soil, C.soilDark, 0.2), box: [-56, -28, 46, -8], kind: 'soft', tex: MAT.earth, texUnit: 0.5, ao: 0.5, detail: (x) => clods(x, K, r, 44, -54, -27, 44, -9) });
-  const hole = ellipse(-4, BED_Y, 34 + stage * 1.5, 4.8);
+  const earth = spline([[-54, -2, 0.2], [-55, -10, 0.3], [-50, -21 + stage], [-34, -27 + stage * 2], [-4, -26 + stage], [24, -27.5 + stage * 2], [40, -21 + stage], [44, -10, 0.3], [43, -2, 0.2]]);
+  paint(c, K, earth, { col: mix(C.soil, C.soilDark, 0.2), box: [-56, -28, 46, -2], kind: 'soft', tex: MAT.earth, texUnit: 0.5, ao: 0.5, detail: (x) => clods(x, K, r, 60, -54, -27, 44, -3) });
+  const hole = ellipse(-4, BED_Y + stage * 0.8, 34 - stage, 4.8 - stage * 0.3);
   c.fillStyle = '#07060b'; c.fill(hole);
   c.save(); c.clip(hole);
   const g = c.createLinearGradient(0, BED_Y - 5, 0, BED_Y + 4); g.addColorStop(0, hour(K, C.soil)); g.addColorStop(0.6, 'rgba(7,6,11,0.9)');
