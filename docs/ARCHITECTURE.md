@@ -113,8 +113,8 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Burster | 20 health, 220 px/s, 0.5 s fuse, 120 px blast, 25 to heroes and 30 to enemies |
 | Brute | 200 health, 70 px/s, 0.8 s wind-up then a 520 px/s charge, 30 damage and knockback |
 | Risen twist | 20% of rushers leave a bone pile that reassembles after 2.5 s unless hit again, burned or blasted; the second death gives no reward |
-| Spawner | 400 health, three stages by thirds, one enemy every 1.5 / 2.5 / 4 s |
-| Crowd cap | 60 alive for one hero, +30 per extra hero |
+| Spawner | 400 health, three stages by thirds, one enemy every 2 / 3 / 4.5 s, never more than 24 of its own alive |
+| Crowd cap | 36 alive for one hero, +18 per extra hero |
 | Director | Build 25 s, Toll (a wave from both sides), Breather 10 s with food; each cycle's Build is 15% shorter, floor 10 s |
 | Food | heals 25% of max health; 3% drop chance |
 | Second winds | 2 per mission: up after 2 s at 50% health, briefly immune |

@@ -21,10 +21,10 @@ export const FERVOR_REWARD_STEP = TUNING.fervor.goldXpPerStep;
 export const FERVOR_MAX_STEP = TUNING.fervor.steps.length - 1;
 /** Chance of food from any rewarded death, before the hero's food find (0.03). */
 export const FOOD_CHANCE = TUNING.food.dropChance;
-/** Chance of one heavy-weapon charge: about 20 a mission of 800 kills, 7 elites and 3 spawners. */
-export const CHARGE_CHANCE = Object.freeze({ common: 0.01, spawner: 0.5, elite: 1 });
-/** Chance of a piece of gear; a champion always leaves one. About 15 to 20 pieces a mission. */
-export const GEAR_CHANCE = Object.freeze({ common: 1 / 120, spawner: 1 / 3, elite: 1 });
+/** Chance of one heavy-weapon charge: about 13 a mission of 460 kills, 4 elites and 5 spawners. */
+export const CHARGE_CHANCE = Object.freeze({ common: 0.015, spawner: 0.5, elite: 1 });
+/** Chance of a piece of gear; a champion always leaves one. About 12 pieces a mission, before the chest. */
+export const GEAR_CHANCE = Object.freeze({ common: 1 / 80, spawner: 1 / 3, elite: 1 });
 /** An elite's item is at least this rarity (fine). */
 export const ELITE_RARITY_FLOOR = 1;
 /** A champion's item is at least this rarity (rare). */

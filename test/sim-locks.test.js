@@ -46,7 +46,7 @@ test('lock holdout: the timer starts once a hero is 200 px inside the zone, and 
   const mission = flatMission({
     zones: [
       zone({ x0: 0, x1: 1000 }), // no spawners, default lock: open at once
-      zone({ x0: 1000, x1: 3200, spawners: [{ x: 2600, y: GROUND }], lock: { type: 'holdout', seconds: 20 } }),
+      zone({ x0: 1000, x1: 3200, spawners: [{ x: 2600, y: GROUND }], lock: { type: 'holdout', seconds: 42 } }),
     ],
     start: { x: 500 },
     end: { x: 3600 },
@@ -54,21 +54,27 @@ test('lock holdout: the timer starts once a hero is 200 px inside the zone, and 
   const rig = createRig({ mission, stats: tank(), quiet: false });
   rig.run(4, hold(rig, 500));
   assert.deepEqual(rig.view.gates.map((g) => g.open), [true, false]);
-  assert.deepEqual(rig.view.hud.objective, { zone: 1, zones: 2, lock: 'holdout', spawnersLeft: 1, spawnersTotal: 1, timeLeft: 20, target: null, targetHp: null, gateOpen: false });
+  assert.deepEqual(rig.view.hud.objective, { zone: 1, zones: 2, lock: 'holdout', spawnersLeft: 1, spawnersTotal: 1, timeLeft: 42, target: null, targetHp: null, gateOpen: false });
   rig.run(3, hold(rig, 1000 + TUNING.holdout.enter - 10));
-  assert.equal(rig.view.hud.objective.timeLeft, 20, 'not far enough in yet: the timer has not started');
+  assert.equal(rig.view.hud.objective.timeLeft, 42, 'not far enough in yet: the timer has not started');
   assert.equal(rig.fx(FX.TOLL).length, 0);
 
   rig.run(0.5, hold(rig, 1000 + TUNING.holdout.enter + 10));
-  assert.ok(Math.abs(rig.view.hud.objective.timeLeft - 19.5) < 0.1, `the timer is running: ${rig.view.hud.objective.timeLeft}`);
+  assert.ok(Math.abs(rig.view.hud.objective.timeLeft - 41.5) < 0.1, `the timer is running: ${rig.view.hud.objective.timeLeft}`);
   assert.equal(rig.view.hud.beat, BEAT.TOLL, 'the holdout opens with a Toll');
-  rig.run(19.2, hold(rig, 1300));
-  assert.equal(rig.view.gates[1].open, false, 'still locked at 19.7 s');
+  rig.run(41.2, hold(rig, 1300));
+  assert.equal(rig.view.gates[1].open, false, 'still locked at 41.7 s');
   assert.ok(rig.view.hud.objective.timeLeft > 0.2 && rig.view.hud.objective.timeLeft < 0.4);
   assert.equal(rig.view.spawners[0].dead, false);
-  assert.ok(rig.fx(FX.TOLL).length >= 2, `Tolls come close together in a holdout: ${rig.fx(FX.TOLL).length} in 20 s`);
+  // a holdout's beats are short: a Toll of 3 to 6 s, a 4 s Breather, a 10 s Build, then the next Toll
+  const P = TUNING.holdout;
+  assert.deepEqual({ build: P.build, breather: P.breather, tollMin: P.tollMin, tollMax: P.tollMax }, { build: 10, breather: 4, tollMin: 3, tollMax: 6 });
+  const cycle = P.tollMax + P.breather + P.build;
+  assert.ok(cycle < TUNING.director.build, 'a whole round of a holdout is shorter than one ordinary Build');
+  const tolls = rig.fx(FX.TOLL).length;
+  assert.ok(tolls >= 1 + Math.floor(41.7 / cycle) && tolls <= 1 + Math.floor(41.7 / (P.tollMin + P.breather + P.build)), `Tolls come close together in a holdout: ${tolls} in 42 s`);
   rig.run(0.5, hold(rig, 1300));
-  assert.equal(rig.view.gates[1].open, true, 'open once the 20 s are up');
+  assert.equal(rig.view.gates[1].open, true, 'open once the 42 s are up');
   assert.equal(rig.fx(FX.GATE_OPEN).length, 1, 'one gate opened in front of the hero (the first was never shut)');
   assert.deepEqual(rig.view.hud.objective, { zone: 1, zones: 2, lock: 'holdout', spawnersLeft: 0, spawnersTotal: 1, timeLeft: 0, target: null, targetHp: null, gateOpen: true });
 });

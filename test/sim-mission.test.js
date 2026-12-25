@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DT, ENEMY, VIEW_W } from '../src/shared/contracts.js';
+import { TUNING } from '../src/data/tuning.js';
 import { MISSIONS } from '../src/data/missions/index.js';
 import barrowfields1 from '../src/data/missions/barrowfields-1.js';
 import { createSession, testHeroStats } from '../src/sim/session.js';
@@ -80,7 +81,7 @@ test('barrowfields-1: each zone has its own lock: the graves, then a holdout, th
 });
 
 // One seed, so this is a check that the mission can be finished and stays a horde, not a pacing measurement.
-// Over 16 seeds the bot takes about 4 to 7 minutes: see docs/decisions-sim.md, 1.
+// Over 16 seeds the bot takes about 3.4 to 5.3 minutes: see docs/decisions-sim.md, 3 and 4.
 test('a bot hero completes barrowfields-1 in between 3.5 and 12 simulated minutes, against a horde', (t) => {
   const mission = MISSIONS['barrowfields-1'];
   // a new character: level 1, the starter shortbow and firepot
@@ -88,6 +89,8 @@ test('a bot hero completes barrowfields-1 in between 3.5 and 12 simulated minute
   const session = createSession({ mission, heroes: [{ id: 'h1', stats: fresh }], seed: 5 });
   const side = session.hero('h1');
   let view = side.view();
+  const cap = TUNING.crowd.base;
+  const crowded = Math.round(cap * 0.4); // "a crowd": two fifths of the cap alive at once
   let peak = 0;
   let crowdTicks = 0;
   let idle = 0;
@@ -101,7 +104,7 @@ test('a bot hero completes barrowfields-1 in between 3.5 and 12 simulated minute
     view = side.view();
     ticks++;
     peak = Math.max(peak, view.enemies.length);
-    if (view.enemies.length >= 25) crowdTicks++;
+    if (view.enemies.length >= crowded) crowdTicks++;
     const me = view.heroes[0];
     const target = view.enemies.some((e) => Math.abs(e.x - me.x) < VIEW_W / 2) || view.spawners.some((s) => !s.dead && Math.abs(s.x - me.x) < VIEW_W / 2);
     const gatesOpen = view.gates.filter((g) => g.open).length;
@@ -118,10 +121,10 @@ test('a bot hero completes barrowfields-1 in between 3.5 and 12 simulated minute
   const minutes = result.time / 60;
   t.diagnostic(`bot run: ${result.state} in ${minutes.toFixed(2)} min, ${result.kills} kills, ${result.gold} gold, score ${result.score}, ${result.stars} stars, ${result.downs} downs, Fervor peak ${result.fervorPeak}`);
   t.diagnostic(`zones cleared at ${zoneDone.map((s) => `${(s / 60).toFixed(2)} min`).join(', ')}; the walk to the bell took ${(lastWalk / 60).toFixed(1)} s`);
-  t.diagnostic(`crowd: peak ${peak} enemies, ${(crowdTicks / ticks * 100).toFixed(0)}% of the run with 25 or more alive; longest spell with nothing on screen to shoot ${(longestIdle / 60).toFixed(1)} s`);
+  t.diagnostic(`crowd: peak ${peak} enemies, ${(crowdTicks / ticks * 100).toFixed(0)}% of the run with ${crowded} or more alive; longest spell with nothing on screen to shoot ${(longestIdle / 60).toFixed(1)} s`);
   assert.equal(result.state, 'complete');
   assert.ok(minutes >= 3.5 && minutes <= 12, `finished in ${minutes.toFixed(2)} minutes`);
-  assert.ok(peak >= 40 && peak <= 61, `a horde, capped at 60 for one hero (plus the champion): peak ${peak}`);
+  assert.ok(peak >= cap * 0.75 && peak <= cap + 1, `a horde, capped at ${cap} for one hero (plus the champion): peak ${peak}`);
   assert.ok(crowdTicks / ticks > 0.3, 'a horde, not a trickle');
   assert.ok(longestIdle / 60 <= 12, `never more than about 10 seconds without something to shoot while a gate is shut: ${(longestIdle / 60).toFixed(1)} s`);
   assert.ok(lastWalk / 60 <= 90, 'and mopping up and walking to the bell does not drag on');

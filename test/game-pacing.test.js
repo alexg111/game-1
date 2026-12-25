@@ -19,20 +19,20 @@ const levelsFrom = (xp) => {
 };
 
 test('pacing: the numbers as they stand today', () => {
-  assert.equal(FIRST_MISSION_XP, 4900);
-  assert.equal(FIRST_MISSION_GOLD, 4400);
-  assert.deepEqual([SELL_BASE, PRICE_MULT, RESPEC_GOLD_PER_POINT, STARTING_GOLD], [23, 10, 117, 750]);
-  assert.deepEqual([1, 2, 3, 4, 10, 20, 29].map(xpToNext), [2020, 2650, 3400, 4270, 11880, 33780, 63350]);
+  assert.equal(FIRST_MISSION_XP, 3300);
+  assert.equal(FIRST_MISSION_GOLD, 3000);
+  assert.deepEqual([SELL_BASE, PRICE_MULT, RESPEC_GOLD_PER_POINT, STARTING_GOLD], [16, 10, 80, 500]);
+  assert.deepEqual([1, 2, 3, 4, 10, 20, 29].map(xpToNext), [1360, 1790, 2290, 2870, 8000, 22750, 42670]);
   let total = 0;
   for (let level = 1; level < 30; level++) total += xpToNext(level);
-  assert.equal(total, 737280, 'XP from level 1 to the cap');
+  assert.equal(total, 496530, 'XP from level 1 to the cap');
 });
 
 test('pacing: the first mission pays what the two numbers say, and is worth roughly two levels', () => {
-  // `barrowfields-1` as a bot plays it with a new Fletcher (medians of 16 runs): what dies, eight of them
+  // `barrowfields-1` as a bot plays it with a new Fletcher (medians of 16 runs): what dies, four of them
   // elites, and the champion.
-  const kills = { rusher: 525, shooter: 124, flyer: 79, burster: 59, brute: 23, spawner: 4 };
-  const elites = { rusher: 5, shooter: 1, flyer: 1, burster: 1 };
+  const kills = { rusher: 302, shooter: 66, flyer: 46, burster: 33, brute: 13, spawner: 5 };
+  const elites = { rusher: 2, shooter: 1, flyer: 1 };
   const run = (fervorOf) => {
     const roll = createDropRoller({ missionLevel: 1, classId: 'fletcher' });
     let xp = 0;
@@ -53,7 +53,7 @@ test('pacing: the first mission pays what the two numbers say, and is worth roug
     die('brute', { champion: true });
     return { xp, gold, levels: levelsFrom(xp) };
   };
-  const typical = run((n) => [2, 3, 3, 4, 4, 5][n % 6]); // Fervor comes and goes: step 3.5 on average, as measured
+  const typical = run((n) => [3, 3, 4, 4, 4, 5][n % 6]); // Fervor comes and goes: step 3.8 on average, about what was measured
   assert.ok(Math.abs(typical.xp / FIRST_MISSION_XP - 1) < 0.1, `${typical.xp} XP against ${FIRST_MISSION_XP}`);
   assert.ok(Math.abs(typical.gold / FIRST_MISSION_GOLD - 1) < 0.1, `${typical.gold} gold against ${FIRST_MISSION_GOLD}`);
   assert.ok(typical.levels >= 1.8 && typical.levels <= 2.4, `${typical.levels.toFixed(2)} levels`);
@@ -63,11 +63,11 @@ test('pacing: the first mission pays what the two numbers say, and is worth roug
   assert.ok(hot.levels > typical.levels && hot.levels <= 3, `Fervor held high: ${hot.levels.toFixed(2)} levels`);
 });
 
-test('pacing: a mission of about 800 kills leaves 15 to 20 pieces of gear and about 20 heavy charges', () => {
-  // The first mission as the simulation runs it: about 800 deaths, 7 of them elites, the graves of three
-  // encounters and one champion. Averaged over many runs, since one run is a matter of luck.
-  const kills = { rusher: 500, shooter: 115, flyer: 85, burster: 60, brute: 29 };
-  const elites = ['rusher', 'rusher', 'rusher', 'shooter', 'flyer', 'burster', 'brute'];
+test('pacing: a mission of about 460 kills leaves about 12 pieces of gear and about 13 heavy charges', () => {
+  // The first mission as the simulation runs it: about 460 deaths, 4 of them elites, five graves and one
+  // champion. Averaged over many runs, since one run is a matter of luck.
+  const kills = { rusher: 296, shooter: 64, flyer: 45, burster: 32, brute: 13 };
+  const elites = ['rusher', 'rusher', 'shooter', 'flyer'];
   const runs = 60;
   let gear = 0;
   let charges = 0;
@@ -88,14 +88,14 @@ test('pacing: a mission of about 800 kills leaves 15 to 20 pieces of gear and ab
     };
     for (const [type, count] of Object.entries(kills)) for (let i = 0; i < count; i++) kill(type);
     for (const type of elites) kill(type, { elite: 'molten' });
-    for (let i = 0; i < 3; i++) kill('spawner');
+    for (let i = 0; i < 5; i++) kill('spawner');
     kill('brute', { champion: true });
     deaths += n;
   }
-  assert.equal(deaths / runs, 800);
-  assert.ok(gear / runs >= 15 && gear / runs <= 20, `${(gear / runs).toFixed(1)} pieces of gear a mission`);
-  assert.ok(charges / runs >= 15 && charges / runs <= 23, `${(charges / runs).toFixed(1)} heavy charges a mission`);
-  assert.ok(rareOrBetter / runs >= 2 && rareOrBetter / runs <= 6, `${(rareOrBetter / runs).toFixed(1)} of them rare or better`);
+  assert.equal(deaths / runs, 460);
+  assert.ok(gear / runs >= 10.5 && gear / runs <= 14, `${(gear / runs).toFixed(1)} pieces of gear a mission`);
+  assert.ok(charges / runs >= 11 && charges / runs <= 16, `${(charges / runs).toFixed(1)} heavy charges a mission`);
+  assert.ok(rareOrBetter / runs >= 1.5 && rareOrBetter / runs <= 5, `${(rareOrBetter / runs).toFixed(1)} of them rare or better`);
 });
 
 test('pacing: a mission that pays FIRST_MISSION_XP takes a new character to level 3', () => {

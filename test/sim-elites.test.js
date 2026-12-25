@@ -79,7 +79,7 @@ test('elites: roughly 1 in 80 spawns from the second zone on, none in the first,
 
   assert.equal(L.chance, 1 / 80);
   const second = count([zone({ x1: 100, spawners: [] }), zone({ x0: 100, spawners })], 1300);
-  assert.ok(second.total > 2000, `plenty of spawns: ${second.total}`);
+  assert.ok(second.total > 1500, `plenty of spawns: ${second.total}`);
   const share = second.elites / second.total;
   assert.ok(share > L.chance * 0.5 && share < L.chance * 1.8, `about 1 in 80: ${second.elites} of ${second.total}`);
   assert.ok(Object.keys(second.mods).every((m) => Object.values(ELITE_MOD).includes(m)));

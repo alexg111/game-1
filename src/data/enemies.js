@@ -71,9 +71,9 @@ export const ENEMIES = Object.freeze({
 /** The structure that pours out enemies. About 40 primary hits, in three stages by thirds of its health. */
 export const SPAWNER = Object.freeze({
   w: 84, h: 64, health: 400,
-  intervals: Object.freeze([1.5, 2.5, 4]), // seconds between enemies at stage 0, 1 and 2
-  maxAlive: 40, // of its own enemies at once
-  garrison: 16, // its guard: already out when its zone wakes, standing by until a hero comes near or the grave is hit
+  intervals: Object.freeze([2, 3, 4.5]), // seconds between enemies at stage 0, 1 and 2
+  maxAlive: 24, // of its own enemies at once
+  garrison: 10, // its guard: already out when its zone wakes, standing by until a hero comes near or the grave is hit
   garrisonSpread: 200,
   guardWake: 560, // a hero this close to the grave, or to a guard, brings the whole guard down on them
   gold: 60, xp: 60, killPoints: 15,

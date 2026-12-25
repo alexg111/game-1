@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DT } from '../src/shared/contracts.js';
+import { TUNING } from '../src/data/tuning.js';
 import { MISSIONS } from '../src/data/missions/index.js';
 import { createSession, testHeroStats } from '../src/sim/session.js';
 import { botInput } from '../src/sim/bot.js';
@@ -34,7 +35,9 @@ test('two heroes over a 15 Hz link with 150 ms delay and 5% loss both finish, an
   assert.equal(sides[0].debug.totals.deathsSeen, counters.deaths, 'hero 1 saw every death the horde side decided');
   assert.equal(sides[1].debug.totals.deathsSeen, counters.deaths, 'so did hero 2');
   assert.equal(counters.reports, sides[0].debug.reports.seq + sides[1].debug.reports.seq, 'every damage report was applied exactly once');
-  assert.ok(peak > 61 && peak <= 91, `two heroes raise the crowd cap to 90 (plus the champion): peak ${peak}`);
+  const solo = TUNING.crowd.base;
+  const duo = solo + TUNING.crowd.perExtraHero;
+  assert.ok(peak > solo + 1 && peak <= duo + 1, `two heroes raise the crowd cap from ${solo} to ${duo} (plus the champion): peak ${peak}`);
   assert.ok(results[0].kills + results[1].kills > 300);
   assert.notEqual(results[0].gold, results[1].gold, 'loot is rolled separately for each hero');
 });

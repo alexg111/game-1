@@ -47,7 +47,7 @@ export function resetDirector(H, zone) {
   }
 }
 
-/** How many enemies may be alive at once: 60 for one hero, 30 more for each extra hero still in the fight. */
+/** How many enemies may be alive at once: TUNING.crowd.base for one hero, perExtraHero more for each extra hero still in the fight. */
 export function crowdCap(H) {
   let heroes = 0;
   for (const s of H.heroes) if (!s.out) heroes++;

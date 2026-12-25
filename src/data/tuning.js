@@ -82,7 +82,8 @@ export const TUNING = Object.freeze({
     maxSharedProjectiles: 40,
   }),
 
-  crowd: Object.freeze({ base: 60, perExtraHero: 30 }),
+  // Enemies alive at once. Thinned from 60 and 30 after the first playtest ("too hard"): see docs/decisions-sim.md, 1.
+  crowd: Object.freeze({ base: 36, perExtraHero: 18 }),
 
   director: Object.freeze({
     build: 25,
@@ -94,7 +95,7 @@ export const TUNING = Object.freeze({
     tollMax: 14,
     tollClearShare: 0.25, // the Toll ends once this share of its wave, or less, is still alive
     tollPerExtraHero: 0.5,
-    trickleEvery: 1.0,
+    trickleEvery: 1.5, // during a Build, one enemy from off-screen this often
     viewMargin: 60, // "just outside the view" is this far past the screen edge
     spawnTime: SPAWN_TIME, // climbing out of the ground: the contract's number, shared with the renderer
     foodSpread: 160, // Breather food lands within this distance of the heroes
@@ -103,14 +104,14 @@ export const TUNING = Object.freeze({
   // Zone locks (see ZoneLock in shared/contracts.js). 'graves' needs no numbers.
   holdout: Object.freeze({
     enter: 200, // the timer starts when a living hero is this far inside the zone
-    build: 7, // while the timer runs the beats are short: Tolls close together, brief breathers
-    breather: 3,
+    build: 10, // while the timer runs the beats are short: Tolls close together, brief breathers
+    breather: 4,
     tollMin: 3,
     tollMax: 6,
   }),
   slay: Object.freeze({
     fromEnd: 160, // the champion appears this far short of the zone's gate
-    escort: 18, // enemies from the zone mix that come with it (crowd cap allowing)
+    escort: 10, // enemies from the zone mix that come with it (crowd cap allowing)
     escortSpread: 140,
     scale: 1.4, // the champion is this much bigger than its kind: body, target box and all
   }),
@@ -139,7 +140,7 @@ export const TUNING = Object.freeze({
   }),
 
   elite: Object.freeze({
-    chance: 1 / 80, // of spawns from `fromZone` on: about ten a mission, each one a guaranteed piece of gear
+    chance: 1 / 80, // of spawns from `fromZone` on: about five a mission, each one a guaranteed piece of gear
     fromZone: 1, // zone index (0-based) from which elites appear
     healthMult: 5,
     hasteMult: 1.5,

@@ -8,7 +8,7 @@ import { DT, HORDE_PEER } from '../src/shared/contracts.js';
 import { createSession, defaultDropRoller, testHeroStats } from '../src/sim/session.js';
 import { botInput } from '../src/sim/bot.js';
 import { MISSIONS } from '../src/data/missions/index.js';
-import { createRig, flatMission, makeInput } from '../src/sim/testkit.js';
+import { createRig, flatMission, handicapBot, makeInput } from '../src/sim/testkit.js';
 
 const GROUND = 600;
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -202,4 +202,86 @@ test('drops: every hero rolls their own, seeded per death and hero', () => {
   rig.step();
   assert.equal(late.peers().has(HORDE_PEER), true, 'the horde is a peer on the link');
   assert.deepEqual([...late.peers().keys()].sort(), ['h1', 'h2', HORDE_PEER].sort());
+});
+
+test('handicapBot: a stand-in for a person notices anything new a quarter second late and holds fire for part of every second', () => {
+  const seen = [];
+  const eager = (view, stats) => {
+    seen.push({ view, stats });
+    return makeInput({ fire: true, heavy: true, moveX: 1 });
+  };
+  const slow = handicapBot(eager); // defaults: 15 ticks late, firing 60% of the time, tracking what it has seen
+  const kit = { classId: 'fletcher' };
+  const views = [];
+  let fired = 0;
+  for (let i = 0; i < 120; i++) {
+    const view = {
+      t: (i + 1) * DT, me: 'h1', heroes: [{ id: 'h1', x: i }], hud: { hp: 100 - i }, pickups: [{ id: 3000 + i }],
+      // one enemy that turns round at tick 60, one hostile shot in flight, one danger area; from tick 100 a second enemy
+      enemies: [{ id: 1, x: 1000 + (i < 60 ? 2 * i : 240 - 2 * i), y: 600, vx: i < 60 ? 120 : -120, state: i < 60 ? 'move' : 'windup' }].concat(i >= 100 ? [{ id: 2, x: 50, y: 600, vx: 0, state: 'spawn' }] : []),
+      shots: [{ id: 9, x: 2000 - 5 * i, y: 300 + i, vx: -300, vy: 60, deflected: false }],
+      areas: [{ id: 2000 + i, kind: 'telegraph', ttl: 1 }],
+    };
+    views.push(view);
+    const input = slow(view, kit);
+    if (input.fire) fired++;
+    assert.equal(input.heavy, true, 'only the trigger finger is slowed');
+    assert.equal(input.moveX, 1);
+    const got = seen[i];
+    assert.equal(got.stats, kit, 'the stats are passed through');
+    assert.equal(got.view.heroes, view.heroes, 'its own body it sees on time');
+    assert.equal(got.view.hud, view.hud);
+    assert.equal(got.view.pickups, view.pickups);
+    assert.equal(got.view.t, view.t);
+    const late = Math.min(i, 15);
+    const old = views[i - late];
+    assert.equal(got.view.areas, old.areas, `tick ${i}: danger areas as they were 15 ticks ago`);
+    assert.equal(got.view.enemies.length, old.enemies.length, 'an enemy that has just appeared is not there yet');
+    const e = got.view.enemies[0];
+    assert.equal(e.state, old.enemies[0].state, 'what an enemy is doing is old news');
+    assert.ok(Math.abs(e.x - (old.enemies[0].x + old.enemies[0].vx * late * DT)) < 1e-9, 'but it is followed along the way it was going');
+    assert.equal(e.y, 600);
+    const shot = got.view.shots[0];
+    assert.ok(Math.abs(shot.x - view.shots[0].x) < 1e-6 && Math.abs(shot.y - view.shots[0].y) < 1e-6, 'a shot in flight is tracked to where it is now');
+    if (i >= 15) assert.notEqual(got.view.enemies, old.enemies, 'the old view itself is never changed');
+  }
+  assert.equal(fired, 72, '36 ticks of every 60');
+  assert.equal(views[40].enemies[0].x, 1080, 'the views it was given are left as they were');
+  // the enemy turned round at tick 60: for the next quarter second the bot still thinks it is going right
+  assert.ok(seen[70].view.enemies[0].x > views[70].enemies[0].x + 20);
+  assert.ok(Math.abs(seen[90].view.enemies[0].x - views[90].enemies[0].x) < 1e-6, 'then it catches up');
+});
+
+test('handicapBot: without tracking it is shown the horde exactly as it was, and with no handicap the view itself', () => {
+  const seen = [];
+  const eager = (view) => { seen.push(view); return makeInput({ fire: true }); };
+  const views = [];
+  for (let i = 0; i < 40; i++) views.push({ t: (i + 1) * DT, heroes: [{ id: 'h1' }], hud: {}, enemies: [{ id: i, x: i, vx: 100 }], shots: [{ id: i, x: 0, y: 0, vx: 50, vy: 0 }], areas: [] });
+  const strict = handicapBot(eager, { tracks: false, lateTicks: 6 });
+  views.forEach((view) => strict(view));
+  for (let i = 0; i < 40; i++) {
+    const old = views[Math.max(0, i - 6)];
+    assert.equal(seen[i].enemies, old.enemies);
+    assert.equal(seen[i].shots, old.shots);
+    assert.equal(seen[i].areas, old.areas);
+    assert.equal(seen[i].heroes, views[i].heroes);
+  }
+  seen.length = 0;
+  const plain = handicapBot(eager, { lateTicks: 0, fireShare: 1 });
+  for (const view of views) assert.equal(plain(view).fire, true);
+  assert.ok(seen.every((view, i) => view === views[i]));
+});
+
+test('handicapBot: every call makes a bot with a memory of its own', () => {
+  const shown = [];
+  const spy = handicapBot((view) => { shown.push(view.enemies.map((e) => e.id)); return makeInput(); }, { lateTicks: 2 });
+  const other = handicapBot(() => makeInput(), { lateTicks: 2 });
+  const view = (t, id) => ({ t: t * DT, enemies: [{ id, x: 0, vx: 0 }], shots: [], areas: [] });
+  spy(view(1, 's1'));
+  other(view(1, 'o1'));
+  other(view(2, 'o2'));
+  spy(view(2, 's2'));
+  spy(view(3, 's3'));
+  spy(view(4, 's4'));
+  assert.deepEqual(shown, [['s1'], ['s1'], ['s1'], ['s2']], 'what one bot was shown never reaches another');
 });

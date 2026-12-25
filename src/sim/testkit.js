@@ -144,3 +144,41 @@ export function createRig({ mission = flatMission(), stats = testHeroStats('flet
   };
   return rig;
 }
+
+/**
+ * A clumsier bot, as a rough stand-in for a person when measuring how hard a mission is. It notices anything
+ * new about the horde `lateTicks` late: enemies and hostile shots are shown as they were then, moved along the
+ * way they were going (a person follows what they are already watching), and danger areas as they were then.
+ * It also holds fire for the last part of every second. Its own body, the HUD, pickups and the level it sees
+ * on time; every other button is passed through.
+ * @param {(view: import('../shared/contracts.js').ViewState, stats?: Object) => import('../shared/contracts.js').HeroInput} bot
+ *   the bot to slow down, for example `botInput`
+ * @param {Object} [options]
+ * @param {number} [options.lateTicks]  how late news of the horde reaches it; default 15, a quarter of a second
+ * @param {number} [options.fireShare]  the share of every second it will fire in; default 0.6
+ * @param {boolean} [options.tracks]  false for the harsher handicap: the horde exactly as it was, not moved along
+ * @returns {(view: import('../shared/contracts.js').ViewState, stats?: Object) => import('../shared/contracts.js').HeroInput}
+ *   a bot with a memory: make one for each hero of each run, and call it once a tick
+ */
+export function handicapBot(bot, { lateTicks = 15, fireShare = 0.6, tracks = true } = {}) {
+  const past = []; // the last lateTicks + 1 views, oldest first
+  return (view, stats) => {
+    past.push(view);
+    if (past.length > lateTicks + 1) past.shift();
+    const old = past[0];
+    let shown = view;
+    if (old !== view) {
+      const age = view.t - old.t;
+      shown = {
+        ...view,
+        enemies: tracks ? old.enemies.map((e) => ({ ...e, x: e.x + e.vx * age })) : old.enemies,
+        shots: tracks ? old.shots.map((s) => ({ ...s, x: s.x + s.vx * age, y: s.y + s.vy * age })) : old.shots,
+        areas: old.areas,
+      };
+    }
+    const input = bot(shown, stats);
+    const tick = Math.round(view.t * TICK_HZ);
+    if (tick % TICK_HZ >= fireShare * TICK_HZ) input.fire = false;
+    return input;
+  };
+}
