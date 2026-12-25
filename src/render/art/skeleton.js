@@ -479,7 +479,7 @@ export function bonePile(ctx, K, o = {}, f = 0) {
   at(-1, -2.4, 78, () => longBone(ctx, K, BONES.femur, { w: 2.1, a: 1.6, b: 2.05, far: 0.4, seed: 7 }));
   at(7.6, -4.6, 0, () => { ctx.scale(-1, 1); pelvis(ctx, K); });
   if (o.weapon === 'club') at(4.5, -3.0, 108 - up * j * 4, () => club(ctx, K, { len: o.len }));
-  if (o.weapon === 'arm') at(6, -3.6, 104 - up * j * 4, () => armClub(ctx, K));
+  if (o.weapon === 'arm') at(6, -4.6, 97 - up * j * 4, () => armClub(ctx, K));
   at(-3.4, -5.6, -72, () => ribcage(ctx, K, { cast: true }));
   if (o.rag) at(6.2, -5.4, 62, () => { ctx.scale(0.8, 0.8); rag(ctx, K, { col: o.rag === true ? null : o.rag, seed: o.seed, sway: 0 }); });
   at(12.8, -6.4, 58, () => longBone(ctx, K, BONES.humerus, { w: 2.1, seed: 5 }));

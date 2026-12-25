@@ -141,7 +141,7 @@ const ARTS_OF = table({
 /** Walk cycle driven by distance, so feet do not slide; `id` de-synchronises the crowd. A bigger body takes longer strides. */
 const stride = (e, id, len, n) => Math.floor(frac((num(e.facing, -1) * num(e.x)) / len + id * 0.37) * n) % n;
 /** Standing about: mostly still, and now and then the other thing it does. */
-const idle = (g, id, F) => F.IDLE + (frac(g.t * 0.31 + id * 0.37) < 0.3 ? 1 : 0);
+const idle = (g, st, id, F) => F.IDLE + (st !== 'frozen' && frac(g.t * 0.31 + id * 0.37) < 0.3 ? 1 : 0);
 
 function frameOf(g, k, e, id, sc) {
   const st = e.state;
@@ -153,7 +153,7 @@ function frameOf(g, k, e, id, sc) {
       if (st === 'windup') return stT < 0.14 ? SHOOTER.DRAW1 : SHOOTER.DRAW2;
       if (st === 'attack') return SHOOTER.LOOSE;
       if (st === 'stun') return SHOOTER.STUN;
-      return still ? idle(g, id, SHOOTER) : SHOOTER.WALK + stride(e, id, 40 * sc, SHOOTER.WALK_N);
+      return still ? idle(g, st, id, SHOOTER) : SHOOTER.WALK + stride(e, id, 40 * sc, SHOOTER.WALK_N);
     case ART.FLYER:
     case ART.FLYER_HELM:
       if (st === 'stun') return FLYER.STUN + (Math.floor(g.t * 9 + id) % FLYER.STUN_N);
@@ -178,7 +178,7 @@ function frameOf(g, k, e, id, sc) {
       if (st === 'windup') return RUSHER.WINDUP;
       if (st === 'attack') return stT < 0.08 ? RUSHER.SWING : RUSHER.HIT;
       if (st === 'stun') return RUSHER.STUN;
-      return still ? idle(g, id, RUSHER) : RUSHER.RUN + stride(e, id, 46 * sc, RUSHER.RUN_N);
+      return still ? idle(g, st, id, RUSHER) : RUSHER.RUN + stride(e, id, 46 * sc, RUSHER.RUN_N);
   }
 }
 
@@ -187,6 +187,7 @@ function frameOf(g, k, e, id, sc) {
 const TRICKLE_MS = 1.2; // what baking ahead may cost a frame of play, on average
 const clock = () => (typeof performance !== 'undefined' ? performance.now() : 0);
 const NEVER = -1e7; // far off any canvas
+const GRASS = 23; // how far the ground comes toward us before it is cut away
 
 /** @param {{prewarm?: boolean}} [options] prewarm: when a kind turns up that has not been baked, bake the rest of its poses a few a frame (the game does; the gallery's close-ups do not) */
 export function createEnemies(options = {}) {
@@ -305,27 +306,25 @@ export function createEnemies(options = {}) {
       return;
     }
     const ledge = Math.abs(o.at - groundY) > 2;
-    if (o.rise < 1) { risingShadow(g, o, s, ledge); return; }
     const lift = o.at - num(o.e.y);
-    if (lift < -6 || lift > 84) return; // off a ledge, or well up in the air
-    if (lift > 1) ctx.globalAlpha = 1 - lift / 84;
-    g.shadow(s, o.x, o.at + o.dy, o.art.foot, ledge, s.up);
-    if (lift > 1) ctx.globalAlpha = 1;
-  }
-
-  /** The shadow of as much of a body as is out of the ground: the rest of it is cut away and what is left moved up to the feet. */
-  function risingShadow(g, o, s, ledge) {
+    if (o.rise === 1 && (lift < -6 || lift > 84)) return; // off a ledge, or well up in the air
     const slot = ledge ? 'shadeLedge' : 'shade';
     if (!s[slot]) g.shadow(s, NEVER, 0, o.art.foot, ledge);
     const sh = s[slot];
     const G = g.kit.K.light.ground;
-    const under = s.oy * (1 - easeOut(o.rise)); // how much of it is still down there
-    const cut = Math.round(sh.oy + (under * (ledge ? 0.05 : G.flat)) / sh.up);
-    if (cut >= sh.h) return;
     const k = sh.up * s.up;
+    const y = o.at + o.dy;
+    // of a body still climbing out only what is above the ground throws a shadow: the rest of it is cut away, and what is
+    // left moved up to the feet. And a long one ends where the grass does: past that is the face of a cut in the ground
+    const under = o.rise < 1 ? s.oy * (1 - easeOut(o.rise)) : 0;
+    const top = under > 0 ? Math.round(sh.oy + (under * (ledge ? 0.05 : G.flat)) / sh.up) : 0;
+    const end = ledge ? sh.h : Math.min(sh.h, Math.round(sh.oy + ((groundY + GRASS - y) * g.S) / k));
+    if (end <= top) return;
     const back = under * G.shear * (g.kit.K.light.dir[0] < 0 ? 1 : -1) * s.up;
     g.dev();
-    g.ctx.drawImage(sh.img, 0, cut, sh.w, sh.h - cut, o.x * g.S + g.ox - sh.ox * k - back, o.y * g.S + g.oy, sh.w * k, (sh.h - cut) * k);
+    if (o.rise === 1 && lift > 1) ctx.globalAlpha = 1 - lift / 84;
+    ctx.drawImage(sh.img, 0, top, sh.w, end - top, o.x * g.S + g.ox - sh.ox * k - back, y * g.S + g.oy + (under > 0 ? 0 : -sh.oy * k), sh.w * k, (end - top) * k);
+    ctx.globalAlpha = 1;
   }
 
   /** A champion is the encounter's goal: the sun (or the moon) has found it, and goes where it goes. */
@@ -408,7 +407,8 @@ export function createEnemies(options = {}) {
     if (up === 1) g.blit(s, x, y);
     else g.blitK(s, x, y, up);
 
-    if (num(e.flash, 99) < FLASH_TIME) lay(g, o, 'flash', 1, up);
+    const hit = num(e.flash, 99) / FLASH_TIME;
+    if (hit < 1) lay(g, o, 'flash', (k === ART.BRUTE ? 0.72 : 1) * (1 - 0.45 * hit * hit), up); // (a large one is hit twenty times: it should not turn to paper each time)
     else {
       const frost = num(e.frost);
       const burn = num(e.burn);

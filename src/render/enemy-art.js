@@ -48,11 +48,12 @@ const RUSHER_POSE = {
   [RUSHER.RISE]: RISE[0],
   [RUSHER.RISE + 1]: RISE[1],
 };
-// what each of the four wears and carries: the plain one, the saucepan, the colander, and the one with its own arm
+// what each of the four wears and carries: the plain one, the saucepan, the colander, and the one with its own arm. None
+// of them in green: that is the archers'
 const RUSHER_KIT = [
   { weapon: 'club', rag: '#8a7a5c', seed: 3 },
   { weapon: 'club', hat: 'pan', crack: true, seed: 5 },
-  { weapon: 'club', hat: 'colander', rag: '#5d6650', gap: true, seed: 8 },
+  { weapon: 'club', hat: 'colander', rag: '#8a6a3a', gap: true, seed: 8 },
   { weapon: 'arm', rag: '#6f4a3c', gap: true, seed: 11 },
 ];
 function drawRusher(ctx, f, look, kit) {
@@ -169,7 +170,7 @@ function drawBurster(ctx, f, kit) {
 
 export const BRUTE = { WALK: 0, WALK_N: 8, IDLE: 8, WIND: 9, WIND_N: 3, CHARGE: 12, CHARGE_N: 4, SLAM: 16, SLAM_N: 2, STUN: 18 };
 const BRUTE_SIZE = 0.92; // the figure is drawn about 184 units tall, and stands 170
-const BRUTE_STEP = 21; // how far each foot goes ahead of him and behind
+const BRUTE_STEP = 17; // how far each foot goes ahead of him and behind
 export const BRUTE_STRIDE = 4 * BRUTE_STEP * BRUTE_SIZE; // world px one walk cycle covers, so that a foot stays where it was put down
 
 /** One foot of a walk, `ph` into its cycle: on the ground it goes back with the ground, then it is swung through. */
@@ -218,7 +219,7 @@ function drawBrute(ctx, f, kit) {
 
 export const PILE = { SLEEP: 0, SLEEP_N: 2, RATTLE: 2, RATTLE_N: 2, FRAMES: 4 };
 
-const rusher = (name, look, h) => ({ name, box: [-44, -96, 40, 8], h, w: 14, foot: 12, frames: 16, gear: [-14, -26, 0.95], draw: (c, f, aim, kit) => drawRusher(c, f, look, kit) });
+const rusher = (name, look, h) => ({ name, box: [-50, -96, 30, 8], h, w: 14, foot: 12, frames: 16, gear: [-14, -26, 0.95], draw: (c, f, aim, kit) => drawRusher(c, f, look, kit) });
 const flyer = (name, helm, h) => ({ name, box: [-38, -54, 38, 28], h, w: 18, flies: true, frames: 16, gear: [-9, -7, 0.62], draw: (c, f, aim, kit) => drawFlyer(c, f, helm, kit) });
 /** Order matters: enemies.js packs the index into its sprite keys. */
 export const ENEMY_ART = [
@@ -226,9 +227,9 @@ export const ENEMY_ART = [
   rusher('rusher-pot', 1, 67),
   { name: 'shooter', box: [-48, -96, 40, 10], h: 66, w: 14, foot: 13, frames: 16, aimed: [SHOOTER.DRAW1, SHOOTER.LOOSE], gear: [-13, -22, 0.85], draw: drawShooter },
   flyer('flyer', false, 26),
-  { name: 'burster', box: [-34, -110, 34, 8], h: 66, w: 20, foot: 14, frames: 14, gear: [-17, -25, 1.0], draw: (c, f, aim, kit) => drawBurster(c, f, kit) },
-  { name: 'brute', box: [-166, -250, 112, 14], h: 172, w: 52, foot: 42, frames: 19, spare: [BRUTE.SLAM, BRUTE.SLAM + 1], gear: [-52, -62, 2.4], draw: (c, f, aim, kit) => drawBrute(c, f, kit) }, // (spare: the simulation has no slam today, so nobody bakes one ahead)
-  { name: 'pile', box: [-36, -40, 36, 8], h: 24, w: 18, foot: 18, frames: 16, draw: (c, f, aim, kit) => bonePile(c, kit.KF, RUSHER_KIT[f >> 2], f % PILE.FRAMES) },
+  { name: 'burster', box: [-34, -116, 34, 8], h: 66, w: 20, foot: 14, frames: 14, gear: [-17, -25, 1.0], draw: (c, f, aim, kit) => drawBurster(c, f, kit) },
+  { name: 'brute', box: [-184, -250, 112, 14], h: 172, w: 52, foot: 42, frames: 19, spare: [BRUTE.SLAM, BRUTE.SLAM + 1], gear: [-52, -62, 2.4], draw: (c, f, aim, kit) => drawBrute(c, f, kit) }, // (spare: the simulation has no slam today, so nobody bakes one ahead)
+  { name: 'pile', box: [-36, -40, 38, 12], h: 24, w: 18, foot: 18, frames: 16, draw: (c, f, aim, kit) => bonePile(c, kit.KF, RUSHER_KIT[f >> 2], f % PILE.FRAMES) },
   rusher('rusher-colander', 2, 68),
   rusher('rusher-arm', 3, 61),
   flyer('flyer-helm', true, 28),
