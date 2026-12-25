@@ -8,11 +8,12 @@ import { makeCanvas } from '../render/sprites.js';
 
 const DISPLAY = "'Grandstander', 'Trebuchet MS', sans-serif";
 
+const FONT = '900 40px Grandstander';
 let waiting = null;
 /** Resolves when the lettering can be painted: the display font is in, or has had long enough to arrive. */
 export function letters() {
   waiting ||= Promise.race([
-    Promise.all(['900 40px Grandstander', '800 20px Grandstander'].map((font) => document.fonts.load(font))).catch(() => null),
+    Promise.all([FONT, '800 20px Grandstander'].map((font) => document.fonts.load(font))).catch(() => null),
     new Promise((done) => { setTimeout(done, 1500); }),
   ]);
   return waiting;
@@ -103,6 +104,9 @@ export function wordmark(text) {
   const dpr = Math.min(3, window.devicePixelRatio || 1);
   canvas.width = Math.round(W * 1.5 * dpr);
   canvas.height = Math.round(H * 1.5 * dpr);
-  letters().then(() => paint(canvas, text));
+  letters().then(() => {
+    paint(canvas, text);
+    if (!document.fonts.check(FONT)) document.fonts.load(FONT).then(() => paint(canvas, text), () => null); // it came late after all
+  });
   return h('h1', { class: 'bb-logo', 'aria-label': text }, canvas);
 }

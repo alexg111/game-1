@@ -321,6 +321,14 @@ function campJobs(ctx) {
   ];
 }
 
+/** Paint a canvas over the next few frames, `S` pixels to a unit; it is shown (ui.css) once all of it is there. */
+function paintInto(canvas, S, jobsFor) {
+  const ctx = canvas.getContext('2d');
+  ctx.scale(S, S);
+  warmPaint();
+  letters().then(() => inSlices(...jobsFor(ctx), () => canvas.classList.add('bb-is-painted')));
+}
+
 let camp = null; // the one canvas, moved from screen to screen
 
 /** The world behind a screen: covers it, cropped from the top or the sides as the window's shape demands. */
@@ -330,10 +338,7 @@ export function backdrop() {
     const S = clamp((window.innerWidth * (window.devicePixelRatio || 1)) / W, 1, 1.5);
     camp.width = Math.round(W * S);
     camp.height = Math.round(H * S);
-    const ctx = camp.getContext('2d');
-    ctx.scale(S, S);
-    warmPaint();
-    letters().then(() => inSlices(...campJobs(ctx), () => camp.classList.add('bb-is-painted')));
+    paintInto(camp, S, campJobs);
   }
   return h('div', { class: 'bb-backdrop', 'aria-hidden': 'true' }, camp);
 }
@@ -377,10 +382,10 @@ export function missionPicture({ theme = 'barrowfields', light } = {}) {
   const { name } = kitFor(light);
   let strip = strips.get(name);
   if (!strip) {
-    strip = h('canvas', { width: PW, height: PH });
+    const S = clamp(window.devicePixelRatio || 1, 1, 1.5);
+    strip = h('canvas', { width: PW * S, height: PH * S });
     strips.set(name, strip);
-    warmPaint();
-    letters().then(() => inSlices(...missionJobs(strip.getContext('2d'), name)));
+    paintInto(strip, S, (ctx) => missionJobs(ctx, name));
   }
   return h('div', { class: 'bb-scene', 'data-theme': theme, 'aria-hidden': 'true' }, strip);
 }

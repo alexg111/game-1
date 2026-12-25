@@ -1,7 +1,7 @@
 // The title: the name, one line of pitch, Play, and the controls.
 
 import { warmItemIcons } from '../../render/item-icons.js';
-import { backdrop } from '../backdrop.js';
+import { backdrop, missionPicture } from '../backdrop.js';
 import { h, focusFirst } from '../dom.js';
 import { letters, wordmark } from '../lettering.js';
 import { button, controlsList } from '../widgets.js';
@@ -18,6 +18,9 @@ export function mountTitle(ctx) {
       h('section', { class: 'bb-card bb-title-controls', 'aria-label': 'Controls' },
         h('span', { class: 'bb-label', text: 'How to play' }),
         controlsList())));
-  letters().then(warmItemIcons); // behind the backdrop in the queue: the stash is painted before anybody opens it
+  // While the title is up, and behind its own picture in the queue: what the camp will show first.
+  letters().then(warmItemIcons);
+  const { missions, missionOrder } = ctx.host;
+  if (missionOrder && missions[missionOrder[0]]) missionPicture(missions[missionOrder[0]].decor);
   return { el, focus: () => focusFirst(play) };
 }
