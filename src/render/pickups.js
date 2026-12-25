@@ -7,7 +7,7 @@
 
 import { PICKUP } from '../shared/contracts.js';
 import { darken, lighten, mix, rgba } from './art/color.js';
-import { ellipse, paint, poly, rrect, spline } from './art/paint.js';
+import { ellipse, paint, rrect, spline } from './art/paint.js';
 import { beam, coin, gem } from './art/props.js';
 import { MAT, pattern } from './art/tex.js';
 import { haze, softSprite, twinkle } from './bits.js';

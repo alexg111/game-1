@@ -308,7 +308,7 @@ export function createFx() {
         ctx.fillStyle = '#fff4da'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
         ctx.globalAlpha = 1;
       }
-      const edge = Math.max(hurt * 0.7, lowHealth ? 0.22 + 0.12 * Math.sin(g.t * 5) : 0);
+      const edge = Math.max(hurt * 0.62, lowHealth ? 0.22 + 0.12 * Math.sin(g.t * 5) : 0);
       if (edge <= 0.01) return;
       // red creeping in from the edges: four copies of one small gradient strip, stretched
       const strip = g.sprite('fx|edge', 0, 0, 1, 72, (c) => {
@@ -319,7 +319,7 @@ export function createFx() {
       });
       const w = VIEW_W * g.S;
       const h = VIEW_H * g.S;
-      const d = 130 * g.S;
+      const d = 116 * g.S;
       const sh = strip.h - 6;
       ctx.globalAlpha = edge;
       ctx.setTransform(1, 0, 0, 1, g.ox, g.oy); ctx.drawImage(strip.img, 2, 3, 1, sh, 0, 0, w, d); // top
