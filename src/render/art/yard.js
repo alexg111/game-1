@@ -425,7 +425,7 @@ export function veil(ctx, K, v) {
       const col = m > 0.5 ? cool : warm;
       const o = (y * half * 2 + i) * 4;
       px.data[o] = col[0]; px.data[o + 1] = col[1]; px.data[o + 2] = col[2];
-      px.data[o + 3] = 255 * ((1 - u * u) * (0.05 + thread * 0.42 * (0.35 + m)) + edge * (0.08 + 0.26 * m));
+      px.data[o + 3] = 255 * Math.min(1, (1 - u * u) * (0.07 + thread * 0.52 * (0.35 + m)) + edge * (0.12 + 0.3 * m));
     }
   }
   c.putImageData(px, 0, 0);

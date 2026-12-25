@@ -12,7 +12,7 @@ import { BELL_AT, POST, belfryOpening, bell, deck, headstone, hour, post, tower 
 import { MAT } from './art/tex.js';
 import { GATE, LAMP, VEIL, bareTree, block, bush, fence, gateLeaf, lampGlow, lantern, padlock, pillars, veil } from './art/yard.js';
 import { warmGraves } from './spawners.js';
-import { castShadow, makeCanvas } from './sprites.js';
+import { castShadow } from './sprites.js';
 import { clamp01, easeOutBack, hash2, list, num, rand2 } from './util.js';
 
 const TOWER_TILT = -0.052; // 3 degrees, and counting
@@ -167,7 +167,6 @@ export function createWorld() {
   let layout = { back: [], front: [], seed: 1 };
   const gates = new Map(); // gate id -> { open: 0..1 }, how far each gate has swung
   let bellT = 99; // seconds since the bell last rang
-  let air = null; // a scratch copy of the picture behind a ward
 
   function layoutFor(mission) {
     if (mission !== lastMission) { lastMission = mission; layout = buildLayout(mission || {}); gates.clear(); bellT = 99; }
@@ -201,8 +200,9 @@ export function createWorld() {
 
   /**
    * The ward over a closed gate. In the simulation a closed gate is a wall with no top, so the air above the pillars
-   * will not lie still all the way up to `top` (a world y): nobody who jumps that high should meet a wall they cannot
-   * see. What is behind it wavers as if over a fire, and two veils of bright threads climb past one another through it.
+   * hangs in bright threads all the way up to `top` (a world y): nobody who jumps that high should meet a wall they
+   * cannot see. Two veils climb past one another at different speeds, each slice of them blown a little aside. (Bending
+   * the picture behind it was tried: reading the canvas back makes the browser finish painting it on the spot.)
    * `k` is how much of the ward is left: 1 while the gate is shut, falling to 0 as it opens.
    */
   function drawWard(g, x, groundY, top, k) {
@@ -214,29 +214,9 @@ export function createWorld() {
     const cx = Math.round(x * S) + g.ox;
     const from = Math.max(0, Math.round(top * S) + g.oy);
     const to = Math.min(ctx.canvas.height, Math.round(y0 * S) + g.oy);
-    const half = Math.round(GATE.half * S * (0.5 + 0.5 * k));
-    const spare = Math.ceil(9 * S);
-    if (to - from < 4 || cx + half + spare < 0 || cx - half - spare > ctx.canvas.width) return;
+    if (to - from < 4) return;
     const fade = (y) => Math.min(1, (to - y) / (46 * S)); // it comes up out of nothing between the pillars
 
-    // the bent air: what is painted there already, put back a slice at a time, each a little to one side
-    const w = (half + spare) * 2;
-    const h = to - from;
-    if (!air) air = makeCanvas(1, 1);
-    if (air.width < w) air.width = w;
-    if (air.height < h) air.height = h;
-    const a = air.getContext('2d');
-    a.globalCompositeOperation = 'copy';
-    a.drawImage(ctx.canvas, cx - half - spare, from, w, h, 0, 0, w, h);
-    const thin = Math.max(1, Math.round(3 * S));
-    for (let y = 0; y < h; y += thin) {
-      const u = (y + from - g.oy) / S;
-      const bend = (4.2 * Math.sin(u * 0.052 + t * 3.1) + 2.6 * Math.sin(u * 0.137 - t * 4.7)) * S * k * fade(y + from);
-      const hh = Math.min(thin, h - y);
-      ctx.drawImage(air, spare + bend, y, half * 2, hh, cx - half, from + y, half * 2, hh);
-    }
-
-    // the veils
     const slice = SLICE * S;
     const rows = VEIL.h / SLICE;
     for (let v = 0; v < 2; v++) {
