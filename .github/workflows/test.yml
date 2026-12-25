@@ -19,8 +19,21 @@ jobs:
           node-version: 22
       - run: npm test
 
+  camp:
+    name: Camp screens in a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node test/e2e/ui-camp.mjs --quiet
+
   browser:
-    name: Bot playthrough in a browser
+    name: The whole game in a browser, played by a bot
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

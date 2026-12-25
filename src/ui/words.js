@@ -1,0 +1,139 @@
+// The narrator's lines for the camp: dry, understated, short. Numbers and controls stay plain.
+// Item, class and talent text comes from src/data; this file holds only what the screens themselves say.
+
+import { CLASSES } from '../data/classes.js';
+import { count, sentenceList, spoken, titleCase, whole } from './format.js';
+
+export const GAME_NAME = 'Bellbreakers';
+export const PITCH = 'Cursed bells are waking the dead. Kindly break the bells.';
+
+/** The controls, as shown on the title and pause screens. Each key is one cap; `or` separates alternatives. */
+export const CONTROLS = Object.freeze([
+  { action: 'Move', keys: [['A', 'D'], ['Left', 'Right']] },
+  { action: 'Jump', keys: [['Space'], ['W']] },
+  { action: 'Drop through a ledge', keys: [['S', '+', 'Space']] },
+  { action: 'Aim and shoot', keys: [['Mouse']], note: 'hold the left button' },
+  { action: 'Heavy weapon', keys: [['Right button'], ['R']] },
+  { action: 'Dodge', keys: [['Shift']] },
+  { action: 'Shove', keys: [['E']] },
+  { action: 'Class ability', keys: [['Q']] },
+  { action: 'Pause', keys: [['Esc']] },
+]);
+
+export const className = (classId) => (CLASSES[classId] ? CLASSES[classId].name : titleCase(classId));
+const the = (classId) => `the ${className(classId)}`;
+const The = (classId) => `The ${className(classId)}`;
+
+export const TAB_NAMES = Object.freeze({ missions: 'Missions', loadout: 'Loadout', talents: 'Talents', merchant: 'Merchant', save: 'Save' });
+
+/** Why the game refused something, in plain words. `info` carries whatever numbers the sentence needs. */
+export function refusal(error, info = {}) {
+  switch (error) {
+    case 'wrong-class': return info.owner ? `Only ${the(info.owner)} can use this.` : 'This belongs to another class.';
+    case 'level-too-low':
+      return info.needsLevel
+        ? `Needs level ${info.needsLevel}. ${The(info.classId)} is level ${info.level}.`
+        : 'Too grand for now. A few more levels.';
+    case 'stash-full': return info.doing === 'buy'
+      ? 'The stash is full. Sell something first.'
+      : 'The stash is full, so there is nowhere to put what comes off. Sell something first.';
+    case 'primary-required': return 'The primary stays on. Swap it for another one instead.';
+    case 'empty-slot': return 'Nothing there to take off.';
+    case 'wrong-slot': return 'It does not go there.';
+    case 'equipped': return info.wearer ? `${The(info.wearer)} is wearing it. It has to come off first.` : 'Somebody is wearing it. It has to come off first.';
+    case 'no-item': return info.doing === 'buy' ? 'That one is no longer on the shelf.' : 'That item is gone.';
+    case 'no-gold':
+      if (info.doing === 'respec') return `A reset costs ${whole(info.cost)} gold. The purse holds ${whole(info.gold)}.`;
+      return `Not enough gold. It costs ${whole(info.price)} and the purse holds ${whole(info.gold)}.`;
+    case 'nothing-to-reset': return 'Nothing to reset. No points have been spent.';
+    case 'max-rank': return 'As far as it goes.';
+    case 'needs-previous': return info.before ? `Needs a rank in ${info.before} first.` : 'Needs the talent before it first.';
+    case 'no-points': return 'No points to spend. Levels bring more.';
+    case 'unavailable': return `${The(info.classId)} is not ready for the road yet. Coming later.`;
+    case 'no-class': return 'Nobody by that name at camp.';
+    case 'wrong-class-talent':
+    case 'unknown-talent': return 'Not a talent this class can learn.';
+    default: return 'That did not work.';
+  }
+}
+
+/** Why a pasted code was refused. */
+export function importRefusal(error) {
+  switch (error) {
+    case 'empty': return 'There is no code in the box.';
+    case 'not-a-code': return 'That is not a Bellbreakers code. They start with BB and have no spaces in the middle of a word.';
+    case 'unknown-format': return 'That code was made by a newer version of the game. Update this one first.';
+    case 'checksum': return 'The code is damaged: a character is wrong or missing. Copy the whole thing and try again.';
+    case 'unreadable': return 'It has the shape of a code, but there is no save inside it.';
+    case 'newer-version': return 'That save comes from a newer version of the game. Update this one first.';
+    case 'no-migration':
+    case 'migration-failed': return 'That save is too old for this version to read.';
+    default: return 'That code could not be read.';
+  }
+}
+
+/** A gentle warning about where the save came from, or null when all is well. */
+export function saveWarning(status) {
+  if (status === 'unreadable') {
+    return 'The save in this browser could not be read, so this is a fresh one. The old one has been set aside, not thrown away.';
+  }
+  if (status === 'no-storage') {
+    return 'This browser will not let the game keep anything. Progress lasts until the tab closes, so copy a save code before you go.';
+  }
+  return null;
+}
+
+const LOCK_WORDS = {
+  graves: () => 'close the graves',
+  holdout: (lock) => (lock.seconds ? `hold out for ${whole(lock.seconds)} seconds` : 'hold out'),
+  slay: (lock) => (lock.name ? `bring down ${/^(the|a|an)\s/i.test(lock.name) ? lock.name : `the ${lock.name}`}` : 'bring down a champion'),
+};
+
+/** "Three encounters: close the graves, hold out for 75 seconds and bring down a champion." */
+export function encounterLine(locks) {
+  if (locks.length === 0) return '';
+  const parts = locks.map((lock) => (LOCK_WORDS[lock.type] || (() => 'get through'))(lock));
+  const n = locks.length;
+  return `${titleCase(spoken(n))} ${n === 1 ? 'encounter' : 'encounters'}: ${sentenceList(parts)}.`;
+}
+
+/** "Weak to fire and radiant. Shrugs off blight." */
+export function factionLine(faction) {
+  if (!faction) return '';
+  const weak = Array.isArray(faction.weak) && faction.weak.length ? `Weak to ${sentenceList(faction.weak)}.` : '';
+  const resist = Array.isArray(faction.resist) && faction.resist.length ? `Shrugs off ${sentenceList(faction.resist)}.` : '';
+  return [weak, resist].filter(Boolean).join(' ');
+}
+
+/** What the results screen says first. */
+export function outcome(view) {
+  if (!view.won) {
+    return {
+      title: 'That could have gone better.',
+      line: 'The bell rings on. What you picked up is yours to keep. The mission chest stays shut.',
+    };
+  }
+  const lines = [
+    'No stars, but the bell is just as broken.',
+    'One star. It counts.',
+    'Two stars. Respectable.',
+    'Three stars. Try not to let it go to your head.',
+  ];
+  return { title: 'Bell broken. Everyone back to bed.', line: lines[view.stars] || lines[0] };
+}
+
+/** "Level 7. You are now slightly harder to kill." */
+export function levelUpLine(up) {
+  const points = up.points > 0 ? ` ${titleCase(count(up.points, 'talent point'))} to spend.` : '';
+  return `${up.name} is level ${up.to}. Slightly harder to kill.${points}`;
+}
+
+export const PAUSE = Object.freeze({
+  title: 'Paused',
+  line: 'The dead will wait. They are good at it.',
+  resume: 'Carry on',
+  restart: 'Start again',
+  restartNote: 'From the top, with nothing from this attempt.',
+  leave: 'Leave',
+  leaveNote: 'What you picked up is yours to keep. There is no mission chest for leaving early.',
+});

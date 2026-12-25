@@ -7,7 +7,7 @@ Shapes and constants live in `src/shared/contracts.js`. Read both before writing
 
 1. **Plain stack.** JavaScript ES modules, no build step, no dependencies, no game engine. Canvas 2D for drawing.
 2. **Headless core.** `src/shared`, `src/sim`, `src/link`, `src/data`, `src/game` use no browser APIs and run in Node 22. Only `src/render`, `src/ui` and `src/main.js` touch the DOM.
-3. **Deterministic.** No `Math.random`, `Date.now` or timers in the headless core. Use `src/shared/rng.js` and the tick clock.
+3. **Deterministic.** No `Math.random`, `Date.now` or timers in the headless core. Use `src/shared/rng.js` and the tick clock. The same seed and inputs give the same run on one JavaScript engine. Engines differ in the last digit of some maths functions (`Math.atan2` in Node 22 and Chromium 159, for one), so a run in Node and the same run in a browser can drift apart: never build on them matching.
 4. **Co-op-ready.** Heroes are a list, never one global player. The hero side and the horde side exchange data only through the link (below). Neither side reads the other's objects.
 5. **Content is data.** Classes, talents, items, bonuses, enemies and missions are tables in `src/data`.
 6. **Original and in tone.** Storybook-comic (see "Tone and art direction" in the plan). Nothing from any existing game: no names, characters, art, levels or text.

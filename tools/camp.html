@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bellbreakers: camp harness</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  The camp screens (src/ui) on their own, with a stub host and a seeded save. No simulation runs here.
+
+    ?state=new|rich|full        the save: a fresh one; a level 9 Fletcher and a level 4 Reaver with about forty items;
+                                a stash with 80 loose items (default: rich)
+    &screen=title|camp|results|pause|icons   which screen opens (default: camp); icons is the sheet of every picture
+    &tab=missions|loadout|talents|merchant|save   which camp tab
+    &outcome=complete|failed    results: how the mission ended (default: complete)
+    &stars=0..3                 results: stars earned (default: 3)
+    &status=loaded|new|unreadable|no-storage   what the host says about where the save came from (default: loaded)
+    &class=hexer|warden         play a class that is not playable yet (no game action leads here; the screens must cope)
+    &cap=1                      the active character at the level cap
+    &freeze=0                   do not deep-freeze the saves handed to the screens (they are frozen by default, so
+                                any screen that writes to a save throws)
+
+  Every save is built with the game's own functions (newSave, applyMissionResult, equip, rankUpTalent, buy ...).
+  The stub host records what the screens call: window.__host.calls is a list of { name, ... }, window.__host.save
+  is the save it holds, window.__ui is the object createUi returned. window.__ready turns true when the screen is up.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;800;900&amp;family=Nunito:ital,wght@0,700;0,800;1,700&amp;display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #2b2233; overflow: hidden; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #ui { position: fixed; inset: 0; pointer-events: none; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-weight: 700; color: #2b2233; }
+  #ui > * { pointer-events: auto; }
+  #sheet { position: fixed; inset: 0; overflow: auto; background: #f6dba8; padding: 16px; font: 800 12px 'Nunito', 'Trebuchet MS', sans-serif; color: #2b2233; }
+  #sheet .cell { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; width: 104px; margin: 0 6px 12px 0; text-align: center; vertical-align: top; }
+  #sheet .tile { width: 68px; height: 68px; box-sizing: border-box; border: 3px solid #2b2233; border-radius: 14px; box-shadow: 0 3px 0 #2b2233; display: grid; place-items: center; }
+  #sheet .tile svg { width: 48px; height: 48px; }
+  #sheet .big svg { width: 96px; height: 96px; }
+  #sheet h2 { font: 900 18px 'Grandstander', 'Trebuchet MS', sans-serif; margin: 6px 0 8px; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-hidden="true"></canvas>
+<div id="ui"></div>
+<script type="module">
+import { CLASSES } from '../src/data/classes.js';
+import { BASES, ITEM_SLOTS } from '../src/data/items.js';
+import { TALENT_TREES } from '../src/data/talents.js';
+import { missions, MISSION_ORDER } from '../src/data/missions/index.js';
+import { rollMissionChest } from '../src/game/drops.js';
+import { generateItem } from '../src/game/items.js';
+import { LEVEL_CAP, xpToNext } from '../src/game/progression.js';
+import { activeCharacter, applyMissionResult, equip, newSave, rankUpTalent, switchClass } from '../src/game/save.js';
+import { createRng } from '../src/shared/rng.js';
+import { DRAWN_BASES, classEmblem, icon, itemIcon, kindIcon } from '../src/ui/icons.js';
+import { createUi } from '../src/ui/ui.js';
+
+const params = new URLSearchParams(location.search);
+const pick = (name, allowed, fallback) => (allowed.includes(params.get(name)) ? params.get(name) : fallback);
+const stateName = pick('state', ['new', 'rich', 'full'], 'rich');
+const screen = pick('screen', ['title', 'camp', 'results', 'pause', 'icons'], 'camp');
+const tab = pick('tab', ['missions', 'loadout', 'talents', 'merchant', 'save'], undefined);
+const outcome = pick('outcome', ['complete', 'failed'], 'complete');
+const status = pick('status', ['loaded', 'new', 'unreadable', 'no-storage'], 'loaded');
+const wantedStars = params.has('stars') ? Math.min(3, Math.max(0, Number(params.get('stars')) | 0)) : 3;
+const freeze = params.get('freeze') !== '0';
+
+window.__ready = false;
+window.addEventListener('error', (event) => { window.__error = String(event.message || event); });
+window.addEventListener('unhandledrejection', (event) => { window.__error = String(event.reason); });
+
+// ---- seeded saves, made the way a player would make them ----------------------------------------------------------
+
+const MISSION = missions[MISSION_ORDER[0]];
+const must = (result, step) => {
+  if (!result.ok) throw new Error(`harness: ${step} was refused (${result.error})`);
+  return result.save;
+};
+/** XP that takes a new character to `level`. */
+const xpFor = (level) => { let total = 0; for (let l = 1; l < level; l++) total += xpToNext(l); return total; };
+const mission = (fields) => ({
+  missionId: MISSION.id, state: 'complete', time: 327, kills: 742, gold: 2310, xp: 1960, downs: 1, score: 2160, stars: 1, items: [], fervorPeak: 4, ...fields,
+});
+
+/** Put on the first loose item of each kind that the hero can wear, best rarity first. */
+function dress(save, kinds) {
+  let next = save;
+  for (const kind of kinds) {
+    const worn = new Set(Object.values(next.characters).flatMap((character) => Object.values(character.equipped)));
+    const candidates = next.stash.filter((item) => item.slot === kind && !worn.has(item.uid)).sort((a, b) => b.rarity - a.rarity);
+    for (const item of candidates) {
+      const result = equip(next, item.uid);
+      if (result.ok) { next = result.save; break; }
+    }
+  }
+  return next;
+}
+
+function learn(save, talentIds) {
+  let next = save;
+  for (const id of talentIds) next = must(rankUpTalent(next, id), `learning ${id}`);
+  return next;
+}
+
+function seedNew() {
+  return newSave();
+}
+
+function seedRich() {
+  const rng = createRng(20261225);
+  let save = newSave({ seed: 7 });
+
+  // The Reaver first: a couple of missions' worth, to level 4.
+  save = must(switchClass(save, 'reaver'), 'switching to the Reaver');
+  const reaverLoot = [
+    generateItem({ ilvl: 3, classId: 'reaver', rng, slot: 'helm', rarity: 1 }),
+    generateItem({ ilvl: 4, classId: 'reaver', rng, slot: 'primary', rarity: 2, base: 'greataxe' }),
+    generateItem({ ilvl: 4, classId: 'reaver', rng, slot: 'armor', rarity: 1 }),
+  ];
+  save = must(applyMissionResult(save, mission({ xp: xpFor(4) + 240, gold: 1450, score: 1300, stars: 0, items: reaverLoot }), []), 'the Reaver\'s mission');
+  save = dress(save, ['primary', 'helm', 'armor']);
+  save = learn(save, [TALENT_TREES.reaver[0].talents[0].id, TALENT_TREES.reaver[2].talents[0].id]);
+
+  // Then the Fletcher, to level 9, with one of everything in every rarity and some odds and ends.
+  save = must(switchClass(save, 'fletcher'), 'switching to the Fletcher');
+  const loot = [];
+  for (const slot of ITEM_SLOTS) {
+    for (let rarity = 0; rarity <= 3; rarity++) loot.push(generateItem({ ilvl: 5 + ((loot.length * 7) % 6), classId: 'fletcher', rng, slot, rarity }));
+  }
+  for (let i = 0; i < 6; i++) loot.push(generateItem({ ilvl: 7 + (i % 4), classId: 'fletcher', rng }));
+  loot.push(generateItem({ ilvl: 13, classId: 'fletcher', rng, slot: 'cloak', rarity: 3 })); // too grand to wear yet
+  loot.push(generateItem({ ilvl: 14, classId: 'fletcher', rng, slot: 'primary', rarity: 2, base: 'longbow' }));
+  loot.push(generateItem({ ilvl: 9, classId: 'reaver', rng, slot: 'primary', rarity: 3, base: 'orchardfeller' })); // somebody else's
+  const chest = rollMissionChest({ stars: 3, ilvl: 9, classId: 'fletcher', seed: 31 });
+  save = must(applyMissionResult(save, mission({ xp: xpFor(9) + 1240, gold: 5200, score: 5050, stars: 3, items: loot }), chest), 'the Fletcher\'s mission');
+  save = dress(save, ['helm', 'armor', 'boots', 'trinket', 'trinket']);
+  const fletcher = TALENT_TREES.fletcher;
+  save = learn(save, [fletcher[0].talents[0].id, fletcher[0].talents[0].id, fletcher[0].talents[1].id, fletcher[1].talents[0].id, fletcher[1].talents[0].id, fletcher[1].talents[0].id, fletcher[1].talents[1].id]);
+  return save;
+}
+
+function seedFull() {
+  const rng = createRng(8080);
+  const loot = [];
+  for (let i = 0; i < 92; i++) loot.push(generateItem({ ilvl: 1 + (i % 5), classId: i % 4 ? 'fletcher' : 'reaver', rng }));
+  return must(applyMissionResult(newSave({ seed: 3 }), mission({ xp: xpFor(4) + 100, gold: 3100, score: 2950, stars: 1, items: loot }), []), 'filling the stash');
+}
+
+/** A finished mission, banked into `save` by the game: what main.js would hand to showResults. */
+function seedResults(save) {
+  const rng = createRng(4242);
+  const hero = activeCharacter(save);
+  const found = [];
+  const n = stateName === 'full' ? 9 : 17;
+  for (let i = 0; i < n; i++) found.push(generateItem({ ilvl: MISSION.level, classId: hero.classId, rng }));
+  const won = outcome === 'complete';
+  const goals = MISSION.stars;
+  const downs = won ? 1 : 3;
+  const gold = won ? (wantedStars > 0 ? goals[wantedStars - 1] + 560 : goals[0] - 300) + 150 * downs : 1240;
+  const score = Math.max(0, gold - 150 * downs);
+  const earned = won ? goals.filter((need) => score >= need).length : 0;
+  const result = mission({
+    state: won ? 'complete' : 'failed', time: won ? 549 : 201, kills: won ? 812 : 248, gold, xp: won ? 4980 : 960, downs, score, stars: earned,
+    items: won ? found : found.slice(0, 5), fervorPeak: won ? 5 : 2,
+  });
+  const chest = won ? rollMissionChest({ stars: earned, ilvl: MISSION.level, classId: hero.classId, seed: 99 }) : [];
+  const banked = applyMissionResult(save, result, chest);
+  if (!banked.ok) throw new Error(`harness: banking the mission was refused (${banked.error})`);
+  return { mission: MISSION, result, chest, banked };
+}
+
+const deepFreeze = (value) => {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    Object.values(value).forEach(deepFreeze);
+  }
+  return value;
+};
+
+// ---- the picture sheet ------------------------------------------------------------------------------------------
+
+function showIcons() {
+  const sheet = document.createElement('div');
+  sheet.id = 'sheet';
+  const tints = ['#f3ecdc', '#cfeed2', '#c9e3f7', '#e5d3f7'];
+  const title = (text) => { const el = document.createElement('h2'); el.textContent = text; sheet.append(el); };
+  const cell = (node, label, tint = '#fff3d6', big = false) => {
+    const wrap = document.createElement('div'); wrap.className = 'cell';
+    const tile = document.createElement('div'); tile.className = big ? 'big' : 'tile'; if (!big) tile.style.background = tint;
+    tile.append(node);
+    const text = document.createElement('div'); text.textContent = label;
+    wrap.append(tile, text); sheet.append(wrap);
+  };
+  title('Item bases, at tile size');
+  BASES.forEach((base, i) => cell(itemIcon({ base: base.id, slot: base.slot }), base.name, tints[i % 4]));
+  title('Item bases, large');
+  BASES.forEach((base) => cell(itemIcon({ base: base.id, slot: base.slot }), base.id, '', true));
+  title('Kinds, screen pictures, class emblems');
+  for (const slot of ITEM_SLOTS) cell(kindIcon(slot), slot);
+  for (const name of ['coin', 'star', 'starEmpty', 'gem', 'bell', 'heart', 'up', 'down', 'same', 'check', 'lock', 'plus', 'clock', 'skull', 'flame', 'spark', 'down2', 'score', 'chest']) cell(icon(name), name);
+  for (const id of Object.keys(CLASSES)) cell(classEmblem(id), id);
+  document.body.append(sheet);
+  window.__undrawn = BASES.filter((base) => !DRAWN_BASES.includes(base.id)).map((base) => base.id);
+}
+
+// ---- a frozen frame of the game behind the pause screen --------------------------------------------------------
+
+async function paintGame() {
+  const canvas = document.getElementById('game');
+  try {
+    const [{ createRenderer }, { SCENES, DT }] = await Promise.all([import('../src/render/renderer.js'), import('./gallery-data.js')]);
+    const renderer = createRenderer(canvas);
+    renderer.resize();
+    for (let frame = 0; frame <= 40; frame++) renderer.draw(SCENES.mockup(frame, 0), DT);
+  } catch (error) {
+    // The renderer is somebody else's and may be mid-change: a plain field will do.
+    canvas.style.background = 'linear-gradient(#f6dba8 0 82%, #5aa585 82% 86%, #7b5a3c 86%)';
+    console.info(`harness: no game frame behind the pause screen (${error && error.message})`);
+  }
+}
+
+// ---- go -------------------------------------------------------------------------------------------------------------
+
+async function start() {
+  if (screen === 'icons') { showIcons(); return; }
+
+  let save = { new: seedNew, rich: seedRich, full: seedFull }[stateName]();
+  if (params.get('cap') === '1') {
+    save = must(applyMissionResult(save, mission({ xp: xpFor(LEVEL_CAP) + 5000, gold: 90000, score: 5050, stars: 3 }), []), 'reaching the level cap');
+  }
+  if (CLASSES[params.get('class')] && !CLASSES[params.get('class')].available) {
+    save = { ...save, activeClass: params.get('class') }; // no game action leads here; see the note at the top
+  }
+  const summary = screen === 'results' ? seedResults(save) : null;
+  if (summary) save = summary.banked.save;
+
+  const host = {
+    missions,
+    missionOrder: MISSION_ORDER,
+    saveStatus: status,
+    save: freeze ? deepFreeze(save) : save,
+    calls: [],
+    getSave() { return host.save; },
+    setSave(next) { host.save = freeze ? deepFreeze(next) : next; host.calls.push({ name: 'setSave', save: next }); },
+    startMission(id) { host.calls.push({ name: 'startMission', id }); },
+    resume() { host.calls.push({ name: 'resume' }); },
+    restart() { host.calls.push({ name: 'restart' }); },
+    quit() { host.calls.push({ name: 'quit' }); },
+  };
+  window.__host = host;
+
+  const ui = createUi(document.getElementById('ui'), host);
+  window.__ui = ui;
+  if (screen === 'title') ui.showTitle();
+  else if (screen === 'results') ui.showResults(summary);
+  else if (screen === 'pause') { await paintGame(); ui.showPause(); } else ui.showCamp({ tab });
+  await ui.ready;
+  // The portraits are the renderer's and arrive a moment after the stylesheet: wait for them (or for their absence)
+  // and for the frame that paints them, so "ready" means the picture is complete.
+  await import('../src/render/portrait.js').catch(() => null);
+  await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+}
+
+start().then(() => { window.__ready = true; }, (error) => { window.__error = String((error && error.stack) || error); throw error; });
+</script>
+</body>
+</html>

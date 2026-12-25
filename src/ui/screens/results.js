@@ -1,0 +1,85 @@
+// After a mission, won or lost: the outcome in the narrator's voice, stars, the tally, level-ups, the
+// mission chest, what was picked up on the way, and what the full stash made the camp sell.
+
+import { RARITY_NAMES } from '../../game/items.js';
+import { h, focusFirst } from '../dom.js';
+import { clock, count, sentenceList, whole } from '../format.js';
+import { hillStrip } from '../backdrop.js';
+import { icon } from '../icons.js';
+import { resultsView } from '../model.js';
+import { button, itemCard, itemTile, stars } from '../widgets.js';
+import { levelUpLine, outcome } from '../words.js';
+
+export function mountResults(ctx, { summary }) {
+  const { host, state } = ctx;
+  const view = resultsView(summary);
+  const mission = (summary && summary.mission) || (host.missions && host.missions[view.missionId]) || null;
+  const words = outcome(view);
+
+  const back = button('Back to camp', {
+    action: 'back-to-camp', kind: 'main', size: 'big',
+    onClick: () => ctx.show.camp({ tab: state.fresh.size > 0 ? 'loadout' : 'missions' }),
+  });
+  const again = button('Again', {
+    action: 'again', size: 'big',
+    onClick: () => { const id = mission ? mission.id : view.missionId; if (id) host.startMission(id); },
+  });
+
+  const cell = (glyph, name, value, extra = '') => h('div', { class: 'bb-tally-cell', 'data-tally': name.toLowerCase().replace(/\s+/g, '-') },
+    icon(glyph), h('dt', { text: name }), h('dd', null, value, extra ? h('small', { text: extra }) : null));
+  const tally = h('dl', { class: 'bb-tally', 'aria-label': 'The tally' },
+    cell('score', 'Score', whole(view.score)),
+    cell('clock', 'Time', clock(view.time)),
+    cell('skull', 'Bonked', whole(view.kills)),
+    cell('coin', 'Gold', whole(view.gold)),
+    cell('spark', 'XP', whole(view.xp)),
+    cell('flame', 'Peak Fervor', view.fervorPeak > 0 ? `+${view.fervorPeak * 25}%` : 'None'),
+    cell('down2', 'Downed', view.downs === 1 ? 'Once' : view.downs > 0 ? `${whole(view.downs)} times` : 'Never'));
+  const levelUps = view.levelUps.length > 0
+    ? h('div', { class: 'bb-levelups' }, view.levelUps.map((up) => h('div', { class: 'bb-levelup', 'data-levelup': up.to }, icon('star'), h('span', { text: levelUpLine(up) }))))
+    : null;
+
+  const chest = view.won ? h('section', { class: 'bb-card bb-loot', 'data-loot': 'chest' },
+    h('div', { class: 'bb-loot-head' },
+      h('h2', { class: 'bb-card-title', text: 'The mission chest' }),
+      h('span', { class: 'bb-muted', text: 'One item for every star.' })),
+    h('div', { class: 'bb-loot-body bb-scroll' },
+      view.chest.length > 0
+        ? h('div', { class: 'bb-chest' }, view.chest.map((entry) => h('div', { class: `bb-chest-card${entry.sold ? ' bb-is-sold' : ''}` },
+          itemCard(entry.item, { worth: entry.sold ? 'Sold on the way in: the stash was full' : null }))))
+        : h('p', { class: 'bb-note', text: 'No stars, so the chest is empty. It was a nice chest, too.' }))) : null;
+
+  const tiers = RARITY_NAMES.map((name, rarity) => ({ name: name.toLowerCase(), n: view.found.filter((entry) => entry.item.rarity === rarity).length }))
+    .filter((tier) => tier.n > 0).reverse();
+  const order = [...view.found].sort((a, b) => b.item.rarity - a.item.rarity || b.item.ilvl - a.item.ilvl);
+  const found = h('section', { class: 'bb-card bb-loot', 'data-loot': 'found' },
+    h('div', { class: 'bb-loot-head' },
+      h('h2', { class: 'bb-card-title', text: 'Picked up on the way' }),
+      h('span', { class: 'bb-muted', text: view.found.length > 0 ? `${count(view.found.length, 'item')}: ${sentenceList(tiers.map((tier) => `${tier.n} ${tier.name}`))}.` : '' })),
+    h('div', { class: 'bb-loot-body bb-scroll' },
+      view.autoSold.count > 0
+        ? h('p', { class: 'bb-sold-note', 'data-autosold': view.autoSold.count }, icon('coin'),
+          h('span', { text: `The stash was full, so ${count(view.autoSold.count, 'item')} ${view.autoSold.count === 1 ? 'was' : 'were'} sold on the way in for ${whole(view.autoSold.gold)} gold. ${view.kept.length > 0 ? 'The best were kept.' : 'There was no room for any of it.'}` }))
+        : null,
+      view.found.length > 0
+        ? h('div', { class: 'bb-found' }, order.map((entry) => itemTile(entry.item, { press: false, sold: entry.sold })))
+        : h('p', { class: 'bb-note', text: 'Nothing but gold this time.' }),
+      view.kept.length > 0 ? h('p', { class: 'bb-note', text: `${count(view.kept.length, 'item')} went into the stash, marked as new.` }) : null));
+
+  const el = h('div', { class: `bb-screen bb-results ${view.won ? 'bb-is-won' : 'bb-is-lost'}`, 'data-outcome': view.won ? 'complete' : 'failed' },
+    h('header', { class: 'bb-results-head' }, hillStrip(),
+      h('div', { class: 'bb-results-head-row' },
+        h('div', { class: 'bb-results-words' },
+          mission ? h('div', { class: 'bb-kicker', text: mission.name }) : null,
+          h('h1', { class: 'bb-banner', text: words.title }),
+          h('p', { class: 'bb-results-line', text: words.line })),
+        h('div', { class: 'bb-results-stars' },
+          stars(view.stars),
+          view.newStars > 0 ? h('span', { class: 'bb-label', text: view.newStars === view.stars ? 'First time' : 'A new best' }) : null))),
+    h('div', { class: 'bb-results-body' },
+      tally, levelUps,
+      h('div', { class: `bb-results-loot${chest ? '' : ' bb-is-single'}` }, chest, found)),
+    h('footer', { class: 'bb-results-foot' }, back, again));
+
+  return { el, focus: () => focusFirst(back) };
+}
