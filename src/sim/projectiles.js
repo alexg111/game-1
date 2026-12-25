@@ -1,0 +1,221 @@
+// The hero's own projectiles: arrows, axes, lobbed pots, kegs, volley arrows. Simulated hero-side against the
+// enemies this hero currently sees (shooter-side hits).
+
+import { TUNING } from '../data/tuning.js';
+import { solidAt, oneWayLanding, segmentBoxEntry } from './level.js';
+import { blastAt, dealDamage, shieldBlocks } from './hero-damage.js';
+import { addPool } from './pools.js';
+
+const T = TUNING;
+const SPLIT_FAN = (40 * Math.PI) / 180; // split projectiles spread over this angle
+const SPLIT_LIFE = 0.35;
+const RETURN_LIFE = 3;
+const CATCH = 30; // a returning projectile this close to the hero's chest is back in hand
+let hitT = 0; // where along its step the last firstHit() struck
+
+/**
+ * Add a projectile to the hero side. Missing fields take the defaults below.
+ * @param {Object} ctx
+ * @param {Object} p  at least { kind, x, y, vx, vy, damage }
+ */
+export function addProjectile(ctx, p) {
+  const full = {
+    id: ctx.nextId++, kind: 'arrow', x: 0, y: 0, vx: 0, vy: 0,
+    gravity: 0, life: 1, size: 4,
+    damage: 0, crit: false, pierce: 0, ricochet: 0, knockback: 0,
+    blastRadius: 0, element: null, power: 0, stun: 0, pool: null, cause: 'hit',
+    lands: false, // lobbed: comes down on one-way platforms too
+    fuse: -1, // >= 0: a placed charge that sits and waits
+    hits: null,
+    split: 0, // perk: extra projectiles on the first hit
+    returns: false, // perk: flies back to the hero instead of vanishing, once
+    returning: false,
+    ...p,
+  };
+  full.pierceMax = full.pierce;
+  full.speed = Math.hypot(full.vx, full.vy);
+  full.net = { id: full.id, kind: full.kind, x: full.x, y: full.y, vx: full.vx, vy: full.vy, size: full.size, element: full.element };
+  ctx.projectiles.push(full);
+  return full;
+}
+
+function firstHit(ctx, p, x0, y0) {
+  const x1 = p.x;
+  const y1 = p.y;
+  const r = p.size;
+  const lo = Math.min(x0, x1) - r;
+  const hi = Math.max(x0, x1) + r;
+  let best = null;
+  let bestT = 2;
+  const enemies = ctx.seen.enemies;
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    const half = e.w / 2;
+    if (e.x + half < lo || e.x - half > hi) continue;
+    if (p.hits !== null && p.hits.includes(e.id)) continue;
+    const t = segmentBoxEntry(x0, y0, x1, y1, e.x - half - r, e.y - e.h - r, e.x + half + r, e.y + r);
+    if (t >= 0 && t < bestT) { bestT = t; best = e; }
+  }
+  const spawners = ctx.seen.spawners;
+  for (let i = 0; i < spawners.length; i++) {
+    const s = spawners[i];
+    const half = s.w / 2;
+    if (s.dead || s.x + half < lo || s.x - half > hi) continue;
+    if (p.hits !== null && p.hits.includes(s.id)) continue;
+    const t = segmentBoxEntry(x0, y0, x1, y1, s.x - half - r, s.y - s.h - r, s.x + half + r, s.y + r);
+    if (t >= 0 && t < bestT) { bestT = t; best = s; }
+  }
+  hitT = bestT;
+  return best;
+}
+
+/** Perk: on its first hit a projectile throws off extra ones, fanned around its line of flight. */
+function splitOff(ctx, p, target, x, y) {
+  const n = p.split;
+  p.split = 0;
+  const base = Math.atan2(p.vy, p.vx);
+  for (let i = 0; i < n; i++) {
+    const angle = base + (n > 1 ? (i / (n - 1) - 0.5) * SPLIT_FAN : 0);
+    addProjectile(ctx, {
+      kind: p.kind, x, y, vx: Math.cos(angle) * p.speed, vy: Math.sin(angle) * p.speed, gravity: p.gravity,
+      life: SPLIT_LIFE, size: p.size, damage: p.damage, crit: p.crit, knockback: p.knockback,
+      element: p.element, power: p.power, cause: p.cause, hits: [target.id],
+    });
+  }
+}
+
+/** Perk: turn a spent projectile round. After a hit it will not strike that target again; after its full range it strikes everything again. */
+function turnBack(p, afterHit) {
+  p.returning = true;
+  p.life = RETURN_LIFE;
+  p.gravity = 0;
+  p.pierce = p.pierceMax;
+  if (!afterHit) p.hits = null;
+}
+
+function explode(ctx, p, x, y) {
+  blastAt(ctx, x, y, p.blastRadius, p.damage, { element: p.element, power: p.power, knockback: p.knockback, stun: p.stun, crit: p.crit, kind: p.kind });
+  if (p.pool) addPool(ctx, x, y, p.pool, p.element, p.power);
+}
+
+/** A placed charge: falls to rest, waits out its fuse, explodes. Returns false when it is done. */
+function stepPlaced(ctx, p) {
+  const dt = ctx.dt;
+  if (p.gravity > 0) {
+    const y0 = p.y;
+    p.vy = Math.min(p.vy + p.gravity * dt, T.hero.maxFall);
+    p.y += p.vy * dt;
+    const rest = solidAt(ctx.level, p.x, p.y) || oneWayLanding(ctx.level, p.x, y0, p.x, p.y);
+    if (rest) {
+      p.y = rest.y0;
+      p.vy = 0;
+      p.gravity = 0;
+    }
+  }
+  p.fuse -= dt;
+  if (p.fuse > 0) return true;
+  explode(ctx, p, p.x, p.y - p.size);
+  return false;
+}
+
+function stepOne(ctx, p) {
+  if (p.fuse >= 0) return stepPlaced(ctx, p);
+  const dt = ctx.dt;
+  const x0 = p.x;
+  const y0 = p.y;
+  if (p.returning) { // home on the hero's chest
+    const h = ctx.hero;
+    const dx = h.x - p.x;
+    const dy = h.y - T.hero.muzzleY - p.y;
+    const d = Math.hypot(dx, dy);
+    if (d <= CATCH) return false;
+    p.vx = (dx / d) * p.speed;
+    p.vy = (dy / d) * p.speed;
+  } else {
+    p.vy += p.gravity * dt;
+  }
+  p.x += p.vx * dt;
+  p.y += p.vy * dt;
+  p.life -= dt;
+
+  // enemies and spawners, nearest first
+  for (let guard = 0; guard < 16; guard++) {
+    const target = firstHit(ctx, p, x0, y0);
+    if (!target) break;
+    const hx = x0 + (p.x - x0) * hitT;
+    const hy = y0 + (p.y - y0) * hitT;
+    if (p.blastRadius > 0) {
+      explode(ctx, p, hx, hy);
+      return false;
+    }
+    const blocked = shieldBlocks(target, x0, p.cause);
+    dealDamage(ctx, target, p.damage, {
+      element: p.element, power: p.power, stun: p.stun, crit: p.crit, cause: p.cause,
+      knockX: (p.vx >= 0 ? 1 : -1) * p.knockback, fromX: x0, x: hx, y: hy,
+    });
+    if (p.hits === null) p.hits = [];
+    p.hits.push(target.id);
+    if (p.split > 0 && !blocked) splitOff(ctx, p, target, hx, hy);
+    if (p.pierce <= 0 || blocked) {
+      if (!p.returns || p.returning) return false;
+      turnBack(p, true);
+      return true;
+    }
+    p.pierce -= 1;
+  }
+
+  // the level: solid ground and platforms; lobbed things also come down on one-way platforms
+  const level = ctx.level;
+  if (!p.returning) {
+    let solid = solidAt(level, p.x, p.y);
+    if (!solid && Math.abs(p.x - x0) + Math.abs(p.y - y0) > 14) solid = solidAt(level, (x0 + p.x) / 2, (y0 + p.y) / 2);
+    if (!solid && p.lands) solid = oneWayLanding(level, x0, y0, p.x, p.y);
+    if (solid) {
+      const fromAbove = y0 <= solid.y0;
+      if (p.blastRadius > 0) {
+        if (fromAbove) explode(ctx, p, p.x, solid.y0);
+        else explode(ctx, p, x0, y0);
+        return false;
+      }
+      if (p.ricochet <= 0) {
+        if (!p.returns) return false;
+        p.x = x0;
+        p.y = y0;
+        turnBack(p, false);
+        return true;
+      }
+      if (fromAbove) p.vy = -Math.abs(p.vy);
+      else if (y0 >= solid.y1) p.vy = Math.abs(p.vy);
+      else if (x0 <= solid.x0) p.vx = -Math.abs(p.vx);
+      else if (x0 >= solid.x1) p.vx = Math.abs(p.vx);
+      else return false;
+      p.ricochet -= 1;
+      p.x = x0;
+      p.y = y0;
+    }
+  }
+
+  if (p.life <= 0) {
+    if (!p.returns || p.returning) return false;
+    turnBack(p, false);
+  }
+  return p.x > -80 && p.x < level.width + 80 && p.y > -3000;
+}
+
+/** Advance every projectile of this hero one tick. */
+export function stepProjectiles(ctx) {
+  const list = ctx.projectiles;
+  let kept = 0;
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
+    if (stepOne(ctx, p)) {
+      const n = p.net;
+      n.x = p.x;
+      n.y = p.y;
+      n.vx = p.vx;
+      n.vy = p.vy;
+      list[kept++] = p;
+    }
+  }
+  list.length = kept;
+}

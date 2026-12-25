@@ -1,0 +1,265 @@
+// Item and talent numbers: how a base or a bonus scales with item level, how modifiers change a hero, and
+// how a modifier reads in plain words. Bases, bonuses and talents all describe their effects with the same
+// small record, so one function applies them and one function words them:
+//
+//   { stat, op, value }
+//   stat   a HeroStats field ('maxHealth'), or a field of its weapon, heavy, ability or perks
+//          ('primary.damage', 'heavy.charges', 'ability.duration', 'perks.returning').
+//          'attackSpeed' is shorthand for the primary's interval, burstGap and chargeTime together.
+//   op     'add'  value is added
+//          'pct'  the field is multiplied by 1 + the sum of the values (0.1 is +10%)
+//          'rate' the field is divided by 1 + the sum of the values (a time made 10% faster)
+//          'set'  the field becomes the value
+//          'perk' a HeroPerks behaviour is switched on, or merged with the one already there
+
+import { MAX_LEVEL, itemScale } from '../shared/scaling.js';
+
+/** Percentages on gear grow by this share of their level-1 size per item level: x1.58 at level 30. */
+export const PCT_GROWTH = 0.02;
+/** Whole-number bonuses ('step') are worth one more from this item level. */
+export const STEP_LEVEL = 16;
+
+/** A level or item level as a whole number from 1 to MAX_LEVEL; anything unreadable is 1. */
+export function clampLevel(level) {
+  const n = Math.round(Number(level));
+  return Number.isFinite(n) ? Math.min(MAX_LEVEL, Math.max(1, n)) : 1;
+}
+
+/** How much a percentage on an item of `ilvl` has grown since level 1. */
+export const pctScale = (ilvl) => 1 + PCT_GROWTH * (ilvl - 1);
+
+const decimalsOf = (step) => (step >= 1 ? 0 : Math.round(-Math.log10(step)));
+const roundTo = (value, decimals) => Number(value.toFixed(decimals));
+
+/** A raw level-1 bonus value carried to `ilvl` by the bonus's scaling rule and rounded to its step. */
+function scaleAffixValue(affix, raw, ilvl) {
+  const level = clampLevel(ilvl);
+  let value = raw;
+  if (affix.scale === 'item') value = raw * itemScale(level);
+  else if (affix.scale === 'pct') value = raw * pctScale(level);
+  else if (affix.scale === 'step') value = raw + (level >= STEP_LEVEL ? 1 : 0);
+  return roundTo(value, decimalsOf(affix.step));
+}
+
+/**
+ * The values a bonus can roll at an item level.
+ * @param {import('../data/affixes.js').Affix} affix
+ * @param {number} ilvl
+ * @returns {{min:number, max:number}}
+ */
+export function affixRange(affix, ilvl) {
+  return { min: scaleAffixValue(affix, affix.min, ilvl), max: scaleAffixValue(affix, affix.max, ilvl) };
+}
+
+/**
+ * One roll of a bonus: `t` in 0..1 picks a point in its range.
+ * @param {import('../data/affixes.js').Affix} affix
+ * @param {number} ilvl
+ * @param {number} t
+ */
+export function rollAffixValue(affix, ilvl, t) {
+  return scaleAffixValue(affix, affix.min + (affix.max - affix.min) * t, ilvl);
+}
+
+/**
+ * A primary base's weapon at an item level: damage grows by itemScale, everything else stays.
+ * @param {import('../data/items.js').ItemBase} base
+ * @param {number} ilvl
+ * @returns {import('../shared/contracts.js').WeaponSpec}
+ */
+export function weaponAt(base, ilvl) {
+  return { ...base.weapon, damage: base.weapon.damage * itemScale(clampLevel(ilvl)) };
+}
+
+/**
+ * A heavy base's weapon at an item level: damage and pool damage grow by itemScale.
+ * @param {import('../data/items.js').ItemBase} base
+ * @param {number} ilvl
+ * @returns {import('../shared/contracts.js').HeavySpec}
+ */
+export function heavyAt(base, ilvl) {
+  const scale = itemScale(clampLevel(ilvl));
+  const spec = base.heavy;
+  return { ...spec, damage: spec.damage * scale, pool: spec.pool ? { ...spec.pool, dps: spec.pool.dps * scale } : null };
+}
+
+/**
+ * What wearing a base changes, at an item level. Values marked 'item' grow like weapon damage, 'pct' gently.
+ * @param {import('../data/items.js').ItemBase} base
+ * @param {number} ilvl
+ * @returns {{stat:string, op:string, value:*}[]}
+ */
+export function baseMods(base, ilvl) {
+  const level = clampLevel(ilvl);
+  return base.mods.map((mod) => {
+    if (!mod.scale) return { stat: mod.stat, op: mod.op, value: mod.value };
+    const scaled = mod.value * (mod.scale === 'item' ? itemScale(level) : pctScale(level));
+    return { stat: mod.stat, op: mod.op, value: roundTo(scaled, Number.isInteger(mod.value) ? 0 : 3) };
+  });
+}
+
+/**
+ * What one rolled bonus changes. On a heavy item a weapon bonus changes that heavy, not the primary.
+ * @param {import('../data/affixes.js').Affix} affix
+ * @param {number} value   the rolled value
+ * @param {string} slot    the slot of the item it is on
+ * @returns {{stat:string, op:string, value:*}[]}
+ */
+export function affixMods(affix, value, slot) {
+  const mods = slot === 'heavy' && affix.heavyMods ? affix.heavyMods : affix.mods;
+  return mods.map((mod) => ({ stat: mod.stat, op: mod.op, value: mod.value === undefined ? value : mod.value }));
+}
+
+const ATTACK_SPEED_FIELDS = ['primary.interval', 'primary.burstGap', 'primary.chargeTime'];
+
+/** The object and key a dotted stat path points at, or null when the path leads nowhere (no heavy equipped). */
+function locate(stats, path) {
+  const parts = path.split('.');
+  let owner = stats;
+  for (let i = 0; i < parts.length - 1; i++) {
+    owner = owner[parts[i]];
+    if (owner === null || typeof owner !== 'object') return null;
+  }
+  const key = parts[parts.length - 1];
+  return key in owner ? [owner, key] : null;
+}
+
+/** Switch a perk on, or keep the better of two: more projectiles, the more frequent blast, the stronger frenzy. */
+function mergePerk(perks, key, value) {
+  if (!(key in perks)) return;
+  const current = perks[key];
+  if (typeof value === 'boolean') perks[key] = current || value;
+  else if (typeof value === 'number') perks[key] = current + value;
+  else if (key === 'nthShotBlast') {
+    perks[key] = current
+      ? { n: Math.min(current.n, value.n), radius: Math.max(current.radius, value.radius), mult: Math.max(current.mult, value.mult) }
+      : { n: value.n, radius: value.radius, mult: value.mult };
+  } else if (key === 'lowHealthFrenzy') {
+    perks[key] = current
+      ? { below: Math.max(current.below, value.below), haste: Math.max(current.haste, value.haste), healPct: Math.max(current.healPct, value.healPct) }
+      : { below: value.below, haste: value.haste, healPct: value.healPct };
+  }
+}
+
+/**
+ * Apply one layer of modifiers to a hero's numbers, in place. Within a layer the order of the modifiers does
+ * not matter: sets first, then everything added, then one multiplication and one division per field.
+ * Layers (gear, bonuses, talents) multiply with each other.
+ * @param {Object} stats  a HeroStats being built
+ * @param {{stat:string, op:string, value:*}[]} mods
+ */
+export function applyMods(stats, mods) {
+  const groups = new Map();
+  const group = (stat) => {
+    let g = groups.get(stat);
+    if (!g) groups.set(stat, g = { set: undefined, add: 0, pct: 0, rate: 0 });
+    return g;
+  };
+  for (const mod of mods) {
+    if (mod.op === 'perk') mergePerk(stats.perks, mod.stat.slice('perks.'.length), mod.value);
+    else if (mod.stat === 'attackSpeed') for (const field of ATTACK_SPEED_FIELDS) group(field).rate += mod.value;
+    else if (mod.op === 'set') group(mod.stat).set = mod.value;
+    else if (mod.op === 'add' || mod.op === 'pct' || mod.op === 'rate') group(mod.stat)[mod.op] += mod.value;
+  }
+  for (const [stat, g] of groups) {
+    const at = locate(stats, stat);
+    if (!at) continue;
+    const [owner, key] = at;
+    let value = g.set !== undefined ? g.set : owner[key];
+    if (typeof value === 'number') value = ((value + g.add) * Math.max(0.1, 1 + g.pct)) / Math.max(0.2, 1 + g.rate);
+    owner[key] = value;
+  }
+  return stats;
+}
+
+/**
+ * Damage per second of a primary against one target, every projectile hitting. Charge weapons are measured
+ * at full charge, bursts over the whole burst-and-rest cycle.
+ * @param {import('../shared/contracts.js').WeaponSpec} weapon
+ */
+export function weaponDps(weapon) {
+  const perShot = weapon.damage * weapon.count;
+  if (weapon.mode === 'burst') {
+    return (perShot * weapon.burstCount) / ((weapon.burstCount - 1) * weapon.burstGap + weapon.interval);
+  }
+  if (weapon.mode === 'charge') return (perShot * weapon.chargeMult) / (weapon.chargeTime + weapon.interval);
+  return perShot / weapon.interval;
+}
+
+// ------------------------------------------------------------------------------------------------ wording
+
+/** A number as a player reads it: whole from 100 up, otherwise at most `decimals` places, no trailing zeros. */
+export function plainNumber(value, decimals = 1) {
+  return String(roundTo(value, Math.abs(value) >= 100 ? 0 : decimals));
+}
+const percent = (value) => `${plainNumber(Math.abs(value) * 100)}%`;
+const signedPercent = (value) => `${value < 0 ? '-' : '+'}${percent(value)}`;
+const plural = (n, one, many) => (n === 1 ? one : many);
+const ORDINALS = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
+
+const share = (label) => (v) => `${signedPercent(v)} ${label}`;
+
+/** Wording for each stat and operation the data tables use. null: a detail of the line next to it. */
+const WORDING = {
+  'primary.damage|pct': share('primary damage'),
+  'primary.count|add': (v) => `+${v} ${plural(v, 'projectile', 'projectiles')} per shot`,
+  'primary.spread|add': null,
+  'primary.pierce|add': (v) => `Pierces ${v} more ${plural(v, 'enemy', 'enemies')}`,
+  'primary.size|pct': share('projectile size'),
+  'primary.knockback|pct': share('knockback'),
+  'primary.life|pct': share('range'),
+  'primary.speed|pct': share('projectile speed'),
+  'primary.chargeTime|rate': share('charge speed'),
+  'primary.element|set': (v) => `Primary deals ${v} damage`,
+  'primary.elementPower|set': (v) => `Element power ${plainNumber(v, 2)}`,
+  'attackSpeed|pct': share('attack speed'),
+  'heavy.damage|pct': share('heavy damage'),
+  'heavy.pool.dps|pct': null,
+  'heavy.cooldown|rate': share('heavy attack speed'),
+  'heavy.charges|add': (v) => `+${v} heavy ${plural(v, 'charge', 'charges')}`,
+  'ability.duration|add': (v) => `+${plainNumber(v, 2)} s ability duration`,
+  'maxHealth|add': (v) => `+${plainNumber(v)} max health`,
+  'maxHealth|pct': share('max health'),
+  'damageReduction|add': share('damage reduction'),
+  'moveSpeed|pct': share('move speed'),
+  'jumpSpeed|pct': share('jump speed'),
+  'airJumps|add': (v) => `+${v} air ${plural(v, 'jump', 'jumps')}`,
+  'groundMove|set': (v) => `Ground move: ${v}`,
+  'airMove|set': (v) => `Air move: ${v === 'airDash' ? 'air dash' : v}`,
+  'dodgeCooldown|rate': share('dodge recovery speed'),
+  'critChance|add': share('critical chance'),
+  'critMult|add': share('critical damage'),
+  'shoveDamage|pct': share('shove damage'),
+  'shoveKnockback|pct': share('shove knockback'),
+  'slamPower|add': share('slam and shockwave damage'),
+  'fervorGain|add': share('Fervor gain'),
+  'abilityGain|add': share('ability charge'),
+  'pickupRadius|pct': share('pickup range'),
+  'goldFind|add': share('gold'),
+  'xpGain|add': share('XP'),
+  'foodFind|add': share('food drops'),
+  'healOnKill|add': (v) => `+${plainNumber(v, 2)} health per kill`,
+  'thorns|add': (v) => `${plainNumber(v)} damage to enemies that hit you`,
+  'dmgVsSpawner|add': share('damage to spawners'),
+  'dmgVsElite|add': share('damage to elites'),
+  'dmgAirborne|add': share('damage while airborne'),
+  'dmgFullHealth|add': share('damage at full health'),
+  'dmgHighFervor|add': share('damage at high Fervor'),
+  'perks.nthShotBlast|perk': (v) => `Every ${ORDINALS[v.n] || `${v.n}th`} shot explodes for ${percent(v.mult)} damage`,
+  'perks.returning|perk': () => 'Thrown weapons fly back and hit again',
+  'perks.splitOnHit|perk': (v) => `Projectiles split into ${v} more on their first hit`,
+  'perks.critPierce|perk': () => 'Critical hits pierce every enemy',
+  'perks.dodgeBurst|perk': (v) => `Dodging fires ${v} projectiles in a ring`,
+  'perks.lowHealthFrenzy|perk': (v) => `Below ${percent(v.below)} health: ${percent(v.haste)} faster attacks, kills heal ${percent(v.healPct)} of max health`,
+  'perks.shockwave|perk': () => 'Shove and slam send a wave along the ground',
+};
+
+/**
+ * One modifier in plain words, numbers written plainly: "+10% primary damage".
+ * @param {{stat:string, op:string, value:*}} mod
+ * @returns {string|null}  null for a modifier that has no line of its own
+ */
+export function describeMod(mod) {
+  const word = WORDING[`${mod.stat}|${mod.op}`];
+  return word ? word(mod.value) : null;
+}

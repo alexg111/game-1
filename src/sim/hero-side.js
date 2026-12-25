@@ -1,0 +1,295 @@
+// The hero side: one per player. It owns one hero (movement, attacks, health), that hero's projectiles and
+// hit checks, pickups, drops, XP and gold, and it builds the ViewState. Everything it knows about the horde
+// and the other heroes comes from the link, and everything it tells them goes out through the link.
+
+import { ELEMENT, FX, MISSION_STATE, PICKUP } from '../shared/contracts.js';
+import { createRng, hash32 } from '../shared/rng.js';
+import { enemyDamageScale, enemyHealthScale } from '../shared/scaling.js';
+import { TUNING } from '../data/tuning.js';
+import { ENEMIES, SPAWNER } from '../data/enemies.js';
+import { createLevel } from './level.js';
+import { createRollingList, createRollingReader } from './rolling.js';
+import { emit } from './fx.js';
+import { createHero, healHero, stepBody } from './hero-body.js';
+import { createFervor, fervorKill, stepFervor } from './fervor.js';
+import { createWeapon, fireRing, sendWave, slamPower, stepPrimary, stepShove } from './hero-attacks.js';
+import { chargeAbility, createAbility, createHeavy, stepAbility, stepHeavy } from './hero-specials.js';
+import { stepProjectiles } from './projectiles.js';
+import { stepPools } from './pools.js';
+import { addShot, onExplosion, stepHazards, stepShots, stepSwings } from './hostiles.js';
+import { rollDrops, spawnPickup, stepPickups } from './pickups.js';
+import { blendSeen, createSeen, receiveHeroes, receiveHorde } from './seen.js';
+import { blastAt } from './hero-damage.js';
+import { buildView } from './hero-view.js';
+
+const T = TUNING;
+const GATE_HALF = 8; // half the thickness of a closed gate
+const SHARED_PROJECTILES = T.link.maxSharedProjectiles;
+const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 0, fire: false, heavy: false, dodge: false, shove: false, ability: false, interact: false });
+
+/**
+ * @typedef {Object} HeroState  what a hero side publishes on the link
+ * @property {string} id
+ * @property {string} classId
+ * @property {number} t          this side's clock
+ * @property {number} x
+ * @property {number} y
+ * @property {number} vx
+ * @property {number} vy
+ * @property {number} facing
+ * @property {number} aim
+ * @property {string} anim
+ * @property {number} animT
+ * @property {number} hp
+ * @property {number} maxHp
+ * @property {boolean} down
+ * @property {boolean} out       down with no second winds left
+ * @property {boolean} invuln
+ * @property {boolean} firing
+ * @property {number} charge
+ * @property {string|null} ability
+ * @property {Object} look
+ * @property {import('./hero-damage.js').DamageReport[]} reports  rolling list
+ * @property {Object[]} projs    this hero's projectiles, for the other players' screens
+ */
+
+function onDeath(ctx, death) {
+  const totals = ctx.totals;
+  totals.deathsSeen += 1;
+  const body = death.type === 'spawner' ? SPAWNER : ENEMIES[death.type];
+  const feet = death.y + (body ? body.h / 2 : 0); // a death is recorded at the middle of the body; the event goes at its feet
+  emit(ctx, FX.KILL, death.x, feet, { kind: death.type, hero: death.killerId || undefined });
+  if (death.type === 'spawner') emit(ctx, FX.SPAWNER_DEAD, death.x, feet, {});
+  if (!death.rewarded) return;
+  rollDrops(ctx, death);
+  if (death.killerId !== ctx.heroId) return;
+  totals.kills += 1;
+  fervorKill(ctx);
+  const stats = ctx.stats;
+  const points = (body ? body.killPoints : 1) * (1 + T.fervor.abilityPerStep * ctx.fervor.step) * stats.abilityGain;
+  chargeAbility(ctx, points);
+  // kills that heal: the healOnKill stat, and the lowHealthFrenzy perk while under its threshold
+  const h = ctx.hero;
+  const frenzy = stats.perks.lowHealthFrenzy;
+  let heal = stats.healOnKill;
+  if (frenzy && h.hp < h.maxHp * frenzy.below) heal += h.maxHp * frenzy.healPct;
+  if (heal > 0) healHero(ctx, heal);
+  // a radiant kill can leave a small healing mote; the roll is seeded per death and hero
+  if (death.element === ELEMENT.RADIANT && death.power > 0) {
+    const roll = hash32(ctx.seed, 'mote', death.seq, ctx.heroId) / 4294967296;
+    if (roll < T.elements.moteChance * death.power) spawnPickup(ctx, PICKUP.MOTE, death.x, death.y, 0, { vx: 0, vy: -160 });
+  }
+}
+
+/** React to a newly arrived horde state: must-arrive lists, then the things that show up as differences. */
+function onHordeState(ctx, state, was) {
+  ctx.readers.deaths.read(state.deaths, (d) => onDeath(ctx, d));
+  ctx.readers.shots.read(state.shots, (s) => addShot(ctx, s));
+  ctx.readers.explosions.read(state.explosions, (e) => onExplosion(ctx, e));
+  ctx.readers.boons.read(state.boons, (b) => spawnPickup(ctx, b.kind, b.x, b.y, 0));
+
+  // closed gates stop heroes
+  ctx.walls.length = 0;
+  for (const g of state.gates) {
+    if (!g.open) ctx.walls.push({ x0: g.x - GATE_HALF, x1: g.x + GATE_HALF, y0: -100000, y1: 100000 });
+  }
+  if (!was) return;
+  const h = ctx.hero;
+  for (let i = 0; i < state.gates.length; i++) {
+    const g = state.gates[i];
+    if (g.open && was.gates[i] && !was.gates[i].open) emit(ctx, FX.GATE_OPEN, g.x, ctx.mission.groundY, {});
+  }
+  for (let i = 0; i < state.spawners.length; i++) {
+    const s = state.spawners[i];
+    const before = was.spawners[i];
+    if (before && s.stage !== before.stage && !s.dead) emit(ctx, FX.SPAWNER_STAGE, s.x, s.y, { value: s.stage });
+  }
+  if (state.beat !== was.beat) {
+    emit(ctx, FX.BEAT, h.x, h.y, { kind: state.beat });
+    if (state.beat === 'toll') emit(ctx, FX.TOLL, h.x, h.y, {});
+  }
+  if (state.state !== MISSION_STATE.PLAYING) endMission(ctx, state.state);
+}
+
+function slamLanding(ctx) {
+  const h = ctx.hero;
+  const damage = ctx.stats.primary.damage * T.slam.damageMult * slamPower(ctx.stats);
+  blastAt(ctx, h.x, h.y - 10, T.slam.radius, damage, { knockback: T.slam.knockback, kind: 'slam' });
+  if (ctx.stats.perks.shockwave) {
+    sendWave(ctx, -1);
+    sendWave(ctx, 1);
+  }
+}
+
+function publish(ctx) {
+  const h = ctx.hero;
+  const pub = ctx.pub;
+  pub.t = ctx.t;
+  pub.x = h.x;
+  pub.y = h.y;
+  pub.vx = h.vx;
+  pub.vy = h.vy;
+  pub.facing = h.facing;
+  pub.aim = h.aim;
+  pub.anim = h.anim;
+  pub.animT = h.animT;
+  pub.hp = h.hp;
+  pub.maxHp = h.maxHp;
+  pub.down = h.down;
+  pub.out = h.out || ctx.left; // a hero who has left counts as out of the fight
+  pub.invuln = h.invulnT > 0;
+  pub.firing = ctx.weapon.firing;
+  pub.charge = ctx.weapon.charge;
+  pub.ability = ctx.ability.activeT > 0 ? ctx.stats.ability.id : null;
+  const projs = pub.projs;
+  projs.length = 0;
+  const mine = ctx.projectiles;
+  const n = Math.min(mine.length, SHARED_PROJECTILES);
+  for (let i = 0; i < n; i++) projs.push(mine[i].net);
+  ctx.endpoint.publish(pub);
+}
+
+/** The mission ends for this hero, once: stop the clock, fix the result, tell the renderer. */
+function endMission(ctx, state) {
+  if (ctx.over) return;
+  const h = ctx.hero;
+  ctx.over = state;
+  ctx.endTime = ctx.t;
+  ctx.result = makeResult(ctx);
+  emit(ctx, FX.MISSION_END, h.x, h.y, { kind: state });
+}
+
+/** The result of a mission that is over for this hero. Score is gold collected minus a penalty for each down. */
+function makeResult(ctx) {
+  const totals = ctx.totals;
+  const score = Math.max(0, totals.gold - T.score.downPenalty * totals.downs);
+  let stars = 0;
+  if (ctx.over === MISSION_STATE.COMPLETE) for (const need of ctx.mission.stars) if (score >= need) stars++;
+  return {
+    missionId: ctx.mission.id, state: ctx.over, time: ctx.endTime, kills: totals.kills, gold: totals.gold, xp: totals.xp,
+    downs: totals.downs, score, stars, items: totals.items.slice(), fervorPeak: ctx.fervor.peak,
+  };
+}
+
+/**
+ * Create one player's side of the simulation.
+ * @param {Object} options
+ * @param {string} options.heroId
+ * @param {import('../shared/contracts.js').HeroStats} options.stats
+ * @param {import('../shared/contracts.js').MissionDef} options.mission
+ * @param {import('../link/loopback.js').LinkEndpoint} options.endpoint
+ * @param {import('../shared/contracts.js').DropRoller} options.dropRoller
+ * @param {number} options.seed
+ * @returns {{step: (input: import('../shared/contracts.js').HeroInput, dt: number) => void,
+ *   view: () => import('../shared/contracts.js').ViewState,
+ *   result: () => import('../shared/contracts.js').MissionResult|null,
+ *   abandon: () => import('../shared/contracts.js').MissionResult,
+ *   debug: Object}}
+ *   `result` is null until the mission is over for this hero. `abandon` leaves the mission early: it ends as a
+ *   failure for this hero, keeping what was collected. `debug` is the side's internal state, for tests and tools only
+ */
+export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, seed }) {
+  const level = createLevel(mission);
+  const ctx = {
+    heroId, stats, mission, level, endpoint, dropRoller, seed,
+    rng: createRng(hash32(seed, 'hero', heroId)),
+    t: 0,
+    dt: 0,
+    hero: createHero(stats, mission, level),
+    prevInput: { ...IDLE }, // a copy of last tick's input: press edges are found against it
+    aimX: 0,
+    aimY: 0,
+    walls: mission.zones.map((z) => ({ x0: z.x1 - GATE_HALF, x1: z.x1 + GATE_HALF, y0: -100000, y1: 100000 })),
+    seen: createSeen(),
+    readers: { deaths: createRollingReader(), shots: createRollingReader(), explosions: createRollingReader(), boons: createRollingReader() },
+    reports: createRollingList(T.link.rollWindow),
+    events: [],
+    nextId: 1,
+    projectiles: [],
+    shots: [],
+    pickups: [],
+    pools: [],
+    weapon: createWeapon(),
+    heavy: createHeavy(stats),
+    ability: createAbility(),
+    fervor: createFervor(),
+    shoveCd: 0,
+    totals: { gold: 0, xp: 0, kills: 0, downs: 0, items: [], deathsSeen: 0, hurtBy: { shot: 0, blast: 0 } }, // hurtBy counts hits taken, by source, for tuning
+    enemyDamage: enemyDamageScale(mission.level),
+    enemyHealth: enemyHealthScale(mission.level),
+    left: false, // this hero abandoned the mission
+    over: null, // MISSION_STATE.COMPLETE or FAILED once this side has seen the mission end
+    endTime: 0,
+    result: null,
+    landed: false,
+    slamLanded: false,
+    dodged: false,
+    pub: null,
+  };
+  ctx.pub = { id: heroId, classId: stats.classId, look: stats.look, reports: ctx.reports.list, projs: [] };
+
+  function step(input, dt) {
+    const inp = input || IDLE;
+    ctx.dt = dt;
+    ctx.t += dt;
+    ctx.aimX = inp.aimX;
+    ctx.aimY = inp.aimY;
+
+    const peers = endpoint.peers();
+    const was = ctx.seen.horde;
+    const fresh = receiveHorde(ctx.seen, peers, ctx.t, dt, (rec) => {
+      if (rec.state === 'spawn') emit(ctx, FX.SPAWN, rec.x, rec.y, { kind: rec.type });
+    });
+    receiveHeroes(ctx.seen, peers, heroId, ctx.t, dt);
+    blendSeen(ctx.seen, ctx.t, dt);
+    if (fresh) onHordeState(ctx, fresh, was);
+
+    stepBody(ctx, inp);
+    if (ctx.slamLanded) slamLanding(ctx);
+    if (ctx.dodged) {
+      ctx.dodged = false;
+      if (stats.perks.dodgeBurst > 0 && !ctx.over) fireRing(ctx, stats.perks.dodgeBurst);
+    }
+    stepShove(ctx, inp);
+    stepPrimary(ctx, inp);
+    stepHeavy(ctx, inp);
+    stepAbility(ctx, inp);
+    stepProjectiles(ctx);
+    stepPools(ctx);
+    stepShots(ctx);
+    stepSwings(ctx);
+    stepHazards(ctx);
+    stepPickups(ctx);
+    if (!ctx.over) stepFervor(ctx);
+
+    ctx.reports.prune(ctx.t);
+    const prev = ctx.prevInput; // copied, in case the caller reuses its input object
+    prev.jump = inp.jump;
+    prev.down = inp.down;
+    prev.dodge = inp.dodge;
+    prev.shove = inp.shove;
+    prev.heavy = inp.heavy;
+    prev.ability = inp.ability;
+    prev.fire = inp.fire;
+    publish(ctx);
+  }
+
+  return {
+    step,
+    view: () => buildView(ctx),
+    result: () => ctx.result,
+    /**
+     * Leave the mission early. If it is not over yet it ends now, for this hero, as a failure: gold, XP, kills
+     * and items collected so far are kept, and there are no stars. Returns the result (the same object
+     * `result()` returns from then on). After the mission has ended this just returns the existing result.
+     */
+    abandon() {
+      if (!ctx.over) {
+        ctx.left = true;
+        endMission(ctx, MISSION_STATE.FAILED);
+      }
+      return ctx.result;
+    },
+    debug: ctx,
+  };
+}

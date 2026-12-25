@@ -1,0 +1,157 @@
+// Every number the simulation is tuned by, except per-enemy stats (data/enemies.js) and level layouts
+// (data/missions). Starting values come from docs/ARCHITECTURE.md; the rest were tuned against the plan's
+// feel targets. Distances are px, times are seconds, speeds are px/s.
+
+import { SPAWN_TIME } from '../shared/contracts.js';
+
+export const TUNING = Object.freeze({
+  gravity: 2400,
+
+  hero: Object.freeze({
+    w: 28,
+    h: 56,
+    lowH: 26, // hit box height while sliding: hostile shots pass over it
+    muzzleY: 34, // shots leave from this far above the feet
+    accelGround: 4200,
+    accelAir: 2800,
+    maxFall: 1500,
+    coyote: 0.1, // a jump still counts this long after walking off a ledge
+    jumpBuffer: 0.1, // a jump pressed this long before landing still happens
+    jumpCut: 0.45, // releasing jump while rising keeps this share of the upward speed
+    airJumpMult: 0.92,
+    dropThrough: 0.22, // one-way platforms are ignored this long after down + jump
+    hurtImmune: 0.5,
+    hurtKnockX: 240,
+    hurtKnockY: 220,
+  }),
+
+  dodge: Object.freeze({ distance: 220, time: 0.18, immune: 0.25 }),
+  slide: Object.freeze({ distance: 340, time: 0.4 }),
+  slam: Object.freeze({ speed: 1700, minHeight: 30, radius: 120, damageMult: 3, knockback: 520 }),
+  glide: Object.freeze({ fallSpeed: 110 }),
+
+  shove: Object.freeze({
+    reach: 70,
+    back: 16, // also catches things this far behind the hero
+    height: 70,
+    cooldown: 0.6,
+    deflectSpeed: 1.4, // a batted shot flies back this much faster
+    deflectDamage: 20, // damage of a batted shot at level 1 (scaled like enemy health)
+  }),
+  shockwave: Object.freeze({ speed: 700, life: 0.5, damageMult: 1.5, height: 44, knockback: 260 }),
+
+  fervor: Object.freeze({
+    steps: Object.freeze([0, 8, 20, 36, 56, 80]), // chained kills needed for steps 0 to 5
+    drainDelay: 3,
+    drainPerSecond: 3,
+    goldXpPerStep: 0.25,
+    abilityPerStep: 0.2,
+    highStep: 4, // dmgHighFervor applies from here
+  }),
+
+  volley: Object.freeze({ reach: 600, arrowsPerSecond: 18, fallSpeed: 1500, height: 660, slant: 0.12, size: 5 }),
+  whirl: Object.freeze({ radius: 95, tick: 0.25, knockback: 160 }),
+
+  heavy: Object.freeze({
+    lobSpeed: 900,
+    lobGravity: 1800,
+    lobLife: 3,
+    boltRange: 1400,
+    boltHalfWidth: 14,
+    coneHalfAngle: 35, // degrees
+    poolTick: 0.5,
+  }),
+
+  closeRange: 120, // closeRangeBonus applies inside this distance
+  food: Object.freeze({ healPct: 0.25, dropChance: 0.03 }),
+  mote: Object.freeze({ healPct: 0.03 }),
+  secondWind: Object.freeze({ count: 2, delay: 2, healthPct: 0.5, immune: 1.5 }),
+  score: Object.freeze({ downPenalty: 150 }),
+
+  pickup: Object.freeze({
+    magnetSpeed: 760,
+    collect: 22,
+    armTime: 0.3, // a fresh pickup cannot be collected for this long, so it is seen to drop
+    maxGold: 120, // more gold pickups than this and the oldest is folded into the newest: nothing is lost
+    ttl: Object.freeze({ gold: 30, food: 45, item: 180, charge: 45, mote: 10 }),
+  }),
+
+  link: Object.freeze({
+    rollWindow: 1, // rolling-list entries are repeated in every state for this long
+    maxEvents: 256, // FX events kept between two view() calls
+    maxSharedProjectiles: 40,
+  }),
+
+  crowd: Object.freeze({ base: 60, perExtraHero: 30 }),
+
+  director: Object.freeze({
+    build: 25,
+    buildShrink: 0.85,
+    buildFloor: 10,
+    breather: 10,
+    tollSpawnTime: 2.5, // a Toll wave arrives over this long
+    tollMin: 4,
+    tollMax: 14,
+    tollClearShare: 0.25, // the Toll ends once this share of its wave, or less, is still alive
+    tollPerExtraHero: 0.5,
+    trickleEvery: 1.0,
+    viewMargin: 60, // "just outside the view" is this far past the screen edge
+    spawnTime: SPAWN_TIME, // climbing out of the ground: the contract's number, shared with the renderer
+    foodSpread: 160, // Breather food lands within this distance of the heroes
+  }),
+
+  // Zone locks (see ZoneLock in shared/contracts.js). 'graves' needs no numbers.
+  holdout: Object.freeze({
+    enter: 200, // the timer starts when a living hero is this far inside the zone
+    build: 7, // while the timer runs the beats are short: Tolls close together, brief breathers
+    breather: 3,
+    tollMin: 3,
+    tollMax: 6,
+  }),
+  slay: Object.freeze({
+    fromEnd: 160, // the champion appears this far short of the zone's gate
+    escort: 18, // enemies from the zone mix that come with it (crowd cap allowing)
+    escortSpread: 140,
+    scale: 1.4, // the champion is this much bigger than its kind: body, target box and all
+  }),
+
+  elements: Object.freeze({
+    weak: 1.5,
+    resist: 0.5,
+    burnTime: 3,
+    burnShare: 0.25, // burn damage per second, as a share of the hit that lit it
+    igniteRadius: 80,
+    igniteShare: 0.6, // a fire that spreads from a dying enemy burns this much weaker than its source
+    chillPerHit: 0.34,
+    chillDecay: 0.2, // per second
+    chillSlow: 0.5, // speed lost at full chill
+    freezeTime: 2,
+    shatterBonus: 1.5,
+    arcTargets: 3,
+    arcRadius: 170,
+    arcShare: 0.5,
+    shockTime: 0.4,
+    blightTime: 4,
+    blightShare: 0.12, // damage per second per stack, as a share of the hit
+    blightMaxStacks: 5,
+    radiantBonus: 1.25,
+    moteChance: 0.2, // per radiant kill, times elementPower
+  }),
+
+  elite: Object.freeze({
+    chance: 1 / 80, // of spawns from `fromZone` on: about ten a mission, each one a guaranteed piece of gear
+    fromZone: 1, // zone index (0-based) from which elites appear
+    healthMult: 5,
+    hasteMult: 1.5,
+    splitCopies: 2,
+    splitHealth: 0.5,
+    splitScale: 0.7,
+    moltenTrailEvery: 0.6,
+    moltenFireTime: 2.5,
+    moltenFireRadius: 34,
+    moltenFireDamage: 5,
+    moltenBurst: Object.freeze({ radius: 130, heroDamage: 20, enemyDamage: 0 }),
+    leechRadius: 160,
+    leechHealShare: 0.25, // of each neighbour's max health
+  }),
+});

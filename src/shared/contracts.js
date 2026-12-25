@@ -7,6 +7,7 @@ export const DT = 1 / TICK_HZ;
 export const VIEW_W = 1280; // logical viewport, in world pixels
 export const VIEW_H = 720;
 export const HORDE_PEER = 'horde'; // peer id of the horde side on the link
+export const SPAWN_TIME = 0.6; // seconds an enemy spends climbing out (its 'spawn' state)
 
 export const CLASS = Object.freeze({ FLETCHER: 'fletcher', REAVER: 'reaver', HEXER: 'hexer', WARDEN: 'warden' });
 export const ENEMY = Object.freeze({
@@ -119,6 +120,7 @@ export const FX = Object.freeze({
  * @property {AbilitySpec} ability
  * @property {number} shoveDamage
  * @property {number} shoveKnockback
+ * @property {number} slamPower        multiplier on slam and shockwave damage, 1 is base
  * @property {number} fervorGain       multiplier, 1 is base
  * @property {number} abilityGain      multiplier, 1 is base
  * @property {number} pickupRadius     px
@@ -162,6 +164,9 @@ export const FX = Object.freeze({
  * @property {string} cause      'hit' | 'fire' | 'blast' | 'status' | 'other'
  * @property {number} level      enemy level
  * @property {boolean} rewarded  false when this death gives no gold, XP or loot (a reassembled Risen dying again)
+ * @property {string|null} element  element of the killing blow
+ * @property {number} power     elementPower of the killing blow, 0 without an element
+ * @property {boolean} champion true for a zone's 'slay' target
  */
 
 /**
@@ -183,11 +188,11 @@ export const FX = Object.freeze({
 
 /**
  * @typedef {Object} Item
- * @property {string} uid       unique within a save
+ * @property {string} uid       unique within a save once the save has taken the item in ('i1', 'i2', ...); a drop, a chest item or a merchant item carries a temporary id until then
  * @property {string} base      base id from data/items
  * @property {string} slot      'primary'|'heavy'|'helm'|'armor'|'boots'|'cloak'|'trinket'
  * @property {string|null} classId  set for primaries, null otherwise
- * @property {number} rarity    index into RARITY
+ * @property {number} rarity    index into RARITY; 4 (legendary) is not generated yet, and a save that holds one reads it as 3
  * @property {number} ilvl      item level, 1..30
  * @property {{id:string, value:number}[]} affixes  rolled bonuses
  * @property {string|null} legendary  legendary power id, or null
@@ -217,6 +222,14 @@ export const FX = Object.freeze({
  */
 
 /**
+ * What opens a zone's gate. Spawners are the goal only when the lock says so; otherwise closing them just slows the flood.
+ *   graves:  every spawner in the zone is destroyed (the default when a zone has no lock)
+ *   holdout: the heroes survive this many seconds after entering the zone
+ *   slay:    the heroes kill the champion that appears as they near the zone's gate; `name` is what the HUD calls it ("the Barrow Giant")
+ * @typedef {{type:'graves'} | {type:'holdout', seconds:number} | {type:'slay', enemy:string, elite:string|null, healthMult:number, name?:string}} ZoneLock
+ */
+
+/**
  * @typedef {Object} MissionDef
  * @property {string} id
  * @property {string} name
@@ -227,8 +240,8 @@ export const FX = Object.freeze({
  * @property {number} level       enemy and item level
  * @property {number} width       px
  * @property {number} groundY     y of the ground surface; solid everywhere below it
- * @property {{x:number,y:number,w:number,h:number,oneWay:boolean}[]} platforms
- * @property {{x0:number, x1:number, spawners:{x:number,y:number}[], mix:Object<string,number>, tollSize:number}[]} zones  a gate stands at each zone's x1 until its spawners are destroyed
+ * @property {{x:number,y:number,w:number,h:number,oneWay:boolean}[]} platforms  (x, y) is the top-left corner
+ * @property {{x0:number, x1:number, spawners:{x:number,y:number}[], mix:Object<string,number>, tollSize:number, lock?:ZoneLock}[]} zones  a gate stands at each zone's x1 until the zone's lock is met
  * @property {{x:number}} start
  * @property {{x:number}} end     reaching it after the last gate completes the mission
  * @property {number[]} stars     score needed for 1, 2 and 3 stars
@@ -261,10 +274,10 @@ export const FX = Object.freeze({
  * @property {EnemyView[]} enemies
  * @property {SpawnerView[]} spawners
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
- * @property {{id:number, kind:string, x:number, y:number, vx:number, vy:number, deflected:boolean}[]} shots  hostile projectiles
- * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles
- * @property {{id:number, kind:string, x:number, y:number, amount:number, rarity:number, ttl:number}[]} pickups  this hero's own pickups
- * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null}[]} areas  lingering areas: 'pool', 'telegraph', 'whirl', 'volley'
+ * @property {{id:number, kind:string, x:number, y:number, vx:number, vy:number, deflected:boolean}[]} shots  hostile projectiles; kind names the look ('bonearrow')
+ * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), or the ability id ('volley')
+ * @property {{id:number, kind:string, x:number, y:number, amount:number, rarity:number, ttl:number}[]} pickups  this hero's own pickups; (x, y) is the centre of a 12 px box, so 6 px above what it rests on
+ * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null}[]} areas  lingering areas. 'telegraph' (a blast about to happen), 'whirl' and 'hazard' (hostile, hurts heroes): (x, y) is the centre of a circle of radius r. 'pool' (friendly): the middle of the puddle at ground height. 'volley': the middle of the strip at ground height, r is half its length
  * @property {FxEvent[]} events   everything that happened since the previous view() call
  * @property {HudView} hud
  */
@@ -301,13 +314,17 @@ export const FX = Object.freeze({
  * @property {number} facing    1 or -1
  * @property {number} hp        0..1
  * @property {'spawn'|'move'|'windup'|'attack'|'charge'|'fuse'|'stun'|'frozen'} state
- * @property {number} stateT    seconds in the current state
+ * @property {number} stateT    seconds in the current state (for a pile: since it fell)
  * @property {string|null} elite
  * @property {number} burn      0..1 status intensities
  * @property {number} frost
  * @property {number} shock
  * @property {number} blight
  * @property {number} flash     seconds since last damaged (for hit flash), large if never
+ * @property {number} scale     size relative to normal, for drawing and for its hit box; 1 for ordinary enemies
+ * @property {boolean} shield   true while a shielded elite's shield is still up
+ * @property {boolean} champion true for the zone's 'slay' target
+ * @property {number} [aim]     radians; where a shooter is aiming, during its 'windup' and 'attack'
  */
 
 /**
@@ -323,19 +340,24 @@ export const FX = Object.freeze({
  */
 
 /**
+ * Where (x, y) is, by type: the middle of the body for hit, crit, explode, deflect, heroHurt and ability; chest
+ * height in front of the hero for shove; the top of the hero for heal, fervorUp and fervorDown; the feet for kill,
+ * spawn, dodge, jump, land, revive, heroDown, spawnerStage and spawnerDead; the foot of the gate for gateOpen; the
+ * hero for toll, beat and missionEnd.
  * @typedef {Object} FxEvent
  * @property {string} type      FX value
  * @property {number} x
  * @property {number} y
- * @property {number} [value]   damage, heal or gold amount
+ * @property {number} [value]   damage, heal or gold amount; for the pickup of an item, its rarity
  * @property {string} [kind]    enemy type, pickup kind, weapon id or ability id
  * @property {string|null} [element]
- * @property {number} [r]       radius for explosions
+ * @property {number} [r]       radius for explosions; for 'heavy', how far the weapon reaches (a bolt's length, otherwise its blast radius)
  * @property {string} [hero]    hero id involved
  */
 
 /**
  * @typedef {Object} HudView
+ * @property {number} level       the hero's level
  * @property {number} hp
  * @property {number} maxHp
  * @property {number} fervorStep   0..5
@@ -347,7 +369,7 @@ export const FX = Object.freeze({
  * @property {number} heavyCharges
  * @property {number} heavyMax
  * @property {number} secondWinds
- * @property {{zone:number, zones:number, spawnersLeft:number, spawnersTotal:number, gateOpen:boolean}} objective
+ * @property {{zone:number, zones:number, lock:string, spawnersLeft:number, spawnersTotal:number, timeLeft:number|null, target:string|null, targetHp:number|null, gateOpen:boolean}} objective  lock is the active zone's ZoneLock type; timeLeft is for 'holdout'; for 'slay', target (an ENEMY value) is set from the start, and targetHp (0..1) is null until the champion has appeared, then its health, then 0 once it is dead
  * @property {string} beat         BEAT value
  * @property {number|null} tollIn  seconds to the next Toll, or null
  * @property {string} state        MISSION_STATE value

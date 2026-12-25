@@ -1,0 +1,143 @@
+// Elements and statuses, decided on the horde side from damage reports.
+//   fire:    burns over time; a burning enemy that dies ignites its neighbours, more weakly
+//   frost:   chills (slows), then freezes; a frozen enemy cannot act and takes a shatter bonus
+//   storm:   arcs to the nearest few enemies
+//   blight:  a stacking damage over time that also strips toughness
+//   radiant: bonus damage (its healing motes are the hero side's business)
+// A faction weakness adds 50% and a resistance removes 50% (data/enemies.js).
+
+import { ELEMENT } from '../shared/contracts.js';
+import { TUNING } from '../data/tuning.js';
+import { factionMultiplier } from '../data/enemies.js';
+
+const E = TUNING.elements;
+
+/** The status fields every enemy starts with. */
+export function freshStatuses() {
+  return { burnT: 0, burnDps: 0, burnBy: null, chill: 0, frozenT: 0, shockT: 0, blightStacks: 0, blightDps: 0, blightT: 0, blightBy: null };
+}
+
+/** The share of every hit an enemy shrugs off: its toughness, unless blight has stripped it. */
+export function toughnessOf(e) {
+  return e.def.toughness && e.blightStacks === 0 ? e.def.toughness : 0;
+}
+
+/**
+ * Damage of a hit after the faction's weakness or resistance, the radiant bonus and the shatter bonus,
+ * before toughness.
+ */
+export function elementalDamage(H, e, damage, element, power) {
+  let dealt = damage * factionMultiplier(H.mission.faction, element, E);
+  if (element === ELEMENT.RADIANT && power > 0) dealt *= 1 + (E.radiantBonus - 1) * power;
+  if (e.frozenT > 0) dealt *= E.shatterBonus;
+  return dealt;
+}
+
+/** Blight lands before toughness is counted, so the blighting hit already bites in full. */
+export function addBlightStack(e, by) {
+  e.blightStacks = Math.min(E.blightMaxStacks, e.blightStacks + 1);
+  e.blightT = E.blightTime;
+  e.blightBy = by;
+}
+
+/**
+ * The lasting effect of an elemental hit that dealt `dealt` damage.
+ * @param {Object} H horde-side context
+ * @param {Object} e the enemy hit
+ * @param {string} element
+ * @param {number} power  elementPower of the hit; 1 is the baseline
+ * @param {number} dealt  damage the hit did, after every multiplier
+ * @param {string|null} by  hero id credited with what the status goes on to do
+ */
+export function applyStatus(H, e, element, power, dealt, by) {
+  if (element === ELEMENT.FIRE) {
+    const dps = dealt * E.burnShare * power;
+    if (dps >= e.burnDps) {
+      e.burnDps = dps;
+      e.burnBy = by;
+    }
+    e.burnT = E.burnTime;
+  } else if (element === ELEMENT.FROST) {
+    if (e.frozenT <= 0) {
+      e.chill += E.chillPerHit * power;
+      if (e.chill >= 1) {
+        e.chill = 1;
+        e.frozenT = E.freezeTime;
+      }
+    }
+  } else if (element === ELEMENT.STORM) {
+    e.shockT = E.shockTime;
+    const near = [];
+    const enemies = H.enemies;
+    for (let i = 0; i < enemies.length; i++) {
+      const o = enemies[i];
+      if (o === e || o.dead) continue;
+      const d = Math.hypot(o.x - e.x, o.y - o.h / 2 - (e.y - e.h / 2));
+      if (d > E.arcRadius) continue;
+      let at = near.length;
+      while (at > 0 && near[at - 1].d > d) at--;
+      if (at < E.arcTargets) {
+        near.splice(at, 0, { o, d });
+        if (near.length > E.arcTargets) near.pop();
+      }
+    }
+    for (const { o } of near) {
+      o.shockT = E.shockTime;
+      H.hurt(o, dealt * E.arcShare * power, by, 'status', false, element, 0);
+    }
+  } else if (element === ELEMENT.BLIGHT) {
+    const dps = dealt * E.blightShare * power;
+    if (dps > e.blightDps) e.blightDps = dps;
+  }
+}
+
+/** A burning enemy has died: the fire jumps to its neighbours, weaker than it was. */
+export function spreadFire(H, e) {
+  const dps = e.burnDps * E.igniteShare;
+  if (dps < 0.02 * H.healthScale) return;
+  const enemies = H.enemies;
+  for (let i = 0; i < enemies.length; i++) {
+    const o = enemies[i];
+    if (o === e || o.dead || Math.abs(o.x - e.x) > E.igniteRadius || Math.abs(o.y - e.y) > E.igniteRadius) continue;
+    if (dps > o.burnDps) {
+      o.burnDps = dps;
+      o.burnBy = e.burnBy;
+    }
+    o.burnT = E.burnTime;
+  }
+}
+
+/** Per-tick upkeep of one enemy's statuses: damage over time, thawing, and how slow the chill makes it. */
+export function tickStatuses(H, e) {
+  const dt = H.dt;
+  if (e.burnT > 0) {
+    e.burnT -= dt;
+    H.hurt(e, e.burnDps * dt, e.burnBy, 'fire', true, ELEMENT.FIRE, 0);
+    if (e.dead) return;
+    if (e.burnT <= 0) {
+      e.burnT = 0;
+      e.burnDps = 0;
+    }
+  }
+  if (e.blightT > 0) {
+    e.blightT -= dt;
+    H.hurt(e, e.blightStacks * e.blightDps * dt, e.blightBy, 'status', true, ELEMENT.BLIGHT, 0);
+    if (e.dead) return;
+    if (e.blightT <= 0) {
+      e.blightT = 0;
+      e.blightStacks = 0;
+      e.blightDps = 0;
+    }
+  }
+  if (e.frozenT > 0) {
+    e.frozenT -= dt;
+    if (e.frozenT <= 0) {
+      e.frozenT = 0;
+      e.chill = 0;
+    }
+  } else if (e.chill > 0) {
+    e.chill = Math.max(0, e.chill - E.chillDecay * dt);
+  }
+  if (e.shockT > 0) e.shockT -= dt;
+  e.slow = e.frozenT > 0 ? 0 : 1 - E.chillSlow * e.chill;
+}

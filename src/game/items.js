@@ -1,0 +1,232 @@
+// The item generator, and what the camp screens need to show, sort and sell an item.
+// An item is a base (data/items.js), a rarity and rolled bonuses (data/affixes.js). All rolls come from the
+// seeded generator passed in, so every drop can be reproduced.
+
+import { itemScale, rewardScale } from '../shared/scaling.js';
+import { BASES, BASE_BY_ID, ITEM_SLOTS, SLOT_NAMES } from '../data/items.js';
+import { AFFIXES, AFFIX_BY_ID } from '../data/affixes.js';
+import { affixMods, affixRange, baseMods, clampLevel, describeMod, heavyAt, plainNumber, rollAffixValue, weaponAt } from './modifiers.js';
+import { SELL_BASE } from './pacing.js';
+
+/** Baseline share of gear drops by rarity index (the plan's table): common, fine, rare, epic, legendary. */
+export const RARITY_ODDS = Object.freeze([0.55, 0.28, 0.12, 0.045, 0.005]);
+/** Rolled bonuses by rarity index. */
+export const AFFIX_COUNT = Object.freeze([0, 1, 2, 3, 3]);
+/** Display names by rarity index. */
+export const RARITY_NAMES = Object.freeze(['Common', 'Fine', 'Rare', 'Epic', 'Legendary']);
+/** Legendaries do not exist yet: a legendary roll becomes an epic. */
+export const MAX_RARITY = 3;
+/** How often each slot comes up among mixed drops. */
+export const SLOT_WEIGHTS = Object.freeze({ primary: 24, heavy: 10, helm: 13, armor: 13, boots: 11, cloak: 11, trinket: 18 });
+/** Three in four primaries that drop are for the class being played. */
+export const OWN_CLASS_SHARE = 0.75;
+
+/** How much more each rarity is worth than a common item. */
+export const RARITY_VALUE = Object.freeze([1, 3, 8, 20, 50]);
+
+const BASES_BY_SLOT = Object.freeze(Object.fromEntries(ITEM_SLOTS.map((slot) => [slot, BASES.filter((base) => base.slot === slot)])));
+
+const clampRarity = (rarity) => {
+  const n = Math.round(Number(rarity));
+  return Number.isFinite(n) ? Math.min(MAX_RARITY, Math.max(0, n)) : 0;
+};
+
+/**
+ * Roll a rarity from the baseline odds. A legendary roll becomes an epic for now.
+ * @param {{next:function():number}} rng
+ * @param {number} [floor]  lowest rarity allowed; anything rolled below it is lifted to it (elites, chests)
+ * @returns {number} index into RARITY, 0 to MAX_RARITY
+ */
+export function rollRarity(rng, floor = 0) {
+  let roll = rng.next();
+  let rarity = RARITY_ODDS.length - 1;
+  for (let i = 0; i < RARITY_ODDS.length; i++) {
+    roll -= RARITY_ODDS[i];
+    if (roll < 0) {
+      rarity = i;
+      break;
+    }
+  }
+  return Math.min(MAX_RARITY, Math.max(rarity, clampRarity(floor)));
+}
+
+function pickBase(rng, slot, classId) {
+  const pool = BASES_BY_SLOT[slot];
+  if (slot !== 'primary') return rng.pick(pool);
+  const own = pool.filter((base) => base.classId === classId);
+  const others = pool.filter((base) => base.classId !== classId);
+  if (own.length === 0 || others.length === 0) return rng.pick(pool);
+  return rng.pick(rng.chance(OWN_CLASS_SHARE) ? own : others);
+}
+
+/** `count` different bonuses allowed on `slot`, never two elements. */
+function pickAffixes(rng, slot, count) {
+  let pool = AFFIXES.filter((affix) => affix.slots.includes(slot));
+  const picked = [];
+  while (picked.length < count && pool.length > 0) {
+    const weights = {};
+    for (const affix of pool) weights[affix.id] = affix.weight;
+    const chosen = AFFIX_BY_ID[rng.weighted(weights)];
+    picked.push(chosen);
+    pool = pool.filter((affix) => affix.id !== chosen.id && !(chosen.group === 'element' && affix.group === 'element'));
+  }
+  return picked;
+}
+
+/**
+ * An item's display name: the base alone, or with fragments from its first one or two bonuses.
+ * @param {import('../data/items.js').ItemBase} base
+ * @param {import('../data/affixes.js').Affix[]} affixes
+ * @param {boolean} [prefixFirst]  for a single bonus: use its prefix (true) or its suffix (false)
+ */
+export function itemName(base, affixes, prefixFirst = true) {
+  if (affixes.length === 0) return base.name;
+  if (affixes.length === 1) return prefixFirst ? `${affixes[0].prefix} ${base.name}` : `${base.name} ${affixes[0].suffix}`;
+  return `${affixes[0].prefix} ${base.name} ${affixes[1].suffix}`;
+}
+
+/**
+ * Generate one item.
+ * @param {Object} options
+ * @param {number} options.ilvl          item level, 1 to 30
+ * @param {string} options.classId       class the drop is for: three in four primaries are this class's
+ * @param {ReturnType<import('../shared/rng.js').createRng>} options.rng  seeded generator; advanced by the rolls
+ * @param {string} [options.slot]        force a slot: one of ITEM_SLOTS ('trinket1' and 'trinket2' count as 'trinket')
+ * @param {number} [options.rarity]      force a rarity index; 4 (legendary) becomes 3 (epic)
+ * @param {string} [options.base]        force a base id
+ * @param {string} [options.uid]         id to give the item; otherwise a temporary one, replaced when a save takes it in
+ * @returns {import('../shared/contracts.js').Item}
+ */
+export function generateItem({ ilvl, classId, rng, slot, rarity, base, uid }) {
+  let chosen;
+  if (base !== undefined) {
+    chosen = BASE_BY_ID[base];
+    if (!chosen) throw new RangeError(`generateItem: unknown base "${base}"`);
+  } else {
+    let kind = slot;
+    if (kind === 'trinket1' || kind === 'trinket2') kind = 'trinket';
+    if (kind !== undefined && !ITEM_SLOTS.includes(kind)) throw new RangeError(`generateItem: unknown slot "${slot}"`);
+    if (kind === undefined) kind = rng.weighted(SLOT_WEIGHTS);
+    chosen = pickBase(rng, kind, classId);
+  }
+  const level = clampLevel(ilvl);
+  const rolledRarity = rarity === undefined ? rollRarity(rng) : clampRarity(rarity);
+  const affixes = pickAffixes(rng, chosen.slot, AFFIX_COUNT[rolledRarity]);
+  const rolled = affixes.map((affix) => ({ id: affix.id, value: rollAffixValue(affix, level, rng.next()) }));
+  const name = itemName(chosen, affixes, affixes.length === 1 ? rng.chance(0.5) : true);
+  return {
+    uid: uid !== undefined ? String(uid) : `g${rng.int(0, 0xffffffff).toString(36)}`,
+    base: chosen.id,
+    slot: chosen.slot,
+    classId: chosen.classId,
+    rarity: rolledRarity,
+    ilvl: level,
+    affixes: rolled,
+    legendary: null,
+    name,
+  };
+}
+
+/** The rolled bonuses of an item that this build knows, as [affix, value] pairs. Junk entries are skipped. */
+function knownAffixes(item, base) {
+  const out = [];
+  if (!Array.isArray(item.affixes)) return out;
+  for (const entry of item.affixes) {
+    const affix = entry && AFFIX_BY_ID[entry.id];
+    if (affix && affix.slots.includes(base.slot) && Number.isFinite(entry.value)) out.push([affix, entry.value]);
+  }
+  return out;
+}
+
+function weaponLines(w) {
+  const damage = plainNumber(w.damage);
+  const lines = [w.count > 1 ? `${w.count} x ${damage} damage` : `${damage} damage`];
+  if (w.mode === 'burst') {
+    lines.push(`Bursts of ${w.burstCount}, ${plainNumber(1 / ((w.burstCount - 1) * w.burstGap + w.interval))} bursts a second`);
+  } else if (w.mode === 'charge') {
+    lines.push(`Hold to charge: x${plainNumber(w.chargeMult)} damage after ${plainNumber(w.chargeTime, 2)} s, piercing 3 more`);
+  } else {
+    lines.push(`${plainNumber(1 / w.interval)} shots a second`);
+  }
+  if (w.path !== 'straight') lines.push('Thrown in an arc');
+  if (w.pierce > 0) lines.push(`Pierces ${w.pierce} ${w.pierce === 1 ? 'enemy' : 'enemies'}`);
+  return lines;
+}
+
+function heavyLines(h) {
+  const damage = plainNumber(h.damage);
+  const lines = [];
+  if (h.kind === 'bolt') lines.push(`${damage} damage to everything in a line`);
+  else if (h.kind === 'cone') lines.push(`${damage} damage in a cone ${h.blastRadius} px deep`);
+  else if (h.kind === 'placed') lines.push(`${damage} damage in a ${h.blastRadius} px blast, ${plainNumber(h.fuse)} s after it is set down`);
+  else lines.push(`${damage} damage in a ${h.blastRadius} px blast`);
+  if (h.element) lines.push(`Deals ${h.element} damage`);
+  if (h.stun > 0) lines.push(`Stuns for ${plainNumber(h.stun)} s`);
+  if (h.pool) lines.push(`Leaves a pool for ${plainNumber(h.pool.duration)} s: ${plainNumber(h.pool.dps)} damage a second`);
+  lines.push(`Carries ${h.charges} ${h.charges === 1 ? 'charge' : 'charges'}`);
+  return lines;
+}
+
+/** One line per rolled bonus; an element and its power share a line. */
+function affixLines(affix, value, slot) {
+  if (affix.group === 'element') return [`Primary deals ${affix.id} damage, power ${plainNumber(value, 2)}`];
+  return affixMods(affix, value, slot).map(describeMod).filter(Boolean);
+}
+
+/**
+ * Everything a card for an item shows, numbers written plainly. Never throws: something that is not an
+ * item this build knows comes back with a name and no lines.
+ * @param {import('../shared/contracts.js').Item} item
+ * @returns {{name:string, rarityName:string, slotName:string, lines:string[], flavor:string}}
+ */
+export function describeItem(item) {
+  const base = item && typeof item === 'object' ? BASE_BY_ID[item.base] : undefined;
+  if (!base) {
+    const name = item && typeof item.name === 'string' && item.name ? item.name : 'Unknown item';
+    return { name, rarityName: RARITY_NAMES[0], slotName: '', lines: [], flavor: '' };
+  }
+  const ilvl = clampLevel(item.ilvl);
+  const lines = [];
+  if (base.weapon) lines.push(...weaponLines(weaponAt(base, ilvl)));
+  if (base.heavy) lines.push(...heavyLines(heavyAt(base, ilvl)));
+  for (const mod of baseMods(base, ilvl)) {
+    const line = describeMod(mod);
+    if (line) lines.push(line);
+  }
+  for (const [affix, value] of knownAffixes(item, base)) lines.push(...affixLines(affix, value, base.slot));
+  return {
+    name: typeof item.name === 'string' && item.name ? item.name : base.name,
+    rarityName: RARITY_NAMES[clampRarity(item.rarity)],
+    slotName: SLOT_NAMES[base.slot],
+    lines,
+    flavor: base.flavor,
+  };
+}
+
+/**
+ * One number for sorting and comparing items: 100 for a common item of level 1, 8% more per item level,
+ * and 9% to 15% more per bonus depending on how well it rolled. 0 for something that is not an item.
+ * @param {import('../shared/contracts.js').Item} item
+ */
+export function itemPower(item) {
+  const base = item && typeof item === 'object' ? BASE_BY_ID[item.base] : undefined;
+  if (!base) return 0;
+  const ilvl = clampLevel(item.ilvl);
+  let quality = 0;
+  for (const [affix, value] of knownAffixes(item, base)) {
+    const { min, max } = affixRange(affix, ilvl);
+    const roll = max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 1;
+    quality += 0.6 + 0.4 * roll;
+  }
+  return Math.round(100 * itemScale(ilvl) * (1 + 0.15 * quality));
+}
+
+/**
+ * Gold the camp pays for an item: SELL_BASE (8) for a common item of level 1, growing with level like enemy
+ * rewards and steeply with rarity. The merchant charges ten times this (game/merchant.js).
+ * @param {import('../shared/contracts.js').Item} item
+ */
+export function sellValue(item) {
+  if (!item || typeof item !== 'object' || !BASE_BY_ID[item.base]) return 0;
+  return Math.max(1, Math.round(SELL_BASE * rewardScale(clampLevel(item.ilvl)) * RARITY_VALUE[clampRarity(item.rarity)]));
+}

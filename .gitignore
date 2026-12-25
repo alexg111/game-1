@@ -1,4 +1,4 @@
 node_modules/
-test/e2e/out/
-test/e2e/out-play/
+test/e2e/out*/
+docs/PLAN.md
 .DS_Store

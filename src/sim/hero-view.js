@@ -1,0 +1,156 @@
+// Builds the ViewState the renderer draws: exactly the shapes in shared/contracts.js, nothing more.
+
+import { BEAT, MISSION_STATE } from '../shared/contracts.js';
+import { fervorFill } from './fervor.js';
+import { abilityArea } from './hero-specials.js';
+
+const NEVER = 99; // "flash" for something that has never been hurt
+
+function ownHeroView(ctx) {
+  const h = ctx.hero;
+  return {
+    id: ctx.heroId, classId: ctx.stats.classId, x: h.x, y: h.y, vx: h.vx, vy: h.vy, facing: h.facing, aim: h.aim,
+    anim: h.anim, animT: h.animT, hp: h.hp, maxHp: h.maxHp, down: h.down, invuln: h.invulnT > 0,
+    firing: ctx.weapon.firing, charge: ctx.weapon.charge, ability: ctx.ability.activeT > 0 ? ctx.stats.ability.id : null,
+    look: ctx.stats.look,
+  };
+}
+
+function otherHeroView(rec) {
+  const s = rec.state;
+  return {
+    id: s.id, classId: s.classId, x: rec.x, y: rec.y, vx: s.vx, vy: s.vy, facing: s.facing, aim: s.aim,
+    anim: s.anim, animT: s.animT, hp: s.hp, maxHp: s.maxHp, down: s.down, invuln: s.invuln,
+    firing: s.firing, charge: s.charge, ability: s.ability, look: s.look,
+  };
+}
+
+function hudView(ctx) {
+  const h = ctx.hero;
+  const horde = ctx.seen.horde;
+  const zones = ctx.mission.zones;
+  const zone = horde ? Math.min(horde.zone, zones.length - 1) : 0;
+  let total = 0;
+  let left = 0;
+  let objective;
+  if (horde) {
+    for (const s of horde.spawners) {
+      if (s.zone !== zone) continue;
+      total++;
+      if (!s.dead) left++;
+    }
+    const o = horde.objective;
+    objective = {
+      zone, zones: zones.length, lock: o.lock, spawnersLeft: left, spawnersTotal: total,
+      timeLeft: o.timeLeft, target: o.target, targetHp: o.targetHp, gateOpen: horde.gates[zone] ? horde.gates[zone].open : true,
+    };
+  } else {
+    const lock = zones[0].lock || { type: 'graves' };
+    total = zones[0].spawners.length;
+    objective = {
+      zone: 0, zones: zones.length, lock: lock.type, spawnersLeft: total, spawnersTotal: total,
+      timeLeft: lock.type === 'holdout' ? lock.seconds : null,
+      target: lock.type === 'slay' ? lock.enemy : null,
+      targetHp: null,
+      gateOpen: false,
+    };
+  }
+  const heavy = ctx.stats.heavy;
+  const need = ctx.stats.ability.chargeNeeded;
+  return {
+    level: ctx.stats.level,
+    hp: h.hp,
+    maxHp: h.maxHp,
+    fervorStep: ctx.fervor.step,
+    fervorFill: fervorFill(ctx.fervor),
+    ability: need > 0 ? Math.min(1, ctx.ability.points / need) : 1,
+    gold: ctx.totals.gold,
+    xp: ctx.totals.xp,
+    kills: ctx.totals.kills,
+    heavyCharges: ctx.heavy.charges,
+    heavyMax: heavy ? heavy.charges : 0,
+    secondWinds: h.secondWinds,
+    objective,
+    beat: horde ? horde.beat : BEAT.BUILD,
+    tollIn: horde ? horde.tollIn : null,
+    state: ctx.over || MISSION_STATE.PLAYING,
+    time: ctx.over ? ctx.endTime : ctx.t,
+  };
+}
+
+/**
+ * Everything the renderer needs for this hero's screen. Hands out, and clears, the FX events collected
+ * since the previous call.
+ * @param {Object} ctx hero-side context
+ * @returns {import('../shared/contracts.js').ViewState}
+ */
+export function buildView(ctx) {
+  const seen = ctx.seen;
+  const t = ctx.t;
+  const horde = seen.horde;
+
+  const heroes = [ownHeroView(ctx)];
+  const projectiles = [];
+  const areas = [];
+  for (const p of ctx.projectiles) {
+    projectiles.push({ id: p.id, owner: ctx.heroId, kind: p.kind, x: p.x, y: p.y, vx: p.vx, vy: p.vy, size: p.size, element: p.element });
+    if (p.fuse >= 0) areas.push({ id: p.id, kind: 'telegraph', x: p.x, y: p.y, r: p.blastRadius, ttl: p.fuse, element: p.element });
+  }
+  for (const rec of seen.otherList) {
+    heroes.push(otherHeroView(rec));
+    const theirs = rec.state.projs;
+    const age = t - rec.at;
+    if (theirs) {
+      for (const p of theirs) {
+        projectiles.push({ id: p.id, owner: rec.id, kind: p.kind, x: p.x + p.vx * age, y: p.y + p.vy * age, vx: p.vx, vy: p.vy, size: p.size, element: p.element });
+      }
+    }
+  }
+
+  const enemies = [];
+  const since = t - seen.hordeAt;
+  for (const e of seen.enemies) {
+    const seenEnemy = {
+      id: e.id, type: e.type, x: e.x, y: e.y, vx: e.vx, facing: e.facing,
+      hp: e.max > 0 ? Math.max(0, Math.min(1, e.hp / e.max)) : 0,
+      state: e.state, stateT: e.stateT + since, elite: e.elite,
+      burn: e.burn, frost: e.frost, shock: e.shock, blight: e.blight,
+      flash: e.hurtAt < 0 ? NEVER : t - e.hurtAt,
+      scale: e.scale, shield: e.shield, champion: e.champion,
+    };
+    if (e.aim !== null && (e.state === 'windup' || e.state === 'attack')) seenEnemy.aim = e.aim; // a shooter's line of fire
+    enemies.push(seenEnemy);
+    if (e.state === 'fuse' && e.def.blastRadius) {
+      areas.push({ id: e.id, kind: 'telegraph', x: e.x, y: e.y - e.h / 2, r: e.def.blastRadius, ttl: Math.max(0, e.def.fuse - e.stateT - since), element: null });
+    }
+  }
+
+  const spawners = [];
+  for (const s of seen.spawners) {
+    spawners.push({
+      id: s.id, x: s.x, y: s.y, zone: s.zone, hp: s.max > 0 ? Math.max(0, s.hp / s.max) : 0,
+      stage: s.stage, dead: s.dead, flash: s.hurtAt < 0 ? NEVER : t - s.hurtAt,
+    });
+  }
+
+  const gates = [];
+  if (horde) for (const g of horde.gates) gates.push({ id: g.id, x: g.x, zone: g.zone, open: g.open });
+  else ctx.mission.zones.forEach((z, i) => gates.push({ id: i, x: z.x1, zone: i, open: false }));
+
+  const shots = [];
+  for (const s of ctx.shots) shots.push({ id: s.id, kind: s.kind, x: s.x, y: s.y, vx: s.vx, vy: s.vy, deflected: s.deflected });
+
+  const pickups = [];
+  for (const p of ctx.pickups) pickups.push({ id: p.id, kind: p.kind, x: p.x, y: p.y - p.h / 2, amount: p.amount, rarity: p.rarity, ttl: p.ttl });
+
+  for (const pool of ctx.pools) areas.push({ id: pool.id, kind: 'pool', x: pool.x, y: pool.y, r: pool.r, ttl: pool.ttl, element: pool.element });
+  const special = abilityArea(ctx);
+  if (special) areas.push(special);
+  if (horde && horde.hazards) {
+    for (const z of horde.hazards) areas.push({ id: z.id, kind: 'hazard', x: z.x, y: z.y, r: z.r, ttl: z.ttl, element: z.element || null });
+  }
+
+  const events = ctx.events;
+  ctx.events = [];
+  return { t, me: ctx.heroId, mission: ctx.mission, heroes, enemies, spawners, gates, shots, projectiles, pickups, areas, events, hud: hudView(ctx) };
+}

@@ -1,0 +1,88 @@
+// Elites: any behaviour with five times the health and one modifier.
+//   shielded:  blocks hits from the front until it is shoved or hit from behind
+//   molten:    leaves fire where it walks, and bursts when it dies
+//   splitting: two smaller copies on death
+//   hasted:    half as fast again: it moves and comes back to attack 50% faster (its tells and a charge stay as they are)
+//   leeching:  heals the enemies around it whenever it lands a hit
+
+import { ELITE_MOD } from '../shared/contracts.js';
+import { TUNING } from '../data/tuning.js';
+
+const L = TUNING.elite;
+const MODS = Object.values(ELITE_MOD);
+const MAX_HAZARDS = 40;
+
+/** The modifier a director spawn in `zone` (0-based) gets: usually none. */
+export function rollElite(H, zone) {
+  if (zone < L.fromZone || H.rng.next() >= L.chance) return null;
+  return MODS[Math.floor(H.rng.next() * MODS.length)];
+}
+
+/** Turn a freshly spawned enemy into an elite. `healthMult` is 5 unless a zone lock says otherwise. */
+export function makeElite(e, mod, healthMult = L.healthMult) {
+  e.elite = mod;
+  e.maxHp *= healthMult;
+  e.hp = e.maxHp;
+  e.canPile = false;
+  if (mod === ELITE_MOD.HASTED) e.haste = L.hasteMult;
+  if (mod === ELITE_MOD.SHIELDED) e.shield = true;
+  if (mod === ELITE_MOD.MOLTEN) e.trailT = L.moltenTrailEvery;
+}
+
+function addHazard(H, x, y) {
+  if (H.hazards.length >= MAX_HAZARDS) H.hazards.shift();
+  H.hazards.push({ id: H.nextId++, x, y, r: L.moltenFireRadius, ttl: L.moltenFireTime, damage: L.moltenFireDamage * H.damageScale, element: 'fire' });
+}
+
+/** Per-tick elite upkeep: a molten elite leaves a patch of fire behind as it walks. */
+export function stepElite(H, e) {
+  if (e.elite !== ELITE_MOD.MOLTEN) return;
+  e.trailT -= H.dt;
+  if (e.trailT > 0 || !e.onGround) return;
+  e.trailT = L.moltenTrailEvery;
+  addHazard(H, e.x, e.y);
+}
+
+/** Fire patches burn out. */
+export function stepHazards(H) {
+  const hazards = H.hazards;
+  let kept = 0;
+  for (let i = 0; i < hazards.length; i++) {
+    hazards[i].ttl -= H.dt;
+    if (hazards[i].ttl > 0) hazards[kept++] = hazards[i];
+  }
+  hazards.length = kept;
+}
+
+/** What an elite does as it dies. */
+export function onEliteDeath(H, e) {
+  if (e.elite === ELITE_MOD.MOLTEN) {
+    const burst = L.moltenBurst;
+    H.explosions.push({ x: e.x, y: e.y - e.h / 2, r: burst.radius, damage: burst.heroDamage * H.damageScale, kind: 'molten', element: 'fire' }, H.t);
+    addHazard(H, e.x, e.y);
+  } else if (e.elite === ELITE_MOD.SPLITTING) {
+    for (let i = 0; i < L.splitCopies; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const copy = H.spawn(e.type, e.x + side * 16, e.y, {
+        state: 'move', from: 'split', inert: e.inert, pile: false, count: false, zone: e.zone,
+        hp: e.def.health * H.healthScale * L.splitHealth,
+      });
+      copy.scale = L.splitScale;
+      copy.w = e.def.w * L.splitScale;
+      copy.h = e.def.h * L.splitScale;
+      copy.vx = side * 120;
+      copy.vy = -260;
+      copy.knockT = 0.25;
+    }
+  }
+}
+
+/** A leeching elite has landed a hit: everything near it, itself included, gets health back. */
+export function leech(H, e) {
+  const enemies = H.enemies;
+  for (let i = 0; i < enemies.length; i++) {
+    const o = enemies[i];
+    if (o.dead || o.dying || Math.abs(o.x - e.x) > L.leechRadius || Math.abs(o.y - e.y) > L.leechRadius) continue;
+    o.hp = Math.min(o.maxHp, o.hp + o.maxHp * L.leechHealShare);
+  }
+}

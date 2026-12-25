@@ -1,0 +1,138 @@
+// The renderer: draws one frame of the game from a ViewState (src/shared/contracts.js) onto a canvas.
+//
+//   const r = createRenderer(canvas);
+//   r.resize();                       // after the canvas element changes size (the canvas must be sized by CSS)
+//   r.draw(view, dtSeconds);          // one frame; also advances the renderer's own effects
+//   r.camera                          // { x, y, scale }: world position of the view's top-left corner, CSS px per world px
+//   r.screenToWorld(clientX, clientY) // -> { x, y } in world pixels, for mouse aiming
+//
+// The logical view is VIEW_W x VIEW_H world pixels, scaled to fit the canvas and letterboxed. The renderer reads
+// the ViewState and never writes to it; everything it remembers between frames (camera, particles, banners) is
+// its own. Missing optional fields and unknown event types are tolerated.
+//
+// Layers, back to front: backdrop (sky, moon, clouds, hills) / world (tower, decor, gates, platforms, ground) /
+// scene (spawners, areas, enemies, pickups, shots, projectiles, heroes) / effects / HUD.
+
+import { FX, VIEW_H, VIEW_W } from '../shared/contracts.js';
+import { createBackdrop } from './backdrop.js';
+import { createCamera } from './camera.js';
+import { createFx } from './fx.js';
+import { createGfx } from './gfx.js';
+import { createHud } from './hud.js';
+import { INK } from './palette.js';
+import { createScene } from './scene.js';
+import { clamp, list, num } from './util.js';
+import { createWorld } from './world.js';
+
+/** Most device pixels drawn per world pixel: the backing store never exceeds 2560 x 1440. */
+const MAX_PIXEL_SCALE = 2;
+const CULL = 180; // world px beyond the view edges that are still drawn
+const NO_VIEW = Object.freeze({});
+const NO_MISSION = Object.freeze({ width: VIEW_W, groundY: 600 });
+
+export function createRenderer(canvas) {
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const g = createGfx(ctx);
+  const camera = createCamera();
+  const backdrop = createBackdrop();
+  const world = createWorld();
+  const scene = createScene({ prewarm: true });
+  const fx = createFx();
+  const hud = createHud();
+  const hooks = { bell: null, camX: 0, camY: 0 };
+  let lbx = 0; // device position of the view's top-left corner (the letterbox offset)
+  let lby = 0;
+  let lastView = null;
+  let lastEvents = null;
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const cssW = rect.width || canvas.width || VIEW_W;
+    const cssH = rect.height || canvas.height || VIEW_H;
+    const cssScale = Math.min(cssW / VIEW_W, cssH / VIEW_H) || 1;
+    const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    const ratio = Math.min(dpr, MAX_PIXEL_SCALE / cssScale);
+    const w = Math.max(1, Math.round(cssW * ratio));
+    const h = Math.max(1, Math.round(cssH * ratio));
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+    const S = Math.min(w / VIEW_W, h / VIEW_H);
+    g.scale(S, true);
+    g.dirty();
+    lbx = Math.round((w - VIEW_W * S) / 2);
+    lby = Math.round((h - VIEW_H * S) / 2);
+    camera.scale = cssScale;
+  }
+
+  function screenToWorld(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const sc = Math.min(rect.width / VIEW_W, rect.height / VIEW_H) || 1;
+    return {
+      x: camera.x + (clientX - rect.left - (rect.width - VIEW_W * sc) / 2) / sc,
+      y: camera.y + (clientY - rect.top - (rect.height - VIEW_H * sc) / 2) / sc,
+    };
+  }
+
+  function draw(view, dtSeconds) {
+    const v = view && typeof view === 'object' ? view : NO_VIEW;
+    const dt = clamp(num(dtSeconds, 1 / 60), 0, 0.1);
+    const mission = v.mission && typeof v.mission === 'object' ? v.mission : NO_MISSION;
+    g.t += dt;
+    g.dirty();
+
+    let me = null;
+    for (const h of list(v.heroes)) if (h && h.id === v.me) me = h;
+    camera.follow(me, mission, dt);
+
+    // Events first, so a shake or a banner they start is already in this frame. A view drawn again (the game is
+    // paused and redraws the frame it has) must not replay its events.
+    if (v !== lastView || v.events !== lastEvents) {
+      lastView = v;
+      lastEvents = v.events;
+      hooks.bell = world.bellPosition(mission);
+      hooks.camX = camera.x;
+      hooks.camY = camera.y;
+      for (const ev of list(v.events)) {
+        if (!ev || typeof ev !== 'object') continue;
+        if (ev.type === FX.TOLL) { world.toll(); backdrop.startle(); }
+        fx.on(ev, v, hooks);
+        hud.on(ev, v);
+      }
+    }
+    fx.update(dt, num(mission.groundY, 600) - 4);
+
+    const S = g.S;
+    const shx = Math.round(fx.shakeX(g.t) * S);
+    const shy = Math.round(fx.shakeY(g.t) * S);
+    const left = camera.x - CULL;
+    const right = camera.x + VIEW_W + CULL;
+
+    backdrop.draw(g, camera.x, mission, dt, lbx, lby, shx, shy);
+    g.origin(lbx - Math.round(camera.x * S) + shx, lby - Math.round(camera.y * S) + shy);
+    world.draw(g, v, camera, dt);
+    scene.draw(g, v, left, right, fx);
+    fx.draw(g, left, right, camera.y + VIEW_H / 2);
+
+    g.origin(lbx, lby);
+    const hp = v.hud && num(v.hud.maxHp) > 0 ? num(v.hud.hp) / v.hud.maxHp : 1;
+    fx.drawScreen(g, hp > 0 && hp <= 0.25);
+    hud.draw(g, v, dt);
+
+    if (lbx > 0 || lby > 0) { // letterbox bars, over anything that spilled past the view
+      g.dev();
+      ctx.fillStyle = INK;
+      const cw = canvas.width;
+      const ch = canvas.height;
+      if (lbx > 0) { ctx.fillRect(0, 0, lbx, ch); ctx.fillRect(cw - lbx, 0, lbx, ch); }
+      if (lby > 0) { ctx.fillRect(0, 0, cw, lby); ctx.fillRect(0, ch - lby, cw, lby); }
+    }
+  }
+
+  // text is baked into sprites: bake it again once the web fonts arrive
+  if (typeof document !== 'undefined' && document.fonts && document.fonts.addEventListener) {
+    document.fonts.addEventListener('loadingdone', () => g.flushText());
+  }
+
+  resize();
+  return { resize, draw, camera, screenToWorld };
+}

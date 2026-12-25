@@ -25,6 +25,7 @@ If you cannot open it, ask the owner.
 ## Commands
 
 ```
-npm test                   # node --test test/
+npm test                   # every unit test (node:test), no browser
+node test/e2e/play.mjs      # the whole game in headless Chromium, played by a bot
 node tools/serve.js 8080   # static server for the browser build
 ```

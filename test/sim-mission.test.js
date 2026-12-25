@@ -1,0 +1,118 @@
+// The first mission: its data, and a whole run by one bot hero.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DT, ENEMY, VIEW_W } from '../src/shared/contracts.js';
+import { MISSIONS } from '../src/data/missions/index.js';
+import barrowfields1 from '../src/data/missions/barrowfields-1.js';
+import { createSession, testHeroStats } from '../src/sim/session.js';
+import { botInput } from '../src/sim/bot.js';
+
+test('barrowfields-1: a March of about 9,000 px with three zones of 2, 3 and 3 spawners', () => {
+  const m = MISSIONS['barrowfields-1'];
+  assert.equal(m, barrowfields1);
+  assert.equal(m.id, 'barrowfields-1');
+  assert.equal(m.type, 'march');
+  assert.equal(m.realm, 'barrowfields');
+  assert.equal(m.faction, 'risen');
+  assert.equal(m.level, 1);
+  assert.ok(m.width >= 8500 && m.width <= 9500, `about 9,000 px wide: ${m.width}`);
+  assert.deepEqual(m.zones.map((z) => z.spawners.length), [2, 3, 3]);
+  assert.ok(m.name.length > 3 && m.intro.length > 20 && m.intro.length < 220, 'a name and a one or two sentence intro');
+  assert.equal(m.stars.length, 3);
+  assert.ok(m.stars[0] > 0 && m.stars[0] < m.stars[1] && m.stars[1] < m.stars[2]);
+  assert.equal(typeof m.decor.theme, 'string');
+  assert.equal(typeof m.decor.seed, 'number');
+});
+
+test('barrowfields-1: zones run left to right without gaps, and everything sits inside the level', () => {
+  const m = MISSIONS['barrowfields-1'];
+  assert.equal(m.zones[0].x0, 0);
+  for (let i = 1; i < m.zones.length; i++) assert.equal(m.zones[i].x0, m.zones[i - 1].x1, 'each zone starts at the gate before it');
+  const lastGate = m.zones[m.zones.length - 1].x1;
+  assert.ok(m.start.x > 0 && m.start.x < m.zones[0].x1);
+  assert.ok(m.end.x > lastGate && m.end.x < m.width, 'the end lies past the last gate');
+  for (const p of m.platforms) {
+    assert.ok(p.x >= 0 && p.x + p.w <= m.width && p.w > 0 && p.h > 0, 'platform inside the level');
+    assert.ok(p.y < m.groundY && p.y > m.groundY - 520, 'platform above the ground and within reach');
+    if (!p.oneWay) assert.ok(m.groundY - p.y <= 130 || p.y + p.h < m.groundY - 60, 'solid blocks on the ground are low enough for the horde to climb');
+    for (const z of m.zones) assert.ok(!(p.x < z.x1 + 30 && p.x + p.w > z.x1 - 30), 'nothing is built across a gate');
+  }
+  for (const z of m.zones) {
+    assert.ok(z.tollSize >= 8);
+    const total = Object.values(z.mix).reduce((a, b) => a + b, 0);
+    assert.ok(total > 0);
+    for (const type of Object.keys(z.mix)) assert.ok(Object.values(ENEMY).includes(type) && type !== ENEMY.PILE, `mix lists a real behaviour: ${type}`);
+    assert.ok(z.mix.rusher / total >= 0.5, 'mostly rushers');
+    for (const s of z.spawners) {
+      assert.ok(s.x > z.x0 + 100 && s.x < z.x1 - 100, 'spawner inside its zone');
+      const onGround = s.y === m.groundY;
+      const onPlatform = m.platforms.some((p) => p.y === s.y && s.x - 42 >= p.x && s.x + 42 <= p.x + p.w);
+      assert.ok(onGround || onPlatform, `spawner at ${s.x},${s.y} rests on the ground or wholly on a platform`);
+    }
+  }
+});
+
+test('barrowfields-1: platforms give real vertical play', () => {
+  const m = MISSIONS['barrowfields-1'];
+  const oneWay = m.platforms.filter((p) => p.oneWay);
+  const solid = m.platforms.filter((p) => !p.oneWay);
+  assert.ok(oneWay.length >= 8, `one-way platforms: ${oneWay.length}`);
+  assert.ok(solid.length >= 4, `solid blocks: ${solid.length}`);
+  const heights = new Set(oneWay.map((p) => m.groundY - p.y));
+  assert.ok(Math.max(...heights) >= 220, 'at least two tiers of height');
+  const raised = m.zones.flatMap((z) => z.spawners).filter((s) => s.y < m.groundY);
+  assert.ok(raised.length >= 2, 'some spawners sit up on platforms');
+  for (const z of m.zones) {
+    const inZone = m.platforms.filter((p) => p.x >= z.x0 && p.x < z.x1);
+    assert.ok(inZone.length >= 4, 'every zone has platforms');
+  }
+});
+
+test('a bot hero completes barrowfields-1 in between 5 and 12 simulated minutes, against a horde', (t) => {
+  const mission = MISSIONS['barrowfields-1'];
+  // a new character: level 1, the starter shortbow and firepot
+  const fresh = testHeroStats('fletcher');
+  const session = createSession({ mission, heroes: [{ id: 'h1', stats: fresh }], seed: 5 });
+  const side = session.hero('h1');
+  let view = side.view();
+  let peak = 0;
+  let crowdTicks = 0;
+  let idle = 0;
+  let longestIdle = 0;
+  let lastWalk = 0;
+  let ticks = 0;
+  const zoneDone = [];
+  const limit = 12 * 60 * 60;
+  while (!side.result() && ticks < limit) {
+    session.step({ h1: botInput(view, fresh) }, DT);
+    view = side.view();
+    ticks++;
+    peak = Math.max(peak, view.enemies.length);
+    if (view.enemies.length >= 25) crowdTicks++;
+    const me = view.heroes[0];
+    const target = view.enemies.some((e) => Math.abs(e.x - me.x) < VIEW_W / 2) || view.spawners.some((s) => !s.dead && Math.abs(s.x - me.x) < VIEW_W / 2);
+    const gatesOpen = view.gates.filter((g) => g.open).length;
+    while (zoneDone.length < gatesOpen) zoneDone.push(view.t);
+    if (gatesOpen === view.gates.length) {
+      lastWalk++; // every gate is open: what is left is the walk to the bell
+    } else {
+      idle = target || me.down ? 0 : idle + 1;
+      longestIdle = Math.max(longestIdle, idle);
+    }
+  }
+  const result = side.result();
+  assert.ok(result, `the run ended inside 12 minutes (at ${(ticks / 3600).toFixed(1)} min the hero was at x=${Math.round(view.heroes[0].x)}, zone ${view.hud.objective.zone})`);
+  const minutes = result.time / 60;
+  t.diagnostic(`bot run: ${result.state} in ${minutes.toFixed(2)} min, ${result.kills} kills, ${result.gold} gold, score ${result.score}, ${result.stars} stars, ${result.downs} downs, Fervor peak ${result.fervorPeak}`);
+  t.diagnostic(`zones cleared at ${zoneDone.map((s) => `${(s / 60).toFixed(2)} min`).join(', ')}; the walk to the bell took ${(lastWalk / 60).toFixed(1)} s`);
+  t.diagnostic(`crowd: peak ${peak} enemies, ${(crowdTicks / ticks * 100).toFixed(0)}% of the run with 25 or more alive; longest spell with nothing on screen to shoot ${(longestIdle / 60).toFixed(1)} s`);
+  assert.equal(result.state, 'complete');
+  assert.ok(minutes >= 5 && minutes <= 12, `finished in ${minutes.toFixed(2)} minutes`);
+  assert.ok(peak >= 40 && peak <= 61, `a horde, capped at 60 for one hero (plus the champion): peak ${peak}`);
+  assert.ok(crowdTicks / ticks > 0.3, 'a horde, not a trickle');
+  assert.ok(longestIdle / 60 <= 12, `never more than about 10 seconds without something to shoot while a gate is shut: ${(longestIdle / 60).toFixed(1)} s`);
+  assert.ok(lastWalk / 60 <= 90, 'and mopping up and walking to the bell does not drag on');
+  assert.ok(result.kills > 300, `hundreds, not dozens: ${result.kills} kills`);
+  assert.ok(result.stars >= 1, 'a finished run earns a star');
+  assert.equal(result.missionId, 'barrowfields-1');
+});

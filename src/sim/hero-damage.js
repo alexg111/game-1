@@ -1,0 +1,138 @@
+// Shooter-side hits: every bit of damage a hero deals becomes a damage report for the horde side.
+// The hero side shows the hit at once; the horde side applies it and decides deaths.
+
+import { FX } from '../shared/contracts.js';
+import { circleHitsFeetBox } from '../shared/math.js';
+import { TUNING } from '../data/tuning.js';
+import { emit } from './fx.js';
+
+const CLOSE2 = TUNING.closeRange * TUNING.closeRange;
+const HIGH_FERVOR = TUNING.fervor.highStep;
+
+/**
+ * @typedef {Object} DamageReport  one entry of HeroState.reports
+ * @property {number} seq
+ * @property {number} enemyId        an enemy or a spawner
+ * @property {number} damage
+ * @property {string|null} element
+ * @property {number} elementPower
+ * @property {number} knockX         px/s pushed into the target, signed
+ * @property {string} cause          'hit' | 'blast' | 'fire' | 'status' | 'shove' | 'struck'
+ * @property {boolean} crit
+ * @property {number} fromX          where the damage came from, to tell front from behind
+ * @property {number} stun           seconds
+ */
+
+/**
+ * The hero's conditional damage multipliers against one target, multiplied together:
+ * against spawners or elites, while airborne, at full health, at high Fervor, and at close range.
+ */
+export function damageMultiplier(ctx, target) {
+  const stats = ctx.stats;
+  const h = ctx.hero;
+  let m = 1;
+  if (target.spawner) m *= stats.dmgVsSpawner;
+  else if (target.elite) m *= stats.dmgVsElite;
+  if (!h.onGround) m *= stats.dmgAirborne;
+  if (h.hp >= h.maxHp) m *= stats.dmgFullHealth;
+  if (ctx.fervor.step >= HIGH_FERVOR) m *= stats.dmgHighFervor;
+  if (stats.closeRangeBonus !== 1) {
+    const dx = target.x - h.x;
+    const dy = target.y - target.h / 2 - (h.y - h.h / 2);
+    if (dx * dx + dy * dy <= CLOSE2) m *= stats.closeRangeBonus;
+  }
+  return m;
+}
+
+/**
+ * True if this hero can see that a hit from `fromX` will glance off the target's shield (a shielded elite
+ * blocks what comes from the front). The horde side has the last word; this is only for showing it at once.
+ */
+export function shieldBlocks(target, fromX, cause) {
+  return target.shield === true && cause !== 'shove' && cause !== 'fire' && cause !== 'status' && (fromX - target.x) * target.facing > 0;
+}
+
+/**
+ * Report damage to one target this hero can see.
+ * @param {Object} ctx     hero-side context
+ * @param {Object} target  a seen enemy or spawner record
+ * @param {number} amount  damage before the hero's conditional multipliers and the horde side's own (toughness, weakness, statuses)
+ * @param {Object} o       { element, power, knockX, cause, crit, fromX, stun, x, y }
+ * @returns {number} the damage reported
+ */
+export function dealDamage(ctx, target, amount, o) {
+  const damage = amount * damageMultiplier(ctx, target);
+  const cause = o.cause || 'hit';
+  const fromX = o.fromX === undefined ? ctx.hero.x : o.fromX;
+  ctx.reports.push({
+    enemyId: target.id,
+    damage,
+    element: o.element || null,
+    elementPower: o.power || 0,
+    knockX: o.knockX || 0,
+    cause,
+    crit: o.crit === true,
+    fromX,
+    stun: o.stun || 0,
+  }, ctx.t);
+  const x = o.x === undefined ? target.x : o.x;
+  const y = o.y === undefined ? target.y - target.h / 2 : o.y;
+  if (shieldBlocks(target, fromX, cause)) {
+    emit(ctx, FX.DEFLECT, x, y, { kind: target.type, hero: ctx.heroId });
+    return damage;
+  }
+  target.hurtAt = ctx.t;
+  emit(ctx, o.crit ? FX.CRIT : FX.HIT, x, y, { value: damage, kind: target.type, element: o.element || null, hero: ctx.heroId });
+  return damage;
+}
+
+/**
+ * Tell the horde side that an enemy landed a hit on this hero: thorns damage goes back to it, and a
+ * leeching elite heals its neighbours.
+ */
+export function reportStruck(ctx, enemyId) {
+  const thorns = ctx.stats.thorns;
+  const enemy = ctx.seen.enemyById.get(enemyId);
+  if (!enemy || (thorns <= 0 && enemy.elite !== 'leeching')) return;
+  ctx.reports.push({ enemyId, damage: thorns, element: null, elementPower: 0, knockX: 0, cause: 'struck', crit: false, fromX: ctx.hero.x, stun: 0 }, ctx.t);
+  if (thorns > 0) {
+    enemy.hurtAt = ctx.t;
+    emit(ctx, FX.HIT, enemy.x, enemy.y - enemy.h / 2, { value: thorns, kind: enemy.type, element: null, hero: ctx.heroId });
+  }
+}
+
+/**
+ * Call fn(target) for every enemy and live spawner this hero sees inside a circle.
+ */
+export function eachTargetInCircle(ctx, x, y, r, fn) {
+  const enemies = ctx.seen.enemies;
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (circleHitsFeetBox(x, y, r, e.x, e.y, e.w, e.h)) fn(e);
+  }
+  const spawners = ctx.seen.spawners;
+  for (let i = 0; i < spawners.length; i++) {
+    const s = spawners[i];
+    if (!s.dead && circleHitsFeetBox(x, y, r, s.x, s.y, s.w, s.h)) fn(s);
+  }
+}
+
+/**
+ * An explosion of the hero's own: full damage to everything in the radius.
+ * @param {Object} ctx
+ * @param {number} x
+ * @param {number} y
+ * @param {number} r
+ * @param {number} amount
+ * @param {Object} o  { element, power, knockback, stun, crit, kind }
+ */
+export function blastAt(ctx, x, y, r, amount, o) {
+  eachTargetInCircle(ctx, x, y, r, (target) => {
+    dealDamage(ctx, target, amount, {
+      element: o.element, power: o.power, stun: o.stun, crit: o.crit,
+      knockX: (target.x >= x ? 1 : -1) * (o.knockback || 0),
+      cause: 'blast', fromX: x,
+    });
+  });
+  emit(ctx, FX.EXPLODE, x, y, { r, element: o.element || null, kind: o.kind, hero: ctx.heroId });
+}

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bellbreakers: render gallery</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  The renderer's gallery: hand-made ViewStates from gallery-data.js, no simulation.
+
+    ?scene=crowd|mockup|closeups|fx|hud|sparse   which scene (default: crowd)
+    &frame=N       draw frames 0..N in fixed 1/60 s steps, then stop: the same URL always gives the same picture
+    &page=N        page of the scene, for closeups (0..4) and fx (0..1)
+    &perf=N        measure the average time of renderer.draw over N frames (after a warm-up), then stop
+    &freeze=1      deep-freeze every ViewState first, to prove the renderer never writes to its input
+
+  Without frame or perf the scene runs live. Left and right arrows change scene, up and down change page,
+  space pauses, "." steps one frame. Results for scripts are on window.__gallery.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #2b2233; overflow: hidden; }
+  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
+  nav { position: fixed; right: 10px; bottom: 8px; display: flex; gap: 6px; align-items: center; padding: 5px 8px;
+        background: rgba(255, 243, 214, 0.92); border: 2px solid #2b2233; border-radius: 12px;
+        font: 800 13px 'Nunito', 'Trebuchet MS', sans-serif; color: #2b2233; }
+  nav[hidden] { display: none; }
+  nav a { color: #2b2233; text-decoration: none; padding: 2px 7px; border-radius: 8px; }
+  nav a.on { background: #ffc857; }
+  nav a:hover { background: #f6dba8; }
+  nav a.on:hover { background: #ffc857; }
+  nav span { opacity: 0.7; }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Bellbreakers render gallery"></canvas>
+<nav id="bar" hidden></nav>
+<script type="module">
+import { VIEW_H, VIEW_W } from '../src/shared/contracts.js';
+import { createRenderer } from '../src/render/renderer.js';
+import { createGfx, textStyle } from '../src/render/gfx.js';
+import { createScene } from '../src/render/scene.js';
+import { createWorld } from '../src/render/world.js';
+import { BONE, INK, body, display, themeOf } from '../src/render/palette.js';
+import { CLOSEUPS, DT, FX_SPOTS, FX_SPOTS_2, HUD_STATES, HUD_STATE_FRAMES, SCENES, SCENE_NAMES } from './gallery-data.js';
+
+const params = new URLSearchParams(location.search);
+const sceneName = SCENE_NAMES.includes(params.get('scene')) ? params.get('scene') : 'crowd';
+const fixedFrame = params.has('frame') ? Math.max(0, Number(params.get('frame')) | 0) : null;
+const perfFrames = params.has('perf') ? Math.max(1, Number(params.get('perf')) | 0) : 0;
+const page = Math.max(0, Number(params.get('page')) | 0);
+const freeze = params.has('freeze');
+const canvas = document.getElementById('view');
+
+const state = { ready: false, error: null, scene: sceneName, frame: 0, perf: null };
+window.__gallery = state;
+window.addEventListener('error', (e) => { state.error = String(e.message || e); });
+window.addEventListener('unhandledrejection', (e) => { state.error = String(e.reason); });
+
+const deepFreeze = (o) => {
+  if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); for (const k of Object.keys(o)) deepFreeze(o[k]); }
+  return o;
+};
+
+// ---- scenes drawn through the renderer --------------------------------------------------------------------------
+
+let renderer = null;
+function viewAt(frame) {
+  const v = SCENES[sceneName](frame, page);
+  return freeze ? deepFreeze(v) : v;
+}
+
+/** Captions drawn over the finished frame: they belong to the gallery, not to the renderer. */
+function caption(frame) {
+  const ctx = canvas.getContext('2d');
+  const S = Math.min(canvas.width / VIEW_W, canvas.height / VIEW_H);
+  const ox = Math.round((canvas.width - VIEW_W * S) / 2);
+  const oy = Math.round((canvas.height - VIEW_H * S) / 2);
+  ctx.setTransform(S, 0, 0, S, ox, oy);
+  ctx.font = body(800, 13);
+  ctx.lineJoin = 'round';
+  ctx.textAlign = 'center';
+  const put = (text, x, y) => {
+    ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeText(text, x, y);
+    ctx.fillStyle = BONE; ctx.fillText(text, x, y);
+  };
+  if (sceneName === 'fx') {
+    (page ? FX_SPOTS_2 : FX_SPOTS).forEach(([label, x], i) => put(label, x - renderer.camera.x, 646 + (i % 2) * 17));
+  } else if (sceneName === 'hud') {
+    ctx.textAlign = 'right';
+    put(`hud state: ${HUD_STATES[Math.floor(frame / HUD_STATE_FRAMES) % HUD_STATES.length]}`, VIEW_W - 30, 700);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+// ---- close-ups: the same scene code, one entity per cell, drawn large --------------------------------------------
+
+const close = { g: null, scene: null, world: null };
+const CELL_MISSION = Object.freeze({ groundY: 0, decor: Object.freeze({ theme: 'barrowfields' }) });
+const TITLE = textStyle(display(800, 19), INK);
+const LABEL = textStyle(body(800, 12.5), INK);
+
+function drawCloseups(frame) {
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.round(rect.width * dpr));
+  const h = Math.max(1, Math.round(rect.height * dpr));
+  if (canvas.width !== w) canvas.width = w;
+  if (canvas.height !== h) canvas.height = h;
+  const S = Math.min(w / VIEW_W, h / VIEW_H);
+  const ox = Math.round((w - VIEW_W * S) / 2);
+  const oy = Math.round((h - VIEW_H * S) / 2);
+  if (!close.g) { close.g = createGfx(ctx); close.scene = createScene(); close.world = createWorld(); }
+  const { g, scene, world } = close;
+  const col = themeOf('barrowfields');
+  const pageDef = CLOSEUPS[page % CLOSEUPS.length];
+  const t = frame * DT;
+  g.t = t;
+  g.dirty();
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = INK; ctx.fillRect(0, 0, w, h);
+  ctx.setTransform(S, 0, 0, S, ox, oy);
+  ctx.fillStyle = BONE; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  g.scale(S); g.origin(ox, oy);
+  g.text(TITLE, `${pageDef.title}  (close-ups ${(page % CLOSEUPS.length) + 1} of ${CLOSEUPS.length})`, 14, 26);
+
+  const top = 38;
+  const gap = 6;
+  const rowH = (VIEW_H - top - 6 - gap * (pageDef.rows.length - 1)) / pageDef.rows.length;
+  pageDef.rows.forEach((row, r) => {
+    const units = row.reduce((sum, c) => sum + (c.w || 1), 0);
+    const unit = (VIEW_W - 16 - gap * (row.length - 1)) / units;
+    let x = 8;
+    const y = top + r * (rowH + gap);
+    for (const cell of row) {
+      const cw = unit * (cell.w || 1);
+      const groundY = y + rowH - 40;
+      // the cell: a patch of sky, a strip of grass, a label
+      g.scale(S); g.origin(ox, oy); g.world();
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x, y, cw, rowH); ctx.clip();
+      ctx.fillStyle = col.sky; ctx.fillRect(x, y, cw, rowH);
+      ctx.fillStyle = col.grass; ctx.fillRect(x, groundY, cw, rowH);
+      ctx.fillStyle = INK; ctx.fillRect(x, groundY - 1.5, cw, 3);
+      // the entity, at the cell's zoom, standing on the grass line
+      const zoom = cell.zoom || 1;
+      const made = cell.make(t);
+      g.scale(S * zoom);
+      g.origin(ox + (x + cw / 2 + (cell.dx || 0) - (made.cx || 0) * zoom) * S, oy + (groundY - (cell.lift || 0)) * S);
+      if (cell.gate != null) world.drawGate(g, 0, 0, cell.gate);
+      if (cell.ledge) world.drawLedge(g, -cell.ledge / 2, 0, cell.ledge, col);
+      scene.draw(g, { mission: CELL_MISSION, ...made }, -1e6, 1e6, null);
+      ctx.restore();
+      g.dirty();
+      g.scale(S); g.origin(ox, oy);
+      g.text(LABEL, cell.label, x + cw / 2, y + rowH - 8, 0.5);
+      x += cw + gap;
+    }
+  });
+  g.dev();
+}
+
+// ---- running ----------------------------------------------------------------------------------------------------
+
+function drawFrame(frame) {
+  if (sceneName === 'closeups') drawCloseups(frame);
+  else renderer.draw(viewAt(frame), DT);
+}
+
+function start() {
+  if (sceneName !== 'closeups') renderer = createRenderer(canvas);
+  Object.defineProperty(state, 'renderer', { value: renderer, enumerable: false }); // for scripts that want to poke at it
+  window.addEventListener('resize', () => { if (renderer) renderer.resize(); });
+
+  if (fixedFrame !== null) { // screenshot mode: step to the frame, caption it, stop
+    if (sceneName === 'closeups') drawCloseups(fixedFrame);
+    else for (let f = 0; f <= fixedFrame; f++) renderer.draw(viewAt(f), DT);
+    if (renderer) caption(fixedFrame);
+    state.frame = fixedFrame;
+    state.ready = true;
+    return;
+  }
+
+  if (perfFrames) { // measure renderer.draw alone, one draw per animation frame, after a warm-up
+    const warm = 120;
+    const times = [];
+    const gaps = [];
+    let f = 0;
+    let last = 0;
+    const step = (now) => {
+      const v = viewAt(f);
+      const t0 = performance.now();
+      drawFrame(f);
+      const t1 = performance.now();
+      if (f >= warm) { times.push(t1 - t0); if (last) gaps.push(now - last); }
+      last = now;
+      f++;
+      state.frame = f;
+      if (times.length < perfFrames) { requestAnimationFrame(step); return; }
+      const sorted = [...times].sort((a, b) => a - b);
+      const avg = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+      state.perf = {
+        frames: times.length, avgMs: avg(times), medianMs: sorted[sorted.length >> 1], p95Ms: sorted[Math.floor(sorted.length * 0.95)],
+        maxMs: sorted[sorted.length - 1], avgFrameGapMs: avg(gaps),
+        enemies: Array.isArray(v && v.enemies) ? v.enemies.length : 0,
+        projectiles: Array.isArray(v && v.projectiles) ? v.projectiles.length + (Array.isArray(v.shots) ? v.shots.length : 0) : 0,
+        canvas: `${canvas.width}x${canvas.height}`,
+      };
+      state.ready = true;
+    };
+    requestAnimationFrame(step);
+    return;
+  }
+
+  // live: one fixed step per animation frame
+  const bar = document.getElementById('bar');
+  bar.hidden = false;
+  const link = (label, q, on) => { const a = document.createElement('a'); a.textContent = label; a.href = `?${q}`; if (on) a.className = 'on'; bar.append(a); };
+  for (const name of SCENE_NAMES) link(name, `scene=${name}`, name === sceneName);
+  const pages = sceneName === 'closeups' ? CLOSEUPS.length : sceneName === 'fx' ? 2 : 0;
+  if (pages) { const s = document.createElement('span'); s.textContent = 'page'; bar.append(s); for (let i = 0; i < pages; i++) link(String(i + 1), `scene=${sceneName}&page=${i}`, i === page % pages); }
+  let f = 0;
+  let paused = false;
+  const tickFrame = () => { drawFrame(f); if (renderer) caption(f); state.frame = f; f++; };
+  window.addEventListener('keydown', (e) => {
+    const i = SCENE_NAMES.indexOf(sceneName);
+    if (e.code === 'Space') { paused = !paused; e.preventDefault(); } else if (e.code === 'Period') { paused = true; tickFrame(); } else if (e.code === 'ArrowRight') location.search = `?scene=${SCENE_NAMES[(i + 1) % SCENE_NAMES.length]}`;
+    else if (e.code === 'ArrowLeft') location.search = `?scene=${SCENE_NAMES[(i + SCENE_NAMES.length - 1) % SCENE_NAMES.length]}`;
+    else if (pages && e.code === 'ArrowDown') location.search = `?scene=${sceneName}&page=${(page + 1) % pages}`;
+    else if (pages && e.code === 'ArrowUp') location.search = `?scene=${sceneName}&page=${(page + pages - 1) % pages}`;
+  });
+  const loop = () => { if (!paused) tickFrame(); requestAnimationFrame(loop); };
+  state.ready = true;
+  requestAnimationFrame(loop);
+}
+
+try { start(); } catch (e) { state.error = String((e && e.stack) || e); throw e; }
+</script>
+</body>
+</html>

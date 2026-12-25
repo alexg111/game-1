@@ -1,0 +1,331 @@
+// The item generator: rarity odds, bonus rules, class bias, names, descriptions, power and sale value.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { RARITY } from '../src/shared/contracts.js';
+import { createRng } from '../src/shared/rng.js';
+import { BASES, BASE_BY_ID, ITEM_SLOTS, SLOT_NAMES } from '../src/data/items.js';
+import { AFFIXES, AFFIX_BY_ID } from '../src/data/affixes.js';
+import { TALENT_BY_ID } from '../src/data/talents.js';
+import { affixRange, describeMod } from '../src/game/modifiers.js';
+import { SELL_BASE } from '../src/game/pacing.js';
+import {
+  AFFIX_COUNT, RARITY_NAMES, RARITY_ODDS, describeItem, generateItem, itemPower, rollRarity, sellValue,
+} from '../src/game/items.js';
+
+/** `n` items from one seeded stream. */
+function generateMany(n, seed, options = {}) {
+  const rng = createRng(seed);
+  const items = [];
+  for (let i = 0; i < n; i++) items.push(generateItem({ ilvl: 1 + (i % 30), classId: i % 2 ? 'fletcher' : 'reaver', rng, ...options }));
+  return items;
+}
+const share = (items, fn) => items.filter(fn).length / items.length;
+
+test('items: 10,000 generated drops match the rarity table within 1 percentage point', () => {
+  assert.deepEqual([...RARITY_ODDS], [0.55, 0.28, 0.12, 0.045, 0.005], 'the plan\'s baseline odds');
+  assert.ok(Math.abs(RARITY_ODDS.reduce((a, b) => a + b, 0) - 1) < 1e-12);
+  const items = generateMany(10000, 20261225);
+  // Legendaries do not exist yet: a legendary roll becomes an epic, so epic is 4.5% + 0.5%.
+  const expected = [0.55, 0.28, 0.12, 0.05, 0];
+  expected.forEach((want, rarity) => {
+    const got = share(items, (item) => item.rarity === rarity);
+    assert.ok(Math.abs(got - want) <= 0.01, `${RARITY[rarity]}: ${(got * 100).toFixed(2)}% against ${(want * 100).toFixed(1)}%`);
+  });
+});
+
+test('items: the rarity odds hold for other seeds and larger samples too', () => {
+  const expected = [0.55, 0.28, 0.12, 0.05, 0];
+  for (const seed of [1, 2, 3]) {
+    const rng = createRng(seed);
+    const counts = [0, 0, 0, 0, 0];
+    const n = 100000;
+    for (let i = 0; i < n; i++) counts[rollRarity(rng)] += 1;
+    expected.forEach((want, rarity) => {
+      assert.ok(Math.abs(counts[rarity] / n - want) <= 0.005, `seed ${seed}, ${RARITY[rarity]}: ${counts[rarity] / n}`);
+    });
+  }
+});
+
+test('items: a rarity floor lifts the odds without making anything rarer', () => {
+  const rng = createRng(5);
+  const counts = [0, 0, 0, 0, 0];
+  for (let i = 0; i < 20000; i++) counts[rollRarity(rng, 2)] += 1;
+  assert.equal(counts[0] + counts[1] + counts[4], 0);
+  assert.ok(Math.abs(counts[2] / 20000 - 0.95) < 0.01, 'what would have been common or fine is rare');
+  assert.ok(Math.abs(counts[3] / 20000 - 0.05) < 0.01);
+  assert.equal(rollRarity(createRng(1), 4), 3, 'even a legendary floor gives an epic for now');
+});
+
+test('items: an item has the shape the contract describes', () => {
+  for (const item of generateMany(2000, 11)) {
+    const base = BASE_BY_ID[item.base];
+    assert.ok(base, 'the base exists');
+    assert.deepEqual(Object.keys(item).sort(), ['affixes', 'base', 'classId', 'ilvl', 'legendary', 'name', 'rarity', 'slot', 'uid']);
+    assert.equal(typeof item.uid, 'string');
+    assert.ok(item.uid.length > 0);
+    assert.equal(item.slot, base.slot);
+    assert.ok(ITEM_SLOTS.includes(item.slot));
+    assert.equal(item.classId, base.classId);
+    assert.equal(item.classId !== null, item.slot === 'primary');
+    assert.ok(Number.isInteger(item.rarity) && item.rarity >= 0 && item.rarity <= 3);
+    assert.ok(Number.isInteger(item.ilvl) && item.ilvl >= 1 && item.ilvl <= 30);
+    assert.equal(item.legendary, null);
+    assert.ok(item.name.length > 0);
+    assert.doesNotThrow(() => JSON.stringify(item));
+    assert.deepEqual(JSON.parse(JSON.stringify(item)), item, 'an item is plain data');
+  }
+});
+
+test('items: bonus count follows rarity, with no repeats and at most one element', () => {
+  assert.deepEqual([...AFFIX_COUNT], [0, 1, 2, 3, 3]);
+  const items = generateMany(6000, 12);
+  for (const rarity of [0, 1, 2, 3]) assert.ok(items.some((item) => item.rarity === rarity), `saw a ${RARITY[rarity]} item`);
+  for (const item of items) {
+    assert.equal(item.affixes.length, AFFIX_COUNT[item.rarity], `${item.name}: a ${RARITY[item.rarity]} item`);
+    const ids = item.affixes.map((a) => a.id);
+    assert.equal(new Set(ids).size, ids.length, `${item.name}: no bonus twice`);
+    assert.ok(ids.filter((id) => AFFIX_BY_ID[id].group === 'element').length <= 1, `${item.name}: one element at most`);
+  }
+});
+
+test('items: bonuses respect their slot rules and roll inside their range', () => {
+  const seen = new Set();
+  for (const item of generateMany(20000, 13, { rarity: 3 })) {
+    for (const { id, value } of item.affixes) {
+      const affix = AFFIX_BY_ID[id];
+      assert.ok(affix, `${id} is a known bonus`);
+      assert.ok(affix.slots.includes(item.slot), `${id} may not appear on a ${item.slot}`);
+      const range = affixRange(affix, item.ilvl);
+      assert.ok(Number.isFinite(value) && value >= range.min - 1e-9 && value <= range.max + 1e-9,
+        `${id} at level ${item.ilvl}: ${value} is within ${range.min} to ${range.max}`);
+      seen.add(`${item.slot}:${id}`);
+    }
+  }
+  for (const affix of AFFIXES) {
+    for (const slot of affix.slots) assert.ok(seen.has(`${slot}:${affix.id}`), `${affix.id} does turn up on a ${slot}`);
+  }
+});
+
+test('items: bonus ranges scale with item level', () => {
+  for (const affix of AFFIXES) {
+    const low = affixRange(affix, 1);
+    const mid = affixRange(affix, 16);
+    const high = affixRange(affix, 30);
+    assert.ok(Math.abs(low.min - affix.min) < 1e-9 && Math.abs(low.max - affix.max) < 1e-9, `${affix.id}: level 1 is the table's range`);
+    assert.ok(low.min <= low.max && high.min <= high.max);
+    if (affix.scale === 'fixed') {
+      assert.deepEqual(high, low, `${affix.id} never changes`);
+    } else {
+      assert.ok(high.min > low.min && high.max > low.max, `${affix.id} is worth more at level 30`);
+      assert.ok(mid.min >= low.min && mid.max <= high.max);
+    }
+  }
+  assert.equal(AFFIXES.filter((a) => a.scale === 'fixed').length, 2, 'only the two "one more" bonuses stay as they are');
+  // Flat numbers keep pace with weapons; percentages grow gently and never run away.
+  assert.ok(Math.abs(affixRange(AFFIX_BY_ID.maxHealth, 30).max / AFFIX_BY_ID.maxHealth.max - Math.pow(1.08, 29)) < 0.05);
+  assert.ok(affixRange(AFFIX_BY_ID.damage, 30).max < 0.25);
+  assert.ok(affixRange(AFFIX_BY_ID.critChance, 30).max < 0.12);
+});
+
+test('items: three in four primaries are for the class asked for', () => {
+  for (const classId of ['fletcher', 'reaver']) {
+    const rng = createRng(classId === 'fletcher' ? 21 : 22);
+    const primaries = [];
+    for (let i = 0; i < 4000; i++) primaries.push(generateItem({ ilvl: 5, classId, rng, slot: 'primary' }));
+    const own = share(primaries, (item) => item.classId === classId);
+    assert.ok(Math.abs(own - 0.75) < 0.03, `${classId}: ${(own * 100).toFixed(1)}% of primaries are their own`);
+    for (const item of primaries) assert.equal(item.slot, 'primary');
+    const bases = new Set(primaries.map((item) => item.base));
+    assert.equal(bases.size, 8, 'every primary base turns up');
+  }
+  // The same holds for primaries among ordinary mixed drops.
+  const drops = [];
+  const rng = createRng(23);
+  for (let i = 0; i < 20000; i++) drops.push(generateItem({ ilvl: 5, classId: 'reaver', rng }));
+  const primaries = drops.filter((item) => item.slot === 'primary');
+  assert.ok(primaries.length > 2000);
+  assert.ok(Math.abs(share(primaries, (item) => item.classId === 'reaver') - 0.75) < 0.03);
+  // A class with no weapons of its own yet gets whatever there is.
+  const hexerRng = createRng(24);
+  for (let i = 0; i < 50; i++) assert.ok(generateItem({ ilvl: 1, classId: 'hexer', rng: hexerRng, slot: 'primary' }).classId);
+});
+
+test('items: mixed drops cover every slot and every base', () => {
+  const items = generateMany(10000, 14);
+  for (const slot of ITEM_SLOTS) {
+    const part = share(items, (item) => item.slot === slot);
+    assert.ok(part > 0.05 && part < 0.35, `${slot}: ${(part * 100).toFixed(1)}% of drops`);
+  }
+  const bases = new Set(items.map((item) => item.base));
+  for (const base of BASES) assert.ok(bases.has(base.id), `${base.id} drops`);
+});
+
+test('items: slot, rarity and base can be asked for', () => {
+  const rng = createRng(31);
+  for (const slot of ITEM_SLOTS) {
+    for (let i = 0; i < 20; i++) assert.equal(generateItem({ ilvl: 3, classId: 'fletcher', rng, slot }).slot, slot);
+  }
+  assert.equal(generateItem({ ilvl: 3, classId: 'fletcher', rng, slot: 'trinket1' }).slot, 'trinket');
+  assert.equal(generateItem({ ilvl: 3, classId: 'fletcher', rng, slot: 'trinket2' }).slot, 'trinket');
+  for (const rarity of [0, 1, 2, 3]) {
+    for (let i = 0; i < 20; i++) assert.equal(generateItem({ ilvl: 3, classId: 'fletcher', rng, rarity }).rarity, rarity);
+  }
+  assert.equal(generateItem({ ilvl: 3, classId: 'fletcher', rng, rarity: 4 }).rarity, 3, 'a legendary becomes an epic');
+  for (const base of BASES) {
+    const item = generateItem({ ilvl: 9, classId: 'fletcher', rng, base: base.id, rarity: 3 });
+    assert.equal(item.base, base.id);
+    assert.equal(item.ilvl, 9);
+    assert.equal(item.affixes.length, 3);
+  }
+  assert.equal(generateItem({ ilvl: 2, classId: 'fletcher', rng, uid: 'chosen' }).uid, 'chosen');
+  assert.throws(() => generateItem({ ilvl: 1, classId: 'fletcher', rng, base: 'excalibur' }), RangeError);
+  assert.throws(() => generateItem({ ilvl: 1, classId: 'fletcher', rng, slot: 'pocket' }), RangeError);
+});
+
+test('items: item level is a whole number from 1 to 30', () => {
+  const rng = createRng(32);
+  assert.equal(generateItem({ ilvl: 0, classId: 'fletcher', rng }).ilvl, 1);
+  assert.equal(generateItem({ ilvl: -5, classId: 'fletcher', rng }).ilvl, 1);
+  assert.equal(generateItem({ ilvl: 99, classId: 'fletcher', rng }).ilvl, 30);
+  assert.equal(generateItem({ ilvl: 7.6, classId: 'fletcher', rng }).ilvl, 8);
+  assert.equal(generateItem({ ilvl: NaN, classId: 'fletcher', rng }).ilvl, 1);
+});
+
+test('items: generation is deterministic from the seed', () => {
+  assert.deepEqual(generateMany(300, 99), generateMany(300, 99));
+  assert.notDeepEqual(generateMany(300, 99), generateMany(300, 100));
+  const again = createRng(7);
+  const first = generateItem({ ilvl: 4, classId: 'reaver', rng: again });
+  assert.deepEqual(generateItem({ ilvl: 4, classId: 'reaver', rng: createRng(7) }), first);
+});
+
+test('items: names combine the base with bonus fragments', () => {
+  const items = generateMany(4000, 15);
+  let prefixed = 0;
+  let suffixed = 0;
+  for (const item of items) {
+    const base = BASE_BY_ID[item.base];
+    const [first, second] = item.affixes.map((a) => AFFIX_BY_ID[a.id]);
+    if (item.rarity === 0) {
+      assert.equal(item.name, base.name, 'a common item is just its base');
+    } else if (item.rarity === 1) {
+      const options = [`${first.prefix} ${base.name}`, `${base.name} ${first.suffix}`];
+      assert.ok(options.includes(item.name), `${item.name} is one of ${options.join(' / ')}`);
+      if (item.name === options[0]) prefixed += 1; else suffixed += 1;
+    } else {
+      assert.equal(item.name, `${first.prefix} ${base.name} ${second.suffix}`);
+    }
+    assert.ok(item.name.length <= 60, `${item.name} fits on a card`);
+  }
+  assert.ok(prefixed > 200 && suffixed > 200, 'fine items use either fragment');
+  const named = generateItem({ ilvl: 1, classId: 'fletcher', rng: createRng(1), base: 'shortbow', rarity: 0 });
+  assert.equal(named.name, 'Shortbow');
+});
+
+test('items: descriptions are plain, complete and in the item\'s own words', () => {
+  const shortbow = generateItem({ ilvl: 1, classId: 'fletcher', rng: createRng(3), base: 'shortbow', rarity: 0 });
+  const plain = describeItem(shortbow);
+  assert.deepEqual(Object.keys(plain).sort(), ['flavor', 'lines', 'name', 'rarityName', 'slotName']);
+  assert.equal(plain.name, 'Shortbow');
+  assert.equal(plain.rarityName, 'Common');
+  assert.equal(plain.slotName, 'Primary');
+  assert.equal(plain.flavor, BASE_BY_ID.shortbow.flavor);
+  assert.ok(plain.lines.some((line) => /\b10 damage\b/.test(line)), plain.lines.join(' | '));
+  assert.deepEqual([...RARITY_NAMES], ['Common', 'Fine', 'Rare', 'Epic', 'Legendary']);
+
+  for (const item of generateMany(3000, 16)) {
+    const text = describeItem(item);
+    assert.equal(text.name, item.name);
+    assert.equal(text.rarityName, RARITY_NAMES[item.rarity]);
+    assert.equal(text.slotName, SLOT_NAMES[item.slot]);
+    assert.equal(text.flavor, BASE_BY_ID[item.base].flavor);
+    assert.ok(text.lines.length >= 1 + item.affixes.length, `${item.name}: a line for the base and one for each bonus`);
+    for (const line of text.lines) {
+      assert.equal(typeof line, 'string');
+      assert.ok(line.length > 3 && line.length <= 80, `"${line}" is a short plain line`);
+      assert.ok(!/undefined|NaN|null|Infinity|\[object/.test(line), `"${line}" has no holes in it`);
+    }
+  }
+  // Level shows: the same base reads stronger at a higher item level.
+  const strong = describeItem(generateItem({ ilvl: 30, classId: 'fletcher', rng: createRng(3), base: 'shortbow', rarity: 0 }));
+  assert.ok(strong.lines.some((line) => /\b93(\.\d+)? damage\b/.test(line)), strong.lines.join(' | '));
+  // A bonus is spelled out with its number.
+  const keen = { ...shortbow, rarity: 1, affixes: [{ id: 'damage', value: 0.1 }] };
+  assert.ok(describeItem(keen).lines.includes('+10% primary damage'), describeItem(keen).lines.join(' | '));
+  const fiery = { ...shortbow, rarity: 1, affixes: [{ id: 'fire', value: 1.1 }] };
+  assert.ok(describeItem(fiery).lines.some((line) => /fire/i.test(line)));
+});
+
+test('items: describing something unknown does not throw', () => {
+  for (const junk of [null, undefined, 42, {}, { base: 'nope', affixes: 'x' }, { base: 'shortbow', affixes: [{ id: 'nope', value: 1 }, null], ilvl: 'q', rarity: 9 }]) {
+    const text = describeItem(junk);
+    assert.equal(typeof text.name, 'string');
+    assert.ok(Array.isArray(text.lines));
+    assert.ok(Number.isFinite(itemPower(junk)));
+    assert.ok(Number.isFinite(sellValue(junk)));
+  }
+});
+
+test('items: power sorts better items higher', () => {
+  const make = (over) => ({ ...generateItem({ ilvl: 10, classId: 'fletcher', rng: createRng(4), base: 'shortbow', rarity: 0 }), ...over });
+  const common = make({});
+  assert.ok(Number.isFinite(itemPower(common)) && itemPower(common) > 0);
+  assert.ok(itemPower(make({ ilvl: 11 })) > itemPower(common), 'a level higher is better');
+  const range = affixRange(AFFIX_BY_ID.damage, 10);
+  const weak = make({ rarity: 1, affixes: [{ id: 'damage', value: range.min }] });
+  const good = make({ rarity: 1, affixes: [{ id: 'damage', value: range.max }] });
+  assert.ok(itemPower(weak) > itemPower(common), 'a bonus is better than none');
+  assert.ok(itemPower(good) > itemPower(weak), 'a better roll is better');
+  const two = make({ rarity: 2, affixes: [{ id: 'damage', value: range.min }, { id: 'critChance', value: affixRange(AFFIX_BY_ID.critChance, 10).min }] });
+  assert.ok(itemPower(two) > itemPower(good), 'two bonuses beat one');
+  for (const item of generateMany(500, 17)) assert.ok(Number.isInteger(itemPower(item)) && itemPower(item) > 0);
+});
+
+test('items: sale value grows with level and rarity', () => {
+  const make = (ilvl, rarity) => generateItem({ ilvl, classId: 'fletcher', rng: createRng(6), base: 'ringmail', rarity });
+  for (const ilvl of [1, 10, 30]) {
+    for (const rarity of [0, 1, 2]) {
+      assert.ok(sellValue(make(ilvl, rarity + 1)) > sellValue(make(ilvl, rarity)), 'rarer sells for more');
+    }
+  }
+  for (const rarity of [0, 1, 2, 3]) assert.ok(sellValue(make(30, rarity)) > sellValue(make(1, rarity)), 'higher level sells for more');
+  for (const item of generateMany(500, 18)) assert.ok(Number.isInteger(sellValue(item)) && sellValue(item) >= 1);
+  assert.equal(sellValue(make(1, 0)), SELL_BASE);
+});
+
+test('items: every modifier in the data tables can be put into plain words', () => {
+  const hidden = new Set(['primary.spread|add', 'heavy.pool.dps|pct']); // details of the line next to them
+  const check = (mod, value, where) => {
+    const text = describeMod({ ...mod, value });
+    if (hidden.has(`${mod.stat}|${mod.op}`)) return assert.equal(text, null, `${where}: ${mod.stat} is folded into its neighbour`);
+    assert.equal(typeof text, 'string', `${where}: ${mod.stat} ${mod.op} has wording`);
+    assert.ok(text.length > 3 && !/undefined|NaN|\[object/.test(text), `${where}: "${text}"`);
+    return text;
+  };
+  for (const base of BASES) for (const mod of base.mods) check(mod, mod.value, base.id);
+  for (const affix of AFFIXES) {
+    for (const mod of [...affix.mods, ...(affix.heavyMods || [])]) check(mod, mod.value === undefined ? affix.max : mod.value, affix.id);
+  }
+  for (const { talent } of Object.values(TALENT_BY_ID)) for (const mod of talent.mods) check(mod, mod.value, talent.id);
+  assert.equal(check({ stat: 'moveSpeed', op: 'pct' }, 0.05, 'example'), '+5% move speed');
+  assert.equal(check({ stat: 'moveSpeed', op: 'pct' }, -0.05, 'example'), '-5% move speed');
+  assert.equal(check({ stat: 'attackSpeed', op: 'pct' }, 0.123, 'example'), '+12.3% attack speed');
+  assert.equal(check({ stat: 'maxHealth', op: 'add' }, 12, 'example'), '+12 max health');
+  assert.equal(check({ stat: 'primary.count', op: 'add' }, 1, 'example'), '+1 projectile per shot');
+  assert.equal(describeMod({ stat: 'no.such.stat', op: 'add', value: 1 }), null);
+});
+
+test('items: names that happen to be object built-ins are not bases or bonuses', () => {
+  for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf']) {
+    const odd = { uid: 'o', base: name, slot: 'primary', classId: null, rarity: 1, ilvl: 5, affixes: [{ id: name, value: 1 }], legendary: null, name: 'Odd' };
+    assert.deepEqual(describeItem(odd), { name: 'Odd', rarityName: 'Common', slotName: '', lines: [], flavor: '' });
+    assert.equal(itemPower(odd), 0);
+    assert.equal(sellValue(odd), 0);
+    const bow = { ...odd, base: 'shortbow' };
+    assert.deepEqual(describeItem(bow).lines, describeItem({ ...bow, affixes: [] }).lines, 'the odd bonus adds no line');
+    assert.equal(itemPower(bow), itemPower({ ...bow, affixes: [] }));
+    assert.throws(() => generateItem({ ilvl: 1, classId: 'fletcher', rng: createRng(1), base: name }), RangeError);
+    assert.throws(() => generateItem({ ilvl: 1, classId: 'fletcher', rng: createRng(1), slot: name }), RangeError);
+    assert.ok(generateItem({ ilvl: 1, classId: name, rng: createRng(1), slot: 'primary' }).classId, 'an odd class still gets a weapon');
+  }
+});

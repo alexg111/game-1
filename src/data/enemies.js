@@ -1,0 +1,93 @@
+// Enemy behaviours, their level-1 numbers, and each faction's skin and elemental profile.
+// Gold and XP are what the default drop roller pays (sim/drops.js); they match the game task's tables.
+// Health is multiplied by enemyHealthScale(level) and damage by enemyDamageScale(level) (shared/scaling.js).
+// Sizes are the body: w wide, h tall, anchored at the centre of the feet. It is what walks into platforms and
+// what has to touch a hero to hurt them. Where the art stands taller or wider than the body, hitW and hitH
+// give the larger box a hero's projectiles are tested against, so shots that visibly land do land.
+
+import { ELEMENT, ENEMY } from '../shared/contracts.js';
+
+/** A weakness adds 50% damage and a resistance removes 50% (TUNING.elements.weak / resist). */
+export const FACTIONS = Object.freeze({
+  risen: Object.freeze({
+    name: 'The Risen',
+    weak: Object.freeze([ELEMENT.FIRE, ELEMENT.RADIANT]),
+    resist: Object.freeze([ELEMENT.BLIGHT]),
+    spawner: 'Open grave',
+    skins: Object.freeze({
+      rusher: 'Bone rabble', shooter: 'Grave archer', flyer: 'Carrion crow',
+      burster: 'Bog lantern', brute: 'Barrow knight', pile: 'Bone pile',
+    }),
+  }),
+});
+
+export const ENEMIES = Object.freeze({
+  // Runs and jumps at the nearest hero and swings up close. One hit to kill.
+  [ENEMY.RUSHER]: Object.freeze({
+    w: 26, h: 46, health: 10, speedMin: 150, speedMax: 190, accel: 1400, jumpSpeed: 840,
+    damage: 8, reach: 46, reachUp: 64, reachDown: 30, windup: 0.25, attackTime: 0.2, cooldown: 0.9, swingWindow: 0.12, heroKnock: 240,
+    pileChance: 0.2, // the Risen twist: this share of rushers leave a bone pile
+    gold: 1.5, xp: 2, killPoints: 1, flies: false,
+  }),
+  // Keeps its distance and fires slow, visible shots that a shove can bat away. Two hits.
+  [ENEMY.SHOOTER]: Object.freeze({
+    w: 26, h: 50, health: 20, speedMin: 100, speedMax: 120, accel: 1000, jumpSpeed: 820,
+    hitH: 60,
+    holdMin: 350, holdMax: 500, sightX: 760, sightY: 420,
+    shotEvery: 2.2, tell: 0.4, shotSpeed: 380, shotDamage: 10, shotLife: 3.2, shotSize: 7, attackTime: 0.25,
+    gold: 3, xp: 3, killPoints: 2, flies: false,
+  }),
+  // Swoops in arcs and ignores platforms. One hit.
+  [ENEMY.FLYER]: Object.freeze({
+    w: 30, h: 24, health: 10, speedMin: 170, speedMax: 210, accel: 700,
+    damage: 6, hoverMin: 170, hoverMax: 250, diveRange: 280, tell: 0.35, diveTime: 0.9, diveEveryMin: 2.2, diveEveryMax: 3.6,
+    swingWindow: 0.9, heroKnock: 200, pad: 8,
+    gold: 2, xp: 2, killPoints: 1, flies: true,
+  }),
+  // Sprints in and explodes, hurting heroes and other enemies. Two hits, and killing it only lights a
+  // shorter fuse: it still goes off where it stands, to the credit of whoever killed it.
+  [ENEMY.BURSTER]: Object.freeze({
+    w: 30, h: 40, health: 20, speedMin: 210, speedMax: 230, accel: 1600, jumpSpeed: 840,
+    hitH: 58,
+    triggerRange: 62, fuse: 0.5, deathFuse: 0.35, blastRadius: 120, blastHero: 25, blastEnemy: 30,
+    gold: 3, xp: 3, killPoints: 2, flies: false,
+  }),
+  // Slow and tough, with a telegraphed charge. About twenty hits: toughness takes a fifth off every hit.
+  [ENEMY.BRUTE]: Object.freeze({
+    w: 54, h: 78, hitW: 90, hitH: 140, health: 160, toughness: 0.2, speedMin: 66, speedMax: 74, accel: 600, jumpSpeed: 810,
+    chargeRange: 380, chargeLevel: 80, windup: 0.8, chargeSpeed: 520, chargeTime: 0.9, recover: 0.8, cooldown: 2.2,
+    damage: 30, swingWindow: 0.95, heroKnock: 620, pad: 10,
+    gold: 20, xp: 20, killPoints: 10, flies: false,
+  }),
+  // What a fallen rusher sometimes leaves. Gets back up after `reassemble` seconds unless it is hit first.
+  [ENEMY.PILE]: Object.freeze({
+    w: 30, h: 16, health: 1, reassemble: 2.5,
+    gold: 0, xp: 0, killPoints: 0, flies: false,
+  }),
+});
+
+/** The structure that pours out enemies. About 40 primary hits, in three stages by thirds of its health. */
+export const SPAWNER = Object.freeze({
+  w: 84, h: 64, health: 400,
+  intervals: Object.freeze([1.5, 2.5, 4]), // seconds between enemies at stage 0, 1 and 2
+  maxAlive: 40, // of its own enemies at once
+  garrison: 16, // its guard: already out when its zone wakes, standing by until a hero comes near or the grave is hit
+  garrisonSpread: 200,
+  guardWake: 560, // a hero this close to the grave, or to a guard, brings the whole guard down on them
+  gold: 60, xp: 60, killPoints: 15,
+  goldPieces: 6, // its gold drops as this many pickups
+});
+
+/**
+ * Damage multiplier of `element` against `faction`: 1.5 for a weakness, 0.5 for a resistance, otherwise 1.
+ * @param {string} faction
+ * @param {string|null} element
+ * @param {{weak:number, resist:number}} mults
+ */
+export function factionMultiplier(faction, element, mults) {
+  const f = FACTIONS[faction];
+  if (!f || !element) return 1;
+  if (f.weak.includes(element)) return mults.weak;
+  if (f.resist.includes(element)) return mults.resist;
+  return 1;
+}

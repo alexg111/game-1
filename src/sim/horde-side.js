@@ -1,0 +1,468 @@
+// The horde side: one copy only, on the host. It owns enemies, spawners, the director, gates, zone locks and
+// mission progress. It learns about heroes only from the hero states the link delivers, applies each damage
+// report exactly once, decides deaths, and publishes its own state for every hero side to draw and react to.
+
+import { BEAT, ELEMENT, ELITE_MOD, ENEMY, HORDE_PEER, MISSION_STATE } from '../shared/contracts.js';
+import { circleHitsFeetBox } from '../shared/math.js';
+import { createRng, hash32 } from '../shared/rng.js';
+import { enemyDamageScale, enemyHealthScale } from '../shared/scaling.js';
+import { TUNING } from '../data/tuning.js';
+import { ENEMIES, SPAWNER } from '../data/enemies.js';
+import { createLevel } from './level.js';
+import { createRollingList, createRollingReader } from './rolling.js';
+import { setState, stepEnemy } from './enemy-ai.js';
+import { createDirector, stepDirector } from './director.js';
+import { createZoneStates, stepLocks, writeObjective } from './locks.js';
+import { addBlightStack, applyStatus, elementalDamage, freshStatuses, spreadFire, toughnessOf } from './statuses.js';
+import { leech, makeElite, onEliteDeath, rollElite, stepHazards } from './elites.js';
+
+const T = TUNING;
+const E = TUNING.elements;
+const DEAD_EPS = 1e-9;
+const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']); // where an elite can turn up by chance
+
+/**
+ * @typedef {Object} HordeState  what the horde side publishes on the link
+ * @property {number} t
+ * @property {string} state      MISSION_STATE value
+ * @property {number} time       mission clock; frozen when the mission ends
+ * @property {string} beat       BEAT value
+ * @property {number|null} tollIn
+ * @property {number} zone       index of the active zone; zones.length once every gate is open
+ * @property {{lock:string, timeLeft:number|null, target:string|null, targetHp:number|null}} objective  the active zone's lock; targetHp stays null until the champion has appeared
+ * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
+ * @property {Object[]} spawners {id, x, y, zone, hp, max, stage, dead}
+ * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, atk, burn, frost, shock, blight, shield, scale, champion, aim}
+ * @property {import('../shared/contracts.js').DeathInfo[]} deaths  rolling list
+ * @property {Object[]} shots       rolling list: {seq, id, kind, x, y, vx, vy, damage, life, size, ownerId}
+ * @property {Object[]} explosions  rolling list: {seq, x, y, r, damage, kind, element}
+ * @property {Object[]} boons       rolling list: {seq, kind, x, y}: things every hero gets a pickup of
+ * @property {Object[]} hazards     lingering hostile areas: {id, x, y, r, ttl, damage, element}
+ */
+
+function stageOf(spawner) {
+  const share = spawner.hp / spawner.maxHp;
+  return share > 2 / 3 ? 0 : share > 1 / 3 ? 1 : 2;
+}
+
+/** Bring an enemy into the world. Returns it. */
+function spawn(H, type, x, y, opts = {}) {
+  const def = ENEMIES[type];
+  const rng = H.rng;
+  const maxHp = opts.hp !== undefined ? opts.hp : def.health * H.healthScale * (opts.healthMult || 1);
+  const state = opts.state || 'move';
+  const e = {
+    id: H.nextId++, type, def, x, y, vx: 0, vy: 0, w: def.w, h: def.h,
+    onGround: false, onOneWay: false, hitWall: 0, dropT: 0,
+    facing: -1, hp: maxHp, maxHp, state, stateT: 0, atk: 0, elite: null,
+    speed: def.speedMin !== undefined ? rng.range(def.speedMin, def.speedMax) : 0,
+    offset: type === ENEMY.RUSHER ? rng.range(-24, 24) : def.flies ? rng.range(-110, 110) : 0,
+    hover: def.flies ? rng.range(def.hoverMin, def.hoverMax) : 0,
+    phase: rng.range(0, 6.28),
+    cd: rng.range(0.2, 0.6), jumpCd: 0,
+    timer: type === ENEMY.SHOOTER ? rng.range(0.5, 1.4) : def.flies ? rng.range(1, 2.2) : 0,
+    slow: 1, haste: 1, stunT: 0, knockT: 0, shield: false, scale: 1, trailT: 0,
+    ...freshStatuses(),
+    sx: 0, sy: 0, ex: 0, ty: 0, aim: null,
+    spawnerId: opts.spawnerId || 0, zone: opts.zone === undefined ? -1 : opts.zone, wave: false, champion: false, guard: null,
+    from: opts.from || 'debug', bornX: x, bornState: state,
+    rewarded: opts.rewarded !== false,
+    canPile: type === ENEMY.RUSHER && opts.pile !== false,
+    inert: opts.inert === true,
+    dead: false, exploded: false, dying: false, killer: null,
+    net: null,
+  };
+  const mod = opts.elite || (ROLLS_ELITE.has(e.from) ? rollElite(H, e.zone) : null);
+  if (mod) {
+    makeElite(e, mod, opts.healthMult ? 1 : undefined); // a champion's health comes from its lock, not from the usual five times
+    H.counters.elites += 1;
+  }
+  e.net = {
+    id: e.id, type, x, y, vx: 0, facing: -1, hp: e.hp, max: e.maxHp, state, stateT: 0, elite: e.elite, atk: 0,
+    burn: 0, frost: 0, shock: 0, blight: 0, shield: e.shield, scale: 1, champion: false, aim: null,
+  };
+  H.enemies.push(e);
+  H.byId.set(e.id, e);
+  if (opts.count !== false) H.counters.spawned += 1;
+  return e;
+}
+
+/** A burster's blast: an explosion entry for the hero sides, and damage to the enemies around it. */
+function burst(H, x, y, def, killerId) {
+  H.explosions.push({ x, y, r: def.blastRadius, damage: def.blastHero * H.damageScale, kind: ENEMY.BURSTER, element: null }, H.t);
+  const damage = def.blastEnemy * H.healthScale;
+  const enemies = H.enemies;
+  for (let i = 0; i < enemies.length; i++) {
+    const o = enemies[i];
+    if (o.dead || !circleHitsFeetBox(x, y, def.blastRadius, o.x, o.y, o.w, o.h)) continue;
+    if (!toughnessOf(o)) {
+      o.vx = (o.x >= x ? 1 : -1) * 300;
+      o.knockT = 0.25;
+    }
+    hurtEnemy(H, o, damage, killerId, 'blast');
+  }
+}
+
+function leavePile(H, e) {
+  const pile = spawn(H, ENEMY.PILE, e.x, e.y, { state: 'move', from: 'pile', inert: e.inert, rewarded: false, pile: false, hp: ENEMIES[ENEMY.PILE].health, count: false, zone: e.zone });
+  const rusher = ENEMIES[ENEMY.RUSHER];
+  pile.speed = H.rng.range(rusher.speedMin, rusher.speedMax);
+  pile.offset = H.rng.range(-24, 24);
+}
+
+function killEnemy(H, e, killerId, cause, element = null, power = 0) {
+  if (e.dead) return;
+  e.dead = true;
+  H.anyDead = true;
+  H.counters.deaths += 1;
+  H.deaths.push({
+    enemyId: e.id, type: e.type, elite: e.elite, x: e.x, y: e.y - e.h / 2,
+    killerId: killerId || null, cause, level: H.mission.level, rewarded: e.rewarded,
+    element, power, // of the killing blow: a radiant kill can leave a mote
+    champion: e.champion,
+  }, H.t);
+  const burning = e.burnT > 0;
+  if (burning) spreadFire(H, e);
+  if (e.elite) onEliteDeath(H, e);
+  if (e.spawnerId) {
+    const s = H.spawnerById.get(e.spawnerId);
+    if (s) s.alive -= 1;
+  }
+  if (e.wave) H.director.waveAlive -= 1;
+  if (e.champion && H.zones[e.zone]) H.zones[e.zone].slain = true;
+  // the Risen twist: some rushers leave a pile that gets back up, unless they were burned, blasted or shattered
+  if (e.type === ENEMY.RUSHER && e.canPile && cause !== 'fire' && cause !== 'blast' && !burning && e.frozenT <= 0 && H.rng.next() < e.def.pileChance) {
+    leavePile(H, e);
+  }
+}
+
+/**
+ * Take health off an enemy (after its toughness) and kill it at zero. A burster does not die on the spot:
+ * its fuse is lit, and it goes off a moment later to the credit of whoever dealt the blow.
+ */
+function hurtEnemy(H, e, damage, by, cause, raw = false, element = null, power = 0) {
+  if (e.dead || e.dying) return;
+  const dealt = raw ? damage : damage * (1 - toughnessOf(e));
+  e.hp -= dealt;
+  if (e.hp > DEAD_EPS) return;
+  if (e.type === ENEMY.BURSTER && !e.exploded) {
+    e.hp = 0;
+    e.dying = true;
+    e.killer = by || null;
+    const left = e.state === 'fuse' ? e.def.fuse - e.stateT : Infinity;
+    if (left > e.def.deathFuse) {
+      setState(e, 'fuse');
+      e.stateT = e.def.fuse - e.def.deathFuse;
+    }
+    return;
+  }
+  killEnemy(H, e, by, cause, element, power);
+}
+
+function hurtSpawner(H, s, damage, by) {
+  if (s.dead) return;
+  s.hp -= damage;
+  if (s.hp > DEAD_EPS) {
+    s.stage = stageOf(s);
+    return;
+  }
+  s.hp = 0;
+  s.stage = 2;
+  s.dead = true;
+  H.counters.deaths += 1;
+  H.deaths.push({
+    enemyId: s.id, type: 'spawner', elite: null, x: s.x, y: s.y - SPAWNER.h / 2,
+    killerId: by || null, cause: 'hit', level: H.mission.level, rewarded: true, element: null, power: 0, champion: false,
+  }, H.t);
+}
+
+const DEATH_CAUSE = { hit: 'hit', blast: 'blast', fire: 'fire', status: 'status', shove: 'hit', struck: 'other' };
+
+/** Apply one damage report from a hero side. Each report gets here exactly once. */
+function applyReport(H, report, heroId) {
+  H.counters.reports += 1;
+  if (H.state !== MISSION_STATE.PLAYING) return;
+  const spawner = H.spawnerById.get(report.enemyId);
+  if (spawner) {
+    hurtSpawner(H, spawner, report.damage, heroId);
+    return;
+  }
+  const e = H.byId.get(report.enemyId);
+  if (!e || e.dead || e.dying) return;
+  const cause = report.cause;
+  const element = report.element || null;
+  const power = report.elementPower || 0;
+
+  if (cause === 'struck') { // a hero says this enemy landed a hit on them
+    if (e.elite === ELITE_MOD.LEECHING) leech(H, e);
+    if (report.damage > 0) hurtEnemy(H, e, report.damage, heroId, 'other', true); // thorns
+    return;
+  }
+  // a shield stops what comes from the front, until a shove or a hit from behind breaks it;
+  // fire and other lingering damage get past it without breaking it
+  if (e.shield && cause !== 'fire' && cause !== 'status') {
+    const front = (report.fromX - e.x) * e.facing > 0;
+    if (cause !== 'shove' && front) {
+      H.counters.blocked += 1;
+      return;
+    }
+    e.shield = false;
+  }
+
+  let dealt = elementalDamage(H, e, report.damage, element, power);
+  if (element === ELEMENT.BLIGHT && power > 0) addBlightStack(e, heroId);
+  const tough = toughnessOf(e);
+  if (tough) dealt *= 1 - tough;
+  if (report.knockX && !tough) {
+    e.vx = report.knockX;
+    e.knockT = 0.25;
+    if (Math.abs(report.knockX) >= 200 && e.state === 'windup') setState(e, 'move'); // a shove breaks a wind-up
+  }
+  if (report.stun > 0) e.stunT = Math.max(e.stunT, report.stun);
+  if (element && power > 0) applyStatus(H, e, element, power, dealt, heroId);
+  hurtEnemy(H, e, dealt, heroId, DEATH_CAUSE[cause] || 'other', true, element, power);
+}
+
+function readHeroes(H) {
+  const heroes = H.heroes;
+  const living = H.living;
+  heroes.length = 0;
+  living.length = 0;
+  for (const [id, entry] of H.endpoint.peers()) {
+    const s = entry.state;
+    if (!s || s.reports === undefined) continue; // not a hero
+    heroes.push(s);
+    if (!s.down) living.push(s);
+    let reader = H.readers.get(id);
+    if (!reader) {
+      reader = createRollingReader();
+      H.readers.set(id, reader);
+    }
+    reader.read(s.reports, (r) => applyReport(H, r, id));
+  }
+}
+
+function stepMission(H) {
+  if (H.zone >= H.mission.zones.length) {
+    for (const s of H.living) {
+      if (s.x >= H.mission.end.x) {
+        H.state = MISSION_STATE.COMPLETE;
+        H.endTime = H.t;
+        return;
+      }
+    }
+  }
+  if (H.heroes.length > 0) {
+    let out = 0;
+    for (const s of H.heroes) if (s.out) out++;
+    if (out === H.heroes.length) {
+      H.state = MISSION_STATE.FAILED;
+      H.endTime = H.t;
+    }
+  }
+}
+
+function sweep(H) {
+  if (!H.anyDead) return;
+  H.anyDead = false;
+  const enemies = H.enemies;
+  let kept = 0;
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (e.dead) H.byId.delete(e.id);
+    else enemies[kept++] = e;
+  }
+  enemies.length = kept;
+}
+
+function publish(H) {
+  const pub = H.pub;
+  const d = H.director;
+  pub.t = H.t;
+  pub.state = H.state;
+  pub.time = H.state === MISSION_STATE.PLAYING ? H.t : H.endTime;
+  pub.beat = d.beat;
+  pub.tollIn = d.tollIn;
+  pub.zone = H.zone;
+  writeObjective(H, pub.objective);
+  for (const s of H.spawners) {
+    const n = s.net;
+    n.hp = s.hp;
+    n.stage = s.stage;
+    n.dead = s.dead;
+  }
+  const list = pub.enemies;
+  list.length = 0;
+  const enemies = H.enemies;
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    const n = e.net;
+    n.type = e.type;
+    n.x = e.x;
+    n.y = e.y;
+    n.vx = e.vx;
+    n.facing = e.facing;
+    n.hp = e.hp;
+    n.max = e.maxHp;
+    n.state = e.state;
+    n.stateT = e.stateT;
+    n.elite = e.elite;
+    n.atk = e.atk;
+    n.burn = e.burnT > 0 ? Math.min(1, e.burnT / E.burnTime) : 0;
+    n.frost = e.frozenT > 0 ? 1 : e.chill;
+    n.shock = e.shockT > 0 ? Math.min(1, e.shockT / E.shockTime) : 0;
+    n.blight = e.blightStacks / E.blightMaxStacks;
+    n.shield = e.shield;
+    n.scale = e.scale;
+    n.champion = e.champion;
+    n.aim = e.aim; // a shooter's line of fire while it winds up and shoots, else null
+    list.push(n);
+  }
+  H.endpoint.publish(pub);
+}
+
+/**
+ * Create the horde side for a mission.
+ * @param {Object} options
+ * @param {import('../shared/contracts.js').MissionDef} options.mission
+ * @param {import('../link/loopback.js').LinkEndpoint} options.endpoint  joined as HORDE_PEER
+ * @param {number} options.seed
+ * @returns {{step: (dt: number) => void, spawnEnemy: Function, spawnShot: Function, hurt: Function,
+ *   setSpawning: (on: boolean) => void, debug: Object}}
+ *   `step` is the simulation. The rest are hooks for tests and tools: place an enemy or a hostile shot,
+ *   damage something directly, stop the director and spawners; `debug` is the side's internal state.
+ */
+export function createHordeSide({ mission, endpoint, seed }) {
+  const level = createLevel(mission);
+  const H = {
+    mission, level, endpoint,
+    rng: createRng(hash32(seed, HORDE_PEER)),
+    t: 0,
+    dt: 0,
+    nextId: 1,
+    healthScale: enemyHealthScale(mission.level),
+    damageScale: enemyDamageScale(mission.level),
+    enemies: [],
+    byId: new Map(),
+    spawners: [],
+    spawnerById: new Map(),
+    gates: mission.zones.map((z, i) => ({ id: i, x: z.x1, zone: i, open: false })),
+    zones: createZoneStates(mission),
+    zone: 0,
+    heroes: [], // hero states delivered by the link
+    living: [], // those not down
+    readers: new Map(), // hero id -> reader of that hero's damage reports
+    deaths: createRollingList(T.link.rollWindow),
+    shots: createRollingList(T.link.rollWindow),
+    explosions: createRollingList(T.link.rollWindow),
+    boons: createRollingList(T.link.rollWindow),
+    hazards: [],
+    director: createDirector(),
+    spawning: true,
+    state: MISSION_STATE.PLAYING,
+    endTime: 0,
+    anyDead: false,
+    counters: { deaths: 0, reports: 0, spawned: 0, fromSpawners: 0, elites: 0, blocked: 0 },
+    pub: null,
+    spawn: (type, x, y, opts) => spawn(H, type, x, y, opts),
+    hurt: (e, damage, by, cause, raw, element, power) => hurtEnemy(H, e, damage, by, cause, raw, element, power),
+    /** Test hook: apply a damage report as if hero `heroId` had sent it. */
+    reportFrom(heroId, report) {
+      applyReport(H, { damage: 0, element: null, elementPower: 0, knockX: 0, cause: 'hit', crit: false, fromX: -Infinity, stun: 0, ...report }, heroId);
+      sweep(H);
+    },
+    fireShot(e, target) {
+      const def = e.def;
+      const x = e.x + e.facing * 14;
+      const y = e.y - e.h * 0.7;
+      const dx = target.x - x;
+      const dy = target.y - 30 - y;
+      const d = Math.hypot(dx, dy) || 1;
+      e.aim = Math.atan2(dy, dx);
+      H.shots.push({
+        id: H.nextId++, kind: 'bonearrow', x, y, vx: (dx / d) * def.shotSpeed, vy: (dy / d) * def.shotSpeed,
+        damage: def.shotDamage * H.damageScale, life: def.shotLife, size: def.shotSize, ownerId: e.id,
+      }, H.t);
+    },
+    detonate(e) {
+      e.exploded = true;
+      killEnemy(H, e, e.killer, 'blast');
+      burst(H, e.x, e.y - e.h / 2, e.def, e.killer);
+    },
+  };
+  mission.zones.forEach((z, zone) => {
+    for (const at of z.spawners) {
+      const maxHp = SPAWNER.health * H.healthScale;
+      const s = { id: H.nextId++, x: at.x, y: at.y, zone, hp: maxHp, maxHp, stage: 0, dead: false, dormant: false, timer: SPAWNER.intervals[0], alive: 0, garrison: 0, net: null };
+      s.net = { id: s.id, x: s.x, y: s.y, zone, hp: maxHp, max: maxHp, stage: 0, dead: false };
+      H.spawners.push(s);
+      H.spawnerById.set(s.id, s);
+    }
+  });
+  H.pub = {
+    t: 0, state: H.state, time: 0, beat: BEAT.BUILD, tollIn: null, zone: 0,
+    objective: { lock: 'graves', timeLeft: null, target: null, targetHp: null },
+    gates: H.gates,
+    spawners: H.spawners.map((s) => s.net),
+    enemies: [],
+    deaths: H.deaths.list,
+    shots: H.shots.list,
+    explosions: H.explosions.list,
+    boons: H.boons.list,
+    hazards: H.hazards,
+  };
+
+  function step(dt) {
+    H.dt = dt;
+    H.t += dt;
+    readHeroes(H);
+    if (H.state === MISSION_STATE.PLAYING) {
+      stepLocks(H);
+      stepDirector(H);
+      const enemies = H.enemies;
+      for (let i = 0; i < enemies.length; i++) if (!enemies[i].dead) stepEnemy(H, enemies[i]);
+      if (H.hazards.length > 0) stepHazards(H);
+      sweep(H);
+      stepMission(H);
+    }
+    H.deaths.prune(H.t);
+    H.shots.prune(H.t);
+    H.explosions.prune(H.t);
+    H.boons.prune(H.t);
+    publish(H);
+  }
+
+  return {
+    step,
+    /** Test hook: place an enemy. opts: { inert, state, hp, pile, elite }. Returns its id. */
+    spawnEnemy(type, x, y, opts = {}) {
+      return spawn(H, type, x, y, { pile: false, ...opts }).id;
+    },
+    /** Test hook: fire a hostile shot. */
+    spawnShot({ x, y, vx, vy, damage, life = 3, size = 7, kind = 'bonearrow', ownerId = 0 }) {
+      H.shots.push({ id: H.nextId++, kind, x, y, vx, vy, damage, life, size, ownerId }, H.t);
+    },
+    /** Test hook: damage an enemy or a spawner directly. opts: { by, cause }. */
+    hurt(id, damage, opts = {}) {
+      const s = H.spawnerById.get(id);
+      if (s) return hurtSpawner(H, s, damage, opts.by);
+      const e = H.byId.get(id);
+      if (e) hurtEnemy(H, e, damage, opts.by, opts.cause || 'other', true);
+      sweep(H);
+      return undefined;
+    },
+    /** Test hook: freeze an enemy solid, as enough frost would. */
+    freeze(id) {
+      const e = H.byId.get(id);
+      if (e) {
+        e.chill = 1;
+        e.frozenT = E.freezeTime;
+      }
+    },
+    /** Test hook: stop (or restart) the director and the spawners. */
+    setSpawning(on) {
+      H.spawning = on;
+    },
+    debug: H,
+  };
+}

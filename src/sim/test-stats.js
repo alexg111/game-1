@@ -1,0 +1,66 @@
+// Baseline HeroStats for the two slice classes, so the simulation, its tests and smoke tools run without
+// src/game. The game task computes real stats of the same shape from class, level, talents and gear.
+
+const PERKS = () => ({ nthShotBlast: null, returning: false, splitOnHit: 0, critPierce: false, dodgeBurst: 0, lowHealthFrenzy: null, shockwave: false });
+
+const BASE = () => ({
+  classId: '', level: 1, maxHealth: 100, damageReduction: 0, moveSpeed: 330, jumpSpeed: 880, airJumps: 0,
+  groundMove: 'dash', airMove: 'none', dodgeCooldown: 0.9, critChance: 0.05, critMult: 2,
+  primary: null, heavy: null, ability: null,
+  shoveDamage: 4, shoveKnockback: 420, slamPower: 1, fervorGain: 1, abilityGain: 1, pickupRadius: 110,
+  goldFind: 1, xpGain: 1, foodFind: 1, healOnKill: 0, thorns: 0,
+  dmgVsSpawner: 1, dmgVsElite: 1, dmgAirborne: 1, dmgFullHealth: 1, dmgHighFervor: 1, closeRangeBonus: 1,
+  attackWhileDodging: false,
+  perks: PERKS(),
+  look: null,
+});
+
+const WEAPON = (over) => ({
+  id: 'weapon', mode: 'auto', path: 'straight', damage: 10, interval: 0.22, count: 1, spread: 0, speed: 1100, gravity: 0,
+  life: 0.8, pierce: 0, ricochet: 0, size: 4, knockback: 60, burstCount: 1, burstGap: 0, chargeTime: 0, chargeMult: 1,
+  blastRadius: 0, element: null, elementPower: 0, ...over,
+});
+
+const CLASSES = {
+  // Fast, long-range, critical hits. Trait: can attack while dodging; one extra air jump.
+  fletcher: () => ({
+    ...BASE(),
+    classId: 'fletcher',
+    airJumps: 1,
+    critChance: 0.1,
+    attackWhileDodging: true,
+    primary: WEAPON({ id: 'shortbow' }),
+    heavy: {
+      id: 'firepot', kind: 'lob', damage: 60, blastRadius: 110, charges: 3, cooldown: 1.5, fuse: 0, stun: 0, knockback: 260,
+      pool: { duration: 3, dps: 15, radius: 90 }, element: 'fire', elementPower: 1,
+    },
+    ability: { id: 'volley', power: 2, duration: 2, chargeNeeded: 100 },
+    look: { primary: 'shortbow', heavy: 'firepot', helm: null, armor: null, boots: null, cloak: null },
+  }),
+  // Slow, heavy, piercing. Trait: 30% more damage to enemies within arm's reach.
+  reaver: () => ({
+    ...BASE(),
+    classId: 'reaver',
+    maxHealth: 130,
+    moveSpeed: 310,
+    closeRangeBonus: 1.3,
+    primary: WEAPON({ id: 'handaxe', path: 'arc', damage: 16, interval: 0.36, speed: 820, gravity: 900, life: 0.9, pierce: 1, size: 9, knockback: 140 }),
+    heavy: {
+      id: 'powderkeg', kind: 'placed', damage: 90, blastRadius: 150, charges: 2, cooldown: 2, fuse: 1.2, stun: 0.5, knockback: 420,
+      pool: null, element: null, elementPower: 0,
+    },
+    ability: { id: 'whirl', power: 1.2, duration: 3, chargeNeeded: 100 },
+    look: { primary: 'handaxe', heavy: 'powderkeg', helm: null, armor: null, boots: null, cloak: null },
+  }),
+};
+
+/**
+ * Baseline level-1 stats with every HeroStats field filled. A fresh object on every call.
+ * @param {'fletcher'|'reaver'} [classId]
+ * @returns {import('../shared/contracts.js').HeroStats}
+ */
+export function testHeroStats(classId = 'fletcher') {
+  const make = CLASSES[classId];
+  if (!make) throw new Error(`testHeroStats: no baseline for "${classId}" (only fletcher and reaver)`);
+  return make();
+}

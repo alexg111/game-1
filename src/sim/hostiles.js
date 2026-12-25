@@ -1,0 +1,118 @@
+// Victim-side damage: the hero side decides whether an enemy swing, shot or explosion hurt its own hero,
+// from what it sees. The horde side only decides that an enemy swings (its attack counter goes up), fires
+// (a shot entry) or explodes (an explosion entry).
+
+import { FX } from '../shared/contracts.js';
+import { circleHitsFeetBox, feetBoxOverlap } from '../shared/math.js';
+import { TUNING } from '../data/tuning.js';
+import { solidAt } from './level.js';
+import { emit } from './fx.js';
+import { hitHeight, hurtHero } from './hero-body.js';
+import { dealDamage, reportStruck } from './hero-damage.js';
+
+const T = TUNING;
+
+/** A hostile shot has been fired: start simulating this hero's own copy of it. */
+export function addShot(ctx, entry) {
+  ctx.shots.push({
+    id: entry.id, kind: entry.kind, x: entry.x, y: entry.y, vx: entry.vx, vy: entry.vy,
+    life: entry.life, damage: entry.damage, size: entry.size, ownerId: entry.ownerId, deflected: false,
+  });
+  emit(ctx, FX.SHOT, entry.x, entry.y, { kind: entry.kind });
+}
+
+function firstTargetTouching(ctx, shot) {
+  const enemies = ctx.seen.enemies;
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (circleHitsFeetBox(shot.x, shot.y, shot.size, e.x, e.y, e.w, e.h)) return e;
+  }
+  const spawners = ctx.seen.spawners;
+  for (let i = 0; i < spawners.length; i++) {
+    const s = spawners[i];
+    if (!s.dead && circleHitsFeetBox(shot.x, shot.y, shot.size, s.x, s.y, s.w, s.h)) return s;
+  }
+  return null;
+}
+
+/** Move hostile shots; they hurt this hero, or, once batted away, the enemies they run into. */
+export function stepShots(ctx) {
+  const shots = ctx.shots;
+  const h = ctx.hero;
+  const dt = ctx.dt;
+  const level = ctx.level;
+  let kept = 0;
+  for (let i = 0; i < shots.length; i++) {
+    const s = shots[i];
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.life -= dt;
+    if (s.life <= 0 || s.x < -60 || s.x > level.width + 60 || solidAt(level, s.x, s.y)) continue;
+    if (s.deflected) {
+      const target = firstTargetTouching(ctx, s);
+      if (target) {
+        dealDamage(ctx, target, T.shove.deflectDamage * ctx.enemyHealth, { knockX: (s.vx >= 0 ? 1 : -1) * 200, cause: 'hit', fromX: s.x - s.vx * dt, x: s.x, y: s.y });
+        continue;
+      }
+    } else if (!h.down && circleHitsFeetBox(s.x, s.y, s.size, h.x, h.y, h.w, hitHeight(h))) {
+      if (hurtHero(ctx, s.damage, s.x - s.vx)) { // an immune hero lets it pass
+        ctx.totals.hurtBy.shot += 1;
+        if (s.ownerId) reportStruck(ctx, s.ownerId);
+        continue;
+      }
+    }
+    shots[kept++] = s;
+  }
+  shots.length = kept;
+}
+
+/** Enemy swings, dives and charges against this hero. */
+export function stepSwings(ctx) {
+  const h = ctx.hero;
+  const dt = ctx.dt;
+  const enemies = ctx.seen.enemies;
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (e.atk !== e.atkSeen) {
+      e.atkSeen = e.atk;
+      e.swingT = e.def.swingWindow || 0;
+    }
+    if (e.swingT <= 0) continue;
+    e.swingT -= dt;
+    const def = e.def;
+    let hit;
+    if (def.reach) {
+      hit = Math.abs(h.x - e.x) <= def.reach && h.y - e.y <= def.reachDown && e.y - h.y <= def.reachUp;
+    } else {
+      if (e.state !== 'attack' && e.state !== 'charge') continue; // a dive or a charge only hurts while it is under way
+      hit = feetBoxOverlap(h.x, h.y, h.w, h.h, e.x, e.y, (def.w + 2 * def.pad) * e.scale, (def.h + def.pad) * e.scale); // its body, not its taller target box
+    }
+    if (hit && hurtHero(ctx, def.damage * ctx.enemyDamage, e.x, def.heroKnock)) {
+      e.swingT = 0;
+      ctx.totals.hurtBy[e.type] = (ctx.totals.hurtBy[e.type] || 0) + 1;
+      reportStruck(ctx, e.id);
+    }
+  }
+}
+
+/** Something exploded on the horde side. */
+export function onExplosion(ctx, entry) {
+  emit(ctx, FX.EXPLODE, entry.x, entry.y, { r: entry.r, kind: entry.kind, element: entry.element || null });
+  const h = ctx.hero;
+  if (entry.damage > 0 && circleHitsFeetBox(entry.x, entry.y, entry.r, h.x, h.y, h.w, h.h) && hurtHero(ctx, entry.damage, entry.x, 420)) {
+    ctx.totals.hurtBy.blast += 1;
+  }
+}
+
+/** Lingering hostile fire (a molten elite's trail): standing in it burns. */
+export function stepHazards(ctx) {
+  const horde = ctx.seen.horde;
+  if (!horde || horde.hazards.length === 0) return;
+  const h = ctx.hero;
+  for (const z of horde.hazards) {
+    if (Math.abs(h.x - z.x) <= z.r + h.w / 2 && Math.abs(h.y - z.y) <= 40 && hurtHero(ctx, z.damage, z.x, 0)) {
+      ctx.totals.hurtBy.fire = (ctx.totals.hurtBy.fire || 0) + 1;
+      return;
+    }
+  }
+}

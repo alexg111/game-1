@@ -1,6 +1,6 @@
 # Bellbreakers: architecture
 
-Design lives in `docs/PLAN.md` (the exported plan). This file says how the code is put together.
+Design lives in the plan document (linked from `CLAUDE.md`); a local export may sit at `docs/PLAN.md`, which is not committed. This file says how the code is put together.
 Shapes and constants live in `src/shared/contracts.js`. Read both before writing code.
 
 ## Hard rules

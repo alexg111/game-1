@@ -1,0 +1,46 @@
+// The gameplay layer, back to front: spawners, ground marks, enemies, pickups, shots, projectiles, heroes, then
+// the warnings that must never be hidden. The renderer draws it over the world; the gallery's close-ups draw it
+// on its own, one entity at a time, so both always show the same thing.
+
+import { createAreas } from './areas.js';
+import { createEnemies } from './enemies.js';
+import { drawHero } from './heroes.js';
+import { drawPickups } from './pickups.js';
+import { drawProjectiles, drawShots } from './projectiles.js';
+import { drawSpawner } from './spawners.js';
+import { list, num } from './util.js';
+
+/** @param {{prewarm?: boolean}} [options] passed on to the enemy layer */
+export function createScene(options) {
+  const enemies = createEnemies(options);
+  const areas = createAreas();
+  const info = { sinceShot: 99, sinceLand: 99, sinceHurt: 99 };
+  const calm = Object.freeze({ sinceShot: 99, sinceLand: 99, sinceHurt: 99 });
+
+  return {
+    /**
+     * @param g Gfx, with the world origin set
+     * @param view ViewState (any part may be missing)
+     * @param {number} left,right world x range to draw
+     * @param [fx] the effects layer, for what it remembers about each hero (last shot, landing, hurt)
+     */
+    draw(g, view, left, right, fx) {
+      const mission = view.mission || null;
+      const gy = num(mission && mission.groundY, 600);
+      for (const sp of list(view.spawners)) if (sp && sp.x > left && sp.x < right) drawSpawner(g, sp, mission);
+      areas.under(g, view.areas, left, right);
+      enemies.draw(g, view.enemies, gy, left, right);
+      drawPickups(g, view.pickups, left, right);
+      drawShots(g, view.shots, left, right);
+      drawProjectiles(g, view.projectiles, left, right);
+      let me = null;
+      for (const h of list(view.heroes)) {
+        if (!h || typeof h !== 'object') continue;
+        if (h.id === view.me) { me = h; continue; }
+        if (h.x > left && h.x < right) drawHero(g, h, fx ? fx.heroInfo(h.id, info) : calm, false);
+      }
+      if (me) drawHero(g, me, fx ? fx.heroInfo(me.id, info) : calm, true); // the player's own hero goes on top
+      areas.over(g, view.areas, left, right);
+    },
+  };
+}

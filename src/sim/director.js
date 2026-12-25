@@ -1,0 +1,208 @@
+// The horde director: decides when and where enemies appear, so pressure rises and falls.
+// Each zone cycles Build (spawners run, a trickle arrives from off-screen), Toll (a wave from both sides)
+// and Breather (calm, with food). Each Build is shorter than the last; a holdout zone runs short beats.
+// Enemies only ever spawn in the active zone: the first one whose gate is still closed.
+
+import { BEAT, PICKUP, VIEW_W } from '../shared/contracts.js';
+import { clamp } from '../shared/math.js';
+import { TUNING } from '../data/tuning.js';
+import { ENEMIES, SPAWNER } from '../data/enemies.js';
+import { standY } from './level.js';
+
+const D = TUNING.director;
+
+/** Length of the Build beat on a zone's nth cycle (0-based): 15% shorter each time, down to a floor. */
+export function buildLength(cycle) {
+  return Math.max(D.buildFloor, D.build * Math.pow(D.buildShrink, cycle));
+}
+
+/** A director that has not been given a zone yet. */
+export function createDirector() {
+  return {
+    zone: -1, beat: BEAT.BUILD, beatT: 0, cycle: 0, buildLen: buildLength(0), trickleT: D.trickleEvery, side: 1,
+    waveLeft: 0, waveSize: 0, waveT: 0, waveEvery: 0, waveAlive: 0, tollIn: null,
+  };
+}
+
+/** Point the director at a zone (or at none, with an index past the last zone) and start a fresh Build. */
+export function resetDirector(H, zone) {
+  const d = H.director;
+  d.zone = zone;
+  d.beat = BEAT.BUILD;
+  d.beatT = 0;
+  d.cycle = 0;
+  d.buildLen = buildLength(0);
+  d.trickleT = D.trickleEvery;
+  d.side = H.rng.next() < 0.5 ? 1 : -1;
+  d.waveLeft = 0;
+  d.waveSize = 0;
+  d.waveAlive = 0;
+  d.tollIn = null;
+  for (const e of H.enemies) e.wave = false;
+  // each grave of the zone that wakes already has a crowd of its own to bring up (see stepSpawners)
+  for (const s of H.spawners) {
+    if (s.zone !== zone || s.dead) continue;
+    s.timer = SPAWNER.intervals[0];
+    s.garrison = SPAWNER.garrison;
+  }
+}
+
+/** How many enemies may be alive at once: 60 for one hero, 30 more for each extra hero still in the fight. */
+export function crowdCap(H) {
+  let heroes = 0;
+  for (const s of H.heroes) if (!s.out) heroes++;
+  return TUNING.crowd.base + TUNING.crowd.perExtraHero * (Math.max(1, heroes) - 1);
+}
+
+/** The short beats of a holdout zone whose timer is running, or null for the normal pace. */
+function holdoutPace(H) {
+  const z = H.zones[H.director.zone];
+  return z && z.lock.type === 'holdout' && z.started && !z.met ? TUNING.holdout : null;
+}
+
+/**
+ * Bring one enemy from the zone's mix in from just outside the heroes' view, on the given side (-1 left, 1 right),
+ * clamped to the zone. If that lands on screen it climbs out of the ground instead of running in.
+ */
+function spawnArrival(H, zone, side, from) {
+  const living = H.living;
+  if (living.length === 0) return null;
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const s of living) {
+    if (s.x < lo) lo = s.x;
+    if (s.x > hi) hi = s.x;
+  }
+  const edge = VIEW_W / 2 + D.viewMargin;
+  const spread = H.rng.range(0, from === 'toll' ? 100 : 40);
+  let x = side < 0 ? lo - edge - spread : hi + edge + spread;
+  const min = zone.x0 + 20;
+  const max = zone.x1 - 20;
+  if (x < min || x > max) x = clamp(clamp(x, min, max) + H.rng.range(-30, 30), min, max);
+  let onScreen = false;
+  for (const s of living) if (Math.abs(s.x - x) < VIEW_W / 2 + 10) onScreen = true;
+  const type = H.rng.weighted(zone.mix);
+  const ground = standY(H.level, x);
+  const flying = ENEMIES[type].flies && !onScreen;
+  return H.spawn(type, x, flying ? ground - H.rng.range(180, 260) : ground, { state: onScreen ? 'spawn' : 'move', from, zone: H.director.zone });
+}
+
+function stepSpawners(H, zone, cap) {
+  const spawners = H.spawners;
+  for (let i = 0; i < spawners.length; i++) {
+    const s = spawners[i];
+    if (s.dead || s.zone !== H.director.zone) continue;
+    if (s.garrison > 0 && s.alive < SPAWNER.maxAlive && H.enemies.length < cap) {
+      // its guard climbs out of the ground around it, one a tick, as far as the crowd cap allows
+      s.garrison -= 1;
+      const gx = clamp(s.x + H.rng.range(-SPAWNER.garrisonSpread, SPAWNER.garrisonSpread), zone.x0 + 20, zone.x1 - 20);
+      const kind = H.rng.weighted(zone.mix);
+      const ground = standY(H.level, gx);
+      const guard = H.spawn(kind, gx, ENEMIES[kind].flies ? ground - ENEMIES[kind].hoverMin : ground, { state: 'spawn', from: 'garrison', spawnerId: s.id, zone: s.zone });
+      guard.guard = s; // it stands by its grave until woken (see enemy-ai.js)
+      s.alive += 1;
+    }
+    s.timer -= H.dt;
+    if (s.timer > 0) continue;
+    if (s.alive >= SPAWNER.maxAlive || H.enemies.length >= cap) {
+      s.timer = 0; // full: let one out as soon as there is room
+      continue;
+    }
+    s.timer += SPAWNER.intervals[s.stage];
+    const type = H.rng.weighted(zone.mix);
+    H.spawn(type, s.x + H.rng.range(-24, 24), s.y, { state: 'spawn', from: 'spawner', spawnerId: s.id, zone: s.zone });
+    s.alive += 1;
+    H.counters.fromSpawners += 1;
+  }
+}
+
+/** Ring the bell: a wave arrives from both sides over the next few seconds. */
+export function startToll(H) {
+  const d = H.director;
+  const zone = H.mission.zones[d.zone];
+  let heroes = 0;
+  for (const s of H.heroes) if (!s.out) heroes++;
+  d.beat = BEAT.TOLL;
+  d.beatT = 0;
+  d.waveSize = Math.round(zone.tollSize * (1 + D.tollPerExtraHero * (Math.max(1, heroes) - 1)));
+  d.waveLeft = d.waveSize;
+  d.waveEvery = D.tollSpawnTime / Math.max(1, d.waveSize);
+  d.waveT = 0;
+  d.waveAlive = 0;
+  for (const e of H.enemies) e.wave = false;
+}
+
+function startBreather(H, zone) {
+  const d = H.director;
+  d.beat = BEAT.BREATHER;
+  d.beatT = 0;
+  d.waveLeft = 0;
+  const living = H.living;
+  if (living.length === 0) return;
+  let mid = 0;
+  for (const s of living) mid += s.x;
+  mid /= living.length;
+  const x = clamp(mid + H.rng.range(-D.foodSpread, D.foodSpread), zone.x0 + 40, zone.x1 - 40);
+  H.boons.push({ kind: PICKUP.FOOD, x, y: standY(H.level, x) - 24 }, H.t);
+}
+
+/** Advance the beats of the active zone one tick. */
+export function stepDirector(H) {
+  const d = H.director;
+  const zone = H.mission.zones[d.zone];
+  if (!zone) {
+    d.beat = BEAT.BREATHER; // every gate is open: nothing more comes
+    d.tollIn = null;
+    return;
+  }
+  if (!H.spawning) {
+    d.tollIn = null;
+    return;
+  }
+  const dt = H.dt;
+  const pace = holdoutPace(H);
+  const cap = crowdCap(H);
+  d.beatT += dt;
+
+  if (d.beat === BEAT.BUILD) {
+    stepSpawners(H, zone, cap);
+    d.trickleT -= dt;
+    if (d.trickleT <= 0) {
+      d.trickleT += D.trickleEvery;
+      if (H.enemies.length < cap) {
+        d.side = -d.side;
+        spawnArrival(H, zone, d.side, 'trickle');
+      }
+    }
+    const length = pace ? pace.build : d.buildLen;
+    if (d.beatT >= length) startToll(H);
+    else d.tollIn = length - d.beatT;
+  } else if (d.beat === BEAT.TOLL) {
+    stepSpawners(H, zone, cap);
+    d.waveT -= dt;
+    while (d.waveLeft > 0 && d.waveT <= 0 && H.enemies.length < cap) {
+      d.waveT += d.waveEvery;
+      d.side = -d.side;
+      const e = spawnArrival(H, zone, d.side, 'toll');
+      if (!e) break;
+      e.wave = true;
+      d.waveAlive += 1;
+      d.waveLeft -= 1;
+    }
+    if (d.waveT < 0 && d.waveLeft > 0) d.waveT = 0; // held up by the crowd cap: no burst when room appears
+    const cleared = d.waveLeft === 0 && d.waveAlive <= d.waveSize * D.tollClearShare;
+    const min = pace ? pace.tollMin : D.tollMin;
+    const max = pace ? pace.tollMax : D.tollMax;
+    if ((cleared && d.beatT >= min) || d.beatT >= max) startBreather(H, zone);
+  } else {
+    const length = pace ? pace.breather : D.breather;
+    if (d.beatT >= length) {
+      d.cycle += 1;
+      d.buildLen = buildLength(d.cycle);
+      d.beat = BEAT.BUILD;
+      d.beatT = 0;
+      d.trickleT = D.trickleEvery;
+    }
+  }
+  if (d.beat !== BEAT.BUILD) d.tollIn = null;
+}

@@ -1,0 +1,156 @@
+// Pacing: what a first mission pays, and the levelling curve and prices built on it.
+// Two numbers in src/game/pacing.js set the pace. Retuning them means updating the first two tests here
+// (the numbers as they stand today, and the mission they were measured against) and nothing else.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { rewardScale } from '../src/shared/scaling.js';
+import { FIRST_MISSION_GOLD, FIRST_MISSION_XP, PRICE_MULT, RESPEC_GOLD_PER_POINT, SELL_BASE, STARTING_GOLD } from '../src/game/pacing.js';
+import { createDropRoller } from '../src/game/drops.js';
+import { generateItem, sellValue } from '../src/game/items.js';
+import { priceOf } from '../src/game/merchant.js';
+import { TALENT_TREES } from '../src/data/talents.js';
+import { addXp, newCharacter, respecCost, xpToNext } from '../src/game/progression.js';
+import { newSave } from '../src/game/save.js';
+import { createRng } from '../src/shared/rng.js';
+
+const levelsFrom = (xp) => {
+  const hero = addXp(newCharacter('fletcher'), xp);
+  return hero.level - 1 + (hero.level >= 30 ? 0 : hero.xp / xpToNext(hero.level));
+};
+
+test('pacing: the numbers as they stand today', () => {
+  assert.equal(FIRST_MISSION_XP, 1700);
+  assert.equal(FIRST_MISSION_GOLD, 1500);
+  assert.deepEqual([SELL_BASE, PRICE_MULT, RESPEC_GOLD_PER_POINT, STARTING_GOLD], [8, 10, 40, 250]);
+  assert.deepEqual([1, 2, 3, 4, 10, 20, 29].map(xpToNext), [700, 920, 1180, 1480, 4120, 11720, 21980]);
+  let total = 0;
+  for (let level = 1; level < 30; level++) total += xpToNext(level);
+  assert.equal(total, 255780, 'XP from level 1 to the cap');
+});
+
+test('pacing: the brief\'s first mission pays what the two numbers say, and is worth roughly two levels', () => {
+  // Ten minutes at level 1: about 300 kills in the plan's mix and the spawners of three encounters.
+  const kills = { rusher: 189, shooter: 47, flyer: 32, burster: 22, brute: 10, spawner: 6 };
+  const run = (fervorOf) => {
+    const roll = createDropRoller({ missionLevel: 1, classId: 'fletcher' });
+    let xp = 0;
+    let gold = 0;
+    let n = 0;
+    for (const [type, count] of Object.entries(kills)) {
+      for (let i = 0; i < count; i++) {
+        n += 1;
+        const drops = roll(
+          { seq: n, enemyId: n, type, elite: null, x: 0, y: 0, killerId: 'h1', cause: 'hit', level: 1, rewarded: true },
+          { heroId: 'h1', classId: 'fletcher', fervorStep: fervorOf(n), goldFind: 1, xpGain: 1, foodFind: 1, seed: n * 104729 },
+        );
+        xp += drops.xp;
+        gold += drops.gold;
+      }
+    }
+    return { xp, gold, levels: levelsFrom(xp) };
+  };
+  const typical = run((n) => [0, 1, 1, 2, 2, 3][n % 6]); // Fervor comes and goes: step 1.5 on average
+  assert.ok(Math.abs(typical.xp / FIRST_MISSION_XP - 1) < 0.1, `${typical.xp} XP against ${FIRST_MISSION_XP}`);
+  assert.ok(Math.abs(typical.gold / FIRST_MISSION_GOLD - 1) < 0.1, `${typical.gold} gold against ${FIRST_MISSION_GOLD}`);
+  assert.ok(typical.levels >= 1.8 && typical.levels <= 2.4, `${typical.levels.toFixed(2)} levels`);
+  const cold = run(() => 0);
+  const hot = run(() => 4);
+  assert.ok(cold.levels >= 1.4 && cold.levels < typical.levels, `no Fervor at all: ${cold.levels.toFixed(2)} levels`);
+  assert.ok(hot.levels > typical.levels && hot.levels <= 3, `Fervor held high: ${hot.levels.toFixed(2)} levels`);
+});
+
+test('pacing: a mission of about 800 kills leaves 15 to 20 pieces of gear and about 20 heavy charges', () => {
+  // The first mission as the simulation runs it: about 800 deaths, 7 of them elites, the graves of three
+  // encounters and one champion. Averaged over many runs, since one run is a matter of luck.
+  const kills = { rusher: 500, shooter: 115, flyer: 85, burster: 60, brute: 29 };
+  const elites = ['rusher', 'rusher', 'rusher', 'shooter', 'flyer', 'burster', 'brute'];
+  const runs = 60;
+  let gear = 0;
+  let charges = 0;
+  let deaths = 0;
+  let rareOrBetter = 0;
+  for (let run = 0; run < runs; run++) {
+    const roll = createDropRoller({ missionLevel: 1, classId: 'fletcher' });
+    let n = 0;
+    const kill = (type, over = {}) => {
+      n += 1;
+      const drops = roll(
+        { seq: n, enemyId: n, type, elite: null, x: 0, y: 0, killerId: 'h1', cause: 'hit', level: 1, rewarded: true, element: null, power: 0, champion: false, ...over },
+        { heroId: 'h1', classId: 'fletcher', fervorStep: 3, goldFind: 1, xpGain: 1, foodFind: 1, seed: run * 100000 + n },
+      );
+      gear += drops.items.length;
+      rareOrBetter += drops.items.filter((item) => item.rarity >= 2).length;
+      if (drops.charge) charges += 1;
+    };
+    for (const [type, count] of Object.entries(kills)) for (let i = 0; i < count; i++) kill(type);
+    for (const type of elites) kill(type, { elite: 'molten' });
+    for (let i = 0; i < 3; i++) kill('spawner');
+    kill('brute', { champion: true });
+    deaths += n;
+  }
+  assert.equal(deaths / runs, 800);
+  assert.ok(gear / runs >= 15 && gear / runs <= 20, `${(gear / runs).toFixed(1)} pieces of gear a mission`);
+  assert.ok(charges / runs >= 15 && charges / runs <= 23, `${(charges / runs).toFixed(1)} heavy charges a mission`);
+  assert.ok(rareOrBetter / runs >= 2 && rareOrBetter / runs <= 6, `${(rareOrBetter / runs).toFixed(1)} of them rare or better`);
+});
+
+test('pacing: a mission that pays FIRST_MISSION_XP takes a new character to level 3', () => {
+  assert.equal(addXp(newCharacter('fletcher'), FIRST_MISSION_XP).level, 3);
+  const twoLevels = (xpToNext(1) + xpToNext(2)) / FIRST_MISSION_XP;
+  assert.ok(twoLevels > 0.9 && twoLevels < 1, `two levels cost ${(twoLevels * 100).toFixed(0)}% of a first mission`);
+  assert.equal(addXp(newCharacter('fletcher'), FIRST_MISSION_XP * 0.74).level, 2, 'a poor run still levels once');
+  assert.equal(addXp(newCharacter('fletcher'), FIRST_MISSION_XP * 1.5).level, 3, 'a great run is not worth three');
+});
+
+test('pacing: the curve slows from two levels a mission to a level every two or three', () => {
+  // A mission of the character's own level pays about FIRST_MISSION_XP x rewardScale(level).
+  const missionsPerLevel = (level) => xpToNext(level) / (FIRST_MISSION_XP * rewardScale(level));
+  assert.ok(missionsPerLevel(1) < 0.5);
+  assert.ok(missionsPerLevel(8) > 0.7 && missionsPerLevel(8) < 1.2, `level 8: ${missionsPerLevel(8)}`);
+  assert.ok(missionsPerLevel(15) > 1.1 && missionsPerLevel(15) < 1.8, `level 15: ${missionsPerLevel(15)}`);
+  assert.ok(missionsPerLevel(29) > 2 && missionsPerLevel(29) < 3.5, `level 29: ${missionsPerLevel(29)}`);
+  for (let level = 2; level < 30; level++) {
+    assert.ok(missionsPerLevel(level) > missionsPerLevel(level - 1), `level ${level} takes longer than the one before`);
+  }
+  let missions = 0;
+  for (let level = 1; level < 30; level++) missions += missionsPerLevel(level);
+  assert.ok(missions > 30 && missions < 60, `about ${missions.toFixed(0)} ten-minute missions to the cap`);
+  // The plan's realm pacing: about level 8 after five missions, played one after another at the hero's level.
+  let hero = newCharacter('fletcher');
+  for (let mission = 0; mission < 5; mission++) hero = addXp(hero, FIRST_MISSION_XP * rewardScale(hero.level));
+  assert.ok(hero.level >= 7 && hero.level <= 9, `level ${hero.level} after five missions`);
+});
+
+test('pacing: prices are sized against a mission\'s gold', () => {
+  const rng = createRng(1);
+  const item = (rarity, ilvl = 1) => generateItem({ ilvl, classId: 'fletcher', rng, rarity, base: 'ringmail' });
+  assert.equal(sellValue(item(0)), SELL_BASE);
+  assert.equal(priceOf(item(1)), SELL_BASE * 3 * PRICE_MULT);
+  // One mission buys a fine item or two and perhaps a rare one, never the whole shelf of epics.
+  assert.ok(priceOf(item(1)) / FIRST_MISSION_GOLD > 0.1 && priceOf(item(1)) / FIRST_MISSION_GOLD < 0.25);
+  assert.ok(priceOf(item(2)) / FIRST_MISSION_GOLD > 0.3 && priceOf(item(2)) / FIRST_MISSION_GOLD < 0.6);
+  assert.ok(priceOf(item(3)) / FIRST_MISSION_GOLD > 0.8);
+  // It stays that way as levels rise: prices and enemy gold grow together.
+  assert.ok(Math.abs(priceOf(item(2, 20)) / (FIRST_MISSION_GOLD * rewardScale(20)) - priceOf(item(2)) / FIRST_MISSION_GOLD) < 0.01);
+  // A new save can afford one fine item, and what a mission's loot sells for is a supplement, not an income.
+  assert.ok(newSave().gold >= priceOf(item(1)) && newSave().gold < priceOf(item(2)));
+  assert.equal(newSave().gold, STARTING_GOLD);
+  const haul = 5.5 * sellValue(item(0)) + 2.8 * sellValue(item(1)) + 1.2 * sellValue(item(2)) + 0.5 * sellValue(item(3));
+  assert.ok(haul / FIRST_MISSION_GOLD > 0.1 && haul / FIRST_MISSION_GOLD < 0.3, `ten sold drops are worth ${(haul / FIRST_MISSION_GOLD * 100).toFixed(0)}% of a mission`);
+  // A talent reset costs the same share of a mission's gold per point at every level: under 3% a point,
+  // so a little at level 2 and most of a mission for all 29 points at the cap.
+  assert.equal(respecCost({ ...newCharacter('fletcher'), level: 2, talents: { squint: 1 } }), Math.round(RESPEC_GOLD_PER_POINT * rewardScale(2)));
+  for (const level of [2, 10, 20, 30]) {
+    const talents = {};
+    let left = level - 1;
+    for (const talent of TALENT_TREES.fletcher.flatMap((branch) => branch.talents)) {
+      const rank = Math.min(left, talent.maxRank);
+      if (rank > 0) talents[talent.id] = rank;
+      left -= rank;
+    }
+    const share = respecCost({ ...newCharacter('fletcher'), level, talents }) / (FIRST_MISSION_GOLD * rewardScale(level));
+    assert.ok(Math.abs(share - (level - 1) * RESPEC_GOLD_PER_POINT / FIRST_MISSION_GOLD) < 0.001, `level ${level}: ${(share * 100).toFixed(0)}% of a mission`);
+    assert.ok(share < 0.9, 'never a whole mission');
+  }
+  assert.ok(RESPEC_GOLD_PER_POINT / FIRST_MISSION_GOLD < 0.03);
+});
