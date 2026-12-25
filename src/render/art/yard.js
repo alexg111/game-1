@@ -227,13 +227,13 @@ export function block(ctx, K, w, h, seed) {
   niche.moveTo(nx - 13, h - 14); niche.lineTo(nx - 13, h - 46); niche.quadraticCurveTo(nx - 12, h - 62, nx, h - 70); niche.quadraticCurveTo(nx + 12, h - 62, nx + 13, h - 46); niche.lineTo(nx + 13, h - 14); niche.closePath();
   // the shaded end, then the face
   paint(ctx, K, poly([[x1 - t, y0], [x1, y0], [x1 + (tomb ? 0 : 0.5), h + 2], [x1 - t, h + 3]]), {
-    col: mix(col, C.stoneDark, 0.4), box: [x1 - t, y0, x1, h + 3], kind: 'flat', face: [1, -0.1], tex: MAT.stone, ao: 0.2, shade: 1.2, rimK: 0.6,
+    col: mix(col, C.stoneDark, 0.4), box: [x1 - t, y0, x1, h + 3], kind: 'flat', face: [1, -0.1], tex: MAT.stone, ao: 0.2, shade: 1.2, rimK: 0.35,
     detail: (c) => courses(c, K, r, x1 - t, y0, x1 + 1, h + 2, tomb ? h : 15, tomb ? 20 : 11),
   });
   const edge = [[inX, y0]];
   for (let y = y0; y < h; y += 13) edge.push([inX + (tomb ? 0 : r() * 1.6), y], [inX + (tomb ? 0 : r() * 1.6), y + 12]);
   paint(ctx, K, poly([...edge, [inX, h + 3], [x1 - t, h + 3], [x1 - t, y0]]), {
-    col, box: [inX, y0, x1 - t, h + 3], kind: 'soft', tex: MAT.stone, ao: 0.3, shade: 0.6, light: 0.7,
+    col, box: [inX, y0, x1 - t, h + 3], kind: 'soft', tex: MAT.stone, ao: 0.3, shade: 0.6, light: 0.7, rimK: 0.4,
     detail: (c) => {
       if (tomb) { // panels between pilasters
         const n = Math.max(2, Math.round((w - inX * 2 - t) / 44));
@@ -421,10 +421,11 @@ export function veil(ctx, K, v) {
       const m = vnoise(x * 0.09, p * 0.5, 63 + v, 0, period / 2);
       const thread = Math.max(0, vnoise(x * 0.32, p, 62 + v, 0, period) - 0.46) * 1.8;
       const u = (i + 0.5) / half - 1;
+      const edge = Math.exp(-(((Math.abs(u) - 0.86) / 0.05) ** 2)); // brighter where it ends: this is how wide the wall is
       const col = m > 0.5 ? cool : warm;
       const o = (y * half * 2 + i) * 4;
       px.data[o] = col[0]; px.data[o + 1] = col[1]; px.data[o + 2] = col[2];
-      px.data[o + 3] = 255 * (1 - u * u) * (0.05 + thread * 0.42 * (0.35 + m));
+      px.data[o + 3] = 255 * ((1 - u * u) * (0.05 + thread * 0.42 * (0.35 + m)) + edge * (0.08 + 0.26 * m));
     }
   }
   c.putImageData(px, 0, 0);

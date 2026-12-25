@@ -11,7 +11,7 @@ import { ellipse, glow, paint, spline } from './art/paint.js';
 import { BELL_AT, POST, belfryOpening, bell, deck, headstone, hour, post, tower } from './art/props.js';
 import { GATE, LAMP, VEIL, bareTree, block, bush, fence, gateLeaf, lampGlow, lantern, padlock, pillars, veil } from './art/yard.js';
 import { warmGraves } from './spawners.js';
-import { castShadow } from './sprites.js';
+import { castShadow, makeCanvas } from './sprites.js';
 import { clamp01, easeOutBack, hash2, list, num, rand2 } from './util.js';
 
 const TOWER_TILT = -0.052; // 3 degrees, and counting
@@ -20,7 +20,7 @@ const GATE_OPEN_TIME = 0.7;
 const LOCK_Y = -74;
 const MARGIN = 150; // cull distance beyond the view edges
 const CURIO_CELL = 830; // about one buried thing to this many pixels of ground
-const SLICE = 8; // the ward is drawn in slices this high
+const SLICE = 8; // the veils of a ward are drawn in slices this high
 
 // ---- scenery ----------------------------------------------------------------------------------------------------
 // Each kind: how often it turns up, the box it is painted in, how it is painted (v: which of its variants), how many
@@ -161,6 +161,7 @@ export function createWorld() {
   let layout = { back: [], front: [], seed: 1 };
   const gates = new Map(); // gate id -> { open: 0..1 }, how far each gate has swung
   let bellT = 99; // seconds since the bell last rang
+  let air = null; // a scratch copy of the picture behind a ward
 
   function layoutFor(mission) {
     if (mission !== lastMission) { lastMission = mission; layout = buildLayout(mission || {}); gates.clear(); bellT = 99; }
@@ -194,29 +195,58 @@ export function createWorld() {
 
   /**
    * The ward over a closed gate. In the simulation a closed gate is a wall with no top, so the air above the pillars
-   * hangs in bright threads all the way up to `top` (a world y): nobody who jumps that high should meet a wall they
-   * cannot see. Two veils climb past one another at different speeds, each slice of them blown a little aside.
+   * will not lie still all the way up to `top` (a world y): nobody who jumps that high should meet a wall they cannot
+   * see. What is behind it wavers as if over a fire, and two veils of bright threads climb past one another through it.
    * `k` is how much of the ward is left: 1 while the gate is shut, falling to 0 as it opens.
    */
   function drawWard(g, x, groundY, top, k) {
     const y0 = groundY - GATE.top + 22;
     if (k <= 0.02 || !(top < y0)) return;
     const { ctx, t, S } = g;
-    const rows = VEIL.h / SLICE;
-    const n = Math.min(400, Math.ceil((y0 - top) / SLICE) + 1);
     g.dev();
+    // from here on in device pixels, so that the slices meet exactly
+    const cx = Math.round(x * S) + g.ox;
+    const from = Math.max(0, Math.round(top * S) + g.oy);
+    const to = Math.min(ctx.canvas.height, Math.round(y0 * S) + g.oy);
+    const half = Math.round(GATE.half * S * (0.5 + 0.5 * k));
+    const spare = Math.ceil(9 * S);
+    if (to - from < 4 || cx + half + spare < 0 || cx - half - spare > ctx.canvas.width) return;
+    const fade = (y) => Math.min(1, (to - y) / (46 * S)); // it comes up out of nothing between the pillars
+
+    // the bent air: what is painted there already, put back a slice at a time, each a little to one side
+    const w = (half + spare) * 2;
+    const h = to - from;
+    if (!air) air = makeCanvas(1, 1);
+    if (air.width < w) air.width = w;
+    if (air.height < h) air.height = h;
+    const a = air.getContext('2d');
+    a.globalCompositeOperation = 'copy';
+    a.drawImage(ctx.canvas, cx - half - spare, from, w, h, 0, 0, w, h);
+    const thin = Math.max(1, Math.round(3 * S));
+    for (let y = 0; y < h; y += thin) {
+      const u = (y + from - g.oy) / S;
+      const bend = (4.2 * Math.sin(u * 0.052 + t * 3.1) + 2.6 * Math.sin(u * 0.137 - t * 4.7)) * S * k * fade(y + from);
+      const hh = Math.min(thin, h - y);
+      ctx.drawImage(air, spare + bend, y, half * 2, hh, cx - half, from + y, half * 2, hh);
+    }
+
+    // the veils
+    const slice = SLICE * S;
+    const rows = VEIL.h / SLICE;
     for (let v = 0; v < 2; v++) {
       const s = veilSprite(g, v);
-      const climb = t * (v ? 34 : 13) / SLICE;
+      const climb = (t * (v ? 34 : 13)) / SLICE;
       const whole = Math.floor(climb);
       const part = climb - whole;
-      for (let i = 0; i < n; i++) {
-        const y = y0 - (i + part) * SLICE;
-        const row = (((rows - 1 - i + whole) % rows) + rows) % rows;
-        const sway = 3.4 * Math.sin(y * 0.034 + t * 2.3 + v * 2) + 1.7 * Math.sin(y * 0.083 - t * 3.4);
-        ctx.globalAlpha = Math.min(1, (i + part) / 6) * k * (0.82 + 0.18 * Math.sin(t * 1.7 + y * 0.013 + v * 2.6));
-        const w = s.w * (0.55 + 0.45 * k);
-        ctx.drawImage(s.img, 0, s.oy + row * SLICE * S, s.w, SLICE * S, (x + sway) * S + g.ox - w / 2, y * S + g.oy, w, SLICE * S + 0.6);
+      const wide = s.w * (0.5 + 0.5 * k);
+      for (let i = 0; ; i++) {
+        const y1 = to - Math.round((i + part - 1) * slice);
+        const y2 = to - Math.round((i + part) * slice);
+        if (y1 <= from) break;
+        const u = (y2 - g.oy) / S;
+        const sway = 3 * Math.sin(u * 0.034 + t * 2.3 + v * 2) + 1.5 * Math.sin(u * 0.083 - t * 3.4);
+        ctx.globalAlpha = Math.max(0, fade(y2)) * k * (0.8 + 0.2 * Math.sin(t * 1.7 + u * 0.013 + v * 2.6));
+        ctx.drawImage(s.img, 0, s.oy + ((((rows - 1 - i + whole) % rows) + rows) % rows) * slice, s.w, slice, cx + sway * S - wide / 2, y2, wide, y1 - y2);
       }
     }
     ctx.globalAlpha = 1;
@@ -256,19 +286,19 @@ export function createWorld() {
       if (u <= 0 || u >= 1) continue;
       const eaves = i % 3 === 0;
       const [dx, dy] = inTower(eaves ? -52 + rand2(i, 1) * 100 : -26 + rand2(i, 1) * 44, eaves ? -352 : -279);
-      ctx.globalAlpha = 0.75 * (1 - u) * Math.min(1, u * 6);
-      g.blitK(dust, dx + (rand2(i, 2) - 0.4) * 34 * u, dy + 22 * u + 46 * u * u, 0.35 + u * 0.9);
+      ctx.globalAlpha = (1 - u) * Math.min(1, u * 6);
+      g.blitK(dust, dx + (rand2(i, 2) - 0.4) * 40 * u, dy + 18 * u + 50 * u * u, 0.5 + u * 1.2);
     }
     for (let i = 0; i < 4; i++) {
-      const u = bellT - 0.12 - i * 0.16;
+      const u = bellT - 0.08 - i * 0.13;
       if (u <= 0 || u >= 3.2) continue;
       const dir = i === 1 ? 1 : -1;
       const [sx, sy] = inTower(-4 + dir * 14, -292);
-      const px = sx + dir * (62 + i * 17) * u + dir * 9 * u * u;
-      const py = sy - (74 + i * 13) * u + 7 * u * u + 3 * Math.sin(u * 9 + i);
+      const px = sx + dir * (84 + i * 21) * u + dir * 9 * u * u;
+      const py = sy - (88 + i * 17) * u + 8 * u * u + 3 * Math.sin(u * 9 + i);
       ctx.globalAlpha = Math.min(1, u * 8, (3.2 - u) * 1.4);
       const beat = (u * 9 + i * 0.7) % 1;
-      g.blitK(birdSprite(g, beat < 0.35 ? 0 : beat < 0.6 ? 1 : 2, dir), px, py, 1.05 - u * 0.16);
+      g.blitK(birdSprite(g, beat < 0.35 ? 0 : beat < 0.6 ? 1 : 2, dir), px, py, 1.25 - u * 0.2);
     }
     ctx.globalAlpha = 1;
   }

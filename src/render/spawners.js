@@ -16,6 +16,7 @@ const EPITAPHS = ['BRB', 'NOT\nNOW', 'OUT', 'BACK\nIN 5', 'TOLD\nYOU', 'SHH'];
 const FLASH_TIME = 0.08;
 const STONE_X = 56; // where the headstone, and the heap with the sign behind it, stand from the middle of the grave
 const HEAP_X = -74;
+const BED_Y = -20; // how far up the hole in a raised bed is
 const CLOSED = 3; // the stage after the last
 
 // ---- what the parts look like ----------------------------------------------------------------------------------
@@ -43,13 +44,13 @@ function drawHeap(c, K, stage) {
 function drawBed(c, K, stage) {
   const C = K.pal;
   const r = rng(80);
-  const earth = spline([[-55, -10, 0.3], [-49, -20 + stage], [-30, -23 + stage * 2], [-4, -21.5 + stage], [24, -23.5 + stage * 2], [38, -20 + stage], [45, -10, 0.3]]);
-  paint(c, K, earth, { col: mix(C.soil, C.soilDark, 0.2), box: [-56, -24, 46, -8], kind: 'soft', tex: MAT.earth, texUnit: 0.5, ao: 0.5, detail: (x) => clods(x, K, r, 40, -54, -23, 44, -9) });
-  const hole = ellipse(-4, -16.2, 33 + stage * 1.5, 4.6);
+  const earth = spline([[-55, -10, 0.3], [-50, -21 + stage], [-34, -27 + stage * 2], [-4, -26 + stage], [24, -27.5 + stage * 2], [40, -21 + stage], [45, -10, 0.3]]);
+  paint(c, K, earth, { col: mix(C.soil, C.soilDark, 0.2), box: [-56, -28, 46, -8], kind: 'soft', tex: MAT.earth, texUnit: 0.5, ao: 0.5, detail: (x) => clods(x, K, r, 44, -54, -27, 44, -9) });
+  const hole = ellipse(-4, BED_Y, 34 + stage * 1.5, 4.8);
   c.fillStyle = '#07060b'; c.fill(hole);
   c.save(); c.clip(hole);
-  const g = c.createLinearGradient(0, -21, 0, -12); g.addColorStop(0, hour(K, C.soil)); g.addColorStop(0.6, 'rgba(7,6,11,0.9)');
-  c.fillStyle = g; c.fillRect(-42, -22, 76, 11);
+  const g = c.createLinearGradient(0, BED_Y - 5, 0, BED_Y + 4); g.addColorStop(0, hour(K, C.soil)); g.addColorStop(0.6, 'rgba(7,6,11,0.9)');
+  c.fillStyle = g; c.fillRect(-46, BED_Y - 6, 84, 12);
   c.restore();
   // the boards, two high, and a stake at each end
   for (let row = 1; row >= 0; row--) {
@@ -67,7 +68,7 @@ function drawBed(c, K, stage) {
     });
     c.restore();
   }
-  for (const x of [-54, 42]) paint(c, K, poly([[x - 2.6, 1], [x - 2.4, -18], [x + 0.4, -20], [x + 2.4, -17.4], [x + 2.6, 1]]), { col: C.woodOld, box: [x - 2.6, -20, x + 2.6, 1], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.4 });
+  for (const x of [-54, 42]) paint(c, K, poly([[x - 2.6, 1], [x - 2.4, -20], [x + 0.4, -22], [x + 2.4, -19.4], [x + 2.6, 1]]), { col: C.woodOld, box: [x - 2.6, -22, x + 2.6, 1], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.4 });
   if (stage === 2) { // and what it held back has come out
     const spill = spline([[-34, 1.5, 0.2], [-24, -5], [-8, -11], [10, -9], [22, -4], [30, 1.5, 0.2]]);
     paint(c, K, spill, { col: mix(C.soil, C.soilDark, 0.15), box: [-34, -11, 30, 2], kind: 'ball', tex: MAT.earth, texUnit: 0.5, ao: 0.6, detail: (x) => clods(x, K, r, 24, -32, -10, 28, 2) });
@@ -113,7 +114,7 @@ function drawEyes(c) {
 const stoneOf = (g, stage, n) => g.sprite(`@grave|stone|${stage}|${n}`, -34, -92, stage === 2 ? 76 : 48, 24, (c) => drawStone(c, g.kit.K, stage, EPITAPHS[n]));
 const heapOf = (g, stage) => g.sprite(`grave|heap|${stage}`, -36, -60, 36, 8, (c) => drawHeap(c, g.kit.KF, stage));
 const pitOf = (g, stage) => g.sprite(`grave|pit|${stage}`, -64, PIT.y - PIT.ry - 12, 64, PIT.y + PIT.ry + 12, (c) => pit(c, g.kit.K, stage));
-const bedOf = (g, stage) => g.sprite(`grave|bed|${stage}`, -62, -28, 52, 4, (c) => drawBed(c, g.kit.KF, stage));
+const bedOf = (g, stage) => g.sprite(`grave|bed|${stage}`, -62, -32, 52, 4, (c) => drawBed(c, g.kit.KF, stage));
 const signOf = (g) => g.sprite('@grave|sign', -46, -98, 46, 5, (c) => { c.scale(1.12, 1.12); signpost(c, g.kit.KF, ['MIND THE', 'GRAVE']); });
 const closedOf = (g) => g.sprite('@grave|closed', -64, -70, 92, 8, (c) => drawClosed(c, g.kit.KF));
 const studOf = (g, lit) => g.sprite(`grave|stud|${lit}`, -11, -11, 11, 12, (c) => gravePips(c, g.kit.K, 0, 0, 1, lit));
@@ -186,7 +187,7 @@ export function drawSpawner(g, sp, mission) {
   const jolt = flash >= 0 && flash < 0.16 ? Math.sin(flash * 80) * 2.5 * (1 - flash / 0.16) : 0;
   const raised = Math.abs(y - num(mission && mission.groundY, y)) > 2;
   if (raised) {
-    stand(g, stoneOf(g, stage, wordsOn(n)), x + STONE_X + 8 + jolt, y, hit, true);
+    stand(g, stoneOf(g, stage, wordsOn(n)), x + STONE_X + 15 + jolt, y, hit, true);
     stand(g, bedOf(g, stage), x + jolt, y, hit, true);
   } else {
     if (hasSign(n)) stand(g, signOf(g), x + HEAP_X - 6, y);
@@ -201,7 +202,7 @@ export function drawSpawner(g, sp, mission) {
   if (phase < 0.34) {
     const open = Math.min(1, phase / 0.03, (0.34 - phase) / 0.03);
     const ex = x - 20 + (hash2(Math.floor(beat), id) % 40);
-    g.blitXY(eyesOf(g), raised ? x - 4 + (ex - x) * 0.7 : ex, raised ? y - 16 : y + 7, 1, Math.max(0.12, open));
+    g.blitXY(eyesOf(g), raised ? x - 4 + (ex - x) * 0.7 : ex, raised ? y + BED_Y : y + 7, 1, Math.max(0.12, open));
   }
   studs(g, x + jolt, y - 110, clamp01(num(sp.hp, 1)));
 }
