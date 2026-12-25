@@ -47,7 +47,7 @@ export function missionsTab(camp) {
       h('div', { class: 'bb-kicker', text: [mission.realm ? `The ${titleCase(mission.realm)}` : '', titleCase(mission.type), `Level ${mission.level}`].filter(Boolean).join(' · ') }),
       h('div', { class: 'bb-mission-title' }, icon('bell'), h('h2', { class: 'bb-card-title', text: mission.name })),
       h('p', { class: 'bb-mission-intro', text: mission.intro }),
-      missionPicture(mission.decor && mission.decor.theme),
+      missionPicture(mission.decor),
       h('ul', { class: 'bb-mission-facts' }, facts.map((fact) => h('li', { text: fact }))),
       h('div', { class: 'bb-mission-foot' },
         h('div', { class: 'bb-record' },

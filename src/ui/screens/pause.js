@@ -22,7 +22,7 @@ export function mountPause(ctx) {
           h('div', { class: 'bb-pause-choice' },
             button(PAUSE.leave, { action: 'leave', onClick: () => host.quit() }),
             h('p', { class: 'bb-note', text: PAUSE.leaveNote }))),
-        h('hr', { class: 'bb-dash' }),
+        h('hr', { class: 'bb-rule' }),
         controlsList())));
   return { el, focus: () => focusFirst(resume) };
 }

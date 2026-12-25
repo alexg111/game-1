@@ -6,7 +6,7 @@ import { CLASSES, CLASS_IDS } from '../../data/classes.js';
 import { talentPoints } from '../../game/progression.js';
 import { activeCharacter, switchClass } from '../../game/save.js';
 import { computeHeroStats } from '../../game/stats.js';
-import { hillStrip } from '../backdrop.js';
+import { backdrop } from '../backdrop.js';
 import { h, fill, focusFirst } from '../dom.js';
 import { purse as purseText, whole } from '../format.js';
 import { icon } from '../icons.js';
@@ -34,7 +34,8 @@ export function mountCamp(ctx, { tab } = {}) {
   const warning = h('div', { class: 'bb-warning', role: 'status', hidden: true });
   const panel = h('div', { class: 'bb-panel', role: 'tabpanel', id: 'bb-panel' });
   const el = h('div', { class: 'bb-screen bb-camp' },
-    h('header', { class: 'bb-head' }, hillStrip(), headRow),
+    backdrop(),
+    h('header', { class: 'bb-head' }, headRow),
     h('div', { class: 'bb-camp-body' }, tabs, warning, panel));
   let view = null;
   let shownGold = null;

@@ -128,6 +128,16 @@ export function levelUpLine(up) {
   return `${up.name} is level ${up.to}. Slightly harder to kill.${points}`;
 }
 
+/** What is said while a mission is being got ready. A different one each time. */
+const LOADING = [
+  'Raking the graves. Somebody has to.',
+  'Asking the dead to wait their turn.',
+  'Oiling the bell. It rings either way.',
+  'Straightening the headstones, for now.',
+];
+let said = 0;
+export const loadingLine = () => LOADING[said++ % LOADING.length];
+
 export const PAUSE = Object.freeze({
   title: 'Paused',
   line: 'The dead will wait. They are good at it.',

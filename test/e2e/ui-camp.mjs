@@ -352,6 +352,7 @@ try {
         shots.push([`${state}-results`, `state=${state}&screen=results`, size]);
         shots.push([`${state}-pause`, `state=${state}&screen=pause`, size]);
       }
+      shots.push(['loading', 'state=new&screen=loading', size]);
       // an item picked, so the close look and the comparison are in the picture
       shots.push(['rich-camp-loadout-picked', 'state=rich&screen=camp&tab=loadout', size, ['[data-filter="armor"]', '.bb-grid-wrap button.bb-tile:not(.bb-is-off)']]);
       shots.push(['rich-camp-loadout-trinket', 'state=rich&screen=camp&tab=loadout', size, ['[data-filter="trinket"]', '.bb-grid-wrap button.bb-tile']]);
@@ -463,6 +464,66 @@ try {
       await page.keyboard.press('Enter');
       assert.equal(await page.evaluate(() => window.__ui.screen), 'camp');
       assert.equal(await page.locator('[data-tab][aria-selected="true"]').getAttribute('data-tab'), 'missions');
+      await page.close();
+    });
+
+    await flow('items: every base has a painting of its own, drawn sharp at the size it is shown', async () => {
+      const page = await open('screen=icons', SIZES[0]);
+      assert.deepEqual(await page.evaluate(() => window.__undrawn), []);
+      const pictures = await page.evaluate(() => [...document.querySelectorAll('#sheet .bb-tile[data-base] canvas')].map((canvas) => {
+        const { width, height } = canvas;
+        const data = canvas.getContext('2d').getImageData(0, 0, width, height).data;
+        let painted = 0;
+        let hash = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] > 128) painted += 1;
+          hash = (Math.imul(hash, 31) + data[i] * 65536 + data[i + 1] * 256 + data[i + 2]) | 0;
+        }
+        return { base: canvas.parentElement.dataset.base, width, height, shown: canvas.clientWidth, share: painted / (width * height), hash };
+      }));
+      const large = pictures.filter((one) => one.shown > 100);
+      assert.equal(large.length, 30);
+      assert.equal(new Set(large.map((one) => one.hash)).size, 30, 'no two bases share a picture');
+      for (const one of pictures) {
+        assert.ok(Math.abs(one.width - one.shown) <= 1 && one.width === one.height, `${one.base}: ${one.width} px of picture in ${one.shown} px`);
+        assert.ok(one.share > 0.12, `${one.base} at ${one.shown} px: only ${(one.share * 100).toFixed(0)}% of the tile is painted`);
+      }
+      await page.screenshot({ path: resolve(outDir, 'icons.png') });
+      await page.close();
+    });
+
+    await flow('loading: the mission\'s name, a line, and a bar that moves; ignored when another screen is up', async () => {
+      const page = await open('state=new&screen=loading');
+      assert.equal(await page.evaluate(() => window.__ui.screen), 'loading');
+      assert.equal(await page.locator('.bb-loading h1').textContent(), 'Nobody Stays Buried');
+      const line = await page.locator('.bb-loading-line').textContent();
+      assert.ok(line.length > 10, 'the narrator says something');
+      const gauge = page.locator('.bb-loading [role="progressbar"]');
+      for (const [share, now] of [[0, '0'], [0.25, '25'], [1, '100'], [7, '100'], [-3, '0'], [NaN, '0']]) {
+        await page.evaluate((value) => window.__ui.loadingProgress(value), share);
+        assert.equal(await gauge.getAttribute('aria-valuenow'), now, `at ${share}`);
+      }
+      await page.evaluate(() => { window.__ui.loadingProgress(1); });
+      await page.waitForTimeout(400);
+      const full = await page.evaluate(() => { const fill = document.querySelector('.bb-loading .bb-bar-fill').getBoundingClientRect(); const bar = document.querySelector('.bb-loading .bb-bar').getBoundingClientRect(); return fill.width / bar.width; });
+      assert.ok(full > 0.95, `a full bar is full (${full.toFixed(2)})`);
+      await page.evaluate(() => { window.__ui.showCamp(); window.__ui.loadingProgress(0.5); });
+      assert.equal(await page.evaluate(() => window.__ui.screen), 'camp');
+      await page.evaluate(() => { window.__ui.showLoading({ name: 'Again' }); });
+      assert.notEqual(await page.locator('.bb-loading-line').textContent(), line, 'a different line the next time');
+      await page.evaluate(() => { window.__ui.showLoading(undefined); window.__ui.hide(); window.__ui.loadingProgress(0.5); });
+      assert.equal(await page.evaluate(() => window.__ui.screen), null);
+      await page.close();
+    });
+
+    await flow('the painted world: one canvas, painted once, that moves with the screens', async () => {
+      const page = await open('state=rich&screen=title');
+      await page.waitForSelector('.bb-backdrop canvas.bb-is-painted');
+      await page.evaluate(() => { document.querySelector('.bb-backdrop canvas').__same = true; });
+      for (const show of ['showCamp()', 'showLoading({ name: "x" })', 'showTitle()']) {
+        await page.evaluate(`window.__ui.${show}`);
+        assert.equal(await page.evaluate(() => { const all = document.querySelectorAll('.bb-backdrop canvas'); return all.length === 1 && all[0].__same && all[0].classList.contains('bb-is-painted'); }), true, `${show}: the same picture, ready at once`);
+      }
       await page.close();
     });
 
@@ -996,7 +1057,7 @@ try {
       const baseline = await page.evaluate(() => window.__listeners());
       assert.equal(await page.evaluate(() => document.getElementById('ui').childElementCount), 0);
       assert.equal(await page.evaluate(() => window.__ui.screen), null);
-      for (const show of ['showTitle()', 'showCamp({ tab: "loadout" })', 'showCamp({ tab: "save" })', 'showPause()', 'showCamp()']) {
+      for (const show of ['showTitle()', 'showCamp({ tab: "loadout" })', 'showCamp({ tab: "save" })', 'showPause()', 'showLoading({ name: "Nobody" })', 'showCamp()']) {
         await page.evaluate(`window.__ui.${show}`);
         await settle(page);
         if (show.includes('loadout')) {

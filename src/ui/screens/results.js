@@ -4,7 +4,7 @@
 import { RARITY_NAMES } from '../../game/items.js';
 import { h, focusFirst } from '../dom.js';
 import { clock, count, sentenceList, whole } from '../format.js';
-import { hillStrip } from '../backdrop.js';
+import { backdrop } from '../backdrop.js';
 import { icon } from '../icons.js';
 import { resultsView } from '../model.js';
 import { button, itemCard, itemTile, stars } from '../widgets.js';
@@ -15,6 +15,7 @@ export function mountResults(ctx, { summary }) {
   const view = resultsView(summary);
   const mission = (summary && summary.mission) || (host.missions && host.missions[view.missionId]) || null;
   const words = outcome(view);
+  const opening = words.title.split(' ', view.won ? 2 : 1).join(' '); // set in red
 
   const back = button('Back to camp', {
     action: 'back-to-camp', kind: 'main', size: 'big',
@@ -67,11 +68,12 @@ export function mountResults(ctx, { summary }) {
       view.kept.length > 0 ? h('p', { class: 'bb-note', text: `${count(view.kept.length, 'item')} went into the stash, marked as new.` }) : null));
 
   const el = h('div', { class: `bb-screen bb-results ${view.won ? 'bb-is-won' : 'bb-is-lost'}`, 'data-outcome': view.won ? 'complete' : 'failed' },
-    h('header', { class: 'bb-results-head' }, hillStrip(),
+    backdrop(),
+    h('header', { class: 'bb-results-head' },
       h('div', { class: 'bb-results-head-row' },
         h('div', { class: 'bb-results-words' },
           mission ? h('div', { class: 'bb-kicker', text: mission.name }) : null,
-          h('h1', { class: 'bb-banner', text: words.title }),
+          h('div', { class: 'bb-ribbon' }, h('h1', { class: 'bb-banner' }, h('em', { text: opening }), words.title.slice(opening.length))),
           h('p', { class: 'bb-results-line', text: words.line })),
         h('div', { class: 'bb-results-stars' },
           stars(view.stars),

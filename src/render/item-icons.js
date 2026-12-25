@@ -7,9 +7,10 @@
 //   size     the canvas's width in CSS pixels, for a caller that has just measured it; by default it is read here
 //
 // The canvas is sized by CSS and square; its backing store is set here to the size in device pixels. A stash shows
-// eighty of these at once, so each base is painted once per size, a few milliseconds a frame, and every canvas that
-// shows it is a copy. A canvas is empty (or shows the picture from another size) until its painting is ready, a few
-// frames at the worst. Call again when the canvas changes size.
+// eighty of these at once, so each base is painted once, a few milliseconds a frame, brought down to each size it is
+// wanted at once, and copied to every canvas that shows it. A canvas is empty (or shows the picture from another size)
+// until its painting is ready, a few frames at the worst; warmItemIcons() paints them all ahead of time. Call again
+// when the canvas changes size.
 //
 // The light is always the afternoon's, whatever hour the mission is: these lie on a card, not in a field.
 
@@ -23,6 +24,7 @@ import { makeCanvas } from './sprites.js';
 
 const SLICE = 7; // ms of painting a frame
 const MAX_PIXEL_RATIO = 4;
+const PAINTED = [128, 256, 512]; // sizes things are painted at: always at least 1.75 times the size shown, while there is one
 const MAX_PIXELS = 6e6; // of finished pictures kept; the oldest go first (a window being resized asks for many sizes)
 const GLOW = [0, 0, 0.3, 0.45, 0.6]; // how strongly each rarity shines behind its thing
 
@@ -72,13 +74,23 @@ const wanted = new Map(); // canvas -> { art, px, rarity }: what it is waiting f
 const asked = new Set(); // `art|px` in the queue
 let kept = 0;
 
-function paintPicture(art, px) {
-  // small ones are painted larger and brought down, which keeps fine things (a string, a stitch) smooth
-  const big = Math.max(px, Math.min(px * 2, 220));
-  const raw = makeCanvas(big, big);
-  const c = raw.getContext('2d');
-  c.setTransform(big / ITEM_BOX, 0, 0, big / ITEM_BOX, big / 2, big / 2);
-  ITEM_ART[art](c, kitFor().KF);
+const paintings = new Map(); // `art|size` -> the thing itself, large: kept, for the next size it is wanted at
+/** The size to paint a thing at that will be shown `px` across. Bringing it down keeps a string or a stitch smooth. */
+const paintedAt = (px) => PAINTED.find((size) => size >= px * 1.75) || PAINTED[PAINTED.length - 1];
+function painting(art, size) {
+  const key = `${art}|${size}`;
+  let raw = paintings.get(key);
+  if (!raw) {
+    raw = makeCanvas(size, size);
+    const c = raw.getContext('2d');
+    c.setTransform(size / ITEM_BOX, 0, 0, size / ITEM_BOX, size / 2, size / 2);
+    ITEM_ART[art](c, kitFor().KF);
+    paintings.set(key, raw);
+  }
+  return raw;
+}
+
+function finish(art, px) {
   // laid on the card: its shadow falls away from the light
   const done = makeCanvas(px, px);
   const d = done.getContext('2d');
@@ -87,7 +99,7 @@ function paintPicture(art, px) {
   d.shadowBlur = px * 0.05;
   d.shadowOffsetX = px * 0.018;
   d.shadowOffsetY = px * 0.035;
-  d.drawImage(raw, 0, 0, px, px);
+  d.drawImage(painting(art, paintedAt(px)), 0, 0, px, px);
   return done;
 }
 
@@ -111,7 +123,7 @@ function make(art, px) {
   asked.delete(key);
   const waiting = [...wanted].filter(([, want]) => want.art === art && want.px === px);
   if (waiting.length === 0) return; // everybody has gone, or wants another size by now
-  const picture = paintPicture(art, px);
+  const picture = finish(art, px);
   pictures.set(key, picture);
   sizes.set(art, px);
   kept += px * px;
@@ -145,6 +157,16 @@ export function drawItemIcon(canvas, baseId, { rarity = 0, size = canvas.clientW
   wanted.set(canvas, { art, px, rarity });
   warmPaint();
   if (!asked.has(key)) { asked.add(key); inSlices(() => make(art, px)); }
+}
+
+let warmed = false;
+/** Paint every item ahead of time, for a screen with a moment to spare (the title). */
+export function warmItemIcons() {
+  if (warmed) return;
+  warmed = true;
+  warmPaint();
+  const size = paintedAt(48 * Math.min(MAX_PIXEL_RATIO, window.devicePixelRatio || 1));
+  inSlices(...Object.keys(ITEM_ART).map((art) => () => { painting(art, size); }));
 }
 
 /** Resolves when nothing is waiting to be painted (for the harness, which takes pictures of the pictures). */

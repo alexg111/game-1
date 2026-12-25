@@ -3,15 +3,17 @@
 //
 //   const ui = createUi(document.getElementById('ui'), host);
 //   ui.showTitle()   ui.showCamp({ tab })   ui.showResults(summary)   ui.showPause()   ui.hide()
-//   ui.toast(text)   ui.screen   ui.ready
+//   ui.showLoading(mission)   ui.loadingProgress(share)   ui.toast(text)   ui.screen   ui.ready
 //
 // Game rules live in src/game. Nothing here decides what can be worn, bought or learned: the screens try the
 // (pure) action and read the answer.
 
-import * as palette from '../render/palette.js';
+import { rng } from '../render/art/rand.js';
+import { glow } from '../render/art/paint.js';
 import { h, tabbable } from './dom.js';
 import { repaintPortraits } from './portrait.js';
 import { mountCamp } from './screens/camp.js';
+import { mountLoading } from './screens/loading.js';
 import { mountPause } from './screens/pause.js';
 import { mountResults } from './screens/results.js';
 import { mountTitle } from './screens/title.js';
@@ -39,12 +41,26 @@ function loadStyles() {
   return stylesReady;
 }
 
-/** The renderer's rarity colours, handed to the stylesheet so both draw from one list. */
-function shareColours(node) {
-  const list = Array.isArray(palette.RARITY_COLOR) ? palette.RARITY_COLOR : [];
-  list.forEach((colour, index) => {
-    if (typeof colour === 'string' && /^#[0-9a-f]{3,8}$/i.test(colour)) node.style.setProperty(`--rarity-${index}`, colour);
+let grain = null;
+/** A subtle paper grain for the cards, made here once: soft blotches, and a fine tooth over them. */
+function paperGrain() {
+  grain ||= new Promise((done) => {
+    const size = 256;
+    const canvas = h('canvas', { width: size, height: size });
+    const c = canvas.getContext('2d');
+    const random = rng(5);
+    for (let i = 0; i < 140; i++) {
+      const [x, y, r] = [random() * size, random() * size, 12 + random() * 40];
+      for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) glow(c, x + dx, y + dy, r, i % 2 ? '#8a6a3c' : '#fffdf0', 0.016, 'source-over');
+    }
+    const img = c.getImageData(0, 0, size, size);
+    for (let i = 3; i < img.data.length; i += 4) {
+      img.data[i] = Math.max(0, img.data[i] + (random() - 0.5) * 10);
+    }
+    c.putImageData(img, 0, 0);
+    canvas.toBlob((blob) => done(blob ? `url(${URL.createObjectURL(blob)})` : 'none'));
   });
+  return grain;
 }
 
 /**
@@ -74,7 +90,7 @@ function shareColours(node) {
  * @param {HTMLElement} root  the #ui element: fixed, covering the window, letting clicks through except on its children
  * @param {UiHost} host
  * @returns {{showTitle:function():void, showCamp:function({tab?:string}=):void, showResults:function(ResultsSummary):void,
- *   showPause:function():void, hide:function():void, toast:function(string):void, screen:string|null, ready:Promise<void>}}
+ *   showPause:function():void, showLoading:function(import('../shared/contracts.js').MissionDef):void, loadingProgress:function(number):void, hide:function():void, toast:function(string):void, screen:string|null, ready:Promise<void>}}
  */
 export function createUi(root, host) {
   const ready = loadStyles();
@@ -132,9 +148,9 @@ export function createUi(root, host) {
     close();
     current = { name, abort: new AbortController(), view: null };
     app = h('div', { class: 'bb-app', 'data-screen': name });
-    shareColours(app);
+    const mine = app;
+    paperGrain().then((url) => mine.style.setProperty('--grain', url));
     if (!stylesLoaded) {
-      const mine = app;
       mine.style.opacity = '0'; // no flash of bare markup while the stylesheet is on its way
       ready.then(() => { mine.style.opacity = ''; });
     }
@@ -179,6 +195,9 @@ export function createUi(root, host) {
 
   function showPause() { open('pause', mountPause); }
 
+  /** A mission is about to be painted: its name, a line, and a bar that loadingProgress moves. */
+  function showLoading(mission) { open('loading', mountLoading, { mission }); }
+
   function clearToast() {
     clearTimeout(toastTimer);
     clearTimeout(toastGone);
@@ -194,7 +213,6 @@ export function createUi(root, host) {
     clearToast();
     const note = h('div', { class: 'bb-toast', text: String(text) });
     toasts = h('div', { class: 'bb-toasts', role: 'status', 'aria-live': 'polite' }, note);
-    shareColours(toasts);
     root.append(toasts);
     toastTimer = setTimeout(() => {
       note.classList.add('bb-is-leaving');
@@ -207,13 +225,16 @@ export function createUi(root, host) {
     showCamp,
     showResults,
     showPause,
+    showLoading,
+    /** How far along the loading card's bar is, 0 to 1. Ignored when that card is not up. */
+    loadingProgress(share) { if (current && current.name === 'loading') current.view.progress(share); },
     /** A mission is running: nothing of the camp's on screen, no listeners or timers left behind. */
     hide() {
       close();
       clearToast();
     },
     toast,
-    /** 'title' | 'camp' | 'results' | 'pause' | null */
+    /** 'title' | 'camp' | 'results' | 'pause' | 'loading' | null */
     get screen() { return current ? current.name : null; },
     /** Resolves once the stylesheet has loaded. Screens can be shown before that; they appear when it has. */
     ready,

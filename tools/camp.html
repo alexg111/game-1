@@ -9,7 +9,7 @@
 
     ?state=new|rich|full        the save: a fresh one; a level 9 Fletcher and a level 4 Reaver with about forty items;
                                 a stash with 80 loose items (default: rich)
-    &screen=title|camp|results|pause|icons   which screen opens (default: camp); icons is the sheet of every picture
+    &screen=title|camp|results|pause|loading|icons   which screen opens (default: camp); icons is the sheet of every picture
     &tab=missions|loadout|talents|merchant|save   which camp tab
     &outcome=complete|failed    results: how the mission ended (default: complete)
     &stars=0..3                 results: stars earned (default: 3)
@@ -59,7 +59,7 @@ import { createUi } from '../src/ui/ui.js';
 const params = new URLSearchParams(location.search);
 const pick = (name, allowed, fallback) => (allowed.includes(params.get(name)) ? params.get(name) : fallback);
 const stateName = pick('state', ['new', 'rich', 'full'], 'rich');
-const screen = pick('screen', ['title', 'camp', 'results', 'pause', 'icons'], 'camp');
+const screen = pick('screen', ['title', 'camp', 'results', 'pause', 'loading', 'icons'], 'camp');
 const tab = pick('tab', ['missions', 'loadout', 'talents', 'merchant', 'save'], undefined);
 const outcome = pick('outcome', ['complete', 'failed'], 'complete');
 const status = pick('status', ['loaded', 'new', 'unreadable', 'no-storage'], 'loaded');
@@ -199,19 +199,20 @@ async function showIcons() {
     wrap.append(node, text);
     sheet.append(wrap);
   };
-  const tile = (base, rarity) => {
+  const tile = (base, rarity, size) => {
     const node = document.createElement('span');
+    node.style.width = `${size}px`;
     node.className = `bb-tile bb-r${rarity}`;
     node.dataset.base = base.id;
     node.append(itemIcon({ base: base.id, rarity }));
     return node;
   };
   title('Every item base, 48 px');
-  BASES.forEach((base) => cell(tile(base, 2), base.name, 48));
+  BASES.forEach((base) => cell(tile(base, 2, 48), base.name, 72));
   title('Every item base, 128 px');
-  BASES.forEach((base) => cell(tile(base, 2), base.name, 128));
+  BASES.forEach((base) => cell(tile(base, 2, 128), base.name, 128));
   title('The five rarities');
-  for (let rarity = 0; rarity <= 4; rarity++) for (const size of [48, 80]) cell(tile(BASES[(rarity * 7 + 4) % BASES.length], rarity), `${rarity}`, size);
+  for (let rarity = 0; rarity <= 4; rarity++) for (const size of [48, 80]) cell(tile(BASES[(rarity * 7 + 4) % BASES.length], rarity, size), `${rarity}`, size);
   title('Signs and class emblems');
   const sign = (node) => { const wrap = document.createElement('span'); wrap.className = 'sign'; wrap.append(node); return wrap; };
   for (const name of SIGN_NAMES) cell(sign(icon(name)), name, 56);
@@ -271,7 +272,7 @@ async function start() {
   window.__ui = ui;
   if (screen === 'title') ui.showTitle();
   else if (screen === 'results') ui.showResults(summary);
-  else if (screen === 'pause') { await paintGame(); ui.showPause(); } else ui.showCamp({ tab });
+  else if (screen === 'loading') { ui.showLoading(MISSION); ui.loadingProgress(0.62); } else if (screen === 'pause') { await paintGame(); ui.showPause(); } else ui.showCamp({ tab });
   await ui.ready;
   // The portraits are the renderer's and arrive a moment after the stylesheet: wait for them (or for their absence)
   // and for the frame that paints them, so "ready" means the picture is complete.
