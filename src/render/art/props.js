@@ -1,19 +1,21 @@
-// The things of the graveyard: ground, bell tower, headstones, timber ledges, the open grave and its sign,
-// and what gets dropped (a gem, coins). Each is painted with paint(): local colour, material, light.
+// The things of the graveyard: headstones, the bell tower and its bell, timber ledges, the open grave with its heap
+// and its sign, and what gets dropped (a gem, coins). Each is painted with paint(): local colour, material, light.
+// The ground itself is in ground.js, the scenery that only stands about in yard.js.
 
-import { rng, fbm, clamp } from './rand.js';
+import { rng } from './rand.js';
 import { rgba, mix, mul, darken, lighten } from './color.js';
 import { MAT, pattern } from './tex.js';
-import { paint, strand, spline, poly, ellipse, rrect, boxOf, glow, localDir, unitScale } from './paint.js';
+import { paint, strand, spline, poly, ellipse, rrect, glow, localDir, unitScale } from './paint.js';
 
 const FONT = "'Grandstander', 'Trebuchet MS', sans-serif";
+const TAU = Math.PI * 2;
 
 // ---- small helpers ---------------------------------------------------------------------------------------------
 
-/** Blades of grass standing along a line from x0 to x1 at y: drawn dark first, then lit. */
 /** A raw colour as it looks at this hour: for things drawn as strokes, outside the painter. */
 export const hour = (K, col) => (K.light.amb ? mix(mul(col, K.light.amb), K.light.shadowCol, K.light.shadowAmt * 0.5) : col);
 
+/** Blades of grass standing along a line from x0 to x1 at y: drawn dark first, then lit. */
 export function blades(ctx, K, x0, x1, y, o = {}) {
   const C = K.pal;
   const r = rng(o.seed || 1);
@@ -59,160 +61,176 @@ export function carve(ctx, K, text, x, y, px, o = {}) {
   ctx.restore();
 }
 
-// ---- the ground ------------------------------------------------------------------------------------------------
-
-export function ground(ctx, K, W, H, y0, o = {}) {
+/** Clods and small stones scattered over dug earth, for a part's `detail`. */
+export function clods(c, K, r, n, x0, y0, x1, y1) {
   const C = K.pal;
-  const r = rng(o.seed || 77);
-  const turf = o.turf || 26;
-  const x0 = o.x0 ?? 0;
-  const yS = y0 + turf;
-  // soil, seen in section
-  const soil = rrect(x0 - 4, yS - 3, W + 8, H - yS + 8, 0);
-  paint(ctx, K, soil, {
-    col: C.soil, box: [x0, yS - 3, x0 + W, H], kind: 'flat', face: [0, -0.2], tex: MAT.earth, texUnit: 0.6, ao: 0, contour: false, rim: false, cast: false,
-    detail: (c) => {
-      // strata, stones, roots, and what is buried here
-      for (let i = 0; i < 5; i++) {
-        const yy = yS + 12 + i * 15 + r() * 6;
-        c.strokeStyle = rgba(i % 2 ? C.soilDark : lighten(C.soil, 0.12), 0.35);
-        c.lineWidth = 2 + r() * 5;
-        c.beginPath();
-        for (let x = x0 - 10; x <= x0 + W + 10; x += 40) { const y = yy + 5 * Math.sin(x / 130 + i * 1.7) + (r() - 0.5) * 3; if (x === x0 - 10) c.moveTo(x, y); else c.lineTo(x, y); }
-        c.stroke();
-      }
-      for (let i = 0; i < Math.round(W / 26); i++) {
-        const x = x0 + r() * W;
-        const y = yS + 8 + r() * (H - yS - 12);
-        const rx = 2 + r() * r() * 9;
-        const st = ellipse(x, y, rx, rx * (0.55 + r() * 0.3), (r() - 0.5) * 0.8);
-        paint(c, K, st, { col: mix(C.stoneDark, C.soil, 0.35 + r() * 0.3), box: [x - rx, y - rx, x + rx, y + rx], kind: 'ball', tex: MAT.stone, ao: 0.8, contour: false, rim: false, cast: false, shade: 0.8 });
-      }
-    },
-  });
-  // soil darkens with depth
-  const g = ctx.createLinearGradient(0, yS, 0, H);
-  g.addColorStop(0, rgba(K.light.shadowCol, 0.1));
-  g.addColorStop(1, rgba(K.light.shadowCol, 0.62));
-  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = g; ctx.fillRect(x0, yS - 2, W, H - yS + 2); ctx.restore();
-  // roots hanging from the turf
-  ctx.save();
-  ctx.lineCap = 'round';
-  for (let i = 0; i < Math.round(W / 16); i++) {
-    const x = x0 + r() * W;
-    const len = 5 + r() * r() * 26;
-    ctx.strokeStyle = rgba(mix(C.woodDark, C.soilDark, 0.5), 0.75);
-    ctx.lineWidth = 0.6 + r() * 0.9;
-    ctx.beginPath(); ctx.moveTo(x, yS - 1); ctx.bezierCurveTo(x + (r() - 0.5) * 8, yS + len * 0.4, x + (r() - 0.5) * 12, yS + len * 0.7, x + (r() - 0.5) * 16, yS + len); ctx.stroke();
+  for (let i = 0; i < n; i++) {
+    const x = x0 + r() * (x1 - x0);
+    const y = y0 + r() * (y1 - y0);
+    const s = 0.8 + r() * r() * 2.6;
+    const rot = r() * 3;
+    c.fillStyle = rgba(K.light.shadowCol, 0.45);
+    c.beginPath(); c.ellipse(x + 0.5, y + 0.6, s, s * 0.7, rot, 0, TAU); c.fill();
+    c.fillStyle = rgba(r() < 0.6 ? mix(C.soil, C.soilDark, 0.4) : lighten(C.soil, 0.18), 0.8);
+    c.beginPath(); c.ellipse(x, y, s, s * 0.7, rot, 0, TAU); c.fill();
   }
-  ctx.restore();
-  // turf: the sward, lit from above, with a ragged lower lip that shadows the soil
-  const lip = [[x0 - 6, y0]];
-  lip.push([x0 + W + 6, y0]);
-  for (let x = x0 + W + 6; x >= x0 - 6; x -= 9) lip.push([x, yS + (r() - 0.5) * 4.5]);
-  const P = poly(lip);
-  ctx.save();
-  ctx.shadowColor = rgba(K.light.shadowCol, 0.7); ctx.shadowBlur = 5 * unitScale(ctx); ctx.shadowOffsetY = 3 * unitScale(ctx);
-  ctx.fillStyle = C.grassDark; ctx.fill(P);
-  ctx.restore();
-  paint(ctx, K, P, {
-    col: mix(C.grass, C.grassDark, 0.3), box: [x0, y0, x0 + W, yS + 3], kind: 'flat', face: [0, -1], tex: [['fiber', 0.35, 'overlay', 0.6], ['mottle', 0.7, 'overlay', 0.5], ['grain', 0.4, 'overlay', 0.3]], ao: 0, contour: false, rim: false, cast: false, shade: 0.5,
-    over: (c) => {
-      const gg = c.createLinearGradient(0, y0, 0, yS + 3);
-      gg.addColorStop(0, rgba(K.light.keyCol, 0.22));
-      gg.addColorStop(0.3, rgba(K.light.keyCol, 0));
-      c.globalCompositeOperation = 'screen'; c.fillStyle = gg; c.fillRect(x0, y0, W, turf + 4);
-      const gd = c.createLinearGradient(0, y0, 0, yS + 3);
-      gd.addColorStop(0.45, rgba(K.light.shadowCol, 0));
-      gd.addColorStop(1, rgba(K.light.shadowCol, 0.55));
-      c.globalCompositeOperation = 'multiply'; c.fillStyle = gd; c.fillRect(x0, y0, W, turf + 4);
-      c.globalCompositeOperation = 'source-over';
-      // worn earth where the dead have trampled
-      for (let i = 0; i < Math.round(W / 150); i++) {
-        const x = x0 + r() * W;
-        c.fillStyle = rgba(C.soil, 0.34);
-        c.beginPath(); c.ellipse(x, y0 + 9 + r() * 8, 24 + r() * 40, 3 + r() * 3, 0, 0, Math.PI * 2); c.fill();
-      }
-      for (let i = 0; i < Math.round(W * 0.5); i++) {
-        const x = x0 + r() * W;
-        const y = y0 + 3 + r() * (turf - 4);
-        c.strokeStyle = rgba(r() < 0.5 ? C.grassDark : mix(C.grass, K.light.keyCol, 0.2), 0.5);
-        c.lineWidth = 0.8;
-        c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - 0.5) * 2.4, y - 2 - r() * 3); c.stroke();
-      }
-    },
-  });
-  if (o.blades !== false) blades(ctx, K, x0, x0 + W, y0, { seed: (o.seed || 77) + 3, h: 6.5, density: 1.3 });
+}
+
+/** Moss creeping up from the ground over whatever stands between x0 and x1, to about h, for a part's `detail`. */
+export function moss(c, K, r, x0, x1, h) {
+  const C = K.pal;
+  const g = c.createLinearGradient(0, -h * 0.85, 0, 0);
+  g.addColorStop(0, rgba(C.moss, 0)); g.addColorStop(1, rgba(C.moss, 0.62));
+  c.fillStyle = g; c.fillRect(x0, -h, x1 - x0, h + 2);
+  for (let i = 0; i < (x1 - x0) * h * 0.09; i++) { // and in cushions, thickest at the foot
+    const y = -h * r() * r();
+    const s = 0.5 + r() * r() * 2;
+    c.fillStyle = rgba(r() < 0.6 ? mix(C.moss, C.grassDark, 0.5) : mix(C.moss, C.lichen, 0.35), 0.5);
+    c.beginPath(); c.ellipse(x0 + r() * (x1 - x0), y, s, s * 0.6, 0, 0, TAU); c.fill();
+  }
 }
 
 // ---- stone -----------------------------------------------------------------------------------------------------
 
+/** The outline of a headstone w wide and h high, going round from its left foot. Time has been at the edges. */
+function slab(kind, w, h, r) {
+  const hw = w / 2;
+  const pts = [[-hw, 1]];
+  const to = (x, y) => { // a worn edge: straight, more or less
+    const [ax, ay] = pts[pts.length - 1];
+    const n = Math.max(1, Math.round(Math.hypot(x - ax, y - ay) / 7));
+    for (let i = 1; i <= n; i++) pts.push([ax + ((x - ax) * i) / n + (r() - 0.5) * 0.7, ay + ((y - ay) * i) / n + (r() - 0.5) * 0.7]);
+  };
+  const arch = (x0, y0, x1, y1, rise, n = 10) => { for (let i = 1; i <= n; i++) { const a = Math.PI * (1 - i / n); pts.push([(x0 + x1) / 2 + (Math.cos(a) * (x1 - x0)) / 2, y0 + ((y1 - y0) * i) / n - Math.sin(a) * rise + (r() - 0.5) * 0.4]); } };
+  if (kind === 'cross') {
+    const a = w * 0.17; // half width of the shaft
+    const ay = -h * 0.56;
+    const by = -h * 0.8;
+    pts[0] = [-a * 1.15, 1];
+    to(-a, ay); to(-hw, ay); to(-hw, by); to(-a, by); to(-a, -h); to(a, -h); to(a, by); to(hw, by); to(hw, ay); to(a, ay); to(a * 1.15, 1);
+  } else if (kind === 'point') {
+    to(-hw, -h * 0.78); to(0, -h); to(hw, -h * 0.78); to(hw, 1);
+  } else if (kind === 'shoulder') { // a round head on square shoulders
+    to(-hw, -h * 0.76); to(-hw * 0.72, -h * 0.76); arch(-hw * 0.72, -h * 0.76, hw * 0.72, -h * 0.76, h * 0.24); to(hw, -h * 0.76); to(hw, 1);
+  } else if (kind === 'low') { // broad and squat
+    to(-hw, -h * 0.72); arch(-hw, -h * 0.72, hw, -h * 0.72, h * 0.28, 14); to(hw, 1);
+  } else {
+    to(-hw, -h + hw * 0.8); arch(-hw, -h + hw * 0.8, hw, -h + hw * 0.8, hw * 0.8, 14); to(hw, 1);
+  }
+  for (let i = 0; i < 4; i++) { // knocks
+    const p = pts[2 + Math.floor(r() * (pts.length - 4))];
+    const d = 1 + r() * 1.6;
+    p[0] -= Math.sign(p[0]) * d; p[1] += d * 0.6;
+  }
+  return pts;
+}
+
+/** Words cut into a stone, one to a line, as large as they will go in `w`; centred on y. */
+function inscribe(c, K, text, w, y, maxPx, stone) {
+  const lines = text.split('\n');
+  c.font = `800 100px ${FONT}`;
+  const widest = Math.max(...lines.map((s) => c.measureText(s).width));
+  const px = Math.min(maxPx, (w * 100) / widest);
+  const lead = px * 0.98;
+  lines.forEach((s, i) => carve(c, K, s, 0, y + (i - (lines.length - 1) / 2) * lead + px * 0.34, px, { stone }));
+}
+
+/** A ragged line across a stone of half width hw at height y, from left to right: where it has cracked, or snapped. */
+function fracture(r, x0, x1, y, drop, rough) {
+  const pts = [];
+  const n = 7;
+  for (let i = 0; i <= n; i++) pts.push([x0 + ((x1 - x0) * i) / n + (r() - 0.5) * 3, y + drop * (i / n) + (i % 2 ? -1 : 1) * rough * (0.3 + r() * 0.7)]);
+  return pts;
+}
+
 /**
- * A headstone standing at (0, 0): a slab with a face, a shadowed edge and a top that catches the light.
- * kind: 'round' | 'cross' | 'point'. `text`: what is cut into it.
+ * A headstone standing at (0, 0): a slab with a face, and a side edge in shadow.
+ * kind: 'round' | 'shoulder' | 'point' | 'low' | 'cross'. text: what is cut into it, one line per '\n', its middle at
+ * textY of the height.
+ * cracked: a break right across it. part: 'stump' or 'top', to paint only what stands below that break, or above it.
  */
 export function headstone(ctx, K, o = {}) {
   const C = K.pal;
   const w = o.w || 40;
   const h = o.h || 72;
-  const t = o.t || 5.5; // thickness, seen on the side away from us
-  const r = rng(o.seed || 5);
+  const t = o.t || 5.5; // thickness, seen on the side away from the light
+  const seed = o.seed || 5;
+  const r = rng(seed * 7 + 1);
   const col = o.col || C.stone;
   const hw = w / 2;
-  let face;
-  let side;
-  if (o.kind === 'cross') {
-    const a = w * 0.17; // half width of the shaft
-    const ay = h * 0.56;
-    const by = h * 0.8;
-    face = poly([[-a, 0], [-a, -ay], [-hw, -ay], [-hw, -by], [-a, -by], [-a, -h], [a, -h], [a, -by], [hw, -by], [hw, -ay], [a, -ay], [a, 0]]);
-    side = poly([[a, 0], [a + t, -1.5], [a + t, -ay - 1.5], [hw + t, -ay - 1.5], [hw + t, -by - 1.5], [a + t, -by - 1.5], [a + t, -h - 1.5], [a, -h], [a, -by], [hw, -by], [hw, -ay], [a, -ay]]);
-  } else if (o.kind === 'point') {
-    face = poly([[-hw, 0], [-hw, -h * 0.78], [0, -h], [hw, -h * 0.78], [hw, 0]]);
-    side = poly([[hw, 0], [hw + t, -1.5], [hw + t, -h * 0.78 - 1.5], [t, -h - 1.5], [0, -h], [hw, -h * 0.78]]);
-  } else {
-    face = new Path2D();
-    face.moveTo(-hw, 0); face.lineTo(-hw, -h + hw * 0.9); face.bezierCurveTo(-hw, -h - hw * 0.15, hw, -h - hw * 0.15, hw, -h + hw * 0.9); face.lineTo(hw, 0); face.closePath();
-    side = new Path2D();
-    side.moveTo(hw, 0); side.lineTo(hw + t, -1.5); side.lineTo(hw + t, -h + hw * 0.9 - 1.5); side.bezierCurveTo(hw + t, -h - hw * 0.15 - 1.5, t, -h - hw * 0.2 - 1.5, t * 0.4, -h + hw * 0.02 - 1.5);
-    side.lineTo(0, -h + hw * 0.1); side.bezierCurveTo(hw * 0.6, -h + hw * 0.1, hw, -h + hw * 0.4, hw, -h + hw * 0.9); side.closePath();
-  }
+  const face = poly(slab(o.kind, w, h, r));
+  const at = (k) => new DOMMatrix([1, 0, 0, 1, t * k, -1.5 * k]);
+  const solid = new Path2D(); // the slab with its thickness, and the back edge of it
+  for (let i = 0; i <= 5; i++) solid.addPath(face, at(i / 5));
+  const side = new Path2D();
+  side.addPath(face, at(1));
   const box = [-hw - 1, -h - 2, hw + t + 1, 1];
+  const gash = fracture(rng(seed + 40), -hw - 3, hw + t + 3, -h * 0.33, h * 0.07, h * 0.045);
   ctx.save();
   if (o.tilt) ctx.rotate(o.tilt);
-  paint(ctx, K, side, { col: mix(col, C.stoneDark, 0.5), box, kind: 'flat', face: [1, -0.25], tex: MAT.stone, ao: 0.4, shade: 1.15, rimK: 0.9 });
+  if (o.part) {
+    const far = o.part === 'top' ? -h - 20 : 20;
+    ctx.save();
+    ctx.clip(poly([...gash, [hw + t + 12, far], [-hw - 12, far]]));
+  }
+  ctx.fillStyle = mix(hour(K, mix(col, C.stoneDark, 0.55)), K.light.shadowCol, 0.4); ctx.fill(solid);
+  paint(ctx, K, side, { col: mix(col, C.stoneDark, 0.55), box, kind: 'flat', face: [1, -0.25], tex: MAT.stone, ao: 0.3, shade: 1.2, rimK: 0.6 });
   paint(ctx, K, face, {
     col, box, kind: 'flat', face: [-0.35, -0.2], tex: MAT.stone, ao: 0.55, shade: 0.75,
     detail: (c) => {
       // weather: streaks from the top, lichen, and moss creeping up from the ground
       c.globalAlpha = 0.5 * K.wear + 0.25;
-      c.fillStyle = pattern(c, 'grime', 0.35, o.seed || 0, 0);
+      c.fillStyle = pattern(c, 'grime', 0.35, seed * 31, 0);
       c.fillRect(-hw, -h, w, h);
-      c.globalAlpha = 0.55;
-      c.fillStyle = pattern(c, 'lichen', 0.28, (o.seed || 0) * 13, 7);
+      c.globalAlpha = 0.62;
+      c.fillStyle = pattern(c, 'lichen', 0.28, seed * 13, 7);
       c.fillRect(-hw, -h, w, h);
       c.globalAlpha = 1;
-      const g = c.createLinearGradient(0, -h * 0.34, 0, 0);
-      g.addColorStop(0, rgba(C.moss, 0)); g.addColorStop(1, rgba(C.moss, 0.6 * K.wear + 0.25));
-      c.fillStyle = g; c.fillRect(-hw, -h * 0.4, w, h * 0.4);
-      if (o.text) carve(c, K, o.text, 0, -h * 0.36 + (o.textDy || 0), o.px || w * 0.36, { stone: col });
+      moss(c, K, r, -hw, hw, h * 0.4);
+      if (o.text) inscribe(c, K, o.text, w * 0.78, -h * (o.textY || 0.47), o.px || w * 0.42, col);
       else if (o.lines !== false && o.kind !== 'cross') { // an inscription too worn to read
-        for (let i = 0; i < 3; i++) carve(c, K, i === 1 ? '\u2014\u2014' : '\u2014\u2014\u2014', 0, -h * 0.62 + i * h * 0.13, w * 0.22, { stone: col });
+        for (let i = 0; i < 3; i++) carve(c, K, i === 1 ? '\u2014\u2014' : '\u2014\u2014\u2014', 0, -h * 0.58 + i * h * 0.13, w * 0.2, { stone: col });
       }
-      // chips and a crack
+      // a crack from the top
       c.strokeStyle = rgba(K.light.shadowCol, 0.75); c.lineWidth = 0.7; c.lineJoin = 'round';
       c.beginPath();
       let x = hw * (0.2 + r() * 0.5); let y = -h + hw * 0.3;
       c.moveTo(x, y);
       for (let i = 0; i < 4 + K.wear * 3; i++) { x += (r() - 0.6) * 5; y += 3 + r() * 5; c.lineTo(x, y); }
       c.stroke();
+      if (o.cracked) { // and the one that matters
+        const P = poly(gash, false);
+        c.strokeStyle = rgba(K.light.keyCol, 0.6); c.lineWidth = 1.2; c.save(); c.translate(0.5, 1.3); c.stroke(P); c.restore();
+        c.strokeStyle = rgba(mix(K.light.shadowCol, '#000000', 0.4), 0.95); c.lineWidth = 1.7; c.stroke(P);
+        const [bx, by] = gash[3];
+        c.lineWidth = 1; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx - 4, by + 7); c.lineTo(bx - 2, by + 13); c.moveTo(gash[5][0], gash[5][1]); c.lineTo(gash[5][0] + 3, gash[5][1] - 8); c.stroke();
+      }
     },
   });
+  if (o.part) { // the break itself: clean stone, not yet weathered
+    ctx.restore();
+    ctx.save();
+    ctx.clip(solid);
+    const up = o.part === 'top' ? -1 : 1;
+    ctx.translate(0, up * 0.8);
+    ctx.strokeStyle = hour(K, lighten(col, 0.3)); ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.stroke(poly(gash, false));
+    ctx.translate(0, up * 1.9);
+    ctx.strokeStyle = rgba(K.light.shadowCol, 0.5); ctx.lineWidth = 1; ctx.stroke(poly(gash, false));
+    ctx.restore();
+  }
   ctx.restore();
 }
 
-/** The leaning bell tower, base centre at (0, 0). The face we see is lit; the side face is in shadow. */
-export function tower(ctx, K, o = {}) {
+/** Where the bell hangs, in the tower's own frame, and the opening it is seen through. */
+export const BELL_AT = Object.freeze([-4, -334]);
+export function belfryOpening() {
+  const P = new Path2D();
+  P.moveTo(-28, -278); P.lineTo(-28, -316); P.bezierCurveTo(-28, -346, 20, -346, 20, -316); P.lineTo(20, -278); P.closePath();
+  return P;
+}
+
+/** The leaning bell tower without its bell, base centre at (0, 0). The face we see is lit; the side face is in shadow. */
+export function tower(ctx, K) {
   const C = K.pal;
   const r = rng(909);
   const H = 360;
@@ -265,7 +283,10 @@ export function tower(ctx, K, o = {}) {
         const v = r();
         c.fillStyle = v < 0.5 ? rgba(K.light.shadowCol, v * 0.28) : rgba(K.light.keyCol, (v - 0.5) * 0.24);
         c.fillRect(x, y - ch, bw, ch);
-        if (r() < 0.03 + 0.03 * K.wear && !side) { c.fillStyle = rgba(K.light.shadowCol, 0.8); c.fillRect(x + 1, y - ch + 1.5, bw - 2, ch - 2); }
+        if (r() < 0.03 + 0.03 * K.wear && !side) { // gone: a dark socket with a lit sill
+          c.fillStyle = rgba(mix(K.light.shadowCol, '#000000', 0.55), 0.92); c.fillRect(x + 1, y - ch + 1.5, bw - 2, ch - 2);
+          c.fillStyle = rgba(mix(col, K.light.shadowCol, 0.3), 0.9); c.fillRect(x + 1, y - 2.2, bw - 2, 1.7);
+        }
         c.strokeStyle = rgba(K.light.shadowCol, 0.42); c.lineWidth = 0.7;
         c.beginPath(); c.moveTo(x + bw, y); c.lineTo(x + bw, y - ch); c.stroke();
         x += bw;
@@ -302,9 +323,8 @@ export function tower(ctx, K, o = {}) {
       c.globalCompositeOperation = 'multiply'; c.fillStyle = g; c.fillRect(-50, -H, 90, 32);
     },
   });
-  // belfry: the opening, the bell mid-swing, the arch stones
-  const arch = new Path2D();
-  arch.moveTo(-28, -278); arch.lineTo(-28, -316); arch.bezierCurveTo(-28, -346, 20, -346, 20, -316); arch.lineTo(20, -278); arch.closePath();
+  // belfry: the opening, the thickness of the wall, the arch stones. The bell is a sprite of its own: it swings
+  const arch = belfryOpening();
   ctx.save();
   ctx.fillStyle = lit ? mix('#2a1c12', K.pal.gold, 0.22) : mix(K.light.shadowCol, '#000000', 0.55);
   ctx.fill(arch);
@@ -313,19 +333,6 @@ export function tower(ctx, K, o = {}) {
   // inner reveal: the thickness of the wall, seen on the side away from us
   ctx.fillStyle = rgba(mix(col, K.light.shadowCol, lit ? 0.45 : 0.7), 1);
   ctx.beginPath(); ctx.moveTo(20, -278); ctx.lineTo(20, -316); ctx.bezierCurveTo(20, -340, -6, -345, -10, -345); ctx.bezierCurveTo(4, -340, 13, -330, 13, -316); ctx.lineTo(13, -278); ctx.closePath(); ctx.fill();
-  ctx.save();
-  ctx.translate(-4, -334);
-  ctx.rotate(0.3);
-  ctx.strokeStyle = C.woodDark; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(-15, 1); ctx.lineTo(15, 1); ctx.stroke(); // headstock
-  const bell = new Path2D();
-  bell.moveTo(-4, 3); bell.bezierCurveTo(-9, 6, -10, 22, -16, 36); bell.lineTo(16, 36); bell.bezierCurveTo(10, 22, 9, 6, 4, 3); bell.closePath();
-  paint(ctx, K, bell, {
-    col: mix(C.brass, C.copper, 0.4), box: [-16, 3, 16, 36], kind: 'cyl', axis: 'y', tex: MAT.iron, gloss: 0.9, ao: 0.6, cast: false, light: lit ? 1.6 : 1,
-    detail: (c) => { c.strokeStyle = rgba(K.light.shadowCol, 0.5); c.lineWidth = 1; c.beginPath(); c.moveTo(-15, 31); c.lineTo(15, 31); c.moveTo(-9, 14); c.lineTo(9, 14); c.stroke(); c.globalAlpha = 0.4; c.fillStyle = pattern(c, 'rust', 0.4, 3, 9); c.fillRect(-16, 3, 32, 34); },
-  });
-  ctx.strokeStyle = C.ironDark; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(-7, 39); ctx.stroke();
-  ctx.fillStyle = C.ironDark; ctx.beginPath(); ctx.arc(-7.6, 40.5, 2.8, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
   ctx.restore();
   // arch stones round the opening
   ctx.save();
@@ -351,7 +358,7 @@ export function tower(ctx, K, o = {}) {
   const corn = poly([[xl(-H) - 3.5, -H + 7], [xl(-H) - 3.5, -H - 2], [xr(-H) + 2, -H - 2], [xs(-H) + 3, -H - 5], [xs(-H) + 3, -H + 4], [xr(-H) + 2, -H + 7]]);
   paint(ctx, K, corn, { col: mix(col, C.stoneDark, 0.25), box: [-52, -H - 5, 50, -H + 7], kind: 'flat', face: [-0.2, -0.6], tex: MAT.stone, texUnit: 1.2, ao: 0.6 });
   paint(ctx, K, roofS, { col: mix(C.slate, K.light.shadowCol, 0.25), box: [-4, -476, 54, eave + 4], kind: 'flat', face: [1, -0.3], tex: MAT.stone, texUnit: 1.2, shade: 1.2, detail: (c) => tiles(c, -4, 56, true), rimK: 1.4 });
-  paint(ctx, K, roofF, { col: o.roof || mix(C.slate, C.rust, 0.42), box: [-56, -476, 40, eave + 4], kind: 'soft', tex: MAT.stone, texUnit: 1.2, shade: 0.6, light: 0.9, detail: (c) => { tiles(c, -58, 42, false); c.globalAlpha = 0.5; c.fillStyle = pattern(c, 'lichen', 0.8, 1, 1); c.fillRect(-58, -476, 100, 124); } });
+  paint(ctx, K, roofF, { col: mix(C.slate, C.rust, 0.42), box: [-56, -476, 40, eave + 4], kind: 'soft', tex: MAT.stone, texUnit: 1.2, shade: 0.6, light: 0.9, detail: (c) => { tiles(c, -58, 42, false); c.globalAlpha = 0.5; c.fillStyle = pattern(c, 'lichen', 0.8, 1, 1); c.fillRect(-58, -476, 100, 124); } });
   // a weathervane with opinions of its own
   ctx.save();
   ctx.strokeStyle = C.ironDark; ctx.lineCap = 'round'; ctx.lineWidth = 1.6;
@@ -365,104 +372,139 @@ export function tower(ctx, K, o = {}) {
     const t = r();
     const y = -t * t * 150;
     const x = 30 + (r() - 0.5) * (34 - t * 20) - t * 8;
-    leaf(x, y, 1.6 + r() * 1.8, mix(C.moss, K.light.shadowCol, 0.35 + r() * 0.35));
-    if (r() < 0.35) leaf(x - 0.8, y - 0.8, 1 + r(), mix(C.moss, K.light.keyCol, 0.25));
+    leaf(x, y, 1.6 + r() * 1.8, hour(K, mix(C.moss, K.light.shadowCol, 0.35 + r() * 0.35)));
+    if (r() < 0.35) leaf(x - 0.8, y - 0.8, 1 + r(), hour(K, mix(C.moss, K.light.keyCol, 0.25)));
   }
+}
+
+/** The bell on its headstock, hanging from its pivot at (0, 0). Swing it by turning it. */
+export function bell(ctx, K) {
+  const C = K.pal;
+  const lit = K.level.air.glow > 0;
+  const stock = rrect(-15, -1.2, 30, 4, 1);
+  paint(ctx, K, stock, { col: C.woodDark, box: [-15, -1.2, 15, 2.8], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, ao: 0.4 });
+  const P = new Path2D();
+  P.moveTo(-4, 3); P.bezierCurveTo(-10, 5, -9, 22, -14, 31); P.quadraticCurveTo(-15.4, 33.4, -17, 35); P.quadraticCurveTo(0, 39, 17, 35); P.quadraticCurveTo(15.4, 33.4, 14, 31); P.bezierCurveTo(9, 22, 10, 5, 4, 3); P.closePath();
+  ctx.fillStyle = hour(K, C.ironDark); ctx.beginPath(); ctx.arc(0, 38.5, 3.2, 0, TAU); ctx.fill(); // the clapper, just showing
+  paint(ctx, K, P, {
+    col: mix(C.brass, C.copper, 0.4), box: [-17, 3, 17, 37], kind: 'cyl', axis: 'y', tex: MAT.iron, gloss: 0.9, ao: 0.6, light: lit ? 1.6 : 1,
+    detail: (c) => {
+      c.strokeStyle = rgba(K.light.shadowCol, 0.5); c.lineWidth = 1; c.beginPath(); c.moveTo(-14, 30); c.quadraticCurveTo(0, 33, 14, 30); c.moveTo(-9, 13); c.quadraticCurveTo(0, 15, 9, 13); c.stroke();
+      c.globalAlpha = 0.4; c.fillStyle = pattern(c, 'rust', 0.4, 3, 9); c.fillRect(-16, 3, 32, 34);
+      c.globalAlpha = 0.45; c.fillStyle = '#5f9a80'; for (const [x, y, a, b] of [[-7, 26, 4, 6], [6, 11, 2, 5], [11, 33, 3, 2]]) { c.beginPath(); c.ellipse(x, y, a, b, 0.2, 0, TAU); c.fill(); } // verdigris
+    },
+  });
 }
 
 // ---- timber ----------------------------------------------------------------------------------------------------
 
-/** A ledge: a turfed timber deck at (x, y) w wide on two posts down to `floor`. Posts stand at px[] (their left edges). */
-export function ledge(ctx, K, x, y, w, floor, posts, seed = 1) {
+/** How far in from the end of a ledge its posts stand, and how wide they are. A ledge narrower than ONE_POST has one, in the middle. */
+export const POST = Object.freeze({ in: 33, w: 14, one: 96 });
+
+/**
+ * A post holding a ledge up: its foot at (0, 0), `h` from the ground to the turf on top. `braces`: which sides have a
+ * knee brace under the deck, e.g. [1] for the right.
+ */
+export function post(ctx, K, h, braces, seed = 1) {
   const C = K.pal;
-  const r = rng(seed * 31);
-  const pw = 14;
-  for (const px of posts) {
-    // knee braces first, then the post
-    for (const dir of [-1, 1]) {
-      const bx = px + pw / 2 + dir * 5;
-      if ((dir < 0 && px - x < 34) || (dir > 0 && x + w - px - pw < 34)) continue;
-      ctx.save();
-      ctx.translate(bx, y + 62);
-      ctx.rotate(dir * -0.72);
-      const br = rrect(-3.2, -62, 6.4, 62, 1);
-      paint(ctx, K, br, { col: mix(C.woodOld, C.woodDark, 0.3), box: [-3.2, -62, 3.2, 0], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.5, shade: 0.9 });
-      ctx.restore();
-    }
-    const post = poly([[px + r() * 0.8, y + 18], [px + pw - r() * 0.8, y + 18], [px + pw + 0.6, floor + 2], [px - 0.6, floor + 2]]);
-    paint(ctx, K, post, {
-      col: C.woodOld, box: [px - 1, y + 18, px + pw + 1, floor + 2], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.5,
-      detail: (c) => {
-        c.strokeStyle = rgba(K.light.shadowCol, 0.55); c.lineWidth = 0.7;
-        for (let i = 0; i < 3; i++) { const sx = px + 3 + r() * 8; const sy = y + 30 + r() * (floor - y - 60); c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + (r() - 0.5) * 1.5, sy + 14 + r() * 30); c.stroke(); } // checks in the timber
-        const ky = y + 50 + r() * (floor - y - 90);
-        c.fillStyle = rgba(K.light.shadowCol, 0.5); c.beginPath(); c.ellipse(px + 4 + r() * 6, ky, 2, 3, 0, 0, Math.PI * 2); c.fill(); // a knot
-        const g = c.createLinearGradient(0, floor - 26, 0, floor + 2);
-        g.addColorStop(0, rgba(C.moss, 0)); g.addColorStop(1, rgba(C.moss, 0.55)); c.fillStyle = g; c.fillRect(px - 1, floor - 26, pw + 2, 28);
-      },
-      over: (c) => { // the deck's shadow falls across the top of the post
-        const g = c.createLinearGradient(0, y + 18, 0, y + 46);
-        g.addColorStop(0, rgba(K.light.shadowCol, 0.75)); g.addColorStop(1, rgba(K.light.shadowCol, 0));
-        c.globalCompositeOperation = 'multiply'; c.fillStyle = g; c.fillRect(px - 1, y + 18, pw + 2, 30);
-      },
-    });
+  const r = rng(seed * 31 + Math.round(h));
+  const hw = POST.w / 2;
+  const top = -h + 23;
+  for (const dir of braces) { // knee braces first, then the post over their feet
+    ctx.save();
+    ctx.translate(dir * 5, -h + 67);
+    ctx.rotate(dir * 0.72);
+    paint(ctx, K, rrect(-3.2, -62, 6.4, 62, 1), { col: mix(C.woodOld, C.woodDark, 0.3), box: [-3.2, -62, 3.2, 0], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.5, shade: 0.9 });
+    ctx.restore();
   }
-  // the beam: one long timber, its end grain showing
-  const beam = new Path2D();
-  beam.moveTo(x + 2, y + 2);
-  for (let bx = x + 20; bx < x + w; bx += 26) beam.lineTo(bx, y + 2 + (r() - 0.5) * 0.9);
-  beam.lineTo(x + w - 2, y + 2); beam.quadraticCurveTo(x + w + 1.5, y + 11, x + w - 2, y + 20);
-  for (let bx = x + w - 20; bx > x; bx -= 26) beam.lineTo(bx, y + 20 + (r() - 0.5) * 1.1);
-  beam.lineTo(x + 2, y + 20); beam.quadraticCurveTo(x - 1.5, y + 11, x + 2, y + 2); beam.closePath();
-  ctx.save(); // the shadow under the deck
-  ctx.shadowColor = rgba(K.light.shadowCol, 0.6); ctx.shadowBlur = 6 * unitScale(ctx); ctx.shadowOffsetY = 4 * unitScale(ctx); ctx.shadowOffsetX = 2 * unitScale(ctx);
-  ctx.fillStyle = C.woodDark; ctx.fill(beam);
-  ctx.restore();
-  paint(ctx, K, beam, {
-    col: C.wood, box: [x, y + 2, x + w, y + 20], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, ao: 0.4,
+  const P = poly([[-hw + r() * 0.8, top], [hw - r() * 0.8, top], [hw + 0.6, 2], [-hw - 0.6, 2]]);
+  paint(ctx, K, P, {
+    col: C.woodOld, box: [-hw - 1, top, hw + 1, 2], kind: 'cyl', axis: 'y', tex: MAT.wood, ty: r() * 60, ao: 0.5,
     detail: (c) => {
-      c.strokeStyle = rgba(K.light.shadowCol, 0.5); c.lineWidth = 0.7;
-      for (let i = 0; i < w / 60; i++) { const sx = x + 14 + r() * (w - 40); const sy = y + 5 + r() * 12; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 16 + r() * 30, sy + (r() - 0.5) * 1.6); c.stroke(); }
-      for (const ex of [x + 3.5, x + w - 3.5]) { c.fillStyle = rgba(K.light.shadowCol, 0.4); c.beginPath(); c.ellipse(ex, y + 11, 2.4, 7.5, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = rgba(K.light.shadowCol, 0.4); c.beginPath(); c.ellipse(ex, y + 11, 1.2, 4, 0, 0, Math.PI * 2); c.stroke(); }
-      c.globalAlpha = 0.35; c.fillStyle = pattern(c, 'grime', 0.6, seed * 7, 0); c.fillRect(x, y, w, 22); c.globalAlpha = 1;
+      c.strokeStyle = rgba(K.light.shadowCol, 0.55); c.lineWidth = 0.7;
+      for (let i = 0; i < 2 + h / 70; i++) { const sx = -4 + r() * 8; const sy = top + 12 + r() * (h - 60); c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + (r() - 0.5) * 1.5, sy + 14 + r() * 30); c.stroke(); } // checks in the timber
+      c.fillStyle = rgba(K.light.shadowCol, 0.5); c.beginPath(); c.ellipse(-3 + r() * 6, top + 32 + r() * (h - 90), 2, 3, 0, 0, TAU); c.fill(); // a knot
+      c.globalAlpha = 0.6; c.fillStyle = pattern(c, 'grime', 0.4, seed * 17, 0); c.fillRect(-hw - 1, top, POST.w + 2, h); c.globalAlpha = 1;
+      const g = c.createLinearGradient(0, -30, 0, 2);
+      g.addColorStop(0, rgba(C.moss, 0)); g.addColorStop(1, rgba(C.moss, 0.6)); c.fillStyle = g; c.fillRect(-hw - 1, -30, POST.w + 2, 32);
+    },
+    over: (c) => { // the deck's shadow falls across the top of the post
+      const g = c.createLinearGradient(0, top, 0, top + 28);
+      g.addColorStop(0, rgba(K.light.shadowCol, 0.75)); g.addColorStop(1, rgba(K.light.shadowCol, 0));
+      c.globalCompositeOperation = 'multiply'; c.fillStyle = g; c.fillRect(-hw - 1, top, POST.w + 2, 30);
     },
   });
-  // iron straps where beam meets post, a nail or two
-  for (const px of posts) {
-    const strap = rrect(px + 2, y + 1, 10, 20, 1);
-    paint(ctx, K, strap, { col: C.ironDark, box: [px + 2, y + 1, px + 12, y + 21], kind: 'cyl', axis: 'x', tex: MAT.iron, ao: 0.5, detail: (c) => { c.globalAlpha = 0.75; c.fillStyle = pattern(c, 'rust', 0.25, px, 3); c.fillRect(px, y, 14, 22); } });
-    ctx.fillStyle = rgba(K.light.keyCol, 0.6); ctx.beginPath(); ctx.arc(px + 7, y + 6.5, 1, 0, Math.PI * 2); ctx.arc(px + 7, y + 15.5, 1, 0, Math.PI * 2); ctx.fill();
-  }
-  // turf on top
-  const sod = new Path2D();
-  sod.moveTo(x + 4, y + 3);
-  sod.quadraticCurveTo(x + 2, y - 5, x + 9, y - 6);
-  for (let sx = x + 24; sx < x + w - 10; sx += 22) sod.lineTo(sx, y - 6.5 + (r() - 0.5) * 1.6);
-  sod.quadraticCurveTo(x + w - 2, y - 5, x + w - 4, y + 3);
-  sod.closePath();
-  paint(ctx, K, sod, { col: mix(C.grass, C.grassDark, 0.35), box: [x + 2, y - 8, x + w - 2, y + 3], kind: 'flat', face: [0, -1], tex: [['fiber', 0.3, 'overlay', 0.5], ['mottle', 0.6, 'overlay', 0.5]], ao: 0.3, shade: 0.5 });
-  blades(ctx, K, x + 6, x + w - 6, y - 6, { seed: seed * 91, h: 5.5, density: 1.25 });
-  // some of it hangs over the edge
+}
+
+/** Turf along the top of something, from x0 to x1, to stand on at y = 0, with some of it hanging over the edge. */
+export function sod(ctx, K, x0, x1, seed) {
+  const C = K.pal;
+  const r = rng(seed * 57 + 5);
+  const P = new Path2D();
+  P.moveTo(x0, 8);
+  P.quadraticCurveTo(x0 - 2, 0, x0 + 5, -1);
+  for (let x = x0 + 20; x < x1 - 6; x += 22) P.lineTo(x, -1.5 + (r() - 0.5) * 1.6);
+  P.quadraticCurveTo(x1 + 2, 0, x1, 8);
+  P.closePath();
+  paint(ctx, K, P, { col: mix(C.grass, C.grassDark, 0.35), box: [x0 - 2, -3, x1 + 2, 8], kind: 'flat', face: [0, -1], tex: [['fiber', 0.3, 'overlay', 0.5], ['mottle', 0.6, 'overlay', 0.5]], tx: seed * 23, ao: 0.3, shade: 0.5, rimK: 0.3 });
+  blades(ctx, K, x0 + 2, x1 - 2, -1, { seed: seed * 91, h: 5.5, density: 1.25 });
   ctx.save();
   ctx.lineCap = 'round';
-  for (let i = 0; i < w / 9; i++) {
-    const sx = x + 6 + r() * (w - 12);
-    ctx.strokeStyle = r() < 0.5 ? mix(C.grassDark, K.light.shadowCol, 0.2) : C.grass; ctx.lineWidth = 0.8;
-    ctx.beginPath(); ctx.moveTo(sx, y - 2); ctx.quadraticCurveTo(sx + (r() - 0.5) * 3, y + 2, sx + (r() - 0.5) * 4, y + 3 + r() * 5); ctx.stroke();
+  for (let i = 0; i < (x1 - x0) / 9; i++) {
+    const x = x0 + 2 + r() * (x1 - x0 - 4);
+    ctx.strokeStyle = hour(K, r() < 0.5 ? mix(C.grassDark, K.light.shadowCol, 0.2) : C.grass); ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(x, 3); ctx.quadraticCurveTo(x + (r() - 0.5) * 3, 7, x + (r() - 0.5) * 4, 8 + r() * 6); ctx.stroke();
   }
   ctx.restore();
 }
 
-/** A board on a post with words painted on it. Base of the post at (0, 0). */
-export function signpost(ctx, K, line1, line2, o = {}) {
+/** The timber deck of a ledge w wide, its left end at x = 0 and its turf at y = 0. `posts`: where the posts under it are. */
+export function deck(ctx, K, w, posts, seed = 1) {
+  const C = K.pal;
+  const r = rng(seed * 31 + w);
+  // the beam: one long timber, its end grain showing
+  const beam = new Path2D();
+  beam.moveTo(2, 7);
+  for (let x = 20; x < w; x += 26) beam.lineTo(x, 7 + (r() - 0.5) * 0.9);
+  beam.lineTo(w - 2, 7); beam.quadraticCurveTo(w + 1.5, 16, w - 2, 25);
+  for (let x = w - 20; x > 0; x -= 26) beam.lineTo(x, 25 + (r() - 0.5) * 1.1);
+  beam.lineTo(2, 25); beam.quadraticCurveTo(-1.5, 16, 2, 7); beam.closePath();
+  const S = unitScale(ctx);
+  ctx.save(); // the shadow under the deck
+  ctx.shadowColor = rgba(K.light.shadowCol, 0.32); ctx.shadowBlur = 5 * S; ctx.shadowOffsetY = 3 * S; ctx.shadowOffsetX = 1.5 * S;
+  ctx.fillStyle = C.woodDark; ctx.fill(beam);
+  ctx.restore();
+  paint(ctx, K, beam, {
+    col: C.wood, box: [0, 7, w, 25], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, tx: seed * 41, ao: 0.4,
+    detail: (c) => {
+      c.strokeStyle = rgba(K.light.shadowCol, 0.5); c.lineWidth = 0.7;
+      for (let i = 0; i < w / 60; i++) { const sx = 14 + r() * (w - 40); const sy = 10 + r() * 12; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 16 + r() * 30, sy + (r() - 0.5) * 1.6); c.stroke(); }
+      for (const ex of [3.5, w - 3.5]) { c.fillStyle = rgba(K.light.shadowCol, 0.4); c.beginPath(); c.ellipse(ex, 16, 2.4, 7.5, 0, 0, TAU); c.fill(); c.strokeStyle = rgba(K.light.shadowCol, 0.4); c.beginPath(); c.ellipse(ex, 16, 1.2, 4, 0, 0, TAU); c.stroke(); }
+      c.globalAlpha = 0.55; c.fillStyle = pattern(c, 'grime', 0.6, seed * 57, 0); c.fillRect(0, 5, w, 22); c.globalAlpha = 1;
+    },
+  });
+  // iron straps where beam meets post, a nail or two
+  for (const px of posts) {
+    paint(ctx, K, rrect(px - 5, 6, 10, 20, 1), { col: C.ironDark, box: [px - 5, 6, px + 5, 26], kind: 'cyl', axis: 'x', tex: MAT.iron, ao: 0.5, detail: (c) => { c.globalAlpha = 0.9; c.fillStyle = pattern(c, 'rust', 0.25, px, 3); c.fillRect(px - 7, 5, 14, 22); } });
+    ctx.fillStyle = rgba(K.light.keyCol, 0.6); ctx.beginPath(); ctx.arc(px, 11.5, 1, 0, TAU); ctx.arc(px, 20.5, 1, 0, TAU); ctx.fill();
+  }
+  sod(ctx, K, 4, w - 4, seed + w);
+}
+
+/** A board on a post, the words brushed on by somebody in a hurry. Base of the post at (0, 0). `h`: how high the board's middle is. */
+export function signpost(ctx, K, lines, o = {}) {
   const C = K.pal;
   const r = rng(o.seed || 86);
-  const post = poly([[-3.2, 3], [-2.8, -62], [2.8, -62], [3.2, 3]]);
-  paint(ctx, K, post, { col: C.woodOld, box: [-3.2, -62, 3.2, 3], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.5 });
+  const h = o.h || 66;
+  const bw = o.bw || 35;
+  const px = o.px || 10.5;
+  const lead = px * 1.38;
+  const bh = o.bh || (lines.length * lead) / 2 + 2.6;
+  const P = poly([[-3.2, 3], [-2.8, 4 - h], [2.8, 4 - h], [3.2, 3]]);
+  paint(ctx, K, P, { col: C.woodOld, box: [-3.2, 4 - h, 3.2, 3], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.5 });
   ctx.save();
-  ctx.translate(0, -66);
-  ctx.rotate(-0.07);
-  const bw = 35; const bh = 17;
+  ctx.translate(0, -h);
+  ctx.rotate(o.tilt ?? -0.07);
   const board = new Path2D();
   board.moveTo(-bw, -bh + 1); board.lineTo(-bw * 0.3, -bh - 0.6); board.lineTo(bw * 0.4, -bh + 0.4); board.lineTo(bw, -bh - 0.4);
   board.lineTo(bw + 0.8, bh * 0.2); board.lineTo(bw - 0.6, bh);
@@ -470,79 +512,93 @@ export function signpost(ctx, K, line1, line2, o = {}) {
   paint(ctx, K, board, {
     col: mix(C.woodOld, C.woodDark, 0.35), box: [-bw - 1, -bh - 1, bw + 1, bh + 1], kind: 'flat', face: [-0.3, -0.3], tex: MAT.woodAcross, ao: 0.5, shade: 0.7,
     detail: (c) => {
-      c.strokeStyle = rgba(K.light.shadowCol, 0.6); c.lineWidth = 0.8;
-      c.beginPath(); c.moveTo(-bw, -0.4); c.lineTo(bw, 0.3); c.stroke(); // two planks
-      c.strokeStyle = rgba(K.light.keyCol, 0.22); c.beginPath(); c.moveTo(-bw, 0.6); c.lineTo(bw, 1.3); c.stroke();
-      // whitewash lettering, brushed on by somebody in a hurry
-      c.font = `900 10.5px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-      c.fillStyle = rgba(K.light.shadowCol, 0.55);
-      c.fillText(line1, 0.5, -3.3); c.fillText(line2, 0.5, 11.2);
-      c.fillStyle = mix(C.bone, C.woodOld, 0.12 + 0.12 * K.wear);
-      c.fillText(line1, 0, -4); c.fillText(line2, 0, 10.5);
+      for (let i = 1; i < lines.length; i++) { // one plank to a line
+        const y = -bh + (2 * bh * i) / lines.length;
+        c.strokeStyle = rgba(K.light.shadowCol, 0.6); c.lineWidth = 0.8; c.beginPath(); c.moveTo(-bw, y - 0.4); c.lineTo(bw, y + 0.3); c.stroke();
+        c.strokeStyle = rgba(K.light.keyCol, 0.22); c.beginPath(); c.moveTo(-bw, y + 0.6); c.lineTo(bw, y + 1.3); c.stroke();
+      }
+      c.font = `900 ${px}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      lines.forEach((s, i) => {
+        const y = (i - (lines.length - 1) / 2) * lead + px * 0.34;
+        c.fillStyle = rgba(K.light.shadowCol, 0.55); c.fillText(s, 0.5, y + 0.7);
+        c.fillStyle = mix(C.bone, C.woodOld, 0.12 + 0.12 * K.wear); c.fillText(s, 0, y);
+      });
       c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.5; c.fillStyle = pattern(c, 'grime', 0.3, 5, 5); c.fillRect(-bw, -bh, bw * 2, bh * 2);
     },
   });
-  for (const [nx, ny] of [[0, -11], [0, 11]]) { ctx.fillStyle = C.ironDark; ctx.beginPath(); ctx.arc(nx + (r() - 0.5), ny, 1.3, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = rgba(K.light.keyCol, 0.6); ctx.beginPath(); ctx.arc(nx - 0.4, ny - 0.4, 0.45, 0, Math.PI * 2); ctx.fill(); }
+  for (const ny of [-bh * 0.66, bh * 0.66]) { ctx.fillStyle = hour(K, C.ironDark); ctx.beginPath(); ctx.arc((r() - 0.5), ny, 1.3, 0, TAU); ctx.fill(); ctx.fillStyle = rgba(K.light.keyCol, 0.6); ctx.beginPath(); ctx.arc(-0.4, ny - 0.4, 0.45, 0, TAU); ctx.fill(); }
   ctx.restore();
 }
 
-/** A heap of dug earth, centre of its base at (0, 0), with the spade left standing in it. */
+// ---- earth -----------------------------------------------------------------------------------------------------
+
+/** A heap of dug earth 2w wide and h high, the centre of its base at (0, 0), with the spade left standing in it. */
 export function heap(ctx, K, o = {}) {
   const C = K.pal;
   const r = rng(o.seed || 9);
   const w = o.w || 30;
-  // the spade first, so the heap buries its blade
-  ctx.save();
-  ctx.translate(w * 0.22, -7);
-  ctx.rotate(0.24);
-  const shaft = rrect(-1.5, -46, 3, 44, 1.2);
-  paint(ctx, K, shaft, { col: C.wood, box: [-1.5, -46, 1.5, -2], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.5 });
-  const grip = rrect(-5.5, -49.5, 11, 4, 1.8);
-  paint(ctx, K, grip, { col: C.woodDark, box: [-5.5, -49.5, 5.5, -45.5], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, ao: 0.5 });
-  const blade = new Path2D();
-  blade.moveTo(-6.5, -4); blade.lineTo(6.5, -4); blade.lineTo(6, 8); blade.quadraticCurveTo(0, 14, -6, 8); blade.closePath();
-  paint(ctx, K, blade, { col: C.iron, box: [-6.5, -4, 6.5, 13], kind: 'cyl', axis: 'y', tex: MAT.iron, gloss: 0.5, ao: 0.5, detail: (c) => { c.globalAlpha = 0.8; c.fillStyle = pattern(c, 'rust', 0.2, 3, 3); c.fillRect(-7, -4, 14, 18); } });
-  ctx.restore();
-  const pts = [[-w, 1], [-w * 0.78, -5], [-w * 0.42, -11.5], [-w * 0.05, -13.5], [w * 0.3, -10.5], [w * 0.52, -12], [w * 0.8, -6], [w, 1]];
-  const P = spline(pts.map(([x, y]) => [x + (r() - 0.5) * 2, y + (r() - 0.5) * 1.2]), true, 0.7);
-  paint(ctx, K, P, {
-    col: mix(C.soil, C.soilDark, 0.2), box: [-w, -14, w, 2], kind: 'ball', tex: MAT.earth, texUnit: 0.5, ao: 0.7,
-    detail: (c) => {
-      for (let i = 0; i < 26; i++) { // clods and small stones
-        const x = (r() - 0.5) * w * 1.7; const y = -r() * 11;
-        c.fillStyle = rgba(r() < 0.6 ? C.soilDark : lighten(C.soil, 0.2), 0.55);
-        c.beginPath(); c.ellipse(x, y, 1 + r() * 2.2, 0.8 + r() * 1.4, r() * 3, 0, Math.PI * 2); c.fill();
-      }
-    },
-  });
+  const h = o.h || 13.5;
+  if (o.spade !== false) { // the spade first, so the heap buries its blade
+    ctx.save();
+    ctx.translate(w * 0.22, -h * 0.5);
+    ctx.rotate(0.24);
+    paint(ctx, K, rrect(-1.5, -46, 3, 44, 1.2), { col: C.wood, box: [-1.5, -46, 1.5, -2], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.5 });
+    paint(ctx, K, rrect(-5.5, -49.5, 11, 4, 1.8), { col: C.woodDark, box: [-5.5, -49.5, 5.5, -45.5], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, ao: 0.5 });
+    const blade = new Path2D();
+    blade.moveTo(-6.5, -4); blade.lineTo(6.5, -4); blade.lineTo(6, 8); blade.quadraticCurveTo(0, 14, -6, 8); blade.closePath();
+    paint(ctx, K, blade, { col: C.iron, box: [-6.5, -4, 6.5, 13], kind: 'cyl', axis: 'y', tex: MAT.iron, gloss: 0.5, ao: 0.5, detail: (c) => { c.globalAlpha = 0.8; c.fillStyle = pattern(c, 'rust', 0.2, 3, 3); c.fillRect(-7, -4, 14, 18); } });
+    ctx.restore();
+  }
+  const pts = [[-1, 1], [-0.78, -0.37], [-0.42, -0.85], [-0.05, -1], [0.3, -0.78], [0.52, -0.89], [0.8, -0.44], [1, 1]];
+  const P = spline(pts.map(([x, y]) => [x * w + (r() - 0.5) * 2, (y > 0 ? 1.5 : y * h) + (r() - 0.5) * 1.2]), true, 0.7);
+  paint(ctx, K, P, { col: mix(C.soil, C.soilDark, 0.2), box: [-w, -h - 0.5, w, 2], kind: 'ball', tex: MAT.earth, texUnit: 0.5, ao: 0.7, detail: (c) => clods(c, K, r, Math.round(w * h * 0.075), -w, -h, w, 2) });
 }
 
+/** The size of the hole of an open grave: half width, half height, and how far its middle lies below the ground line. */
+export const PIT = Object.freeze({ rx: 46, ry: 11, y: 6 });
+
 /**
- * The open grave: the pit, seen at a shallow angle. Centre of the pit on the ground line at (0, 0).
- * `tenant(ctx)` draws whoever is climbing out, between the far wall and the near lip.
+ * An open grave cut into the turf, seen at a shallow angle: the middle of it on the ground line at (0, 0).
+ * `wear` 0..2: how far its rim has crumbled.
  */
-export function pit(ctx, K, tenant, o = {}) {
+export function pit(ctx, K, wear = 0) {
   const C = K.pal;
-  const hole = ellipse(0, 6, 46, 11);
+  const r = rng(610 + wear);
+  const { rx, ry, y } = PIT;
+  const ring = (a, b, rough) => { const pts = []; for (let i = 0; i < 22; i++) { const t = (i / 22) * TAU; const k = 1 + (r() - 0.5) * rough; pts.push([Math.cos(t) * a * k, y + Math.sin(t) * b * k]); } return spline(pts); };
+  blades(ctx, K, -38, 38, y - ry + 0.5, { seed: 501, h: 5, density: 0.9 }); // grass on the far side
+  // trodden earth all round it, thrown up by the digging
+  const bare = ring(rx + 5 + wear * 3, ry + 2.6 + wear * 1.2, 0.09 + wear * 0.05);
+  paint(ctx, K, bare, { col: mix(C.soil, C.grassDark, 0.12), box: [-rx - 14, y - ry - 6, rx + 14, y + ry + 7], kind: 'flat', face: [0, -1], tex: MAT.earth, texUnit: 0.5, ao: 0, rim: false, cast: false, shade: 0.8, detail: (c) => clods(c, K, r, 34 + wear * 26, -rx - 12, y - ry - 4, rx + 12, y + ry + 6) });
+  const hole = ring(rx, ry, 0.03 + wear * 0.045);
   ctx.save();
   ctx.fillStyle = '#07060b'; ctx.fill(hole);
   ctx.clip(hole);
   // the far wall: raw earth, falling away into the dark
-  const g = ctx.createLinearGradient(0, -5, 0, 17);
-  g.addColorStop(0, mix(C.soil, K.light.keyCol, 0.12)); g.addColorStop(0.45, rgba(C.soilDark, 0.9)); g.addColorStop(1, 'rgba(7,6,11,1)');
-  ctx.fillStyle = g; ctx.fillRect(-48, -6, 96, 24);
-  ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.6; ctx.fillStyle = pattern(ctx, 'stone', 0.4, 9, 9); ctx.fillRect(-48, -6, 96, 24);
+  const g = ctx.createLinearGradient(0, y - ry, 0, y + ry);
+  g.addColorStop(0, hour(K, mix(C.soil, K.light.keyCol, 0.12))); g.addColorStop(0.45, rgba(hour(K, C.soilDark), 0.9)); g.addColorStop(1, 'rgba(7,6,11,1)');
+  ctx.fillStyle = g; ctx.fillRect(-rx - 4, y - ry - 2, rx * 2 + 8, ry * 2 + 4);
+  ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.6; ctx.fillStyle = pattern(ctx, 'stone', 0.4, 9, 9); ctx.fillRect(-rx - 4, y - ry - 2, rx * 2 + 8, ry * 2 + 4);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.strokeStyle = rgba(hour(K, C.woodDark), 0.8); ctx.lineCap = 'round'; // roots the spade went through
+  for (let i = 0; i < 9; i++) { const x = -34 + r() * 68; ctx.lineWidth = 0.5 + r() * 0.8; ctx.beginPath(); ctx.moveTo(x, y - ry); ctx.quadraticCurveTo(x + (r() - 0.5) * 5, y - ry + 3, x + (r() - 0.5) * 6, y - ry + 4 + r() * 5); ctx.stroke(); }
   ctx.restore();
-  if (tenant) tenant(ctx);
-  // the near lip: turf that hides the tenant's legs
-  const lip = new Path2D();
-  lip.moveTo(-47, 7); lip.quadraticCurveTo(0, 21, 47, 7); lip.lineTo(52, o.lip ?? 26); lip.lineTo(-52, o.lip ?? 26); lip.closePath();
-  paint(ctx, K, lip, { col: mix(C.grass, C.grassDark, 0.42), box: [-52, 7, 52, 27], kind: 'flat', face: [0, -1], tex: [['fiber', 0.35, 'overlay', 0.6], ['mottle', 0.7, 'overlay', 0.5]], ao: 0, contour: false, rim: false, cast: false, shade: 0.75 });
-  ctx.save();
-  ctx.strokeStyle = rgba(C.soilDark, 0.9); ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-46, 7.5); ctx.quadraticCurveTo(0, 21.5, 46, 7.5); ctx.stroke();
-  ctx.strokeStyle = rgba(mix(C.soil, K.light.keyCol, 0.2), 0.8); ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-45, 8.6); ctx.quadraticCurveTo(0, 22.6, 45, 8.6); ctx.stroke();
-  ctx.restore();
-  for (let i = 0; i < 12; i++) blades(ctx, K, -44 + i * 7.4, -37 + i * 7.4, 9.2 + 12.2 * (1 - ((i - 5.5) / 6.2) ** 2) * 0.98, { seed: 500 + i, h: 4.5, density: 1.2 });
+  // earth sliding back in where the rim has gone
+  for (let i = 0; i < wear * 2; i++) {
+    const x = [-24, 27, 4, -40][i];
+    const s = 8 + r() * 5;
+    const yy = y + ry * Math.sqrt(Math.max(0, 1 - (x / rx) ** 2));
+    const P = spline([[x - s, yy + 1], [x - s * 0.5, yy - 3], [x + 1, yy - 5 - wear], [x + s * 0.6, yy - 2.5], [x + s, yy + 1], [x, yy + 3]]);
+    paint(ctx, K, P, { col: mix(C.soil, C.soilDark, 0.15), box: [x - s, yy - 7, x + s, yy + 3], kind: 'ball', tex: MAT.earth, texUnit: 0.5, ao: 0.5, rim: false, detail: (c) => clods(c, K, r, 9, x - s, yy - 6, x + s, yy + 3) });
+  }
+  // the near rim, and the grass that stands on it
+  ctx.strokeStyle = rgba(hour(K, mix(C.soil, K.light.keyCol, 0.25)), 0.75); ctx.lineWidth = 0.9; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.ellipse(0, y + 0.7, rx, ry, 0, 0.12, Math.PI - 0.12); ctx.stroke();
+  for (let i = 0; i < 12; i++) {
+    if (wear && (i * 7 + wear) % 5 < wear) continue; // gone, with the bit of rim it stood on
+    const x = -44 + i * 7.4;
+    blades(ctx, K, x, x + 7, y + 1.5 + ry * Math.sqrt(Math.max(0, 1 - ((x + 3.5) / (rx + 3)) ** 2)), { seed: 500 + i, h: 4.6, density: 1.1 });
+  }
 }
 
 // ---- what gets dropped -----------------------------------------------------------------------------------------

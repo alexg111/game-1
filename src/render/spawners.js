@@ -1,154 +1,207 @@
-// Spawners: an open grave with its heap of earth and a headstone, three health pips above it, a more battered
-// look at each stage, and a filled-in mound with a small sign once it is destroyed.
+// Spawners: an open grave with the earth that came out of it and a headstone, and three studs above it for its health.
+// It looks worse at each stage, and once it is destroyed it is filled in, with a small sign to that effect. Up on a
+// ledge there is nothing to dig into, so the grave there is a raised bed: boards, a bed of earth, and a hole in it.
+// Each part is a sprite of its own, so graves share the ones that do not change from one to the next.
 
-import { INK, BONE, RED, GOLD, DARK, PLANK, POST, STONE, MOUND, display, themeOf } from './palette.js';
-import { P, ell, fillInk, fillInkP, ink2, inkLine, rr, seg } from './shapes.js';
-import { tint } from './sprites.js';
-import { clamp01, hash2, idNum, num } from './util.js';
+import { rgba, mix } from './art/color.js';
+import { ellipse, glow, paint, poly, spline, strand } from './art/paint.js';
+import { PIT, clods, headstone, heap, hour, pit, signpost } from './art/props.js';
+import { rng } from './art/rand.js';
+import { MAT, pattern } from './art/tex.js';
+import { gravePips } from './art/ui.js';
+import { castShadow, silhouetteHalf } from './sprites.js';
+import { clamp01, hash2, idNum, list, num } from './util.js';
 
-const EPITAPHS = ['BRB', 'ZZZ', 'OUT', 'NAP', 'SHH', 'UP'];
-const BOX = [-106, -96, 100, 26];
+const EPITAPHS = ['BRB', 'NOT\nNOW', 'OUT', 'BACK\nIN 5', 'TOLD\nYOU', 'SHH'];
 const FLASH_TIME = 0.08;
+const STONE_X = 56; // where the headstone, and the heap with the sign behind it, stand from the middle of the grave
+const HEAP_X = -74;
+const BED_Y = -20; // how far up the hole in a raised bed is
+const CLOSED = 3; // the stage after the last
+const STONE = { w: 46, h: 80, px: 18, textY: 0.55 };
 
-function headstone(ctx, stage, epitaph) {
-  ctx.save();
-  ctx.translate(54, 2);
-  ctx.rotate([0, 0.07, 0.15][stage] || 0);
-  if (stage < 2) {
-    fillInkP(ctx, P('M-20 0L-20 -62Q0 -86 20 -62L20 0Z'), STONE);
-    ctx.fillStyle = INK;
-    ctx.font = display(800, 14);
-    ctx.textAlign = 'center';
-    ctx.fillText(epitaph, 0, -28);
-    if (stage === 1) {
-      ctx.beginPath();
-      ctx.moveTo(8, -80); ctx.lineTo(3, -66); ctx.lineTo(10, -57); ctx.lineTo(4, -46);
-      seg(ctx, -20, -16, -11, -12);
-      inkLine(ctx, 2.2);
-    }
-  } else {
-    // snapped in half: a jagged stump, the top lying beside it
-    fillInkP(ctx, P('M-20 0L-20 -34L-11 -27L-3 -39L7 -28L20 -37L20 0Z'), STONE);
-    ctx.beginPath(); seg(ctx, -9, -12, 9, -12); inkLine(ctx, 2.2);
+// ---- what the parts look like ----------------------------------------------------------------------------------
+
+function drawStone(c, K, stage, text, raised) {
+  const o = { ...STONE, seed: 6 + text.length, text };
+  if (stage < 2) { headstone(c, K, { ...o, cracked: stage === 1, tilt: stage ? 0.085 : 0.02 }); return; }
+  headstone(c, K, { ...o, part: 'stump', tilt: 0.05 }); // snapped, and the rest of it lying in the grass
+  const y = raised ? 1 : 11; // (there is not much room on a ledge)
+  glow(c, raised ? 20 : 42, y - 3, 30, K.light.ground.col, 0.55, 'source-over', 0.2);
+  c.save(); // flat on its back, so we see it foreshortened
+  c.translate(raised ? 17 : 39, y);
+  c.transform(1, 0.04, -0.5, raised ? 0.25 : 0.36, 0, 0);
+  c.translate(0, 24);
+  headstone(c, K, { ...o, part: 'top' });
+  c.restore();
+}
+
+function drawHeap(c, K, stage) {
+  const r = rng(40 + stage);
+  heap(c, K, { w: [28, 25, 21][stage], h: [14, 11.5, 8][stage], seed: 9 + stage, spade: stage < 2 });
+  if (stage) clods(c, K, r, 9 * stage, -32, -2, 30, 4); // knocked about
+}
+
+/** The raised bed: its boards stand on the ledge at y = 0, the hole is in the middle of it. */
+function drawBed(c, K, stage) {
+  const C = K.pal;
+  const r = rng(80);
+  const earth = spline([[-54, -2, 0.2], [-55, -10, 0.3], [-50, -21 + stage], [-34, -27 + stage * 2], [-4, -26 + stage], [24, -27.5 + stage * 2], [40, -21 + stage], [44, -10, 0.3], [43, -2, 0.2]]);
+  paint(c, K, earth, { col: mix(C.soil, C.soilDark, 0.2), box: [-56, -28, 46, -2], kind: 'soft', tex: MAT.earth, texUnit: 0.5, ao: 0.5, detail: (x) => clods(x, K, r, 60, -54, -27, 44, -3) });
+  const hole = ellipse(-4, BED_Y + stage * 0.8, 34 - stage, 4.8 - stage * 0.3);
+  c.fillStyle = '#07060b'; c.fill(hole);
+  c.save(); c.clip(hole);
+  const g = c.createLinearGradient(0, BED_Y - 5, 0, BED_Y + 4); g.addColorStop(0, hour(K, C.soil)); g.addColorStop(0.6, 'rgba(7,6,11,0.9)');
+  c.fillStyle = g; c.fillRect(-46, BED_Y - 6, 84, 12);
+  c.restore();
+  // the boards, two high, and a stake at each end
+  for (let row = 1; row >= 0; row--) {
+    if (stage === 2 && row === 1) continue; // the top one has gone
+    const y = -7.6 - row * 7.2;
+    const split = stage && row === 1;
+    c.save();
+    if (split) { c.translate(-56, y); c.rotate(0.05); c.translate(56, -y); }
+    paint(c, K, poly([[-57, y], [46, y + 0.6], [46.4, y + 7], [-57.4, y + 7]]), {
+      col: mix(C.woodOld, C.woodDark, 0.2 + row * 0.2), box: [-57.5, y, 46.5, y + 7], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, tx: row * 40, ao: 0.4,
+      detail: (x) => {
+        x.globalAlpha = 0.7; x.fillStyle = pattern(x, 'grime', 0.5, 30 + row * 50, 3); x.fillRect(-58, y, 106, 8); x.globalAlpha = 1;
+        if (split) { x.strokeStyle = 'rgba(12,8,10,0.85)'; x.lineWidth = 1.3; x.beginPath(); x.moveTo(8, y); x.lineTo(5, y + 3); x.lineTo(11, y + 4.4); x.lineTo(9, y + 7); x.stroke(); }
+      },
+    });
+    c.restore();
   }
-  ctx.restore();
-  if (stage === 2) {
-    ctx.save();
-    ctx.translate(84, -3);
-    ctx.rotate(1.25);
-    fillInkP(ctx, P('M-14 6L-14 -8Q0 -24 14 -8L14 6L6 0L-2 8L-8 1Z'), STONE);
-    ctx.restore();
+  for (const x of [-54, 42]) paint(c, K, poly([[x - 2.6, 1], [x - 2.4, -20], [x + 0.4, -22], [x + 2.4, -19.4], [x + 2.6, 1]]), { col: C.woodOld, box: [x - 2.6, -22, x + 2.6, 1], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.4 });
+  if (stage === 2) { // and what it held back has come out
+    const spill = spline([[-34, 1.5, 0.2], [-24, -5], [-8, -11], [10, -9], [22, -4], [30, 1.5, 0.2]]);
+    paint(c, K, spill, { col: mix(C.soil, C.soilDark, 0.15), box: [-34, -11, 30, 2], kind: 'ball', tex: MAT.earth, texUnit: 0.5, ao: 0.6, detail: (x) => clods(x, K, r, 24, -32, -10, 28, 2) });
   }
 }
 
-/** `raised`: the grave is up on a ledge, where there is no ground to dig into, so it is a heap of earth with an opening. */
-function drawGrave(ctx, stage, epitaph, col, raised) {
-  ctx.lineJoin = 'round';
-  if (stage >= 3) {
-    // closed: a filled mound, a stump of headstone, a sign that says so
-    fillInkP(ctx, P('M54 2L36 2L36 -11L44 -6L52 -15L62 -7L72 -12L72 2Z'), STONE);
-    fillInkP(ctx, P('M-58 3Q-44 -24 -2 -26Q40 -24 58 3Z'), MOUND);
-    ctx.beginPath();
-    ctx.moveTo(-30, -9); ctx.quadraticCurveTo(-22, -15, -13, -10);
-    ctx.moveTo(14, -15); ctx.quadraticCurveTo(22, -20, 31, -13);
-    ctx.moveTo(-4, -5); ctx.quadraticCurveTo(3, -9, 10, -5);
-    inkLine(ctx, 2.2);
-    ctx.beginPath(); seg(ctx, -18, -20, -18, -50); ink2(ctx, POST, 3.5, 8);
-    ctx.save();
-    ctx.translate(-18, -60); ctx.rotate(-0.07);
-    rr(ctx, -28, -10, 56, 19, 4); fillInk(ctx, PLANK);
-    ctx.fillStyle = INK; ctx.font = display(800, 11); ctx.textAlign = 'center';
-    ctx.fillText('CLOSED', 0, 4);
-    ctx.restore();
-    return;
+/** Closed: filled in, tidied up as far as anybody could be bothered, and signed for. Somebody left flowers. */
+function drawClosed(c, K) {
+  const C = K.pal;
+  const r = rng(77);
+  c.save(); c.translate(STONE_X - 2, 2); headstone(c, K, { ...STONE, seed: 9, lines: false, part: 'stump', tilt: 0.05 }); c.restore();
+  heapUp(c, K, r);
+  c.save(); c.translate(-20, -16); signpost(c, K, ['CLOSED'], { h: 35, bw: 26, px: 11, tilt: -0.08 }); c.restore();
+  c.strokeStyle = hour(K, C.grassDark); c.lineWidth = 0.9; c.lineCap = 'round';
+  for (let i = 0; i < 4; i++) {
+    const x = 13 + i * 3.4; const y = -17 - (i % 2) * 2.4;
+    c.beginPath(); c.moveTo(27, -9 + i * 0.6); c.lineTo(x, y); c.stroke();
+    for (let p = 0; p < 6; p++) { const a = p * 1.05; c.fillStyle = hour(K, p % 2 ? '#e9e4d6' : '#d5cdbb'); c.beginPath(); c.ellipse(x + Math.cos(a) * 1.7, y + Math.sin(a) * 1.4, 1.5, 0.9, a, 0, 7); c.fill(); }
+    c.fillStyle = hour(K, '#b98a35'); c.beginPath(); c.arc(x, y, 0.9, 0, 7); c.fill();
   }
-  if (raised) {
-    headstone(ctx, stage, epitaph);
-    fillInkP(ctx, P('M-64 3Q-60 -10 -44 -12L40 -12Q52 -10 58 3Z'), MOUND);
-    ell(ctx, -4, -9, 38, 7); fillInk(ctx, DARK);
-    ctx.beginPath();
-    seg(ctx, -50, -3, -42, -1); seg(ctx, 40, -4, 47, -2);
-    if (stage > 0) seg(ctx, -20, 0, -10, 1);
-    if (stage > 1) seg(ctx, 12, 0, 24, -1);
-    inkLine(ctx, 2.2);
-    return;
-  }
-  // the heap of dug-out earth, smaller as the grave is battered
-  ell(ctx, -74, 2, 26 - stage * 3, 12 - stage); fillInk(ctx, MOUND);
-  if (stage > 0) { ell(ctx, -44, 3, 7, 4); fillInk(ctx, MOUND, 2.5); }
-  if (stage > 1) { ell(ctx, -98, 5, 5, 3); fillInk(ctx, MOUND, 2.5); }
-  headstone(ctx, stage, epitaph);
-  // the hole, then the near lip of grass over its lower half
-  ell(ctx, 0, 5, 46, 11); fillInk(ctx, DARK);
-  ctx.beginPath();
-  ctx.moveTo(-45, 7); ctx.quadraticCurveTo(0, 21, 45, 7); ctx.lineTo(50, 12); ctx.lineTo(50, 22); ctx.lineTo(-50, 22); ctx.lineTo(-50, 12);
-  ctx.closePath();
-  ctx.fillStyle = col.grass; ctx.fill();
-  ctx.beginPath(); ctx.moveTo(-45, 7); ctx.quadraticCurveTo(0, 21, 45, 7); inkLine(ctx, 3);
-  if (stage > 0) { // crumbling rim
-    ctx.beginPath(); seg(ctx, -30, 15, -24, 19); seg(ctx, 18, 17, 26, 14); if (stage > 1) seg(ctx, -6, 18, 2, 21); inkLine(ctx, 2.2);
+}
+function heapUp(c, K, r) {
+  const C = K.pal;
+  const P = spline([[-58, 4, 0.3], [-47, -8], [-26, -17], [-2, -20], [24, -16.5], [44, -8], [57, 4, 0.3]]);
+  paint(c, K, P, { col: mix(C.soil, C.soilDark, 0.12), box: [-58, -21, 57, 5], kind: 'soft', tex: MAT.earth, texUnit: 0.5, ao: 0.6, detail: (x) => clods(x, K, r, 90, -56, -19, 56, 4) });
+  const pat = new Path2D(); // patted down with the back of a spade
+  for (const [x, y] of [[-34, -9], [2, -14], [30, -8]]) { pat.moveTo(x - 7, y + 1); pat.quadraticCurveTo(x, y - 2.4, x + 7, y + 1); }
+  strand(c, K, pat, rgba(hour(K, C.soilDark), 0.7), 1.1, { lit: false });
+  for (let i = 0; i < 9; i++) { const x = -46 + r() * 92; const y = -2 - 14 * (1 - (x / 58) ** 2) * r(); c.strokeStyle = hour(K, C.grass); c.lineWidth = 0.8; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - 0.5) * 3, y - 3 - r() * 3); c.stroke(); } // first blades of grass
+}
+
+/** Something down there, looking up. */
+function drawEyes(c) {
+  for (const x of [-4.4, 4.4]) {
+    glow(c, x, 0, 7, '#ffb443', 0.5);
+    c.fillStyle = '#ffdf8c'; c.beginPath(); c.ellipse(x, 0, 2.1, 1.7, x < 0 ? 0.25 : -0.25, 0, 7); c.fill();
+    c.fillStyle = '#3a2008'; c.beginPath(); c.arc(x + 0.2, 0.1, 0.7, 0, 7); c.fill();
   }
 }
 
-function graveSprite(g, stage, variant, col, raised, white) {
-  const key = `@grave|${col.name}|${stage}|${variant}|${raised ? 1 : 0}|${white ? 1 : 0}`;
-  let s = g.cache.get(key);
-  if (s) return s;
-  if (white) {
-    s = tint(graveSprite(g, stage, variant, col, raised, false), '#ffffff', 0.8);
-    g.cache.set(key, s);
-    return s;
+// ---- sprites ---------------------------------------------------------------------------------------------------
+
+const stoneOf = (g, stage, n, raised) => g.sprite(`@grave|stone|${stage}|${n}|${stage === 2 && raised}`, -34, -92, stage === 2 ? 84 : 48, 20, (c) => drawStone(c, g.kit.K, stage, EPITAPHS[n], raised));
+const heapOf = (g, stage) => g.sprite(`grave|heap|${stage}`, -36, -60, 36, 8, (c) => drawHeap(c, g.kit.KF, stage));
+const pitOf = (g, stage) => g.sprite(`grave|pit|${stage}`, -64, PIT.y - PIT.ry - 12, 64, PIT.y + PIT.ry + 12, (c) => pit(c, g.kit.K, stage));
+const bedOf = (g, stage) => g.sprite(`grave|bed|${stage}`, -62, -32, 52, 4, (c) => drawBed(c, g.kit.KF, stage));
+const signOf = (g) => g.sprite('@grave|sign', -46, -98, 46, 5, (c) => { c.scale(1.12, 1.12); signpost(c, g.kit.KF, ['MIND THE', 'GRAVE']); });
+const closedOf = (g) => g.sprite('@grave|closed', -64, -70, 92, 8, (c) => drawClosed(c, g.kit.KF));
+const studOf = (g, lit) => g.sprite(`grave|stud|${lit}`, -11, -11, 11, 12, (c) => gravePips(c, g.kit.K, 0, 0, 1, lit));
+const eyesOf = (g) => g.sprite('grave|eyes', -13, -9, 13, 9, drawEyes);
+const shadeOf = (g, s) => s.shade || (s.shade = castShadow(s, g.S, g.kit.K));
+const flashOf = (s) => s.flash || (s.flash = silhouetteHalf(s, '#ffffff'));
+
+/** The graves of a mission in order: which one a grave is decides its epitaph, and whether it gets a sign. */
+const gravesIn = (mission) => list(mission && mission.zones).flatMap((z) => list(z && z.spawners)).filter((s) => s);
+let known = null; // the mission `places` was read from
+let places = [];
+function graveNo(mission, x, id) {
+  if (mission !== known) { known = mission; places = gravesIn(mission).map((s) => num(s.x)); }
+  const i = places.indexOf(x);
+  return i >= 0 ? i : Math.abs(idNum(id));
+}
+const isRaised = (y, mission) => Math.abs(y - num(mission && mission.groundY, y)) > 2;
+const wordsOn = (n) => n % EPITAPHS.length;
+const hasSign = (n) => n % 3 === 0;
+
+/** Small jobs that bake the graves of a mission, for the renderer's prepare(). */
+export function warmGraves(g, mission) {
+  const jobs = [() => { studOf(g, 0); studOf(g, 1); eyesOf(g); }, () => shadeOf(g, signOf(g)), () => shadeOf(g, closedOf(g))];
+  const stones = new Map(gravesIn(mission).map((s, i) => { const at = [wordsOn(i), isRaised(num(s.y), mission)]; return [String(at), at]; }));
+  for (let stage = 0; stage < CLOSED; stage++) {
+    jobs.push(() => pitOf(g, stage), () => flashOf(bedOf(g, stage)), () => { const s = heapOf(g, stage); shadeOf(g, s); flashOf(s); });
+    for (const [n, raised] of stones.values()) jobs.push(() => { const s = stoneOf(g, stage, n, raised); if (!raised) shadeOf(g, s); flashOf(s); });
   }
-  return g.sprite(key, BOX[0], BOX[1], BOX[2], BOX[3], (c) => drawGrave(c, stage, EPITAPHS[variant], col, raised));
+  return jobs;
 }
 
-/** Three pips above the grave: each is a third of its health, emptying left to right like the mockup's. */
-function pips(g, x, y, hp) {
-  const ctx = g.ctx;
-  g.world();
+// ---- drawing one -----------------------------------------------------------------------------------------------
+
+/** A part that stands up: its shadow, then the thing itself, white if it has just been hit. */
+function stand(g, s, x, y, hit, flat) {
+  if (!flat) { const sh = shadeOf(g, s); g.blitK(sh, x, y, sh.up); }
+  g.blit(s, x, y);
+  if (!hit) return;
+  g.ctx.globalAlpha = 0.55;
+  g.blitK(flashOf(s), x, y, 2);
+  g.ctx.globalAlpha = 1;
+}
+
+/** Three studs, each a third of its health: gold draining away from left to right. */
+function studs(g, x, y, hp) {
+  const dark = studOf(g, 0);
+  const lit = studOf(g, 1);
   for (let i = 0; i < 3; i++) {
-    const px = x - 34 + i * 24;
+    const px = x + (i - 1) * 19;
     const fill = clamp01(hp * 3 - i);
-    rr(ctx, px, y, 20, 11, 5.5);
-    ctx.fillStyle = BONE; ctx.fill();
-    if (fill > 0) {
-      ctx.save();
-      ctx.clip();
-      ctx.fillStyle = RED;
-      ctx.fillRect(px, y, 20 * fill, 11);
-      ctx.restore();
-    }
-    ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+    if (fill < 1) g.blit(dark, px, y);
+    const w = fill >= 1 ? lit.w : Math.round(lit.ox + (fill * 2 - 1) * 6.5 * g.S);
+    if (fill > 0) { g.dev(); g.ctx.drawImage(lit.img, 0, 0, w, lit.h, Math.round(px * g.S) + g.ox - lit.ox, Math.round(y * g.S) + g.oy - lit.oy, w, lit.h); }
   }
 }
 
-/** Draw one spawner from a SpawnerView. `mission` supplies the theme. */
+/** Draw one spawner from a SpawnerView. `mission` tells where the ground is, and which grave this is. */
 export function drawSpawner(g, sp, mission) {
-  const col = themeOf(mission && mission.decor && mission.decor.theme);
   const x = num(sp.x);
   const y = num(sp.y);
   const id = idNum(sp.id);
-  const variant = ((id % EPITAPHS.length) + EPITAPHS.length) % EPITAPHS.length;
-  const dead = !!sp.dead;
-  const stage = dead ? 3 : Math.max(0, Math.min(2, num(sp.stage) | 0));
+  const n = graveNo(mission, x, sp.id);
+  if (sp.dead) { stand(g, closedOf(g), x, y, false); return; }
+  const stage = Math.max(0, Math.min(CLOSED - 1, num(sp.stage) | 0));
   const flash = num(sp.flash, 99);
-  const hit = !dead && flash < FLASH_TIME;
-  const jolt = !dead && flash < 0.16 ? Math.sin(flash * 80) * 2.5 * (1 - flash / 0.16) : 0;
-  const raised = Math.abs(y - num(mission && mission.groundY, y)) > 2;
-  g.blit(graveSprite(g, stage, variant, col, raised, hit), x + jolt, y);
-  if (dead) return;
+  const hit = flash >= 0 && flash < FLASH_TIME;
+  const jolt = flash >= 0 && flash < 0.16 ? Math.sin(flash * 80) * 2.5 * (1 - flash / 0.16) : 0;
+  const raised = isRaised(y, mission);
+  if (raised) {
+    stand(g, stoneOf(g, stage, wordsOn(n), true), x + STONE_X + 15 + jolt, y, hit, true);
+    stand(g, bedOf(g, stage), x + jolt, y, hit, true);
+  } else {
+    if (hasSign(n)) stand(g, signOf(g), x + HEAP_X - 6, y);
+    stand(g, heapOf(g, stage), x + HEAP_X + jolt, y + 3, hit);
+    stand(g, stoneOf(g, stage, wordsOn(n), false), x + STONE_X + jolt, y + 2, hit);
+    g.blit(pitOf(g, stage), x, y);
+  }
 
-  // something is down there: a pair of eyes that opens now and then
+  // a pair of eyes that opens in the dark now and then
   const beat = g.t * 0.45 + (id % 7) * 0.31;
   const phase = beat - Math.floor(beat);
   if (phase < 0.34) {
+    const open = Math.min(1, phase / 0.03, (0.34 - phase) / 0.03);
     const ex = x - 20 + (hash2(Math.floor(beat), id) % 40);
-    const ey = raised ? y - 9 : y + 4;
-    const open = phase < 0.03 || phase > 0.31 ? 1 : 3;
-    g.world();
-    g.ctx.fillStyle = GOLD;
-    g.ctx.fillRect(ex - 5, ey - open / 2, 3.5, open);
-    g.ctx.fillRect(ex + 2, ey - open / 2, 3.5, open);
+    g.blitXY(eyesOf(g), raised ? x - 4 + (ex - x) * 0.7 : ex, raised ? y + BED_Y : y + 7, 1, Math.max(0.12, open));
   }
-  pips(g, x + jolt, y - 110, clamp01(num(sp.hp, 1)));
+  studs(g, x + jolt, y - 110, clamp01(num(sp.hp, 1)));
 }
