@@ -7,10 +7,11 @@
 // elite's shield hangs in front of it, as [x, y, size].
 
 import {
-  INK, BONE, RED, GOLD, WHITE, WOOD, STONE, STONE_LIGHT, STEEL, CAP, CROW, CROW_WING, BLUSH, BLOAT, BLOAT_LIGHT, DARK,
+  INK, BONE, RED, GOLD, WHITE, WOOD, STONE, STONE_LIGHT, BLUSH, BLOAT, BLOAT_LIGHT,
   ELITE_COLOR,
 } from './palette.js';
 import { P, TAU, burst, circ, ell, fillInk, fillInkP, ink2, inkLine, inkLineP, rr, seg } from './shapes.js';
+import { crow } from './art/crow.js';
 import { skeleton } from './art/skeleton.js';
 
 /** Two small crosses for a stunned face. */
@@ -103,33 +104,30 @@ function drawShooter(ctx, f, aim = 0, kit) {
   skeleton(ctx, kit.KF, pose, SHOOTER_KIT);
 }
 
-// ---- flyer: a carrion crow. The feet point is under the bird; its body floats 12 px above it. --------------------
+// ---- flyer: a carrion crow (art/crow.js). The feet point is under the bird; its body floats 12 px above it. ------
 
-export const FLYER = { FLAP: 0, FLAP_N: 6, DIVE: 6, STUN: 7 };
-const FLAP = [-0.5, -0.12, 0.4, 0.85, 0.4, -0.12];
+export const FLYER = { FLAP: 0, FLAP_N: 8, REAR: 8, DIVE: 9, DIVE_N: 3, STUN: 12, STUN_N: 4 };
 
-function drawFlyer(ctx, f) {
-  let wing = 0;
-  let tilt = 0;
-  let mood = 0; // 1 angry, 2 dizzy
-  if (f < FLYER.FLAP_N) wing = FLAP[f];
-  else if (f === FLYER.DIVE) { wing = 1.05; tilt = -0.4; mood = 1; }
-  else { wing = 1.3; tilt = 0.5; mood = 2; }
-  ctx.translate(0, -12 - wing * 1.6);
-  ctx.rotate(tilt);
-  circ(ctx, 0, 0, 11); fillInk(ctx, CROW);
-  ctx.save();
-  ctx.translate(4, -1); ctx.rotate(wing); ctx.translate(-4, 1);
-  fillInkP(ctx, P('M2 -4Q16 -20 24 -6Q13 -2 6 5Z'), CROW_WING);
-  ctx.restore();
-  fillInkP(ctx, P('M-10 -2L-23 2L-10 6Z'), GOLD, 2.5);
-  if (mood === 2) {
-    ctx.beginPath(); seg(ctx, -7, -6, -1, 0); seg(ctx, -7, 0, -1, -6); inkLine(ctx, 2);
-  } else {
-    circ(ctx, -4, -3, 4.2); fillInk(ctx, WHITE, 2);
-    ctx.fillStyle = INK; circ(ctx, -5, -3, 1.8); ctx.fill();
-    if (mood === 1) { ctx.beginPath(); seg(ctx, -9, -9, 0, -6); inkLine(ctx, 2.5); }
-  }
+/** One wingbeat: down with the wings spread and their tips dragging behind, up with them half drawn in. The body rides it. */
+function crowFlap(f) {
+  const ph = (f / FLYER.FLAP_N) * TAU;
+  const root = 8 + 62 * Math.cos(ph);
+  const up = Math.max(0, -Math.sin(ph)); // on the way back up
+  return { wing: [root, root + 50 * Math.sin(ph)], fold: 0.5 * up, ahead: 0.42 * Math.max(0, -Math.cos(ph - 0.35)), tilt: 3 - 5 * Math.sin(ph), rise: 2.2 * Math.cos(ph) };
+}
+const CROW_POSE = {
+  [FLYER.REAR]: { wing: [72, 84], tilt: 24, legs: 'reach', gape: 1, rise: 0 }, // hangs in the air and says something rude
+  [FLYER.DIVE]: { wing: [46, 40], fold: 0.95, tilt: -36, rise: 0 }, // stoops, wings swept
+  [FLYER.DIVE + 1]: { wing: [30, 44], fold: 0.6, tilt: -6, legs: 'reach', gape: 0.7, rise: 0 }, // through the bottom of it, talons first
+  [FLYER.DIVE + 2]: { wing: [58, 70], fold: 0.25, tilt: 24, rise: 0 }, // and away up the other side
+};
+function drawFlyer(ctx, f, helm, kit) {
+  const spin = f - FLYER.STUN; // stunned: over and over, everything anyhow
+  const pose = f < FLYER.FLAP_N ? crowFlap(f)
+    : spin >= 0 ? { wing: spin % 2 ? [-38, -12] : [52, 20], fold: 0.35, tilt: -24 - spin * 90, legs: 'limp', gape: 0.6, out: true, rise: 0 } : CROW_POSE[f];
+  ctx.translate(0, -12 + pose.rise);
+  ctx.scale(1.25, 1.25);
+  crow(ctx, kit.KF, { ...pose, helm });
 }
 
 // ---- burster: bloated, sloshing, and one bad idea away from going off -------------------------------------------
@@ -278,13 +276,14 @@ export const ENEMY_ART = [
   { name: 'rusher', box: [-40, -90, 36, 5], h: 61, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f, aim, kit) => drawRusher(c, f, 0, kit) },
   { name: 'rusher-pot', box: [-40, -90, 36, 5], h: 67, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f, aim, kit) => drawRusher(c, f, 1, kit) },
   { name: 'shooter', box: [-46, -92, 38, 8], h: 64, w: 14, frames: 13, lit: true, shield: [-16, -22, 0.9], draw: drawShooter },
-  { name: 'flyer', box: [-30, -46, 34, 12], h: 26, w: 16, frames: 8, shield: [-13, -4, 0.62], draw: drawFlyer },
+  { name: 'flyer', box: [-36, -52, 36, 26], h: 26, w: 18, frames: 16, lit: true, shield: [-15, -6, 0.62], draw: (c, f, aim, kit) => drawFlyer(c, f, false, kit) },
   { name: 'burster', box: [-36, -80, 32, 4], h: 64, w: 22, frames: 8, shield: [-21, -25, 1.05], draw: drawBurster },
   { name: 'brute', box: [-166, -208, 80, 6], h: 166, w: 54, frames: 18, shield: [-54, -56, 2.5], draw: drawBrute },
   { name: 'pile', box: [-24, -32, 28, 4], h: 24, w: 18, frames: 2, shield: null, draw: drawPile },
   { name: 'rusher-colander', box: [-40, -90, 36, 5], h: 68, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f, aim, kit) => drawRusher(c, f, 2, kit) },
   { name: 'rusher-arm', box: [-40, -90, 36, 5], h: 61, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f, aim, kit) => drawRusher(c, f, 3, kit) },
+  { name: 'flyer-helm', box: [-36, -52, 36, 26], h: 28, w: 18, frames: 16, lit: true, shield: [-15, -6, 0.62], draw: (c, f, aim, kit) => drawFlyer(c, f, true, kit) },
 ];
-export const ART = { RUSHER: 0, RUSHER_POT: 1, SHOOTER: 2, FLYER: 3, BURSTER: 4, BRUTE: 5, PILE: 6, RUSHER_COLANDER: 7, RUSHER_ARM: 8 };
+export const ART = { RUSHER: 0, RUSHER_POT: 1, SHOOTER: 2, FLYER: 3, BURSTER: 4, BRUTE: 5, PILE: 6, RUSHER_COLANDER: 7, RUSHER_ARM: 8, FLYER_HELM: 9 };
 /** The four looks of the bone rabble, by art index. */
 export const RUSHER_ARTS = [0, 1, 7, 8];

@@ -9,6 +9,7 @@
 // that size so they stay crisp. They are kept apart from the ordinary ones and dropped once that size has not
 // been on screen for a while. A champion also gets a sunburst behind it and a crown over its head.
 
+import { ENEMIES } from '../data/enemies.js';
 import { ENEMY, SPAWN_TIME } from '../shared/contracts.js';
 import { ART, BRUTE, BURSTER, ENEMY_ART, FLYER, PILE, RUSHER, RUSHER_ARTS, SHOOTER, drawShield } from './enemy-art.js';
 import { bang, bubble, dirt, flame, smallStar, snow, zap } from './bits.js';
@@ -18,7 +19,8 @@ import { bake, mirror, rim, silhouetteHalf, tint } from './sprites.js';
 import { clamp, clamp01, easeOut, easeOutBack, frac, hash2, idNum, list, num, table } from './util.js';
 
 const FLASH_TIME = 0.09;
-const FUSE_TIME = 0.5;
+const FUSE_TIME = ENEMIES[ENEMY.BURSTER].fuse;
+const DIVE_TIME = ENEMIES[ENEMY.FLYER].diveTime;
 
 // tint slots (3 bits in the sprite key)
 const TINT = { NONE: 0, FLASH: 1, FROST: 2, BLIGHT: 3, HOT: 4, WHITE_HOT: 5, TELL: 6 };
@@ -163,7 +165,7 @@ function healthBar(g, cx, top, w, h, hp, framed) {
 function artOf(e, id) {
   switch (e.type) {
     case ENEMY.SHOOTER: return ART.SHOOTER;
-    case ENEMY.FLYER: return ART.FLYER;
+    case ENEMY.FLYER: return (id & 3) === 1 ? ART.FLYER_HELM : ART.FLYER; // one in four came prepared
     case ENEMY.BURSTER: return ART.BURSTER;
     case ENEMY.BRUTE: return ART.BRUTE;
     case ENEMY.PILE: return ART.PILE;
@@ -186,9 +188,11 @@ function frameOf(g, k, e, id, sc) {
       if (still || st === 'frozen' || st === 'spawn') return SHOOTER.IDLE;
       return SHOOTER.WALK + stride(e, id, 40 * sc, SHOOTER.WALK_N);
     case ART.FLYER:
-      if (st === 'stun') return FLYER.STUN;
+    case ART.FLYER_HELM:
+      if (st === 'stun') return FLYER.STUN + (Math.floor(g.t * 9 + id) % FLYER.STUN_N);
       if (st === 'frozen') return FLYER.FLAP + 1;
-      if (st === 'attack' || st === 'charge' || st === 'windup') return FLYER.DIVE;
+      if (st === 'windup') return FLYER.REAR;
+      if (st === 'attack' || st === 'charge') return FLYER.DIVE + Math.min(FLYER.DIVE_N - 1, Math.floor((stT / DIVE_TIME) * FLYER.DIVE_N)); // the swoop is an arc: down, through, up
       return FLYER.FLAP + (Math.floor((g.t * 3.4 + id * 0.37) * FLYER.FLAP_N) % FLYER.FLAP_N);
     case ART.BURSTER:
       if (st === 'stun') return BURSTER.STUN;
@@ -317,7 +321,7 @@ export function createEnemies(options = {}) {
     const y = num(e.y) + dy;
     if (st === 'spawn' && stT < SPAWN_TIME) {
       const p = clamp01(stT / SPAWN_TIME);
-      if (k === ART.FLYER) g.blitK(s, x, y, Math.max(0.05, easeOutBack(p)) * up);
+      if ((k === ART.FLYER || k === ART.FLYER_HELM)) g.blitK(s, x, y, Math.max(0.05, easeOutBack(p)) * up);
       else {
         g.blitRise(s, x + (p < 0.8 ? Math.sin(stT * 46) * 1.5 : 0), y, easeOut(p), up, flip);
         g.blitK(dirt(g), x, y + 1, (0.7 + 0.5 * Math.sin(p * Math.PI)) * (k === ART.BRUTE ? 2.2 : 1) * sc);
@@ -326,7 +330,7 @@ export function createEnemies(options = {}) {
       g.blitK(s, x, y, (1 + 0.26 * clamp01(stT / FUSE_TIME) + 0.03 * Math.sin(stT * 60)) * up);
     } else {
       // standing about: a small bob now and then
-      const bob = k !== ART.FLYER && st === 'move' && Math.abs(num(e.vx)) < 6 && Math.sin(g.t * 5 + id) > 0.6 ? -1 : 0;
+      const bob = k !== ART.FLYER && k !== ART.FLYER_HELM && st === 'move' && Math.abs(num(e.vx)) < 6 && Math.sin(g.t * 5 + id) > 0.6 ? -1 : 0;
       if (flip) g.blitFlip(s, x, y + bob, up);
       else if (up === 1) g.blit(s, x, y + bob);
       else g.blitK(s, x, y + bob, up);
@@ -410,7 +414,7 @@ export function createEnemies(options = {}) {
       g.blit(crown(g), x, top - 2 + Math.sin(t * 5) * 2.5);
       top -= 24;
     }
-    if (st === 'windup' && (k === ART.SHOOTER || k === ART.BRUTE || k === ART.FLYER)) {
+    if (st === 'windup' && (k === ART.SHOOTER || k === ART.BRUTE || (k === ART.FLYER || k === ART.FLYER_HELM))) {
       const big = k === ART.BRUTE ? 1.5 : 1;
       g.blitK(bang(g), x, top - 16 * big, big * (1 + 0.14 * Math.sin(t * 26)));
     }
