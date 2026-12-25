@@ -1,32 +1,44 @@
 // Things in flight: the heroes' projectiles and the horde's shots. Each is one small sprite, turned to face its
-// velocity (arrows, bolts, javelins, magic) or spun (axes, hammers, firepots), with a rim in its element's colour.
-// Hostile shots wear a red rim so they stand out among friendly arrows; a deflected shot turns gold and twinkles.
+// velocity (arrows, bolts, javelins, magic) or spun (axes, hammers, firepots), with a faint streak behind the fast
+// ones. A hostile shot has a dark point and burns red round the edges, so it stands out among friendly arrows by day
+// and by night; a deflected one turns gold and twinkles.
 //
 // A projectile's `kind` is the base id of the weapon that threw it. The weapon's family (src/data/items.js)
 // decides the look; the names are never matched here.
 
-import { GOLD, RED, WHITE, elementColor } from './palette.js';
+import { elementColor } from './palette.js';
+import { twinkle } from './bits.js';
+import { handOf } from './heroes.js';
 import { familyOf } from './names.js';
-import { TAU, fillInk, twinkle } from './shapes.js';
-import { bake, rim } from './sprites.js';
+import { bake, makeCanvas } from './sprites.js';
 import { clamp, idNum, list, num } from './util.js';
+import { rgba } from './art/color.js';
+import { bolt } from './art/bows.js';
+import { arrow } from './art/fletcher.js';
+import { glow } from './art/paint.js';
 import * as W from './weapon-art.js';
 
-// look: how a thing in flight is drawn. turn: faces its velocity; spin: radians per second; flip: faces left or right
-// only; grow: scales with `size` (the size it is drawn for).
+const TAU = Math.PI * 2;
+const HOT = '#ff4a1c';
+const GILT = '#ffc23a';
+
+// look: how a thing in flight is drawn. Everything is painted facing left. turn: faces its velocity, `tip` units ahead of
+// its nock; spin: radians per second; flip: faces left or right only; grow: scales with `size` (the size it is drawn for).
+// box: what it covers, the way it is painted. streak: how far behind it the air is drawn out, and how wide.
 const LOOKS = {
-  arrow: { box: [-40, -9, 6, 9], turn: true, draw: (c, col) => W.arrow(c, col ? col[0] : RED) },
-  bolt: { box: [-29, -10, 8, 10], turn: true, draw: (c, col) => W.bolt(c, col ? col[0] : RED) },
-  javelin: { box: [-51, -9, 10, 9], turn: true, draw: (c, col) => W.javelin(c, col ? col[0] : RED) },
-  spear: { box: [-58, -12, 14, 12], turn: true, draw: (c, col) => W.spear(c, col ? col[0] : undefined) },
-  bone: { box: [-37, -10, 8, 10], turn: true, draw: (c) => W.boneArrow(c) },
-  axe: { box: [-12, -22, 22, 18], spin: 15, grow: 10, draw: (c, col) => W.axe(c, false, col ? col[0] : undefined) },
-  greataxe: { box: [-28, -28, 28, 22], spin: 11, grow: 18, draw: (c) => W.axe(c, true) },
-  hammer: { box: [-16, -24, 16, 18], spin: 9, grow: 10, draw: (c, col) => W.hammer(c, col ? col[0] : undefined) },
-  pot: { box: [-13, -26, 13, 14], spin: 5, grow: 9, draw: (c, col) => W.firepot(c, col ? col[0] : undefined) },
-  keg: { box: [-14, -26, 18, 15], draw: (c) => W.keg(c) },
-  orb: { box: [-29, -12, 12, 12], turn: true, grow: 8, draw: (c, col) => (col ? W.orb(c, col[0], col[1]) : W.orb(c)) },
-  wave: { box: [-30, -26, 26, 26], flip: true, grow: 22, draw: (c) => W.crest(c) },
+  arrow: { box: [-36, -3, 1, 3], turn: true, tip: 34.6, streak: [60, 1.5], draw: (c, K, col) => arrow(c, K, 30, { fletch: col && col[0] }) },
+  rain: { box: [-36, -3, 1, 3], turn: true, tip: 34.6, streak: [96, 1.7], draw: (c, K, col) => arrow(c, K, 30, { fletch: col && col[0] }) },
+  bolt: { box: [-24, -4, 1, 2], turn: true, tip: 22.4, streak: [54, 1.9], draw: (c, K, col) => bolt(c, K, { fletch: col && col[0] }) },
+  javelin: { box: [-57, -4, 1, 6], turn: true, tip: 56, streak: [44, 1.8], draw: (c, K, col) => W.javelin(c, K, col && col[0]) },
+  spear: { box: [-67, -7, 1, 7], turn: true, tip: 64, streak: [90, 4], draw: (c, K) => W.spear(c, K) },
+  bone: { box: [-36, -5, 4, 5], turn: true, tip: 34.5, streak: [40, 2.4], draw: (c, K) => W.boneArrow(c, K) },
+  axe: { box: [-12, -17, 4, 15], spin: 15, grow: 9, sweep: 15, draw: (c, K) => W.axe(c, K) },
+  greataxe: { box: [-16, -28, 16, 23], spin: 11, grow: 16, sweep: 24, draw: (c, K) => W.greatAxe(c, K) },
+  hammer: { box: [-13, -21, 12, 16], spin: 9, grow: 10, sweep: 16, draw: (c, K) => W.hammer(c, K) },
+  pot: { box: [-19, -32, 19, 12], spin: 5, grow: 9, draw: (c, K, col) => W.firepot(c, K, col) },
+  keg: { box: [-13, -28, 19, 14], draw: (c, K) => W.keg(c, K) },
+  orb: { box: [-15, -15, 28, 15], turn: true, tip: 0, grow: 8, draw: (c, K, col) => W.orb(c, K, col) },
+  wave: { box: [-30, -30, 40, 28], flip: true, grow: 22, draw: (c, K) => W.crest(c, K) },
 };
 
 // What each weapon family throws. The first two rows are the families in src/data/items.js (a heavy's family is
@@ -35,7 +47,7 @@ const LOOKS = {
 const FAMILY_LOOK = new Map(Object.entries({
   shortbow: 'arrow', longbow: 'arrow', crossbow: 'bolt', handaxe: 'axe', greataxe: 'greataxe',
   lob: 'pot', bolt: 'spear', placed: 'keg',
-  volley: 'arrow', wave: 'wave', bonearrow: 'bone',
+  volley: 'rain', wave: 'wave', bonearrow: 'bone',
   hammer: 'hammer', javelin: 'javelin', wand: 'orb', staff: 'orb',
 }));
 const lookByKind = new Map();
@@ -53,61 +65,147 @@ function lookOf(kind, hostile) {
 }
 for (const name in LOOKS) LOOKS[name].name = name;
 
-// Each look is baked once per heading it is seen at, so drawing a projectile is a plain blit. Rotating a bitmap
-// every frame costs little on a GPU but a great deal in software rendering, and 200 projectiles add up.
+// Each look is baked once per heading it is seen at, under the light, so drawing a projectile is a plain blit.
 const TURN_STEPS = 64; // headings for things that fly point first
 const SPIN_STEPS = 24; // headings for things that tumble
 
-function sprite(g, look, element, rimColor, step, steps) {
+/** The air drawn out behind a thing pointing left with its nock at (0, 0). */
+function streakBehind(c, [len, w], col, alpha) {
+  const g = c.createLinearGradient(-8, 0, len, 0);
+  g.addColorStop(0, rgba(col, 0)); g.addColorStop(0.12, rgba(col, alpha)); g.addColorStop(1, rgba(col, 0));
+  c.fillStyle = g;
+  c.beginPath(); c.moveTo(-8, -w / 2); c.lineTo(len, 0); c.lineTo(-8, w / 2); c.closePath(); c.fill();
+}
+
+/** The sprite burning round its edges: a soft light in `color`, hottest right at the edge. */
+function burning(s, color, S) {
+  const p = Math.ceil(6 * S);
+  const img = makeCanvas(s.w + p * 2, s.h + p * 2);
+  const c = img.getContext('2d');
+  c.shadowColor = color;
+  for (const [blur, n] of [[7 * S, 2], [2 * S, 3]]) { c.shadowBlur = blur; for (let i = 0; i < n; i++) c.drawImage(s.img, p, p); }
+  c.shadowColor = 'transparent';
+  c.drawImage(s.img, p, p);
+  return { img, ox: s.ox + p, oy: s.oy + p, w: img.width, h: img.height };
+}
+
+/**
+ * @param {number} step which heading, of `steps`
+ * @param {boolean} left a tumbling thing thrown to the left turns the other way round and shows its other side
+ * @param {boolean} trail with its streak
+ */
+function sprite(g, look, element, danger, step, steps, left, trail) {
   const col = elementColor(element);
-  const key = `pj|${look.name}|${col ? element : ''}|${rimColor || ''}|${step}`;
+  const key = `pj|${look.name}|${col ? element : ''}|${danger || ''}|${step}${left ? 'l' : ''}${trail ? 't' : ''}`;
   let s = g.cache.get(key);
   if (s) return s;
-  const flipped = look.flip && step === 1;
+  const K = g.kit.K;
   const a = look.flip ? 0 : (step / steps) * TAU;
-  const c = flipped ? -1 : Math.cos(a);
-  const sn = flipped ? 0 : Math.sin(a);
-  const b = look.box;
-  let x0 = Infinity;
-  let y0 = Infinity;
-  let x1 = -Infinity;
-  let y1 = -Infinity;
-  for (const [x, y] of [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]) { // the look's box, turned (or mirrored)
-    const rx = x * c - (flipped ? 0 : y * sn);
-    const ry = flipped ? y : x * sn + y * c;
-    x0 = Math.min(x0, rx); y0 = Math.min(y0, ry); x1 = Math.max(x1, rx); y1 = Math.max(y1, ry);
+  // the picture points left: mirror it, so that heading 0 is to the right, then turn it
+  const mir = look.turn || look.flip ? (look.flip && step === 1 ? 1 : -1) : left ? 1 : -1;
+  const m = new DOMMatrix().rotate((a * 180) / Math.PI).scale(mir, 1).translate(look.tip || 0, 0);
+  const b = [look.box[0], look.box[1], look.box[2], look.box[3]];
+  if (trail && look.streak) b[2] = Math.max(b[2], look.streak[0]);
+  if (look.sweep) { b[0] = Math.min(b[0], -look.sweep - 2); b[1] = Math.min(b[1], -look.sweep - 2); b[2] = Math.max(b[2], look.sweep + 2); b[3] = Math.max(b[3], look.sweep + 2); }
+  if (col) { b[0] -= 8; b[1] -= 8; b[2] += 4; b[3] += 8; }
+  const at = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]);
+  const xs = at.map((p) => p[0]);
+  const ys = at.map((p) => p[1]);
+  const paintIt = (withStreak) => (c) => {
+    c.transform(m.a, m.b, m.c, m.d, m.e, m.f);
+    if (withStreak) streakBehind(c, look.streak, col ? col[1] : danger || '#fff6dc', danger ? 0.7 : K.light.amb ? 0.34 : 0.46);
+    if (look.sweep) { // the path of the head through the air
+      c.lineCap = 'butt';
+      for (let j = 1; j <= 4; j++) for (let i = 0; i < 9; i++) { c.strokeStyle = rgba(col ? col[1] : '#fff6dc', 0.075 * (1 - i / 9)); c.lineWidth = look.sweep * 0.14 * j; c.beginPath(); c.arc(0, 0, look.sweep * 0.84, -1.75 + i * 0.16, -1.75 + (i + 1) * 0.16); c.stroke(); }
+    }
+    if (col && look.turn && look.tip) { // its element, gathered at the point
+      glow(c, -look.tip + 2, 0, 9, col[0], 0.8, 'source-over'); glow(c, -look.tip + 10, 0, 20, col[0], 0.5, 'source-over', 0.2);
+    } else if (col && look.spin && look.name !== 'pot') glow(c, 0, -look.box[3] * 0.4, 16, col[0], 0.6, 'source-over');
+    c.save(); look.draw(c, K, col); c.restore();
+  };
+  const box = [Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1];
+  s = bake(g.S, ...box, paintIt(trail && !danger));
+  if (danger) {
+    s = burning(s, danger, g.S);
+    if (trail && look.streak) { // the streak under it, outside the glow
+      const under = bake(g.S, ...box, (c) => { c.transform(m.a, m.b, m.c, m.d, m.e, m.f); streakBehind(c, look.streak, danger, 0.6); });
+      const c = s.img.getContext('2d');
+      c.globalCompositeOperation = 'destination-over';
+      c.drawImage(under.img, s.ox - under.ox, s.oy - under.oy);
+    }
   }
-  s = bake(g.S, x0, y0, x1, y1, (ctx) => {
-    ctx.lineJoin = 'round';
-    if (flipped) ctx.scale(-1, 1); else ctx.rotate(a);
-    look.draw(ctx, col);
-  });
-  const edge = rimColor || (col && col[0]);
-  if (edge) s = rim(s, edge, 2 * g.S);
   g.cache.set(key, s);
   return s;
 }
 
-const spark = (g) => g.sprite('pj|spark', -8, -8, 8, 8, (c) => { twinkle(c, 0, 0, 7); fillInk(c, WHITE, 1.5); });
+// ---- leaving the hand ----------------------------------------------------------------------------------------------
 
-function place(g, look, p, id, k, element, rimColor) {
-  const vx = num(p.vx);
-  const vy = num(p.vy);
+// The simulation starts a shot in the middle of the hero's chest, so that something right on top of him is still hit. It
+// ought to be seen to leave the bow. So a shot first seen near its owner is drawn beside its true path at first, on the
+// line from his hand, and slides onto it over the first stretch of its flight.
+const JOIN = 230; // how far it has flown, in world pixels, by the time it is where it says it is
+const flights = new WeakMap(); // Gfx -> Map(projectile id -> { x, y: where it was first seen, near: in its owner's hand, ox, oy: how far off its path, t })
+
+function flightOf(g, p, x, y, vx, vy) {
+  let all = flights.get(g);
+  if (!all) { all = new Map(); flights.set(g, all); }
+  let f = all.get(p.id);
+  if (!f || g.t < f.t || g.t - f.t > 0.5) {
+    if (all.size > 600) for (const [id, old] of all) if (g.t - old.t > 0.5) all.delete(id);
+    f = { x, y, ox: 0, oy: 0, near: false, t: g.t };
+    const hand = handOf(g, p.owner);
+    const v = Math.hypot(vx, vy);
+    if (hand && v > 0) {
+      const dx = hand.x - x;
+      const dy = hand.y - y;
+      const ux = vx / v;
+      const uy = vy / v;
+      const ahead = dx * ux + dy * uy;
+      const side = dx * -uy + dy * ux; // only the sideways part: along its path it is where the simulation has it
+      if (Math.abs(ahead) < 110 && Math.abs(side) < 60) { f.near = true; f.ox = -uy * side; f.oy = ux * side; }
+    }
+    all.set(p.id, f);
+  }
+  f.t = g.t;
+  return f;
+}
+
+// ---- drawing -------------------------------------------------------------------------------------------------------
+
+function place(g, look, p, id, k, element, danger, flight) {
+  let x = num(p.x);
+  let y = num(p.y);
+  let vx = num(p.vx);
+  let vy = num(p.vy);
+  let trail = true;
+  if (flight) {
+    const f = flightOf(g, p, x, y, vx, vy);
+    const gone = Math.hypot(x - f.x, y - f.y);
+    trail = !f.near || gone > 70; // no streak reaching back through the hand that threw it
+    if ((f.ox || f.oy) && gone < JOIN) {
+      const u = 1 - gone / JOIN;
+      const off = u * u * (3 - 2 * u);
+      const turn = (-6 * u * (1 - u) * Math.hypot(vx, vy)) / JOIN; // how fast it is sliding over
+      x += f.ox * off; y += f.oy * off;
+      vx += f.ox * turn; vy += f.oy * turn;
+    }
+  }
   let step = 0;
   let steps = 1;
+  const left = vx < 0;
   if (look.turn) {
     steps = TURN_STEPS;
     step = vx || vy ? ((Math.round((Math.atan2(vy, vx) / TAU) * steps) % steps) + steps) % steps : 0;
   } else if (look.spin) {
     steps = SPIN_STEPS;
-    step = ((Math.round((((vx < 0 ? -1 : 1) * (g.t * look.spin + id * 1.7)) / TAU) * steps) % steps) + steps) % steps;
+    step = ((Math.round((((left ? -1 : 1) * (g.t * look.spin + id * 1.7)) / TAU) * steps) % steps) + steps) % steps;
   } else if (look.flip) {
     steps = 2;
-    step = vx < 0 ? 1 : 0;
+    step = left ? 1 : 0;
   }
-  const s = sprite(g, look, element, rimColor, step, steps);
-  if (k === 1) g.blit(s, num(p.x), num(p.y));
-  else g.blitK(s, num(p.x), num(p.y), k);
+  const s = sprite(g, look, element, danger, step, steps, !!look.spin && left, !!look.streak && trail);
+  if (k === 1) g.blit(s, x, y);
+  else g.blitK(s, x, y, k);
 }
 
 /** Friendly projectiles: { id, owner, kind, x, y, vx, vy, size, element }. */
@@ -116,7 +214,7 @@ export function drawProjectiles(g, projectiles, left, right) {
     if (!p || !(p.x > left && p.x < right)) continue;
     const look = lookOf(p.kind, false);
     const k = look.grow && p.size > 0 ? clamp(p.size / look.grow, 0.8, 2.2) : 1;
-    place(g, look, p, idNum(p.id), Math.abs(k - 1) < 0.06 ? 1 : k, p.element, null);
+    place(g, look, p, idNum(p.id), Math.abs(k - 1) < 0.06 ? 1 : k, p.element, null, look !== LOOKS.rain && look !== LOOKS.wave && look !== LOOKS.keg);
   }
 }
 
@@ -126,13 +224,13 @@ export function drawShots(g, shots, left, right) {
     if (!p || !(p.x > left && p.x < right)) continue;
     const look = lookOf(p.kind, true);
     const id = idNum(p.id);
-    place(g, look, p, id, 1, null, p.deflected ? GOLD : RED);
+    place(g, look, p, id, 1, null, p.deflected ? GILT : HOT, false);
     if (p.deflected) {
       const f = Math.floor(g.t * 14) + id;
-      g.blitK(spark(g), num(p.x) + ((f * 7) % 13) - 6, num(p.y) + ((f * 5) % 11) - 5, 0.6 + (f % 3) * 0.25);
+      g.blitK(twinkle(g), num(p.x) + ((f * 7) % 13) - 6, num(p.y) + ((f * 5) % 11) - 5, 0.4 + (f % 3) * 0.2);
     }
   }
 }
 
 /** One projectile sprite by kind, pointing right: the Reaver's whirl borrows the axe. */
-export const projectileSprite = (g, kind, element) => sprite(g, lookOf(kind, false), element, null, 0, 1);
+export const projectileSprite = (g, kind, element) => sprite(g, lookOf(kind, false), element, null, 0, 1, false, false);
