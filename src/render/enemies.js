@@ -11,7 +11,7 @@
 
 import { ENEMIES } from '../data/enemies.js';
 import { ENEMY, SPAWN_TIME } from '../shared/contracts.js';
-import { ART, BRUTE, BURSTER, ENEMY_ART, FLYER, PILE, RUSHER, RUSHER_ARTS, SHOOTER, drawShield } from './enemy-art.js';
+import { ART, BRUTE, BRUTE_STRIDE, BURSTER, ENEMY_ART, FLYER, PILE, RUSHER, RUSHER_ARTS, SHOOTER, drawShield } from './enemy-art.js';
 import { bang, bubble, dirt, flame, smallStar, snow, zap } from './bits.js';
 import { INK, BONE, RED, GOLD, WHITE, STEEL, ELITE_COLOR } from './palette.js';
 import { P, burst, circ, fillInk, fillInkP, inkLine, poly, rr, seg } from './shapes.js';
@@ -201,11 +201,11 @@ function frameOf(g, k, e, id, sc) {
       return BURSTER.RUN + stride(e, id, 44 * sc, BURSTER.RUN_N);
     case ART.BRUTE:
       if (st === 'windup') return BRUTE.WIND + Math.min(BRUTE.WIND_N - 1, Math.floor(stT * 9));
-      if (st === 'charge') return BRUTE.CHARGE + stride(e, id, 120 * sc, BRUTE.CHARGE_N);
+      if (st === 'charge') return BRUTE.CHARGE + stride(e, id, 110 * sc, BRUTE.CHARGE_N);
       if (st === 'attack') return BRUTE.SLAM + (stT < 0.1 ? 0 : 1);
       if (st === 'stun') return BRUTE.STUN;
-      if (still || st === 'frozen' || st === 'spawn') return BRUTE.WALK;
-      return BRUTE.WALK + stride(e, id, 100 * sc, BRUTE.WALK_N);
+      if (still || st === 'frozen' || st === 'spawn') return BRUTE.IDLE;
+      return BRUTE.WALK + stride(e, id, BRUTE_STRIDE * sc, BRUTE.WALK_N);
     case ART.PILE:
       return stT > 1.4 && Math.floor(g.t * 11 + id) % 2 ? PILE.RATTLE : PILE.REST; // rattles before it gets back up
     default:
@@ -273,7 +273,7 @@ export function createEnemies(options = {}) {
     const t0 = clock();
     for (let n = 0; n < PREWARM_PER_FRAME && warmAt < POSES.length * 2 && (n === 0 || clock() - t0 < PREWARM_MS); n++, warmAt++) {
       const pose = POSES[warmAt >> 1];
-      if (warmAt & 1 && LARGE[pose >> 5]) continue; // a large pose has no copy facing right
+      if (warmAt & 1 && LARGE[pose >> 5] && !ENEMY_ART[pose >> 5].lit) continue; // a large pose has no copy facing right
       sprite(one, pose >> 5, pose & 31, AIM_LEVEL, 0, warmAt & 1, 0, 0);
     }
   }
@@ -314,7 +314,7 @@ export function createEnemies(options = {}) {
     const sc = z.sc;
     const shield = e.shield === true && art.shield ? 1 : 0;
     const a = k === ART.SHOOTER && (st === 'windup' || st === 'attack') ? aimStep(e.aim, right) : AIM_LEVEL;
-    const flip = right === 1 && LARGE[k]; // mirrored as it is drawn, from the pose that faces left
+    const flip = right === 1 && LARGE[k] && !art.lit; // mirrored as it is drawn, from the pose that faces left
     const s = sprite(z, k, frameOf(g, k, e, id, sc), a, shield, flip ? 0 : right, tintOf(g, k, e), elite);
     const up = s.up; // 1 unless this pose was baked smaller than it is drawn
     const x = num(e.x);

@@ -2,19 +2,46 @@
 
 import { rgba, mix, darken, lighten } from './color.js';
 import { MAT, pattern } from './tex.js';
-import { paint, spline, poly, ellipse, rrect, fold } from './paint.js';
-import { along, frame, seg } from './parts.js';
+import { paint, spline, poly, ellipse, rrect, fold, unitScale } from './paint.js';
+import { RAD, frame, ik, seg } from './parts.js';
 
-const FONT = "'Grandstander', 'Trebuchet MS', sans-serif";
+// Joints of the trunk, in its own frame, standing straight.
+const HIPS = [0, -66]; // it leans about this point
+const SHOULDER_N = [-30, -136];
+const SHOULDER_F = [31, -137];
+const HIP_N = [-15, -68];
+const HIP_F = [17, -70];
+const UPPER = 32.9; // the arm that holds the club; the far one is a little longer, because nobody measured
+const FORE = 30.3;
+const THIGH = 30.6;
+const SHIN = 29.4;
+const down = (a, len) => [-Math.sin(a * RAD) * len, Math.cos(a * RAD) * len];
+
+/** Standing about: what a pose leaves out, it takes from here. */
+const STAND = {
+  x: 0, bob: 0, lean: 0, footN: [-18, 0], footF: [26, 0], armN: [109, 158], armF: [-40, -2], club: 12,
+  belly: [0, 0], head: [0, 0], crown: 9, sway: 0, rattle: 0,
+};
 
 /**
  * The barrow knight: a very large, very well-fed champion of the dead, in plate made for a smaller man and a
- * crown made for a smaller head. Faces left, about 170 units to the top of his helm.
+ * crown made for a smaller head. About 170 units to the top of his helm.
+ * @param {object} [pose] angles are degrees in the picture, not off the trunk
+ *   x, bob     the trunk, forward (negative) and down
+ *   lean       how far it leans forward from the hips
+ *   footN, footF   [x, how far off the ground] of each ankle
+ *   armN, armF     [upper arm, forearm]: 0 hangs down, positive swings forward
+ *   club       which way the club points: 0 straight up, positive back over his shoulder, negative forward
+ *   belly      [x, y] the belly has swung out of place; it arrives everywhere a little after he does
+ *   head       [nod forward, sink]; crown: how far the crown has slipped
+ *   sway       how far the skirt trails behind; rattle: how far the loose plates have bounced
  */
-export function knight(ctx, K0, o = {}) {
-  const K = { ...K0, castScale: 2.6 };
+export function knight(ctx, K, pose) {
+  const p = { ...STAND, ...pose };
   const C = K.pal;
   const Ls = K.light.shadowCol;
+  const mt = ctx.getTransform();
+  const mirrored = mt.a * mt.d - mt.b * mt.c < 0; // painted facing right: the lettering has to be turned back
   const flesh = K.light.amb ? '#f1d3bd' : C.flesh; // pale flesh is what shows up at night
   const rust = (c, x, y, w, h, a = 0.85, u = 0.3) => { c.globalAlpha = a; c.fillStyle = pattern(c, 'rust', u, x, y); c.fillRect(x, y, w, h); c.globalAlpha = 1; };
   const plate = (P, box, kind, extra = {}) => paint(ctx, K, P, {
@@ -27,25 +54,30 @@ export function knight(ctx, K0, o = {}) {
   const blush = (c, x, y, rx, ry, a = 0.3, col = '#b97a70') => { const R = Math.max(rx, ry); const g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0)); c.save(); c.translate(x, y); c.scale(rx / R, ry / R); c.fillStyle = g; c.fillRect(-R, -R, 2 * R, 2 * R); c.restore(); };
 
   // --- joints ---
-  const shN = [-30, -136];
-  const elbowN = o.elbow || [-61, -147];
-  const wristN = o.wrist || [-72.5, -175];
-  const fistN = along(elbowN, wristN, Math.hypot(wristN[0] - elbowN[0], wristN[1] - elbowN[1]) + 8);
-  const shF = [31, -137];
-  const elbowF = [57, -106];
-  const wristF = [58, -78];
-  const hipN = [-15, -68]; const kneeN = [-21, -38]; const ankN = [-18, -9];
-  const hipF = [17, -70]; const kneeF = [22, -40]; const ankF = [26, -9];
+  const lean = p.lean;
+  const intoTrunk = () => { ctx.save(); ctx.translate(p.x + HIPS[0], p.bob + HIPS[1]); ctx.rotate(-lean * RAD); ctx.translate(-HIPS[0], -HIPS[1]); };
+  const fromTrunk = ([x, y]) => { const c = Math.cos(lean * RAD); const n = Math.sin(lean * RAD); const dx = x - HIPS[0]; const dy = y - HIPS[1]; return [p.x + HIPS[0] + dx * c + dy * n, p.bob + HIPS[1] - dx * n + dy * c]; };
+  const limbFrom = (at, angle, len) => { const d = down(angle + lean, len); return [at[0] + d[0], at[1] + d[1]]; };
+  const elbowN = limbFrom(SHOULDER_N, p.armN[0], UPPER);
+  const wristN = limbFrom(elbowN, p.armN[1], FORE);
+  const fistN = limbFrom(elbowN, p.armN[1], FORE + 8);
+  const elbowF = limbFrom(SHOULDER_F, p.armF[0], 40.5);
+  const wristF = limbFrom(elbowF, p.armF[1], 28);
 
-  // --- the far arm, hanging at his back ---
-  seg(ctx, K, shF, elbowF, 25, 19, flesh, skinTex, { far: 0.75, bulge: 0.06 });
+  // --- the far arm, at his back ---
+  intoTrunk();
+  seg(ctx, K, SHOULDER_F, elbowF, 25, 19, flesh, skinTex, { far: 0.75, bulge: 0.06 });
   seg(ctx, K, elbowF, wristF, 18, 13.5, flesh, skinTex, {
     far: 0.75,
     on: (len) => { const f = spline([[-7, len - 2], [7, len - 2], [7.6, len + 7], [3, len + 11], [-5.5, len + 10], [-7.8, len + 4]], true, 0.6); paint(ctx, K, f, { col: flesh, box: [-7.8, len - 2, 7.6, len + 11], kind: 'ball', tex: skinTex, far: 0.75, ao: 0.75 }); },
   });
+  ctx.restore();
 
   // --- legs: thick, short for what they carry; wrapped shins with a plate strapped on that will not go round ---
-  const leg = (hipP, knee, ank, far) => {
+  const leg = (hip, [fx, lift], far) => {
+    const hipP = fromTrunk(hip);
+    const ank = [fx, -9 - lift];
+    const knee = ik(hipP, ank, THIGH, SHIN, 1);
     seg(ctx, K, hipP, knee, 31, 23, mix(C.hose, C.soilDark, 0.35), MAT.wool, { far, texUnit: 2, detail: (c) => { fold(c, K, [[-10, 22], [0, 26], [10, 21]], 1.2, 0.5); fold(c, K, [[-6, 8], [-3, 16], [-5, 24]], 1, 0.35); } });
     seg(ctx, K, knee, ank, 22, 14.5, mix(C.linen, C.soil, 0.45), MAT.linen, {
       far, bulge: 0.1, texUnit: 2,
@@ -57,23 +89,28 @@ export function knight(ctx, K0, o = {}) {
         plate(gr, [-10.8, 1.6, -0.6, len - 2.4], 'cyl', { axis: 'y', far, u: 0.3, detail: (c) => { fold(c, K, [[-6.2, 3], [-6.6, len - 4]], 0.6, 0.4); rivets(c, [[-2.6, 9.3], [-2.9, 21.3]], 0.8); } });
       },
     });
-    const [ax, ay] = ank;
-    const shoe = spline([[ax + 8.4, ay - 4, 0.4], [ax + 9, -0.2, 0.3], [ax - 19, -0.2, 0.3], [ax - 20.4, -3.8], [ax - 12.5, -8.6], [ax - 6, ay - 2.6]], true, 0.55);
-    plate(shoe, [ax - 20.4, ay - 4, ax + 9, 0], 'cyl', { axis: 'x', far, u: 0.3, detail: (c) => { for (const xx of [-15.4, -11.2, -7]) fold(c, K, [[ax + xx, -0.4], [ax + xx + 2.6, -5], [ax + xx + 6, -8.6]], 0.6, 0.5); } });
+    frame(ctx, ank, Math.min(24, lift * 1.6), () => { // toes up a little as it comes through
+      const shoe = spline([[8.4, -4, 0.4], [9, 8.8, 0.3], [-19, 8.8, 0.3], [-20.4, 5.2], [-12.5, 0.4], [-6, -2.6]], true, 0.55);
+      plate(shoe, [-20.4, -4, 9, 9], 'cyl', { axis: 'x', far, u: 0.3, detail: (c) => { for (const xx of [-15.4, -11.2, -7]) fold(c, K, [[xx, 8.6], [xx + 2.6, 4], [xx + 6, 0.4]], 0.6, 0.5); } });
+    });
   };
-  leg(hipF, kneeF, ankF, 0.7);
-  leg(hipN, kneeN, ankN, 0);
+  leg(HIP_F, p.footF, 0.7);
+  leg(HIP_N, p.footN, 0);
+
+  intoTrunk(); // everything from here up leans together
 
   // --- what is left of a surcoat, in what was once a royal colour ---
-  const rag = spline([[-27, -66, 0.3], [-29, -44], [-26, -31, 0.25], [-21, -35, 0.25], [-16.5, -27, 0.25], [-10, -33, 0.25], [-4, -26, 0.25], [2, -34, 0.25], [8.5, -29, 0.25], [13, -44], [14, -66, 0.3]], true, 0.5);
+  const hem = (x, y, t) => [x + p.sway * (y + 66) / 38, y, t]; // it hangs from the belt, so the hem swings the furthest
+  const rag = spline([[-27, -66, 0.3], hem(-29, -44), hem(-26, -31, 0.25), hem(-21, -35, 0.25), hem(-16.5, -27, 0.25), hem(-10, -33, 0.25), hem(-4, -26, 0.25), hem(2, -34, 0.25), hem(8.5, -29, 0.25), hem(13, -44), [14, -66, 0.3]], true, 0.5);
   paint(ctx, K, rag, {
-    col: C.plum, box: [-29, -66, 14, -26], kind: 'cyl', axis: 'y', tex: MAT.linen, texUnit: 2, ao: 0.6,
-    detail: (c) => { for (const x of [-20, -10, 0, 8]) fold(c, K, [[x * 0.8 - 4, -64], [x - 1, -46], [x, -30]], 1.1, 0.5); c.globalAlpha = 0.5 * K.wear + 0.3; c.fillStyle = pattern(c, 'grime', 0.5, 4, 2); c.fillRect(-30, -52, 46, 28); c.globalAlpha = 1; },
+    col: C.plum, box: [-29 + Math.min(0, p.sway), -66, 14 + Math.max(0, p.sway), -26], kind: 'cyl', axis: 'y', tex: MAT.linen, texUnit: 2, ao: 0.6,
+    detail: (c) => { for (const x of [-20, -10, 0, 8]) fold(c, K, [[x * 0.8 - 4, -64], hem(x - 1, -46), hem(x, -30)], 1.1, 0.5); c.globalAlpha = 0.5 * K.wear + 0.3; c.fillStyle = pattern(c, 'grime', 0.5, 4, 2); c.fillRect(-42, -52, 70, 28); c.globalAlpha = 1; },
   });
   // the belt and what hangs from it: two little plates meant to cover the thighs
-  const beltP = spline([[-47, -71], [-20, -64], [10, -65], [43, -73], [44, -65], [10, -57], [-20, -56], [-48, -63]], true, 0.5);
-  paint(ctx, K, beltP, { col: C.leatherDark, box: [-48, -73, 44, -56], kind: 'cyl', axis: 'x', tex: MAT.leather, texUnit: 2, ao: 0.6 });
-  for (const [x, a, far] of [[26, -8, 0.5], [-36, 9, 0]]) {
+  const beltP = spline([[-42, -71], [-20, -64], [10, -65], [36, -72], [36, -64], [10, -57], [-20, -56], [-42, -63]], true, 0.5);
+  paint(ctx, K, beltP, { col: C.leatherDark, box: [-43, -73, 37, -56], kind: 'cyl', axis: 'x', tex: MAT.leather, texUnit: 2, ao: 0.6 });
+  for (const [x, a0, far] of [[26, -8, 0.5], [-36, 9, 0]]) {
+    const a = a0 - p.sway * 0.9 - p.rattle * 3;
     frame(ctx, [x, -62], a, () => {
       const t = spline([[-8.6, 0, 0.3], [8.6, 0, 0.3], [9.2, 17], [0, 23], [-9.2, 17]], true, 0.4);
       plate(t, [-9.2, 0, 9.2, 23], 'cyl', { axis: 'y', far, u: 0.3, detail: (c) => { fold(c, K, [[0, 2], [0, 21]], 0.7, 0.4); rivets(c, [[-5.4, 3], [5.4, 3]], 0.9); } });
@@ -94,6 +131,10 @@ export function knight(ctx, K0, o = {}) {
     },
   });
   const belly = spline([[-40, -124], [-53, -104], [-56, -84], [-49, -66], [-32, -56], [-10, -55], [10, -63], [21, -82], [20, -104], [8, -120], [-16, -128]], true, 0.62);
+  ctx.save();
+  ctx.translate(p.belly[0] - 16, p.belly[1] - 126); // it hangs from the ribs: what moves is the bottom of it
+  ctx.transform(1, 0, p.belly[0] * 0.012, 1 + p.belly[1] * 0.012, 0, 0);
+  ctx.translate(16, 126);
   paint(ctx, K, belly, {
     col: flesh, box: [-56, -128, 21, -55], kind: 'ball', tex: skinTex, ao: 0.5, light: 0.85, contour: false, castK: 0.8, rim: false,
     detail: (c) => {
@@ -116,8 +157,15 @@ export function knight(ctx, K0, o = {}) {
       c.strokeStyle = rgba(C.tattoo, 0.75); c.lineWidth = 1.15; c.stroke(heart);
       const band = new Path2D(); band.moveTo(-16.5, -3.4); band.quadraticCurveTo(0, -6.4, 16.5, -5.2); band.lineTo(17.2, 3.4); band.quadraticCurveTo(0, 2.4, -15.8, 5.2); band.closePath();
       c.fillStyle = mix(flesh, '#ffffff', 0.12); c.fill(band); c.strokeStyle = rgba(C.tattoo, 0.75); c.lineWidth = 1; c.stroke(band);
-      c.fillStyle = rgba(C.tattoo, 0.85); c.font = `900 8.4px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-      c.rotate(-0.05); c.fillText('MUM', 0.5, 2.9);
+      // lettered by hand, not set in a font; and it reads the right way whichever way he faces
+      if (mirrored) c.scale(-1, 1);
+      c.rotate(mirrored ? 0.03 : -0.05);
+      c.strokeStyle = rgba(C.tattoo, 0.9); c.lineWidth = 1.75; c.lineCap = 'round'; c.lineJoin = 'round';
+      c.beginPath();
+      c.moveTo(-11.2, 2.6); c.lineTo(-10.4, -3.0); c.lineTo(-7.9, 0.6); c.lineTo(-5.6, -3.2); c.lineTo(-4.6, 2.5);
+      c.moveTo(-2.3, -3.2); c.bezierCurveTo(-2.9, 3.8, 2.9, 3.6, 2.3, -3.4);
+      c.moveTo(4.7, 2.3); c.lineTo(5.5, -3.5); c.lineTo(7.9, 0.2); c.lineTo(10.2, -3.7); c.lineTo(11.2, 2.0);
+      c.stroke();
       c.restore();
     },
   });
@@ -127,8 +175,14 @@ export function knight(ctx, K0, o = {}) {
     paint(ctx, K, pl, { col: C.plaster, box: [-9.5, -3.9, 9.5, 3.9], kind: 'cyl', axis: 'x', tex: MAT.linen, ao: 0.5, castK: 0.6, detail: (c) => { c.fillStyle = rgba(lighten(C.plaster, 0.3), 0.8); c.fillRect(-3.2, -3.9, 6.4, 7.8); c.fillStyle = rgba(darken(C.plaster, 0.4), 0.6); for (const x of [-6.9, -5.2, 5.2, 6.9]) for (const y of [-1.3, 1.3]) { c.beginPath(); c.arc(x, y, 0.36, 0, Math.PI * 2); c.fill(); } } });
   });
 
+  // its edge pixels are only half covered by the shading above, and pale flesh on pale flesh shows them as a dotted line
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.strokeStyle = rgba(mix(flesh, Ls, 0.75), 0.55); ctx.lineWidth = 1.7 / Math.min(1.7, unitScale(ctx)); ctx.stroke(belly);
+  ctx.restore();
+
   // --- the breastplate: it was made for somebody else, and sits on him like a bib. The straps do what they can ---
   for (const [x1, y1, x2, y2] of [[18, -122, 45, -112], [16, -138, 43, -131]]) { const P = poly([[x1, y1 - 2.2], [x2, y2 - 2.2], [x2, y2 + 2.2], [x1, y1 + 2.2]]); paint(ctx, K, P, { col: C.leather, box: [x1, Math.min(y1, y2) - 3, x2, Math.max(y1, y2) + 3], kind: 'cyl', axis: 'x', tex: MAT.leather, texUnit: 2, ao: 0.5 }); }
+  ctx.save(); ctx.translate(0, p.rattle);
   const bp = spline([[-30, -147, 0.4], [-38, -134], [-39, -121, 0.4], [-33, -115, 0.35], [-8, -112, 0.4], [16, -116, 0.35], [21, -123, 0.4], [20, -137], [13, -148, 0.4], [-8, -151]], true, 0.6);
   plate(bp, [-39, -151, 21, -112], 'ball', {
     u: 0.42, light: 1.2, rimK: 0.35,
@@ -141,8 +195,9 @@ export function knight(ctx, K0, o = {}) {
       c.strokeStyle = rgba(K.light.keyCol, 0.45); c.lineWidth = 0.6; c.beginPath(); c.ellipse(1, -133, 4.4, 3.2, 0.3, 0.6, 2.6); c.stroke();
     },
   });
+  ctx.restore();
   // far shoulder plate, behind the helm
-  plate(ellipse(31, -142, 13, 9.5, 0.3), [18, -152, 44, -132], 'ball', { far: 0.7, u: 0.35 });
+  plate(ellipse(31, -142 + p.rattle * 1.4, 13, 9.5, 0.3), [18, -154, 44, -129], 'ball', { far: 0.7, u: 0.35 });
 
   // --- neck, chins, and the helm perched on top: a bucket that stops at the ears ---
   const chins = spline([[-20, -149], [-25.5, -153], [-24.5, -159, 0.5], [-19, -162], [5, -162], [9.5, -157], [9, -150], [-5, -146]], true, 0.6);
@@ -150,7 +205,7 @@ export function knight(ctx, K0, o = {}) {
     col: flesh, box: [-25.5, -162, 9.5, -146], kind: 'cyl', axis: 'x', tex: skinTex, ao: 0.6,
     detail: (c) => { blush(c, -17, -156, 10, 5, 0.42); fold(c, K, [[-23.5, -154.6], [-12, -150.4], [6, -153.6]], 0.8, 0.55); c.fillStyle = rgba('#4d4038', 0.3); c.beginPath(); c.ellipse(-17, -157.5, 8, 3.4, 0.1, 0, Math.PI * 2); c.fill(); },
   });
-  frame(ctx, [-7, -158], -4, () => {
+  frame(ctx, [-7, -158 + p.head[1]], -4 - p.head[0], () => {
     const helm = spline([[-11.4, 1.5, 0.3], [-12.4, -11, 0.4], [-10.4, -21], [0, -24.6], [10.4, -21], [12.4, -11, 0.4], [11.4, 1.5, 0.3], [0, 2.8]], true, 0.6);
     plate(helm, [-12.5, -24.7, 12.5, 2.8], 'cyl', {
       axis: 'y', u: 0.26, light: 1.15,
@@ -165,15 +220,14 @@ export function knight(ctx, K0, o = {}) {
       },
     });
     // the crown: gold, three points, and no bigger than an egg cup
-    frame(ctx, [1.6, -24.6], 9, () => {
+    frame(ctx, [1.6 + Math.max(0, p.crown - 9) * 0.16, -24.6 + Math.max(0, p.crown - 9) * 0.07], p.crown, () => {
       const crown = poly([[-5.6, 0.9], [-6.2, -5.4], [-3.7, -2.7], [-2.0, -6.9], [0, -3.1], [2.0, -6.9], [3.7, -2.7], [6.2, -5.4], [5.6, 0.9]]);
       paint(ctx, K, crown, { col: C.gold, box: [-6.2, -6.9, 6.2, 0.9], kind: 'cyl', axis: 'y', tex: MAT.tin, gloss: 1.2, ao: 0.6, light: 1.5, detail: (c) => { c.fillStyle = rgba(darken(C.gold, 0.35), 0.8); c.fillRect(-6.4, -0.6, 12.8, 0.5); c.fillStyle = C.tomato; c.beginPath(); c.arc(0, -1.5, 0.95, 0, Math.PI * 2); c.fill(); c.fillStyle = C.gem; c.beginPath(); c.arc(-3.7, -1.3, 0.7, 0, Math.PI * 2); c.arc(3.7, -1.3, 0.7, 0, Math.PI * 2); c.fill(); } });
     });
   });
 
   // --- the near arm, raised, and the club in its fist ---
-  const clubA = o.club ?? 12;
-  frame(ctx, fistN, clubA, () => {
+  frame(ctx, fistN, p.club + lean, () => {
     // half a tree, banded with iron, the bark still on in places
     const len = 66;
     const P = spline([[-3.6, 12, 0.4], [-3.8, -6], [-5.6, -len * 0.45], [-10.6, -len * 0.72], [-11.8, -len * 0.9], [-6.4, -len - 3.2], [5.4, -len - 2.8], [11.6, -len * 0.88], [10.4, -len * 0.7], [5.6, -len * 0.45], [3.8, -6], [3.6, 12, 0.4]], true, 0.6);
@@ -186,7 +240,7 @@ export function knight(ctx, K0, o = {}) {
       },
     });
   });
-  seg(ctx, K, shN, elbowN, 27, 20, flesh, skinTex, { bulge: 0.08, detail: (c) => { blush(c, 0, 33, 11, 8, 0.35); } });
+  seg(ctx, K, SHOULDER_N, elbowN, 27, 20, flesh, skinTex, { bulge: 0.08, detail: (c) => { blush(c, 0, 33, 11, 8, 0.35); } });
   seg(ctx, K, elbowN, wristN, 20, 14, flesh, skinTex, {
     on: (len) => {
       // a vambrace that has been let out as far as it will go, and then a bit
@@ -201,8 +255,9 @@ export function knight(ctx, K0, o = {}) {
     },
   });
   // the near shoulder plate sits on top of everything: a saucer on a ham
-  frame(ctx, [-33, -140], -20, () => {
+  frame(ctx, [-33, -140 + p.rattle * 1.4], -20 + (p.armN[0] + lean - 109) * 0.12, () => {
     const pd = spline([[-14.5, 3.4], [-13.5, -4.6], [-4, -9.6], [8, -8.2], [14.5, -1.4], [13.4, 5.6], [0, 8.6]], true, 0.6);
     plate(pd, [-14.5, -9.6, 14.5, 8.6], 'ball', { u: 0.36, light: 1.2, detail: (c) => { c.strokeStyle = rgba(Ls, 0.5); c.lineWidth = 1.1; c.beginPath(); c.moveTo(-13.5, 2.2); c.quadraticCurveTo(0, 7.4, 13, 3.6); c.stroke(); rivets(c, [[-9.5, 3.6], [0, 6.0], [9.5, 3.9]], 0.85); } });
   });
+  ctx.restore();
 }

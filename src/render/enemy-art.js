@@ -7,11 +7,12 @@
 // elite's shield hangs in front of it, as [x, y, size].
 
 import {
-  INK, BONE, RED, GOLD, WHITE, WOOD, STONE, STONE_LIGHT, BLUSH, BLOAT, BLOAT_LIGHT,
+  INK, BONE, RED, GOLD, WHITE, WOOD, BLOAT, BLOAT_LIGHT,
   ELITE_COLOR,
 } from './palette.js';
-import { P, TAU, burst, circ, ell, fillInk, fillInkP, ink2, inkLine, inkLineP, rr, seg } from './shapes.js';
+import { P, TAU, burst, circ, ell, fillInk, fillInkP, ink2, inkLine, seg } from './shapes.js';
 import { crow } from './art/crow.js';
+import { knight } from './art/knight.js';
 import { skeleton } from './art/skeleton.js';
 
 /** Two small crosses for a stunned face. */
@@ -173,64 +174,53 @@ function drawBurster(ctx, f) {
   burst(ctx, 6, hy - 18, f % 2 ? 6.5 : 5, 2.2, 5, f * 0.5); fillInk(ctx, GOLD, 1.8);
 }
 
-// ---- brute: the big lad, crown and club ---------------------------------------------------------------------------
+// ---- brute: the barrow knight (art/knight.js), and at 1.4 times the size the champion -----------------------------
 
-export const BRUTE = { WALK: 0, WALK_N: 8, WIND: 8, WIND_N: 3, CHARGE: 11, CHARGE_N: 4, SLAM: 15, SLAM_N: 2, STUN: 17 };
+export const BRUTE = { WALK: 0, WALK_N: 8, IDLE: 8, WIND: 9, WIND_N: 3, CHARGE: 12, CHARGE_N: 4, SLAM: 16, SLAM_N: 2, STUN: 18 };
+const BRUTE_SIZE = 0.92; // the figure is drawn about 184 units tall, and stands 170
+const BRUTE_STEP = 21; // how far each foot goes ahead of him and behind
+export const BRUTE_STRIDE = 4 * BRUTE_STEP * BRUTE_SIZE; // world px one walk cycle covers, so that a foot stays where it was put down
 
-function drawBrute(ctx, f) {
-  let lean = 0; // radians; positive leans back (the pose faces left)
-  let club = 0; // rotation of the club about the shoulder; positive swings it up and back
-  let footL = 0;
-  let footR = 0;
-  let bounce = 0;
-  let face = 0; // 0 scowl, 1 roar, 2 dizzy
-  if (f < BRUTE.WIND) {
-    const a = (f / BRUTE.WALK_N) * TAU;
-    const w = Math.sin(a);
-    lean = w * 0.04; footL = Math.max(0, w) * 5; footR = Math.max(0, -w) * 5; club = 0.07 * Math.cos(a); bounce = -Math.abs(w) * 1.5;
-  } else if (f < BRUTE.CHARGE) {
-    const q = (f - BRUTE.WIND) / (BRUTE.WIND_N - 1);
-    lean = 0.05 + 0.13 * q; club = 0.5 + 0.8 * q; bounce = 2 * q; face = 1;
-  } else if (f < BRUTE.SLAM) {
-    const a = ((f - BRUTE.CHARGE) / BRUTE.CHARGE_N) * TAU;
-    const w = Math.sin(a);
-    lean = -0.2; club = -0.95; footL = Math.max(0, w) * 9; footR = Math.max(0, -w) * 9; bounce = -Math.abs(w) * 3; face = 1;
-  } else if (f < BRUTE.STUN) {
-    const k = f - BRUTE.SLAM;
-    lean = -0.12 - 0.05 * k; club = -1.42 - 0.13 * k; bounce = k * 2; face = 1;
-  } else { lean = 0.07; club = -1.78; bounce = 2; face = 2; }
-
-  rr(ctx, -24, -13 - footL, 18, 13, 5); fillInk(ctx, STONE);
-  rr(ctx, 8, -13 - footR, 18, 13, 5); fillInk(ctx, STONE);
-  ctx.translate(0, bounce);
-  ctx.rotate(lean);
-  ell(ctx, 0, -67, 52, 62); fillInk(ctx, STONE, 4);
-  ctx.fillStyle = STONE_LIGHT; ell(ctx, -4, -51, 30, 34); ctx.fill();
-  inkLineP(ctx, P('M-22 -63Q-4 -55 14 -63M-20 -47Q-4 -39 12 -47M-16 -31Q-4 -25 8 -31'), 2.5);
-  ctx.save();
-  ctx.translate(27, -91); ctx.rotate(-0.35);
-  rr(ctx, -11, -4.5, 22, 9, 4.5); fillInk(ctx, BLUSH, 2);
-  ctx.restore();
-  // the club is the arm: a spoon of a thing
-  ctx.save();
-  ctx.translate(-40, -79); ctx.rotate(club);
-  ctx.beginPath(); seg(ctx, 0, 0, -46, -50); ink2(ctx, WOOD, 11, 17);
-  ell(ctx, -54, -60, 16, 21, -0.733); fillInk(ctx, WOOD, 3.5);
-  ctx.restore();
-  // head and crown
-  circ(ctx, -4, -139, 16); fillInk(ctx, BONE, 3.5);
-  ctx.save();
-  if (face === 2) { ctx.translate(-4, -151); ctx.rotate(0.45); ctx.translate(10, 151 - 2); }
-  fillInkP(ctx, P('M-16 -151L-14 -163L-9 -155L-4 -165L1 -155L6 -163L8 -151Z'), GOLD, 2.5);
-  ctx.restore();
-  if (face === 2) {
-    crossEyes(ctx, -10, -138, 0, -138, 2.6);
-    ctx.beginPath(); ctx.moveTo(-10, -129); ctx.quadraticCurveTo(-5, -132, 0, -129); inkLine(ctx, 2.2);
-  } else {
-    ctx.beginPath(); seg(ctx, -15, -145 - face, -7, -142); seg(ctx, 6, -145 - face, -1, -142); inkLine(ctx, 2.5);
-    ctx.fillStyle = INK; circ(ctx, -10, -138, 2.3); ctx.fill(); circ(ctx, 0, -138, 2.3); ctx.fill();
-    if (face === 1) { ell(ctx, -5, -130, 4.5, 3.2); ctx.fill(); }
-  }
+/** One foot of a walk, `ph` into its cycle: on the ground it goes back with the ground, then it is swung through. */
+function tread(ph, at, step, high) {
+  const t = ((ph / TAU) % 1 + 1) % 1;
+  return t < 0.5 ? [at + step * (4 * t - 1), 0] : [at + step * Math.cos((t - 0.5) * TAU), high * Math.sin((t - 0.5) * TAU)];
+}
+/** A waddle: the weight goes over each foot in turn, and the belly, the plates and the club all get there late. */
+function bruteWalk(f) {
+  const ph = (f / BRUTE.WALK_N) * TAU;
+  const two = ph * 2; // everything that happens once a step
+  return {
+    bob: 2 + 2.2 * Math.cos(two), lean: 2 + 3 * Math.sin(ph + 0.4), footN: tread(ph, -13, BRUTE_STEP, 9), footF: tread(ph + Math.PI, 17, BRUTE_STEP, 9),
+    armN: [104 + 4 * Math.sin(ph), 152 + 6 * Math.sin(ph - 0.6)], club: 12 + 7 * Math.sin(ph - 1), armF: [-30 - 13 * Math.sin(ph), 6 - 12 * Math.sin(ph)],
+    belly: [2 * Math.sin(ph - 0.7), 2.6 * Math.cos(two - 1.1)], head: [2 * Math.sin(ph), 0.8 * Math.cos(two - 0.6)], rattle: 0.9 * Math.cos(two - 1.5), sway: 3 - 4 * Math.sin(ph), crown: 9 + 2 * Math.sin(two),
+  };
+}
+/** The charge: head down, belly first, club trailing. */
+function bruteCharge(f) {
+  const ph = (f / BRUTE.CHARGE_N) * TAU + 0.4;
+  const two = ph * 2;
+  return {
+    x: -3, bob: 5 + 3.4 * Math.cos(two), lean: 23 + 2 * Math.sin(ph), footN: tread(ph, -10, 30, 17), footF: tread(ph + Math.PI, 18, 30, 17),
+    armN: [104 + 6 * Math.sin(ph), 170], club: 40 + 7 * Math.sin(two), armF: [38 - 40 * Math.sin(ph), 84 - 30 * Math.sin(ph)],
+    belly: [-3 + 1.5 * Math.cos(two), 4 * Math.cos(two - 1.1)], head: [-6, 1.2 * Math.cos(two - 0.6)], rattle: 1.6 * Math.cos(two - 1.5), sway: 13 + 4 * Math.sin(two), crown: 16,
+  };
+}
+const BRUTE_POSE = {
+  [BRUTE.IDLE]: {},
+  // the club goes back, and he goes with it
+  [BRUTE.WIND]: { lean: -3, bob: 1, armN: [122, 172], club: 38, armF: [-18, 24], belly: [-1, -1], head: [2, 0], sway: -2 },
+  [BRUTE.WIND + 1]: { x: 2, lean: -9, bob: 2, footN: [-22, 2], armN: [136, 194], club: 78, armF: [14, 58], belly: [-3, -2], head: [5, 0], sway: -5, crown: 14 },
+  [BRUTE.WIND + 2]: { x: 5, lean: -13, bob: 5, footN: [-29, 9], armN: [146, 204], club: 100, armF: [40, 84], belly: [-4, -2], head: [8, 1], sway: -8, crown: 20 },
+  // and down it comes
+  [BRUTE.SLAM]: { x: -4, lean: 20, bob: 4, footN: [-34, 0], footF: [30, 0], armN: [70, 84], club: -92, armF: [-52, -20], belly: [-4, 2], head: [-4, 0], sway: 8, crown: 2 },
+  [BRUTE.SLAM + 1]: { x: -6, lean: 30, bob: 8, footN: [-36, 0], footF: [30, 0], armN: [44, 44], club: -133, armF: [-70, -44], belly: [-3, 5], head: [-10, 2], sway: 5, rattle: 1.6, crown: 24 },
+  // winded, and leaning on it
+  [BRUTE.STUN]: { x: 2, lean: 15, bob: 8, footN: [-22, 0], footF: [30, 0], armN: [40, 66], club: -169, armF: [8, 26], belly: [-1, 5], head: [9, 3], sway: 1, rattle: 1, crown: 40 },
+};
+function drawBrute(ctx, f, kit) {
+  ctx.scale(BRUTE_SIZE, BRUTE_SIZE);
+  knight(ctx, kit.KBIG, f < BRUTE.WALK_N ? bruteWalk(f) : f >= BRUTE.CHARGE && f < BRUTE.SLAM ? bruteCharge(f - BRUTE.CHARGE) : BRUTE_POSE[f]);
 }
 
 // ---- pile: what is left of a Risen, for now --------------------------------------------------------------------
@@ -278,7 +268,7 @@ export const ENEMY_ART = [
   { name: 'shooter', box: [-46, -92, 38, 8], h: 64, w: 14, frames: 13, lit: true, shield: [-16, -22, 0.9], draw: drawShooter },
   { name: 'flyer', box: [-36, -52, 36, 26], h: 26, w: 18, frames: 16, lit: true, shield: [-15, -6, 0.62], draw: (c, f, aim, kit) => drawFlyer(c, f, false, kit) },
   { name: 'burster', box: [-36, -80, 32, 4], h: 64, w: 22, frames: 8, shield: [-21, -25, 1.05], draw: drawBurster },
-  { name: 'brute', box: [-166, -208, 80, 6], h: 166, w: 54, frames: 18, shield: [-54, -56, 2.5], draw: drawBrute },
+  { name: 'brute', box: [-164, -246, 108, 12], h: 172, w: 52, frames: 19, lit: true, shield: [-54, -56, 2.5], draw: (c, f, aim, kit) => drawBrute(c, f, kit) },
   { name: 'pile', box: [-24, -32, 28, 4], h: 24, w: 18, frames: 2, shield: null, draw: drawPile },
   { name: 'rusher-colander', box: [-40, -90, 36, 5], h: 68, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f, aim, kit) => drawRusher(c, f, 2, kit) },
   { name: 'rusher-arm', box: [-40, -90, 36, 5], h: 61, w: 14, frames: 13, lit: true, shield: [-15, -24, 1], draw: (c, f, aim, kit) => drawRusher(c, f, 3, kit) },
