@@ -4,7 +4,7 @@ import { rng } from './rand.js';
 import { rgba, mix, darken, lighten } from './color.js';
 import { MAT, pattern } from './tex.js';
 import { paint, poly, ellipse, rrect, spline, glow } from './paint.js';
-import { grime, leaf, rivet, rust, thread, tube, wound } from './items-parts.js';
+import { grime, leaf, rust, thread, tube, wound } from './items-parts.js';
 
 const TAU = Math.PI * 2;
 
