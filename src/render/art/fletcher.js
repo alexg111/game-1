@@ -387,6 +387,6 @@ function aimArms(act, b) {
 /** Knocked flat: the bow lies along him, held to his chest out of habit; the other arm is thrown out past his head. */
 function limp({ neck, shBow, shDraw }) {
   const nockTo = [neck[0] - 10.5, neck[1] + 17];
-  const hand = [shDraw[0] + 0.5, shDraw[1] - 22];
-  return { turn: 0, nockTo, fist: [nockTo[0] + 0.4, nockTo[1] + 2], grip: nockTo, string: nockTo, hand, elbowBow: ik(shBow, nockTo, UPPER, FORE, 1), elbowDraw: [shDraw[0] - 1.5, shDraw[1] - 11] };
+  const hand = [shDraw[0] - 4, shDraw[1] - 21];
+  return { turn: 0, nockTo, fist: [nockTo[0] + 0.4, nockTo[1] + 2], grip: nockTo, string: nockTo, hand, elbowBow: ik(shBow, nockTo, UPPER, FORE, 1), elbowDraw: [shDraw[0] - 3, shDraw[1] - 11] };
 }

@@ -259,9 +259,11 @@ function shade(g, fig, x, y, s, floor, m) {
   ctx.save();
   if (floor.ledge) { g.world(); ctx.beginPath(); ctx.rect(floor.x0, floor.y - 20, floor.x1 - floor.x0, 40); ctx.clip(); }
   const sm = soften(g, fig, G.col, SMALL, m);
-  ctx.setTransform(SMALL, 0, -side * G.shear * SMALL, -flat * SMALL, (x + side * G.shear * up) * g.S + g.ox, (floor.y + flat * up) * g.S + g.oy);
-  ctx.globalAlpha = (G.passes > 1 ? 0.66 : 0.4) * fade * fade;
-  ctx.drawImage(sm.img, -sm.ox, -sm.oy);
+  ctx.globalAlpha = (G.passes > 1 ? 0.36 : 0.2) * fade * fade;
+  for (const off of [-1.4, 0, 1.4]) { // squashed flat it would have hard edges: three of them, a little apart, are soft
+    ctx.setTransform(SMALL, 0, -side * G.shear * SMALL, -flat * SMALL, (x + side * G.shear * up) * g.S + g.ox, (floor.y + 0.6 + off + flat * up) * g.S + g.oy);
+    ctx.drawImage(sm.img, -sm.ox, -sm.oy);
+  }
   g.dirty();
   if (up > 6 || s.down) {
     ctx.globalAlpha = 0.55 * fade;
@@ -277,7 +279,7 @@ function shade(g, fig, x, y, s, floor, m) {
   g.dirty();
 }
 
-/** Soft light all round him: a glow in the air, and his own shape a little larger than himself. */
+/** Soft light all round him: a glow in the air, and (given a `fig`) his own shape a little larger than himself. */
 function halo(g, fig, x, y, color, amount, m) {
   const { ctx } = g;
   const air = g.sprite(`hero|glow${color}`, -62, -70, 62, 70, (c) => {
@@ -289,16 +291,18 @@ function halo(g, fig, x, y, color, amount, m) {
   ctx.globalCompositeOperation = 'screen';
   ctx.globalAlpha = Math.min(1, amount * 0.85);
   g.blit(air, x, y - 38);
-  const sm = soften(g, fig, color, SOFTEST, m);
-  ctx.globalAlpha = amount * 0.26;
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * TAU;
-    ctx.setTransform(SOFTEST, 0, 0, SOFTEST, x * g.S + g.ox + Math.cos(a) * 3 * g.S, y * g.S + g.oy + Math.sin(a) * 3 * g.S);
-    ctx.drawImage(sm.img, -sm.ox, -sm.oy);
+  if (fig) {
+    const sm = soften(g, fig, color, SOFTEST, m);
+    ctx.globalAlpha = amount * 0.26;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU;
+      ctx.setTransform(SOFTEST, 0, 0, SOFTEST, x * g.S + g.ox + Math.cos(a) * 3 * g.S, y * g.S + g.oy + Math.sin(a) * 3 * g.S);
+      ctx.drawImage(sm.img, -sm.ox, -sm.oy);
+    }
+    g.dirty();
   }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
-  g.dirty();
 }
 
 /** What the eye keeps of something fast: his own colours drawn out behind him along (dx, dy), and a few fine streaks. */
@@ -432,7 +436,7 @@ export function drawHero(g, h, info = NO_INFO, isMe = true, mission = null) {
   if (floor) shade(g, fig, x, y, s, floor, m);
   if (anim === 'dodge' || anim === 'slide') smear(g, fig, x, y, s.vx < 0 ? -1 : 1, 0);
   else if (anim === 'slam') smear(g, fig, x, y, 0, 1);
-  if (glow) halo(g, fig, x, y, h.invuln ? '#fff6dc' : '#ffc65a', h.invuln ? 0.6 + 0.25 * Math.sin(g.t * 26) : 0.85 + 0.12 * Math.sin(g.t * 9), m);
+  if (glow) halo(g, s.whirl ? null : fig, x, y, h.invuln ? '#fff6dc' : '#ffc65a', h.invuln ? 0.6 + 0.25 * Math.sin(g.t * 26) : 0.85 + 0.12 * Math.sin(g.t * 9), m);
   if (hurt) { // white for a frame or two
     pen.ctx.setTransform(1, 0, 0, 1, 0, 0);
     pen.ctx.globalCompositeOperation = 'source-atop';
@@ -452,7 +456,7 @@ export function drawHero(g, h, info = NO_INFO, isMe = true, mission = null) {
   if (m) m.hand = hand;
 
   const charge = num(h.charge);
-  if (charge > 0.02 && !down) chargeRing(g, hand.x + Math.cos(aim) * 24, hand.y + Math.sin(aim) * 24, clamp(charge, 0, 1));
+  if (charge > 0.02 && !down) chargeRing(g, hand.x + Math.cos(aim) * 42, hand.y + Math.sin(aim) * 42, clamp(charge, 0, 1));
   if (!isMe && !down) lifeBar(g, x, y - cls.build.tall - 16, clamp01(num(h.hp, 1) / Math.max(1, num(h.maxHp, 1))));
   if (down) {
     for (let i = 0; i < 3; i++) {

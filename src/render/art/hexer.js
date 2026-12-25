@@ -152,7 +152,7 @@ export function hexer(pen, p, act) {
   const up = q(Math.max(0, 33.8 - p.h)) + out * 0.7; // sitting down, he sits on it; gliding, it is all the sail he has
   pen.part(`robe${q(front)},${q(hind)},${up}`, hip, -lean * 0.3 - p.wind * 4, [-40, -9, 40, 36], robe(clamp(-q(front) - 6, -26, -8) - out, clamp(-q(hind) + 7, 8, 28) + out, up), true);
 
-  const handF = p.low > 0.5 ? [shF[0] - 1, shF[1] - 20] : turn(shF, tilt, -9, 13 + p.wide * -22);
+  const handF = p.low > 0.5 ? [shF[0] - 4, shF[1] - 20] : turn(shF, tilt, -9, 13 + p.wide * -22);
   const elbowF = ik(shF, handF, UPPER, FORE, -1);
   bone(pen, 'armF', shF, elbowF, UPPER, 4, upperArm(0.3));
   const tq = clamp(Math.round((tilt + lean) / 8), -4, 4) * 8;

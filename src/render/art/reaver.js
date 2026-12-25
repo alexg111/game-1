@@ -317,7 +317,7 @@ export function reaver(pen, p, act) {
   // the throwing arm goes round behind him; the other points the way
   let handF; let handN; let haft;
   const round = (o, deg, r) => { const a = (aim + deg) * RAD; return [o[0] - Math.cos(a) * r, o[1] - Math.sin(a) * r]; };
-  if (p.low > 0.5) { handF = [shF[0] - 1, shF[1] - 21]; handN = turn(neck, tilt, -7, 17); haft = 10; } else if (act.whirl) {
+  if (p.low > 0.5) { handF = [shF[0] - 5, shF[1] - 20.5]; handN = turn(neck, tilt, -7, 17); haft = 10; } else if (act.whirl) {
     handN = [shN[0] - 18.5, shN[1] - 1 + Math.sin(act.clock * 31) * 1.5]; handF = [shF[0] + 18.5, shF[1] + 1 + Math.sin(act.clock * 31) * 1.5]; haft = 90;
   } else {
     const rest = turn(shF, tilt, -1.5, 7.5); // the axe over his shoulder

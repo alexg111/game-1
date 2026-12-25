@@ -170,7 +170,7 @@ export function warden(pen, p, act) {
   const [ka, kb] = legs(pen, p, lean, LEGS);
 
   // the javelin stands beside her until it is wanted; then it goes over her shoulder, the hand by her ear
-  const handF = p.low > 0.5 ? [shF[0] - 1, shF[1] - 20] : lerp2([shF[0] + 9.5, shF[1] + 15], [shF[0] + 4 + av[0] * 14 * act.push, shF[1] - 11 + av[1] * 14 * act.push], ready);
+  const handF = p.low > 0.5 ? [shF[0] - 5, shF[1] - 20] : lerp2([shF[0] + 9.5, shF[1] + 15], [shF[0] + 4 + av[0] * 14 * act.push, shF[1] - 11 + av[1] * 14 * act.push], ready);
   const point = lerp(84, aim, ready); // the way it points
   const along = [-Math.cos(point * RAD), -Math.sin(point * RAD)];
   const grip = lerp(34, 26, ready);
