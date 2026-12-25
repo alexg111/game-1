@@ -83,15 +83,20 @@ function boundsOf(k, f, a, kit) {
 /**
  * One pose as a sprite, from the set `z`: art `k`, frame `f`, aim step `a`, facing right or left. Painted art is painted
  * again for the other facing. Each sprite carries `dens`, the device pixels per unit it was baked at, `up`, how far it
- * must be stretched to reach its drawn size (1 for almost everything), and `plain`, the same figure undressed.
+ * must be stretched to reach its drawn size (1 for almost everything), and `plain`, the figure undressed, which keeps
+ * its shadow and its veils.
  */
 function sprite(z, k, f, a, right) {
   const key = ((k * 32 + f) * 16 + a) * 2 + right;
   let s = z.map.get(key);
   if (s) return s;
   const art = ENEMY_ART[k];
+  const lent = z.lent.get(k);
   if (z.base) s = dress(sprite(z.base, k, f, a, right), SKIN_NAME[z.skin], z.skin === SPENT, art, z.kit.KF, right === 1);
-  else {
+  else if (lent) { // the mission's champion is one of these, only larger: the same picture, drawn smaller
+    const b = sprite(lent, k, f, a, right);
+    s = { img: b.img, ox: b.ox, oy: b.oy, w: b.w, h: b.h, dens: b.dens, up: z.S / b.dens, plain: b };
+  } else {
     const [x0, y0, x1, y1] = boundsOf(k, f, a, z.kit);
     const dens = Math.min(z.S, Math.sqrt(MAX_SPRITE_PX / ((x1 - x0) * (y1 - y0))));
     s = bake(dens, right ? -x1 : x0, y0, right ? -x0 : x1, y1, (c) => {
@@ -195,7 +200,7 @@ export function createEnemies(options = {}) {
   const picks = []; // one record per enemy drawn this frame, used again every frame
   let used = 0;
   const champions = [];
-  const sets = new Map(); // size step * 8 + skin -> { q, skin, base, S, sc, kit, map, seen }
+  const sets = new Map(); // size step * 8 + skin -> { q, skin, base, S, sc, kit, map, lent, seen }: `lent`, the set that some arts borrow their poses from
   const shields = new Map(); // id -> true for every shielded elite seen with its shield up: a break shows once
   const feet = new Map(); // id -> { y, at, still }: where a walker last stood, since a view does not say who is in the air
   let owner = null; // the sprite cache `sets` belongs to: a new pixel scale or light starts over
@@ -216,7 +221,7 @@ export function createEnemies(options = {}) {
     const key = q * 8 + skin;
     let z = sets.get(key);
     if (!z) {
-      z = { q, skin, base: skin ? setFor(g, q, 0) : null, S: g.S * q * SIZE_STEP, sc: q * SIZE_STEP, kit: g.kit, map: key === SIZE_ONE * 8 ? g.cache : new Map(), seen: Infinity };
+      z = { q, skin, base: skin ? setFor(g, q, 0) : null, S: g.S * q * SIZE_STEP, sc: q * SIZE_STEP, kit: g.kit, map: key === SIZE_ONE * 8 ? g.cache : new Map(), lent: new Map(), seen: Infinity };
       sets.set(key, z);
     }
     return z;
@@ -234,7 +239,7 @@ export function createEnemies(options = {}) {
         if (art.spare && art.spare.includes(f)) continue;
         const aimed = art.aimed && f >= art.aimed[0] && f <= art.aimed[1];
         for (let a = aimed ? 0 : AIM_LEVEL; a <= (aimed ? AIM_LEVEL * 2 : AIM_LEVEL); a++) {
-          for (let right = 0; right < 2; right++) out.push(() => { const s = sprite(setFor(g, q, 0), k, f, a, right); if (!art.flies && !s.shade) g.shadow(s, NEVER, 0, art.foot); });
+          for (let right = 0; right < 2; right++) out.push(() => { const s = sprite(setFor(g, q, 0), k, f, a, right); if (!art.flies && !s.plain.shade) g.shadow(s.plain, NEVER, 0, art.foot); });
         }
       }
     }
@@ -312,7 +317,7 @@ export function createEnemies(options = {}) {
     if (!s[slot]) g.shadow(s, NEVER, 0, o.art.foot, ledge);
     const sh = s[slot];
     const G = g.kit.K.light.ground;
-    const k = sh.up * s.up;
+    const k = sh.up * o.s.up;
     const y = o.at + o.dy;
     // of a body still climbing out only what is above the ground throws a shadow: the rest of it is cut away, and what is
     // left moved up to the feet. And a long one ends where the grass does: past that is the face of a cut in the ground
@@ -320,7 +325,7 @@ export function createEnemies(options = {}) {
     const top = under > 0 ? Math.round(sh.oy + (under * (ledge ? 0.05 : G.flat)) / sh.up) : 0;
     const end = ledge ? sh.h : Math.min(sh.h, Math.round(sh.oy + ((groundY + GRASS - y) * g.S) / k));
     if (end <= top) return;
-    const back = under * G.shear * (g.kit.K.light.dir[0] < 0 ? 1 : -1) * s.up;
+    const back = under * G.shear * (g.kit.K.light.dir[0] < 0 ? 1 : -1) * o.s.up;
     g.dev();
     if (o.rise === 1 && lift > 1) ctx.globalAlpha = 1 - lift / 84;
     ctx.drawImage(sh.img, 0, top, sh.w, end - top, o.x * g.S + g.ox - sh.ox * k - back, y * g.S + g.oy + (under > 0 ? 0 : -sh.oy * k), sh.w * k, (end - top) * k);
@@ -539,11 +544,13 @@ export function createEnemies(options = {}) {
     warm(g, mission) {
       claim(g);
       const out = [];
-      for (const zone of list(mission && mission.zones)) {
-        if (!zone) continue;
-        for (const type in zone.mix) if (zone.mix[type] > 0) out.push(...jobs(g, type, 1));
-        if (zone.lock && zone.lock.type === 'slay') out.push(...jobs(g, zone.lock.enemy, TUNING.slay.scale));
+      const zones = list(mission && mission.zones).filter(Boolean);
+      for (const { lock } of zones) {
+        if (!lock || lock.type !== 'slay') continue;
+        for (const k of ARTS_OF[lock.enemy] || []) setFor(g, SIZE_ONE, 0).lent.set(k, setFor(g, stepOf(TUNING.slay.scale), 0));
+        out.push(...jobs(g, lock.enemy, TUNING.slay.scale));
       }
+      for (const { mix } of zones) for (const type in mix) if (mix[type] > 0) out.push(...jobs(g, type, 1));
       return out;
     },
 
