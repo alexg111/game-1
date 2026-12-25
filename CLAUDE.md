@@ -9,7 +9,7 @@ If you cannot open it, ask the owner.
 
 - **Build only the brief.** Ideas outside it are suggestions for the owner, not code.
 - **Stay original.** Nothing a player sees or reads may come from any existing game.
-- **Match the tone.** Storybook-comic: chunky outlined shapes, a dry and cheeky narrator.
+- **Match the tone.** Illustrated realism, with the jokes played straight and a dry, cheeky narrator: `docs/art/README.md` has the reference pictures.
 - **Keep the stack plain.** JavaScript modules, no build step, no dependencies, no game engine, Canvas 2D.
 - **Keep the simulation headless.** No browser APIs in `src/shared`, `src/sim`, `src/link`, `src/data`, `src/game`.
 - **Keep it co-op-ready.** Heroes are a list. The hero side and the horde side exchange data only through the link.

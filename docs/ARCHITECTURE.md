@@ -10,7 +10,7 @@ Shapes and constants live in `src/shared/contracts.js`. Read both before writing
 3. **Deterministic.** No `Math.random`, `Date.now` or timers in the headless core. Use `src/shared/rng.js` and the tick clock. The same seed and inputs give the same run on one JavaScript engine. Engines differ in the last digit of some maths functions (`Math.atan2` in Node 22 and Chromium 159, for one), so a run in Node and the same run in a browser can drift apart: never build on them matching.
 4. **Co-op-ready.** Heroes are a list, never one global player. The hero side and the horde side exchange data only through the link (below). Neither side reads the other's objects.
 5. **Content is data.** Classes, talents, items, bonuses, enemies and missions are tables in `src/data`.
-6. **Original and in tone.** Storybook-comic (see "Tone and art direction" in the plan). Nothing from any existing game: no names, characters, art, levels or text.
+6. **Original and in tone.** Illustrated realism with a dry, cheeky narrator: see `docs/art/README.md` and its two reference pictures. Nothing from any existing game: no names, characters, art, levels or text.
 7. **Test first** for simulation and game logic: write the failing `node:test` test, then the code.
 8. **Stay in your lane.** Each task owns the folders listed below. Do not edit other folders or `src/shared/contracts.js`. If the contract is wrong or missing something, write the exact change you need in `docs/requests-<area>.md` and work around it locally.
 9. **Stay in this folder.** Work only inside this project folder. Module tasks do not run git commands; the lead commits.
