@@ -21,6 +21,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
+import os from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -320,7 +321,18 @@ async function runAudit(page, label) {
   return found.length === 0;
 }
 
-async function flow(name, fn) {
+/** Work through a list a few pages at a time: each opens a page of its own and shares nothing with the others. */
+function atOnce(items, work) {
+  const queue = [...items];
+  return Promise.all(Array.from({ length: Math.min(4, os.cpus().length) }, async () => { while (queue.length) await work(queue.shift()); }));
+}
+
+const flows = [];
+/** Put a check in the queue; runFlows() plays them all. */
+const flow = (name, fn) => { flows.push([name, fn]); };
+const runFlows = () => atOnce(flows.splice(0), ([name, fn]) => playFlow(name, fn));
+
+async function playFlow(name, fn) {
   const before = problems.length;
   try {
     await fn();
@@ -335,7 +347,7 @@ try {
     server.stdout.once('data', ok);
     server.once('exit', (code) => bad(new Error(`tools/serve.js exited early (code ${code}); is port ${port} taken?`)));
   });
-  await flow('the screens\' arithmetic holds for every class at levels 1, 9 and 30 over 210 generated items', async () => {
+  flow('the screens\' arithmetic holds for every class at levels 1, 9 and 30 over 210 generated items', async () => {
     const lines = checkModel();
     assert.ok(lines > 800, `only ${lines} lines were checked`);
   });
@@ -375,7 +387,7 @@ try {
     }
     console.log(`${shots.length} pictures, each audited for overflow and clipped text`);
     let clean = 0;
-    for (const [name, query, size, clicks = []] of shots) {
+    await atOnce(shots, async ([name, query, size, clicks = []]) => {
       const label = `${name}-${size[0]}x${size[1]}`;
       const page = await open(query, size);
       for (const selector of clicks) {
@@ -387,12 +399,12 @@ try {
       if (await runAudit(page, label)) clean += 1;
       await page.screenshot({ path: resolve(outDir, `${label}.png`) });
       await page.close();
-    }
+    });
     if (clean === shots.length) pass(`${shots.length} screens: nothing overflows the window, no button or title is clipped, no text leaves its card`);
     else fail(`${shots.length - clean} of ${shots.length} screens have layout problems (listed above)`);
 
     // The audit itself: plant four faults and see that each is caught.
-    await flow('the audit catches planted faults: overflow, words that do not fit, spilled text, a clipped button', async () => {
+    flow('the audit catches planted faults: overflow, words that do not fit, spilled text, a clipped button', async () => {
       const plant = async (query, clicks, breakIt, expect) => {
         const page = await open(query);
         for (const selector of clicks) await page.click(selector);
@@ -409,7 +421,7 @@ try {
     });
 
     // Names come out of saves, and a save can be pasted in: 80 letters with no space to break at must still stay inside.
-    await flow('an 80-letter name with no spaces stays inside its card: in the stash, on the hero and at the merchant', async () => {
+    flow('an 80-letter name with no spaces stays inside its card: in the stash, on the hero and at the merchant', async () => {
       for (const size of [SIZES[1], SIZES[0]]) {
         const page = await open('state=rich&screen=camp&tab=loadout', size);
         const uids = await page.evaluate(() => {
@@ -441,23 +453,22 @@ try {
     });
 
     // The same at an odd size in between and at the largest the brief names, without pictures.
-    for (const size of [[1366, 768], [2560, 1440], [1100, 620]]) {
-      for (const query of ['state=rich&screen=title', 'state=full&screen=camp&tab=loadout', 'state=rich&screen=camp&tab=talents', 'state=rich&screen=camp&tab=merchant', 'state=rich&screen=camp&tab=missions', 'state=rich&screen=camp&tab=save', 'state=full&screen=results', 'state=rich&screen=pause']) {
-        const page = await open(query, size);
-        const ok = await runAudit(page, `${query} @ ${size[0]}x${size[1]}`);
-        if (query.includes('loadout') && size[0] === 2560) await page.screenshot({ path: resolve(outDir, 'full-camp-loadout-2560x1440.png') });
-        await page.close();
-        if (!ok) break;
-      }
-    }
+    const queries = ['state=rich&screen=title', 'state=full&screen=camp&tab=loadout', 'state=rich&screen=camp&tab=talents', 'state=rich&screen=camp&tab=merchant', 'state=rich&screen=camp&tab=missions', 'state=rich&screen=camp&tab=save', 'state=full&screen=results', 'state=rich&screen=pause'];
+    await atOnce([[1366, 768], [2560, 1440], [1100, 620]].flatMap((size) => queries.map((query) => [query, size])), async ([query, size]) => {
+      const page = await open(query, size);
+      await runAudit(page, `${query} @ ${size[0]}x${size[1]}`);
+      if (query.includes('loadout') && size[0] === 2560) await page.screenshot({ path: resolve(outDir, 'full-camp-loadout-2560x1440.png') });
+      await page.close();
+    });
     pass('the audit also holds at 1366 x 768, 1100 x 620 and 2560 x 1440');
+    await runFlows();
   }
 
   // ---- flows: what a player does, checked against the save handed to host.setSave ------------------------------------
   if (only !== 'shots') {
     console.log('flows');
 
-    await flow('title: Play goes to the camp', async () => {
+    flow('title: Play goes to the camp', async () => {
       const page = await open('state=new&screen=title');
       assert.equal(await page.evaluate(() => window.__ui.screen), 'title');
       assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.action), 'play', 'Play has the keyboard focus');
@@ -467,7 +478,7 @@ try {
       await page.close();
     });
 
-    await flow('items: every base has a painting of its own, drawn sharp at the size it is shown', async () => {
+    flow('items: every base has a painting of its own, drawn sharp at the size it is shown', async () => {
       const page = await open('screen=icons', SIZES[0]);
       assert.deepEqual(await page.evaluate(() => window.__undrawn), []);
       const pictures = await page.evaluate(() => [...document.querySelectorAll('#sheet .bb-tile[data-base] canvas')].map((canvas) => {
@@ -492,7 +503,7 @@ try {
       await page.close();
     });
 
-    await flow('loading: the mission\'s name, a line, and a bar that moves; ignored when another screen is up', async () => {
+    flow('loading: the mission\'s name, a line, and a bar that moves; ignored when another screen is up', async () => {
       const page = await open('state=new&screen=loading');
       assert.equal(await page.evaluate(() => window.__ui.screen), 'loading');
       assert.equal(await page.locator('.bb-loading h1').textContent(), 'Nobody Stays Buried');
@@ -516,7 +527,7 @@ try {
       await page.close();
     });
 
-    await flow('the painted world: one canvas, painted once, that moves with the screens', async () => {
+    flow('the painted world: one canvas, painted once, that moves with the screens', async () => {
       const page = await open('state=rich&screen=title');
       await page.waitForSelector('.bb-backdrop canvas.bb-is-painted');
       await page.evaluate(() => { document.querySelector('.bb-backdrop canvas').__same = true; });
@@ -527,7 +538,7 @@ try {
       await page.close();
     });
 
-    await flow('missions: Start calls host.startMission with the mission id', async () => {
+    flow('missions: Start calls host.startMission with the mission id', async () => {
       const page = await open('state=new&screen=camp&tab=missions');
       await page.click('[data-action="start-mission"]');
       const { calls } = await hostOf(page);
@@ -536,7 +547,7 @@ try {
       await page.close();
     });
 
-    await flow('missions: a class that is not playable yet cannot set out, and says why', async () => {
+    flow('missions: a class that is not playable yet cannot set out, and says why', async () => {
       const page = await open('state=new&screen=camp&tab=missions&class=hexer');
       await press(page, '[data-action="start-mission"]');
       const { calls } = await hostOf(page);
@@ -545,7 +556,7 @@ try {
       await page.close();
     });
 
-    await flow('loadout: equip from the stash, and the character sheet changes', async () => {
+    flow('loadout: equip from the stash, and the character sheet changes', async () => {
       const page = await open('state=rich&screen=camp&tab=loadout');
       const before = await hostOf(page);
       const sheetBefore = await page.locator('[data-stat="maxHealth"] dd').first().textContent();
@@ -571,7 +582,7 @@ try {
       await page.close();
     });
 
-    await flow('loadout: take off', async () => {
+    flow('loadout: take off', async () => {
       const page = await open('state=rich&screen=camp&tab=loadout');
       const before = await hostOf(page);
       const uid = before.save.characters.fletcher.equipped.helm;
@@ -587,7 +598,7 @@ try {
       await page.close();
     });
 
-    await flow('loadout: the primary cannot be taken off, and says why', async () => {
+    flow('loadout: the primary cannot be taken off, and says why', async () => {
       const page = await open('state=rich&screen=camp&tab=loadout');
       await page.click('[data-slot="primary"]');
       await press(page, '[data-action="unequip"]');
@@ -597,7 +608,7 @@ try {
       await page.close();
     });
 
-    await flow('loadout: a trinket asks which slot', async () => {
+    flow('loadout: a trinket asks which slot', async () => {
       const page = await open('state=rich&screen=camp&tab=loadout');
       const before = await hostOf(page);
       await page.click('[data-filter="trinket"]');
@@ -611,7 +622,7 @@ try {
       await page.close();
     });
 
-    await flow('loadout: sell (purse up, item gone)', async () => {
+    flow('loadout: sell (purse up, item gone)', async () => {
       const page = await open('state=rich&screen=camp&tab=loadout');
       const before = await hostOf(page);
       await page.click('.bb-grid-wrap button.bb-tile:nth-child(6)');
@@ -627,7 +638,7 @@ try {
       await page.close();
     });
 
-    await flow('loadout: sell every Common, after asking; Escape backs out', async () => {
+    flow('loadout: sell every Common, after asking; Escape backs out', async () => {
       const page = await open('state=rich&screen=camp&tab=loadout');
       const before = await hostOf(page);
       const worn = equippedUids(before.save);
@@ -653,7 +664,7 @@ try {
       await page.close();
     });
 
-    await flow('loadout: filter and sort; picking an item does not rebuild the grid', async () => {
+    flow('loadout: filter and sort; picking an item does not rebuild the grid', async () => {
       const page = await open('state=full&screen=camp&tab=loadout');
       const { save } = await hostOf(page);
       assert.equal(await page.locator('.bb-count').textContent(), '80 / 80');
@@ -691,7 +702,7 @@ try {
       await page.close();
     });
 
-    await flow('loadout: a full stash refuses a take-off, and says why', async () => {
+    flow('loadout: a full stash refuses a take-off, and says why', async () => {
       const page = await open('state=full&screen=camp&tab=loadout');
       await page.click('[data-slot="heavy"]');
       await press(page, '[data-action="unequip"]');
@@ -700,7 +711,7 @@ try {
       await page.close();
     });
 
-    await flow('loadout: another class\'s weapon is refused in plain words, and can be handed over', async () => {
+    flow('loadout: another class\'s weapon is refused in plain words, and can be handed over', async () => {
       const page = await open('state=new&screen=results'); // a first mission: mixed loot, some of it the Reaver's
       await page.click('[data-action="back-to-camp"]');
       const before = await hostOf(page);
@@ -716,7 +727,7 @@ try {
       await page.close();
     });
 
-    await flow('merchant: buy (purse down, item in the stash)', async () => {
+    flow('merchant: buy (purse down, item in the stash)', async () => {
       const page = await open('state=rich&screen=camp&tab=merchant');
       const before = await hostOf(page);
       assert.equal(await page.locator('.bb-ware').count(), 6);
@@ -737,7 +748,7 @@ try {
       await page.close();
     });
 
-    await flow('merchant: buying without enough gold is refused, says so, and changes nothing', async () => {
+    flow('merchant: buying without enough gold is refused, says so, and changes nothing', async () => {
       const page = await open('state=new&screen=camp&tab=merchant');
       const before = await hostOf(page);
       const dear = before.save.merchant.items.find((item) => priceOf(item) > before.save.gold);
@@ -754,7 +765,7 @@ try {
       await page.close();
     });
 
-    await flow('merchant: a full stash refuses a purchase, and says why', async () => {
+    flow('merchant: a full stash refuses a purchase, and says why', async () => {
       const page = await open('state=full&screen=camp&tab=merchant');
       const before = await hostOf(page);
       const ware = before.save.merchant.items.find((item) => priceOf(item) <= before.save.gold);
@@ -766,7 +777,7 @@ try {
       await page.close();
     });
 
-    await flow('talents: raise a talent', async () => {
+    flow('talents: raise a talent', async () => {
       const page = await open('state=rich&screen=camp&tab=talents');
       const before = await hostOf(page);
       const free = talentPoints(before.save.characters.fletcher).free;
@@ -783,7 +794,7 @@ try {
       await page.close();
     });
 
-    await flow('talents: a talent that cannot be raised says why', async () => {
+    flow('talents: a talent that cannot be raised says why', async () => {
       const page = await open('state=new&screen=camp&tab=talents');
       assert.equal(await page.locator('[data-action="rank-up"]:not([aria-disabled="true"])').count(), 0, 'a level 1 character has no points');
       await press(page, '[data-action="rank-up"] >> nth=0');
@@ -794,7 +805,7 @@ try {
       await page.close();
     });
 
-    await flow('talents: reset, with its cost, after asking', async () => {
+    flow('talents: reset, with its cost, after asking', async () => {
       const page = await open('state=rich&screen=camp&tab=talents');
       const before = await hostOf(page);
       const cost = respecCost(before.save.characters.fletcher);
@@ -813,7 +824,7 @@ try {
       await page.close();
     });
 
-    await flow('header: switch class; a class that is not playable yet is not selectable', async () => {
+    flow('header: switch class; a class that is not playable yet is not selectable', async () => {
       const page = await open('state=rich&screen=camp&tab=loadout');
       await page.click('[data-class="reaver"]');
       let now = await hostOf(page);
@@ -828,7 +839,7 @@ try {
       await page.close();
     });
 
-    await flow('save: export, then import, gives back an equal save', async () => {
+    flow('save: export, then import, gives back an equal save', async () => {
       const page = await open('state=rich&screen=camp&tab=save');
       const before = await hostOf(page);
       const code = await page.locator('[data-field="export"]').inputValue();
@@ -865,7 +876,7 @@ try {
       await page.close();
     });
 
-    await flow('save: Copy puts the code on the clipboard, or says that it could not', async () => {
+    flow('save: Copy puts the code on the clipboard, or says that it could not', async () => {
       const page = await open('state=new&screen=camp&tab=save');
       await page.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
       await page.click('[data-action="copy-code"]');
@@ -879,7 +890,7 @@ try {
       await page.close();
     });
 
-    await flow('save: a gentle warning when the save could not be read or kept', async () => {
+    flow('save: a gentle warning when the save could not be read or kept', async () => {
       for (const [status, words] of [['unreadable', /could not be read/], ['no-storage', /will not let the game keep anything/]]) {
         const page = await open(`state=new&screen=camp&tab=missions&status=${status}`);
         assert.match(await page.locator('.bb-warning').textContent(), words);
@@ -894,7 +905,7 @@ try {
       await page.close();
     });
 
-    await flow('results: what happened, then back to camp with the new items marked', async () => {
+    flow('results: what happened, then back to camp with the new items marked', async () => {
       const page = await open('state=new&screen=results');
       assert.equal(await page.evaluate(() => window.__ui.screen), 'results');
       assert.equal(await page.locator('.bb-results').getAttribute('data-outcome'), 'complete');
@@ -917,7 +928,7 @@ try {
       await page.close();
     });
 
-    await flow('results: a lost mission has no chest; a full stash says what was sold; Again starts the mission', async () => {
+    flow('results: a lost mission has no chest; a full stash says what was sold; Again starts the mission', async () => {
       let page = await open('state=rich&screen=results&outcome=failed');
       assert.equal(await page.locator('.bb-results').getAttribute('data-outcome'), 'failed');
       assert.equal(await page.locator('[data-loot="chest"]').count(), 0);
@@ -933,7 +944,7 @@ try {
       await page.close();
     });
 
-    await flow('pause: carry on, start again and leave call the host', async () => {
+    flow('pause: carry on, start again and leave call the host', async () => {
       const page = await open('state=rich&screen=pause');
       assert.equal(await page.evaluate(() => window.__ui.screen), 'pause');
       assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.action), 'resume');
@@ -945,7 +956,7 @@ try {
       await page.close();
     });
 
-    await flow('keyboard: Tab moves a visible focus; arrows move between tabs, filters and tiles', async () => {
+    flow('keyboard: Tab moves a visible focus; arrows move between tabs, filters and tiles', async () => {
       const page = await open('state=rich&screen=camp&tab=missions');
       const seen = new Set();
       for (let i = 0; i < 12; i++) {
@@ -1013,7 +1024,7 @@ try {
       await page.close();
     });
 
-    await flow('keyboard: pressing Enter on any control never drops the focus on the floor', async () => {
+    flow('keyboard: pressing Enter on any control never drops the focus on the floor', async () => {
       for (const tab of TABS) {
         const page = await open(`state=rich&screen=camp&tab=${tab}`);
         const dropped = await page.evaluate(async () => {
@@ -1043,7 +1054,7 @@ try {
       }
     });
 
-    await flow('a fortune of any size fits the header', async () => {
+    flow('a fortune of any size fits the header', async () => {
       const page = await open('state=rich&screen=camp&tab=loadout', SIZES[1]);
       await page.evaluate(() => { window.__host.save = { ...window.__host.save, gold: Number.MAX_SAFE_INTEGER }; window.__ui.hide(); window.__ui.showCamp({ tab: 'merchant' }); });
       await runAudit(page, 'a purse of 9,007,199,254,740,991 gold at 1024 x 600');
@@ -1051,7 +1062,7 @@ try {
       await page.close();
     });
 
-    await flow('hide: nothing left on screen, no listeners left behind; toast shows and goes', async () => {
+    flow('hide: nothing left on screen, no listeners left behind; toast shows and goes', async () => {
       const page = await open('state=rich&screen=title');
       await page.evaluate(() => window.__ui.hide());
       const baseline = await page.evaluate(() => window.__listeners());
@@ -1086,7 +1097,7 @@ try {
       await page.close();
     });
 
-    await flow('robustness: 900 random presses across the camp leave every save one the game accepts as it is', async () => {
+    flow('robustness: 900 random presses across the camp leave every save one the game accepts as it is', async () => {
       for (const [query, seed] of [['state=rich', 11], ['state=full', 23], ['state=new', 37]]) {
         const page = await open(`${query}&screen=camp`, seed === 23 ? SIZES[1] : SIZES[0]);
         const pressed = await page.evaluate(async ({ seed: start, steps }) => {
@@ -1128,7 +1139,7 @@ try {
       }
     });
 
-    await flow('robustness: unusual saves open every tab without an error', async () => {
+    flow('robustness: unusual saves open every tab without an error', async () => {
       for (const query of ['state=new&class=hexer', 'state=rich&class=warden', 'state=full&cap=1', 'state=rich&cap=1', 'state=new']) {
         const page = await open(`${query}&screen=camp`);
         for (const tab of TABS) {
@@ -1150,6 +1161,7 @@ try {
         await page.close();
       }
     });
+    await runFlows();
   }
 } catch (error) {
   fail(`the check itself broke: ${error && error.stack ? error.stack : error}`);

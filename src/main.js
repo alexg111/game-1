@@ -53,7 +53,7 @@ async function startMission(missionId) {
   const mission = light ? { ...def, decor: { ...def.decor, light } } : def;
   const mine = ++starting;
   run = null;
-  if (ui.showLoading) ui.showLoading(mission); else ui.hide();
+  ui.showLoading(mission);
   await renderer.prepare(mission, ui.loadingProgress);
   if (mine !== starting) return;
   const character = activeCharacter(save);

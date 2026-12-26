@@ -170,7 +170,6 @@ function place(ctx, K, x, y, k, box, air, draw, foot = 0) {
 /** The bell tower with its bell mid-swing. A tower that comes without one (the game hangs its own) is given it here. */
 function belltower(ctx, K) {
   props.tower(ctx, K);
-  if (!props.bell) return;
   ctx.save();
   ctx.clip(props.belfryOpening());
   ctx.translate(...props.BELL_AT);
