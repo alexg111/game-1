@@ -202,30 +202,35 @@ export function warmHero(g, hero) {
 
 // ---- light and shade --------------------------------------------------------------------------------------------
 
-const SMALL = 4; // the stage shrunk by this much and stretched again is soft without any blurring
-const SOFTEST = 9;
+// The stage shrunk and stretched again is soft without any blurring: how many times smaller, across and down. A shadow lies
+// squashed nearly flat, so it is shrunk further down than across.
+const SHADOW = [4, 14];
+const LIGHT = [9, 9];
 
 /**
- * The figure on the stage as a soft shape in one colour, `small` times smaller. With `m`, a hero's memory, it is kept there
- * and made again only every m.rest seconds: nobody can tell with a shadow.
+ * The figure on the stage as a soft shape in one colour, shrunk by `by`. With `m`, a hero's memory, it is kept there and
+ * made again only every m.rest seconds: nobody can tell with a shadow.
  */
-function soften(g, fig, color, small, m = null) {
-  const slot = `hero|soft${small}`;
-  let s = m ? m.soft[small] : g.cache.get(slot);
+function soften(g, fig, color, by, m = null) {
+  const slot = by === SHADOW ? 'hero|shadow' : 'hero|light';
+  const [kx, ky] = by;
+  let s = m ? m.soft[slot] : g.cache.get(slot);
   if (!s || (m && s.of !== g.cache)) {
-    const img = makeCanvas(fig.w / small, fig.h / small);
-    s = { img, ctx: img.getContext('2d'), ox: fig.ox / small, oy: fig.oy / small, of: g.cache, at: -1 };
-    s.ctx.imageSmoothingQuality = small > 5 ? 'medium' : 'low';
-    if (m) m.soft[small] = s; else g.cache.set(slot, s);
+    const img = makeCanvas(fig.w / kx, fig.h / ky);
+    s = { img, ctx: img.getContext('2d'), ox: fig.ox / kx, oy: fig.oy / ky, of: g.cache, at: -1 };
+    s.ctx.imageSmoothingQuality = 'medium';
+    if (m) m.soft[slot] = s; else g.cache.set(slot, s);
   } else if (m && g.t - s.at < m.rest) return s;
   s.at = g.t;
   s.ctx.globalCompositeOperation = 'copy';
-  s.ctx.drawImage(fig.img, 0, 0, fig.w / small, fig.h / small);
+  s.ctx.drawImage(fig.img, 0, 0, fig.w / kx, fig.h / ky);
   s.ctx.globalCompositeOperation = 'source-in';
   s.ctx.fillStyle = color;
   s.ctx.fillRect(0, 0, s.img.width, s.img.height);
   return s;
 }
+/** Is it time to make a hero's shadow again? */
+const shadowDue = (g, m) => { const s = m.soft['hero|shadow']; return !s || s.of !== g.cache || g.t - s.at >= m.rest; };
 
 /** A pool of dark where something touches the ground. */
 const pool = (g) => g.sprite('hero|pool', -16, -5, 16, 5, (c) => {
@@ -258,12 +263,11 @@ function shade(g, fig, x, y, s, floor, m) {
   const spot = pool(g);
   ctx.save();
   if (floor.ledge) { g.world(); ctx.beginPath(); ctx.rect(floor.x0, floor.y - 20, floor.x1 - floor.x0, 40); ctx.clip(); }
-  const sm = soften(g, fig, G.col, SMALL, m);
-  ctx.globalAlpha = (G.passes > 1 ? 0.36 : 0.2) * fade * fade;
-  for (const off of [-1.4, 0, 1.4]) { // squashed flat it would have hard edges: three of them, a little apart, are soft
-    ctx.setTransform(SMALL, 0, -side * G.shear * SMALL, -flat * SMALL, (x + side * G.shear * up) * g.S + g.ox, (floor.y + 0.6 + off + flat * up) * g.S + g.oy);
-    ctx.drawImage(sm.img, -sm.ox, -sm.oy);
-  }
+  const sm = soften(g, fig, G.col, SHADOW, m);
+  const [kx, ky] = SHADOW;
+  ctx.globalAlpha = (G.passes > 1 ? 0.72 : 0.44) * fade * fade;
+  ctx.setTransform(kx, 0, -side * G.shear * ky, -flat * ky, (x + side * G.shear * up) * g.S + g.ox, (floor.y + flat * up) * g.S + g.oy);
+  ctx.drawImage(sm.img, -sm.ox, -sm.oy);
   g.dirty();
   if (up > 6 || s.down) {
     ctx.globalAlpha = 0.55 * fade;
@@ -292,11 +296,11 @@ function halo(g, fig, x, y, color, amount, m) {
   ctx.globalAlpha = Math.min(1, amount * 0.85);
   g.blit(air, x, y - 38);
   if (fig) {
-    const sm = soften(g, fig, color, SOFTEST, m);
+    const sm = soften(g, fig, color, LIGHT, m);
     ctx.globalAlpha = amount * 0.26;
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * TAU;
-      ctx.setTransform(SOFTEST, 0, 0, SOFTEST, x * g.S + g.ox + Math.cos(a) * 3 * g.S, y * g.S + g.oy + Math.sin(a) * 3 * g.S);
+      ctx.setTransform(LIGHT[0], 0, 0, LIGHT[1], x * g.S + g.ox + Math.cos(a) * 3 * g.S, y * g.S + g.oy + Math.sin(a) * 3 * g.S);
       ctx.drawImage(sm.img, -sm.ox, -sm.oy);
     }
     g.dirty();
@@ -431,7 +435,7 @@ export function drawHero(g, h, info = NO_INFO, isMe = true, mission = null) {
   const floor = floorUnder(mission, x, y);
   let tip = null;
   if (m) m.rest = direct ? 0.15 : 0.045;
-  if (!direct || (floor && !(m.soft[SMALL] && g.t - m.soft[SMALL].at < m.rest))) { pen.begin(cls.id, turned); tip = cls.draw(pen, pose, s.act); }
+  if (!direct || (floor && shadowDue(g, m))) { pen.begin(cls.id, turned); tip = cls.draw(pen, pose, s.act); }
 
   if (floor) shade(g, fig, x, y, s, floor, m);
   if (anim === 'dodge' || anim === 'slide') smear(g, fig, x, y, s.vx < 0 ? -1 : 1, 0);
