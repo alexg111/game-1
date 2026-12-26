@@ -17,10 +17,11 @@ export const CONTROLS = Object.freeze([
   { action: 'Dodge', keys: [['Shift']] },
   { action: 'Shove', keys: [['E']] },
   { action: 'Class ability', keys: [['Q']] },
+  { action: 'Use a chest or a shrine', keys: [['F']] },
   { action: 'Pause', keys: [['Esc']] },
 ]);
 
-/** The same while the player is using fingers (touch/touch.js). Shove is written on its button, and so is Dodge, which has one as well. */
+/** The same while the player is using fingers (touch/touch.js). Shove is written on its button, and so is Dodge, which has one as well; the button for a chest or a shrine turns up beside one. */
 export const TOUCH_CONTROLS = Object.freeze([
   { action: 'Move', keys: [['Drag left thumb']] },
   { action: 'Jump', keys: [['Tap it'], ['Push up']] },

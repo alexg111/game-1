@@ -8,6 +8,7 @@
 import { burster } from './art/burster.js';
 import { crow } from './art/crow.js';
 import { knight } from './art/knight.js';
+import { bag, disguise, gown, neckerchief, quill, register, wig } from './art/parish.js';
 import { sexton, sextonUnder } from './art/sexton.js';
 import { bonePile, skeleton } from './art/skeleton.js';
 
@@ -107,6 +108,56 @@ function drawShooter(ctx, f, aim = 0, kit) {
   const pose = f < SHOOTER.WALK_N ? shooterWalk(f) : SHOOTER_POSE[f] || shooterDraw(f - SHOOTER.DRAW1, aim / D2R);
   skeleton(ctx, kit.KF, pose, SHOOTER_KIT);
 }
+
+// ---- support: the parish clerk, who reads the register. Whoever is on it has to be there --------------------------
+
+export const SUPPORT = { WALK: 0, WALK_N: 8, IDLE: 8, READ: 10, CALL: 12, STUN: 13, RISE: 14 };
+
+/** A clerk's walk: small steps under the gown, the register held out in front of him so as not to tread on it. */
+function supportWalk(f) {
+  const ph = (f / SUPPORT.WALK_N) * TAU;
+  const leg = (p) => { const thigh = 3 + 18 * Math.sin(p); return [thigh, thigh - 5 - 34 * Math.max(0, Math.cos(p)) ** 1.4]; };
+  const s = Math.sin(ph);
+  return { lean: 7 + 1.5 * Math.sin(ph * 2), head: 6 + 2 * Math.sin(ph * 2 + 1), jaw: 5, legN: leg(ph), legF: leg(ph + Math.PI), armN: [26 - 9 * s, 78 - 6 * s], armF: [40 + 4 * s, 92 + 3 * s], page: 20, sway: 1.2 + 1.2 * Math.sin(ph - 0.6) };
+}
+const SUPPORT_POSE = {
+  [SUPPORT.IDLE]: { lean: 6, head: 13, jaw: 4, legN: [6, -3], legF: [-7, -10], armN: [30, 88], armF: [42, 96], page: 22 }, // finding the place
+  [SUPPORT.IDLE + 1]: { lean: 5, head: 15, jaw: 8, legN: [6, -3], legF: [-7, -10], armN: [40, 104], armF: [42, 96], page: 22, sway: 0.8 }, // and crossing somebody off
+  [SUPPORT.READ]: { lean: 0, head: -6, jaw: 14, legN: [8, -2], legF: [-9, -13], armN: [70, 150], armF: [78, 128], page: 25, sway: -1 }, // clears his throat
+  [SUPPORT.READ + 1]: { lean: -5, head: -12, jaw: 30, legN: [10, -2], legF: [-11, -16], armN: [116, 176], armF: [92, 142], page: 27, sway: -2 },
+  [SUPPORT.CALL]: { lean: 12, head: 2, jaw: 42, legN: [16, 2], legF: [-14, -22], armN: [86, 98], armF: [74, 116], page: 26, sway: 2.6 }, // YOU
+  [SUPPORT.STUN]: { lean: -8, head: 16, jaw: 30, legN: [13, -7], legF: [-15, -26], armN: [-20, 10], armF: [24, 60], page: 16, sway: 3 },
+  [SUPPORT.RISE]: { ...RISE[0], page: 14 },
+  [SUPPORT.RISE + 1]: { ...RISE[1], page: 14 },
+};
+const SUPPORT_KIT = { gap: true, seed: 6, head: wig, robe: gown, far: register, near: quill };
+const drawSupport = (ctx, f, aim, kit) => skeleton(ctx, kit.KF, f < SUPPORT.WALK_N ? supportWalk(f) : SUPPORT_POSE[f] || 'stand', SUPPORT_KIT);
+
+// ---- thief: the grave robber, with his bag empty or with something in it -------------------------------------------
+
+export const THIEF = { RUN: 0, RUN_N: 8, IDLE: 8, DIG: 10, DIG_N: 2, STUN: 12, RISE: 13 };
+
+const HELD = [52, 196]; // the far arm, with the neck of the bag at the shoulder
+/** At a run, bent low; the hand that is free goes ahead of him. With a full bag the steps are shorter, and there are more of them. */
+function thiefRun(f, full) {
+  const ph = (f / THIEF.RUN_N) * TAU;
+  const reach = full ? 27 : 36;
+  const leg = (p) => { const thigh = 9 + reach * Math.sin(p); return [thigh, thigh - 10 - 56 * Math.max(0, Math.cos(p)) ** 1.4]; };
+  const s = Math.sin(ph);
+  return { lean: (full ? 24 : 19) + 2.5 * Math.sin(ph * 2), head: -13 + 3 * Math.sin(ph * 2 + 1), jaw: full ? 16 : 7, legN: leg(ph), legF: leg(ph + Math.PI), armN: full ? [34 - 24 * s, 92 - 18 * s] : [58 - 8 * s, 104 - 6 * s], armF: HELD, swing: 0.1 + 0.14 * Math.sin(ph * 2 - 0.7) };
+}
+const THIEF_POSE = {
+  [THIEF.IDLE]: { lean: 13, head: -9, jaw: 5, legN: [14, -12], legF: [-6, -24], armN: [38, 96], armF: HELD }, // not doing anything
+  [THIEF.IDLE + 1]: { lean: 11, head: -24, jaw: 9, legN: [14, -12], legF: [-6, -24], armN: [52, 150], armF: HELD, swing: 0.06 }, // listening
+  [THIEF.DIG]: { lean: 52, head: -34, jaw: 10, legN: [34, -30], legF: [2, -40], armN: [30, -6], armF: [44, 60], swing: -0.4 },
+  [THIEF.DIG + 1]: { lean: 46, head: -26, jaw: 14, legN: [34, -30], legF: [2, -40], armN: [66, 34], armF: [16, 6], swing: -0.3 },
+  [THIEF.STUN]: { lean: -7, head: 16, jaw: 34, legN: [13, -7], legF: [-15, -26], armN: [-14, 22], armF: HELD, swing: 0.2 },
+  [THIEF.RISE]: { ...RISE[0], armF: HELD },
+  [THIEF.RISE + 1]: { ...RISE[1], armF: HELD },
+};
+const thiefKit = (full) => ({ rag: '#5a4c5e', gap: true, seed: 9, head: disguise, neck: neckerchief, back: (c, K, j, p) => bag(c, K, [j.collar[0] + 1.5, j.collar[1] - 0.5], full, p.swing || 0) });
+const THIEF_KITS = [thiefKit(false), thiefKit(true)];
+const drawThief = (ctx, f, full, kit) => skeleton(ctx, kit.KF, f < THIEF.RUN_N ? thiefRun(f, full) : THIEF_POSE[f] || 'stand', THIEF_KITS[full ? 1 : 0]);
 
 // ---- flyer: a carrion crow (art/crow.js). The feet point is under the bird; its body floats 12 px above it. ------
 
@@ -265,6 +316,7 @@ export const PILE = { SLEEP: 0, SLEEP_N: 2, RATTLE: 2, RATTLE_N: 2, FRAMES: 4 };
 
 const rusher = (name, look, h) => ({ name, box: [-50, -96, 30, 8], h, w: 14, foot: 12, frames: 16, gear: [-14, -26, 0.95], draw: (c, f, aim, kit) => drawRusher(c, f, look, kit) });
 const flyer = (name, helm, h) => ({ name, box: [-38, -54, 38, 28], h, w: 18, flies: true, frames: 16, gear: [-9, -7, 0.62], draw: (c, f, aim, kit) => drawFlyer(c, f, helm, kit) });
+const thief = (name, full) => ({ name, box: [-46, -88, 52, 10], h: 60, w: 15, foot: 13, frames: 15, gear: [-13, -24, 0.85], draw: (c, f, aim, kit) => drawThief(c, f, full, kit) });
 /** Order matters: enemies.js packs the index into its sprite keys. */
 export const ENEMY_ART = [
   rusher('rusher', 0, 61),
@@ -278,7 +330,10 @@ export const ENEMY_ART = [
   rusher('rusher-arm', 3, 61),
   flyer('flyer-helm', true, 28),
   { name: 'sexton', box: [-150, -245, 110, 14], h: 180, w: 40, foot: 26, frames: 27, draw: (c, f, aim, kit) => drawSexton(c, f, kit) },
+  { name: 'support', box: [-48, -92, 36, 10], h: 67, w: 15, foot: 14, frames: 16, gear: [-13, -20, 0.85], draw: drawSupport },
+  thief('thief', false),
+  thief('thief-laden', true),
 ];
-export const ART = { RUSHER: 0, RUSHER_POT: 1, SHOOTER: 2, FLYER: 3, BURSTER: 4, BRUTE: 5, PILE: 6, RUSHER_COLANDER: 7, RUSHER_ARM: 8, FLYER_HELM: 9, SEXTON: 10 };
+export const ART = { RUSHER: 0, RUSHER_POT: 1, SHOOTER: 2, FLYER: 3, BURSTER: 4, BRUTE: 5, PILE: 6, RUSHER_COLANDER: 7, RUSHER_ARM: 8, FLYER_HELM: 9, SEXTON: 10, SUPPORT: 11, THIEF: 12, THIEF_LADEN: 13 };
 /** The four looks of the bone rabble, by art index. */
 export const RUSHER_ARTS = [0, 1, 7, 8];

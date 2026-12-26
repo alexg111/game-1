@@ -1,7 +1,7 @@
 // One hero's body: running, jumping, the ground and air moves, health, going down and second winds.
 // Everything works on the hero-side context `ctx` (see hero-side.js). What a move does to enemies is in hero-attacks.js.
 
-import { FX } from '../shared/contracts.js';
+import { BLESSING, FX } from '../shared/contracts.js';
 import { approach, clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { moveBody, standY } from './level.js';
@@ -319,7 +319,7 @@ export function windUp(ctx) {
 }
 
 /**
- * Try to hurt the hero. Nothing happens while down, immune (dodging or just hit) or after the mission ended.
+ * Try to hurt the hero. Nothing happens while down, immune (dodging, just hit, or blessed with stoneskin) or after the mission ended.
  * @param {Object} ctx
  * @param {number} amount   damage before the hero's damage reduction
  * @param {number} fromX    where it came from, for the knockback direction
@@ -328,7 +328,7 @@ export function windUp(ctx) {
  */
 export function hurtHero(ctx, amount, fromX, knock = T.hero.hurtKnockX) {
   const h = ctx.hero;
-  if (h.down || h.invulnT > 0 || ctx.over || warded(ctx)) return false;
+  if (h.down || h.invulnT > 0 || ctx.over || (ctx.blessing && ctx.blessing.kind === BLESSING.STONESKIN) || warded(ctx)) return false;
   const braced = ctx.bracing && (fromX - h.x) * h.facing > 0;
   const damage = amount * (1 - ctx.stats.damageReduction) * ctx.help.taken * (braced ? 1 - ctx.stats.primary.braces : 1);
   h.hp -= damage;

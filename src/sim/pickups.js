@@ -1,13 +1,14 @@
-// A hero's own pickups: gold, food, items, heavy charges and healing motes. Every hero side rolls and
-// collects its own, so nothing about loot ever crosses the link.
+// A hero's own pickups: gold, food, items, heavy charges, keys and healing motes. Every hero side rolls and collects its own.
+// All that crosses the link is where gold lies while there is a thief about, and that one has taken a coin.
 
-import { FX, PICKUP, RARITY } from '../shared/contracts.js';
+import { ENEMY, FX, PICKUP, RARITY } from '../shared/contracts.js';
 import { hash32 } from '../shared/rng.js';
 import { TUNING } from '../data/tuning.js';
 import { SPAWNER } from '../data/enemies.js';
 import { moveBody } from './level.js';
 import { emit } from './fx.js';
 import { healHero } from './hero-body.js';
+import { plainReport } from './hero-damage.js';
 import { othersHurt } from './allies.js';
 import { orbitCoin } from './projectiles.js';
 
@@ -73,6 +74,8 @@ function collect(ctx, p) {
     healHero(ctx, h.maxHp * T.mote.healPct);
   } else if (p.kind === PICKUP.CHARGE) {
     ctx.heavy.charges += 1;
+  } else if (p.kind === PICKUP.KEY) {
+    ctx.keys += 1;
   } else if (p.kind === PICKUP.ITEM) {
     ctx.totals.items.push(p.item);
   }
@@ -125,6 +128,36 @@ export function stepPickups(ctx) {
   list.length = kept;
 }
 
+const lying = (p) => p.kind === PICKUP.GOLD && p.onGround && !p.pulled && p.age >= P.armTime;
+
+/** Where this hero's gold lies, as [x, y, x, y, ...], for a thief to find; nothing while there is no thief to be seen. */
+export function litterOf(ctx) {
+  if (!ctx.seen.enemies.some((e) => e.type === ENEMY.THIEF)) return [];
+  return ctx.pickups.filter(lying).slice(0, T.thief.spots).flatMap((p) => [Math.round(p.x), Math.round(p.y)]);
+}
+
+/** A thief standing over this hero's gold, with room in its bag, has it. ctx.stolen remembers how much each of them took. */
+export function stepThieves(ctx) {
+  for (const e of ctx.seen.enemies) {
+    if (e.type !== ENEMY.THIEF || e.state !== 'move' || e.bag >= 1 || ctx.t < e.graspT) continue;
+    const i = ctx.pickups.findIndex((p) => lying(p) && Math.abs(p.x - e.x) <= e.def.grab && Math.abs(p.y - e.y) <= e.def.grab);
+    if (i < 0) continue;
+    const [coin] = ctx.pickups.splice(i, 1);
+    e.graspT = ctx.t + e.def.grasp; // by this side's own clock: that the bag is full is heard of late
+    ctx.stolen.set(e.id, (ctx.stolen.get(e.id) || 0) + coin.amount);
+    ctx.reports.push({ ...plainReport(ctx, e.id), cause: 'robbed' }, ctx.t);
+    emit(ctx, FX.SNATCH, coin.x, coin.y, { value: coin.amount, hero: ctx.heroId });
+  }
+}
+
+/** A thief has been caught, whoever caught it: this hero's gold comes back, and as much again. */
+export function payBack(ctx, death) {
+  const took = ctx.stolen.get(death.enemyId);
+  if (!took) return;
+  ctx.stolen.delete(death.enemyId);
+  for (let i = 0; i < T.thief.paysBack; i++) spawnPickup(ctx, PICKUP.GOLD, death.x, death.y, took, { vx: ctx.rng.range(-130, 130), vy: -ctx.rng.range(240, 380) });
+}
+
 /**
  * Turn one seen death into this hero's own drops: XP at once, the rest as pickups.
  * @param {Object} ctx
@@ -154,5 +187,6 @@ export function rollDrops(ctx, death) {
   }
   if (drops.food) spawnPickup(ctx, PICKUP.FOOD, death.x, death.y, 0, pop());
   if (drops.charge) spawnPickup(ctx, PICKUP.CHARGE, death.x, death.y, 0, pop());
+  if (drops.key) spawnPickup(ctx, PICKUP.KEY, death.x, death.y, 0, pop());
   if (drops.items) for (const item of drops.items) spawnPickup(ctx, PICKUP.ITEM, death.x, death.y, 0, { item, ...pop() });
 }

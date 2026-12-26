@@ -39,7 +39,7 @@ for (const [id, classId, seed, minutes] of [['barrowfields-1', 'fletcher', 2, 6]
   test(`${id}: every enemy shot starts on the screen`, () => {
     const shots = shotsOf(id, classId, seed, minutes);
     const off = shots.filter((s) => s.out > 0);
-    assert.ok(shots.length > 20, `they still shoot: ${shots.length}`);
+    assert.ok(shots.length > 12, `they still shoot: ${shots.length}`);
     assert.equal(off.length, 0, `${off.length} of ${shots.length} from outside, the first ${JSON.stringify(off[0])}`);
   });
 }

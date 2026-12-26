@@ -1,7 +1,8 @@
 // Rules every mission's data keeps, whatever its layout. barrowfields-1 has more of its own in sim-mission.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ENEMY, LIGHT } from '../src/shared/contracts.js';
+import { BLESSING, ENEMY, LIGHT } from '../src/shared/contracts.js';
+import { TUNING } from '../src/data/tuning.js';
 import { MISSIONS, MISSION_ORDER } from '../src/data/missions/index.js';
 
 const all = MISSION_ORDER.map((id) => MISSIONS[id]);
@@ -102,6 +103,35 @@ test('the Belfry: five floors one above the other, hatches between them, the Sex
   for (const n of [1, 2]) assert.ok(boss.spawners.some((s) => s.phase === n), `graves join in phase ${n + 1}`);
   assert.equal(m.zones.at(-1).lock.type, 'bell');
   assert.equal(m.zones.at(-1).spawners.filter((s) => s.bell).length, 1);
+});
+
+test('missions: every one has a shrine and, where elites can bring a key, a chest; all of them on something, in the open and out of each other\'s reach', () => {
+  for (const m of all) {
+    const { chests = [], shrines = [] } = m;
+    assert.ok(shrines.length >= 1, m.id);
+    assert.equal(chests.length > 0, m.zones.length > TUNING.elite.fromZone, `${m.id}: elites come from encounter ${TUNING.elite.fromZone + 1} on`);
+    for (const s of shrines) assert.ok(s.gives === undefined || Object.values(BLESSING).includes(s.gives), `${m.id}: ${s.gives}`);
+    const things = [...chests, ...shrines];
+    for (const t of things) {
+      const at = `${m.id}: the one at ${t.x},${t.y}`;
+      assert.ok(m.platforms.some((p) => p.y === t.y && t.x - 40 >= p.x && t.x + 40 <= p.x + p.w), `${at} stands on something`);
+      for (const p of m.platforms) assert.ok(p.oneWay || p.y >= t.y || p.y + p.h <= t.y - 90 || t.x + 40 <= p.x || t.x - 40 >= p.x + p.w, `${at} is not inside a wall`);
+      const zone = m.zones.findIndex((z) => (z.floor === undefined ? t.x > z.x0 + 60 && t.x < z.x1 - 60 : t.y <= z.floor && t.y > z.floor - 600));
+      assert.ok(zone >= 0, `${at} is in an encounter`);
+      if (chests.includes(t)) assert.ok(zone > TUNING.elite.fromZone, `${at} comes after somebody could have had a key`);
+      for (const o of [...things, ...m.zones.flatMap((z) => z.spawners)]) if (o !== t) assert.ok(Math.abs(o.x - t.x) > 2 * TUNING.use.x || Math.abs(o.y - t.y) > TUNING.use.y, `${at} has room round it`);
+    }
+  }
+});
+
+test('missions: the newer kinds of trouble come after the first mission has taught the older ones, and a few at a time', () => {
+  const [first, ...rest] = all;
+  const mixes = (m) => m.zones.flatMap((z) => [z, ...(z.phases || [])]).map((z) => z.mix).filter(Boolean);
+  assert.ok(mixes(first).every((mix) => !mix.support), 'nobody looks after them in the first');
+  assert.ok(!first.zones[0].mix.thief, 'and its first encounter is as it was');
+  assert.ok(first.shrines.every((s) => s.gives), 'its shrines give the same every time');
+  for (const m of rest) assert.ok(mixes(m).some((mix) => mix.support > 0) && mixes(m).some((mix) => mix.thief > 0), m.id);
+  for (const mix of all.flatMap(mixes)) assert.ok((mix.support || 0) <= 4 && (mix.thief || 0) <= 3);
 });
 
 test('missions: every ledge can be reached by a hero who jumps once at a time', () => {

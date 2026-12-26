@@ -94,6 +94,11 @@ export const TUNING = Object.freeze({
   ricochet: 420, // a shot that bounces makes for the nearest enemy within this distance
   food: Object.freeze({ healPct: 0.25, dropChance: 0.045 }),
   mote: Object.freeze({ healPct: 0.03 }),
+  use: Object.freeze({ x: 62, y: 70 }), // a chest or a shrine this near to the hero's feet can be used
+  // what the blessings do, for `time` seconds: more projectiles, and over at least how many degrees; times the attack speed; times the
+  // speed and the jump; times the gold. Stoneskin needs no number
+  shrine: Object.freeze({ time: 20, split: 2, fan: 14, frenzy: 2, speed: 1.35, jump: 1.15, gold: 2 }),
+  thief: Object.freeze({ paysBack: 2, spots: 8 }), // what comes back of what it took; how many of a hero's coins the horde is told about
   secondWind: Object.freeze({ count: 2, delay: 2, healthPct: 0.5, immune: 1.5 }),
   score: Object.freeze({ downPenalty: 150 }),
 
@@ -102,7 +107,7 @@ export const TUNING = Object.freeze({
     collect: 22,
     armTime: 0.3, // a fresh pickup cannot be collected for this long, so it is seen to drop
     maxGold: 120, // more gold pickups than this and the oldest is folded into the newest: nothing is lost
-    ttl: Object.freeze({ gold: 30, food: 45, item: 180, charge: 45, mote: 10 }),
+    ttl: Object.freeze({ gold: 30, food: 45, item: 180, charge: 45, mote: 10, key: 600 }),
   }),
 
   link: Object.freeze({

@@ -14,6 +14,7 @@ import { warmAreas } from './areas.js';
 import { SEEN_W } from './camera.js';
 import { handOf } from './heroes.js';
 import { rgba } from './art/color.js';
+import { BLESSING_COLOR } from './art/shrine.js';
 import { GOLD, RARITY_COLOR, WHITE, elementColor } from './palette.js';
 import { DEBRIS, NUMBER, POP, PUFF, burnOf, createParticles } from './particles.js';
 import { warmPickups } from './pickups.js';
@@ -92,8 +93,11 @@ export function createFx() {
       spray('dust', x, y - 28, some(2), 70, 0.42, 1.1, PUFF);
       spray('bone', x, y - 26, some(3), 240, 0.8, 1, DEBRIS, 900, 0.75, 14);
       if (busy()) return;
+      if (kind === ENEMY.SUPPORT) for (let i = 0; i < 7; i++) emit('paperCream', x + jitter() * 30, y - 30 - rng.next() * 30, jitter() * 260, -160 - rng.next() * 140, 1.1, 1.3, DEBRIS, 260, 7); // the register
+      if (kind === ENEMY.THIEF) for (let i = 0; i < 5; i++) emit('twinkle', x + jitter() * 44, y - 12 - rng.next() * 40, 0, -40, 0.5, 0.9, POP);
       const archer = kind === ENEMY.SHOOTER;
-      pieces([['skull', 52, 1], ['ribs', 34, 0.8], [archer ? 'cap' : 'pan', 58, archer ? 0.7 : 0.33], [archer ? 'rag' : 'club', 30, 0.45]], x, y);
+      const rabble = kind !== ENEMY.SUPPORT && kind !== ENEMY.THIEF;
+      pieces([['skull', 52, 1], ['ribs', 34, 0.8], [archer ? 'cap' : 'pan', 58, archer ? 0.7 : rabble ? 0.33 : 0], [archer || !rabble ? 'rag' : 'club', 30, 0.45]], x, y);
     }
   }
 
@@ -308,11 +312,45 @@ export function createFx() {
         } else if (ev.kind === 'charge') {
           emit('twinkle', x, y - 12, 0, -30, 0.32, 0.7, POP);
           emit('mote', x, y - 16, 0, -90, 0.4, 1.1, DEBRIS);
+        } else if (ev.kind === 'key') {
+          ring(x, y - 16, 6, 60, 0.4, GOLD, 10);
+          for (let i = 0; i < 7; i++) emit('twinkle', x + jitter() * 60, y - 14 - rng.next() * 50, 0, -40, 0.6, 0.9, POP);
         } else { // gold
           emit('twinkle', x, y - 12, 0, -30, 0.32, 0.7, POP);
           if (value > 0 && !busy()) number(NUMBER.GOLD, `+${Math.round(value)}`, x, y - 30);
         }
         break;
+      case FX.SNATCH: // into the bag
+        emit('twinkle', x, y - 10, 0, -50, 0.3, 0.8, POP);
+        number(NUMBER.HURT, `-${Math.round(value)}`, x, y - 34);
+        break;
+      case FX.ESCAPE:
+        spray('earth', x, y - 6, 5, 150, 0.5, 1.2, PUFF);
+        spray('clod', x, y - 6, some(5), 220, 0.6, 1, DEBRIS, 900, 0.9);
+        number(NUMBER.HURT, `-${Math.round(value)} gold`, x, y - 50);
+        break;
+      case FX.CHEER: { // as far as his voice carries
+        const r = clamp(num(ev.r, 200), 20, 600);
+        ring(x, y - 10, 24, r, 0.5, '#fdf2d4', 9);
+        ring(x, y - 10, 12, r * 0.72, 0.6, '#d9573f', 4);
+        for (let i = 0; i < 4; i++) emit('paperCream', x + jitter() * 40, y - 20 - rng.next() * 20, jitter() * 160, -120, 0.9, 1, DEBRIS, 200, 6);
+        break;
+      }
+      case FX.CHEST:
+        ring(x, y - 24, 10, 120, 0.5, GOLD, 14);
+        for (const d of [-1, 1]) emit('dust', x + d * 20, y - 4, d * 130, -14, 0.5, 1.1, PUFF);
+        for (let i = 0; i < 12; i++) emit('twinkle', x + jitter() * 90, y - 30 - rng.next() * 70, 0, -70, 0.8, 1, POP);
+        spray('chip', x, y - 16, 3, 200, 0.6, 0.8, DEBRIS, 900, 0.6, 12); // so much for the lock
+        shake(0.14);
+        break;
+      case FX.SHRINE: { // out of the niche, and on to everybody
+        const col = BLESSING_COLOR[ev.kind] || WHITE;
+        ring(x, y - 56, 12, 210, 0.6, col, 18);
+        ring(x, y - 56, 8, 120, 0.46, '#ffffff', 8);
+        for (const h of list(view.heroes)) if (h) { ring(num(h.x), num(h.y) - 30, 70, 14, 0.5, col, 10); for (let i = 0; i < 6; i++) emit('twinkle', num(h.x) + jitter() * 60, num(h.y) - 10 - rng.next() * 60, 0, -60, 0.7, 1, POP); }
+        flash = Math.max(flash, 0.12);
+        break;
+      }
       case FX.TREASURE: // it lands, and everybody looks round
         ring(x, y - 10, 8, 96, 0.5, GOLD, 14);
         ring(x, y - 10, 6, 52, 0.36, '#fff6dc', 8);

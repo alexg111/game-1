@@ -31,7 +31,8 @@ with Canvas 2D, once, into sprites; the game then only copies sprites.
 | Sky, clouds, moon, hills, mist | `backdrop.js`; the vignette and the light in the air: `art/air.js` |
 | Ground, ledges, walls, gates, tower, scenery | `world.js` with `art/ground.js`, `art/props.js`, `art/yard.js` |
 | Graves | `spawners.js` |
-| The dead | `enemy-art.js` (poses), `enemies.js` (drawing), `art/skeleton.js`, `knight.js`, `crow.js`, `burster.js`, `marks.js` |
+| Chests, shrines, the light round a blessed hero | `fixtures.js` with `art/shrine.js` |
+| The dead | `enemy-art.js` (poses), `enemies.js` (drawing), `art/skeleton.js`, `parish.js` (what the clerk and the robber wear over the same bones), `knight.js`, `crow.js`, `burster.js`, `marks.js` |
 | Heroes and what they hold | `heroes.js`, `portrait.js`, `art/rig.js`, `art/poses.js` and a file per class |
 | Shots | `projectiles.js`, `weapon-art.js` |
 | Pickups, burning ground, effects | `pickups.js`, `areas.js`, `fx.js`, `particles.js`, `bits.js` |

@@ -1,7 +1,7 @@
 // A simple, competent bot: a pure function from one hero's ViewState to that hero's input. It pushes right
 // when the way is clear, aims at the most pressing threat, keeps firing, keeps moving, backs away from
 // crowds (or leaps over them when cornered), runs from charges and fuses, bats shots away, and uses the
-// heavy weapon and the class ability. It reads each zone's lock from the HUD: it goes for the graves when
+// heavy weapon and the class ability. In a quiet moment it goes to a shrine, or to a chest it has a key for. It reads each zone's lock from the HUD: it goes for the graves when
 // they are the goal, holds its ground in a holdout, and hunts the champion in a slay zone.
 // Tests drive whole missions with it; so can browser smoke tests.
 
@@ -24,6 +24,8 @@ const HOLD = 260; // a crowd inside this distance, in the way, makes it hold and
 const HOLD_COUNT = 4;
 const CORNERED = 230; // this close to a wall, backing away stops being an option
 const TOO_HIGH = 260; // a grave further up than this is climbed to before it is shot at (a heavy axe is not thrown even that high)
+const HARMLESS_NEAR = new Set([ENEMY.SHOOTER, ENEMY.FLYER, ENEMY.SUPPORT, ENEMY.THIEF]); // there is no need to back away from these
+const ERRAND = 900; // how far it goes out of its way for a shrine or a chest
 const STEP_UP = 150; // the most one plain jump climbs, with a little to spare
 const STEP_ACROSS = 150;
 const JUMP_REACH = 195; // how high above the feet's ground a hero's chest gets in a plain jump
@@ -201,7 +203,7 @@ export function botInput(view, stats) {
     const pile = e.type === ENEMY.PILE;
     if (d < nearest && !pile) nearest = d;
     if (adx < 600 && !pile) { if (dx < 0) crowdLeft++; else crowdRight++; }
-    if (!pile && e.type !== ENEMY.SHOOTER && e.type !== ENEMY.FLYER && adx < HOLD && Math.abs(e.y - me.y) < 150) {
+    if (!pile && !HARMLESS_NEAR.has(e.type) && adx < HOLD && Math.abs(e.y - me.y) < 150) {
       if (dx < 0) midLeft++; else midRight++;
       if (adx < TOO_CLOSE) { if (dx < 0) closeLeft++; else closeRight++; }
     }
@@ -228,6 +230,7 @@ export function botInput(view, stats) {
     if (shielded) score -= 6000;
     if (d < 170) score += 2000;
     if (e.type === ENEMY.SHOOTER) score += 500;
+    else if (e.type === ENEMY.SUPPORT || (e.type === ENEMY.THIEF && e.bag > 0)) score += 600;
     else if (e.type === ENEMY.BURSTER) score += e.state === 'fuse' || (d < 140 && !brawler) ? -6000 : d < 480 ? 700 : 100; // never pop one close by
     else if (e.type === ENEMY.FLYER) score += e.state === 'move' ? 400 : 700;
     else if (e.type === ENEMY.BRUTE) score += d < 460 ? 650 : 150; // do not let brutes pile up
@@ -334,11 +337,24 @@ export function botInput(view, stats) {
     const perch = mission.platforms.find((p) => p.y < floor && p.y > goalSpawner.y - 40 && Math.abs(p.x + p.w / 2 - goalSpawner.x) < 400);
     if (perch) climb = climbTo(mission, me, onGround, perch.x + perch.w / 2, perch.y);
   }
+  let errand = null; // nobody about: the nearest shrine, or chest there is a key for, on this encounter's ground
+  if (!climb && !food && flee === 0 && (nearest > 260 || (hud.keys > 0 && nearest > 130))) {
+    const here = (o) => Math.abs(o.x - me.x) < ERRAND && (zone.floor === undefined ? o.x > zone.x0 && o.x < zone.x1 : o.y <= zone.floor && o.y > zone.floor - 600);
+    const wanted = [...(objective.gateOpen || nearest <= 260 ? [] : view.shrines.filter((o) => !o.used)), ...(hud.keys > 0 ? view.chests.filter((o) => !o.open) : [])].filter(here);
+    for (const o of wanted) if (!errand || Math.abs(o.x - me.x) < Math.abs(errand.x - me.x)) errand = o;
+    if (errand && Math.abs(errand.y - me.y) > 3) {
+      climb = climbTo(mission, me, onGround, errand.x, errand.y);
+      if (!climb) errand = null;
+      else if (!onGround && climb.dir === 0) climb.dir = Math.sign(errand.x - me.x); // on over whatever it is jumping
+    }
+  }
   if (climb && prey && prey.d < 150) climb = null; // whoever is in the way first
   if (climb) {
     wish = climb.dir;
   } else if (food) {
     wish = Math.abs(food.x - me.x) < 12 ? 0 : food.x > me.x ? 1 : -1;
+  } else if (errand) {
+    wish = Math.abs(errand.x - me.x) < 20 ? 0 : Math.sign(errand.x - me.x);
   } else if (prey) {
     const past = Math.abs(prey.x - me.x) < 170 && Math.abs(me.vx) > 60;
     wish = tilts ? Math.sign(past ? me.vx : prey.x - me.x) || 1 : band(prey.x, 0, range * 0.6); // with something to run at people with, it runs on past them
@@ -387,7 +403,7 @@ export function botInput(view, stats) {
 
   // gold is the score: pick it up when nothing is pressing
   let seek = food;
-  if (away === 0 && !food && !climb && nearest > 220) {
+  if (away === 0 && !food && !climb && !errand && nearest > 220) {
     for (const p of view.pickups) {
       if (p.kind === PICKUP.FOOD || p.kind === PICKUP.MOTE) continue;
       const d = Math.abs(p.x - me.x);
@@ -456,6 +472,7 @@ export function botInput(view, stats) {
     input.moveX = through;
     input.dodge = press;
   }
+  if (hud.use && hud.use.ready && (hud.use.kind === 'chest' || champion || crowdLeft + crowdRight >= 3)) input.interact = press; // a blessing is not for an empty field
   if (hud.ability >= 1) {
     const side = crowdRight >= crowdLeft ? 1 : -1;
     const crowd = Math.max(crowdLeft, crowdRight);

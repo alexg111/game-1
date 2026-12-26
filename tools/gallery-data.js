@@ -63,14 +63,14 @@ const objectiveOf = (more) => ({
 export function hudOf(more, objective) {
   return {
     level: 6, hp: 100, maxHp: 100, fervorStep: 0, fervorFill: 0, ability: 0, gold: 0, xp: 0, kills: 0, heavyCharges: 2, heavyMax: 2,
-    secondWinds: 2, objective: objectiveOf(objective), beat: 'build', tollIn: 20, state: MISSION_STATE.PLAYING, time: 0, ...more,
+    secondWinds: 2, keys: 0, blessing: null, use: null, objective: objectiveOf(objective), beat: 'build', tollIn: 20, state: MISSION_STATE.PLAYING, time: 0, ...more,
   };
 }
 
 function viewOf(frame, mission, parts) {
   return {
     t: frame * DT, me: 'h1', mission, heroes: [], enemies: [], spawners: [], gates: [], shots: [], projectiles: [], pickups: [],
-    areas: [], events: [], hud: hudOf(), ...parts,
+    areas: [], chests: [], shrines: [], events: [], hud: hudOf(), ...parts,
   };
 }
 
@@ -450,14 +450,17 @@ function hudScene(frame) {
   for (let i = 0; i < 5; i++) enemies.push(enemy(n * 10 + i + 1, i === 3 ? ENEMY.SHOOTER : ENEMY.RUSHER, hx + 300 + i * 46 - s * 30, GROUND, { vx: -150 }));
   enemies.push(enemy(n * 10 + 7, ENEMY.FLYER, hx + 240 + Math.sin(s * 2) * 30, 330, { vx: -80 }));
   let hud;
+  const chests = [];
+  const shrines = [];
   const gates = ROAD.zones.map((z, i) => ({ id: i + 1, x: z.x1, zone: i, open: false }));
   const spawners = [spawnerOf(1, 900, 1, 0), spawnerOf(2, 1700, 0.6, 1), spawnerOf(3, 2900, 0.8, 0, { zone: 1 }), spawnerOf(4, 4800, 0.3, 2, { zone: 2 })];
   const base = { time: 40 + n * 55 + s, xp: 120 * n, kills: 31 * n, gold: 214 * n };
   const one = { spawnersLeft: 1, spawnersTotal: 1 };
   const toll = () => { events.push({ type: FX.BEAT, x: hx, y: GROUND, kind: 'toll' }); events.push({ type: FX.TOLL, x: hx, y: GROUND }); };
   switch (name) {
-    case 'fresh':
-      hud = hudOf({ ...base, tollIn: 24 - s, gold: 0, kills: 0, xp: 0 }, { spawnersLeft: 2, spawnersTotal: 2 });
+    case 'fresh': // beside a shrine nobody has asked yet
+      shrines.push({ id: 5, x: hx + 30, y: GROUND, gives: 'gale', used: false });
+      hud = hudOf({ ...base, tollIn: 24 - s, gold: 0, kills: 0, xp: 0, use: { kind: 'shrine', id: 5, x: hx + 30, y: GROUND, ready: true, gives: 'gale' } }, { spawnersLeft: 2, spawnersTotal: 2 });
       break;
     case 'graves': // the mockup's HUD, Toll and all
       if (f === 2) toll();
@@ -466,9 +469,12 @@ function hudScene(frame) {
         { spawnersLeft: 2, spawnersTotal: 3 },
       );
       break;
-    case 'holdout':
+    case 'holdout': // under a blessing, with a key in hand, at a chest
+      if (f === 2) events.push({ type: FX.SHRINE, x: hx - 200, y: GROUND, kind: 'splitshot' });
+      shrines.push({ id: 5, x: HUD_SPOTS[n] - 200, y: GROUND, gives: 'splitshot', used: f >= 2 });
+      chests.push({ id: 1, x: hx + 30, y: GROUND, open: false });
       hud = hudOf(
-        { ...base, hp: 81, fervorStep: 2, fervorFill: 0.7, ability: 0.45, heavyCharges: 1, tollIn: 12 - s },
+        { ...base, keys: 2, blessing: { kind: 'splitshot', left: 13.4 - s }, use: { kind: 'chest', id: 1, x: hx + 30, y: GROUND, ready: true, gives: null }, hp: 81, fervorStep: 2, fervorFill: 0.7, ability: 0.45, heavyCharges: 1, tollIn: 12 - s },
         { ...one, zone: 1, lock: 'holdout', timeLeft: 42 - s },
       );
       break;
@@ -508,13 +514,14 @@ function hudScene(frame) {
       );
       break;
     }
-    case 'gate-open': {
+    case 'gate-open': { // and a chest that will have to wait for its key
       const open = f >= 2;
+      chests.push({ id: 1, x: ROAD.zones[1].x1 - 200, y: GROUND, open: false });
       gates[1].open = open;
       me.x = ROAD.zones[1].x1 - 250 + s * 30;
       if (f === 2) events.push({ type: FX.GATE_OPEN, x: ROAD.zones[1].x1, y: GROUND });
       hud = hudOf(
-        { ...base, hp: 90, fervorStep: 4, fervorFill: 0.5, ability: 1, heavyCharges: 1, heavyMax: 1, tollIn: 9 - s },
+        { ...base, hp: 90, fervorStep: 4, fervorFill: 0.5, ability: 1, heavyCharges: 1, heavyMax: 1, tollIn: 9 - s, use: { kind: 'chest', id: 1, x: ROAD.zones[1].x1 - 200, y: GROUND, ready: false, gives: null } },
         { ...one, zone: 1, lock: 'holdout', timeLeft: 0, gateOpen: open },
       );
       break;
@@ -552,7 +559,7 @@ function hudScene(frame) {
   if (name !== 'gate-open' && name !== 'complete') me.x = hx;
   hud.objective.zones = ROAD.zones.length;
   gates.forEach((gate, i) => { if (i < hud.objective.zone) gate.open = true; }); // the gates already behind the hero
-  return viewOf(frame, ROAD, { heroes: [me], enemies, spawners, gates, events, hud });
+  return viewOf(frame, ROAD, { heroes: [me], enemies, spawners, gates, chests, shrines, events, hud });
 }
 
 // ---- fx ---------------------------------------------------------------------------------------------------------
@@ -578,12 +585,15 @@ export const FX_SPOTS_5 = [
 export const FX_SPOTS_6 = [
   ['a legendary lands', 6570], ['picked up', 6700], ['lightning (legendary)', 6830], ['a remark', 6960], ['the ward', 7080], ['gold in orbit', 7280],
 ];
+export const FX_SPOTS_7 = [
+  ['a coin taken', 8120], ['got away', 8240], ['caught', 8370], ['names read out', 8560], ['a clerk goes', 8750], ['a chest', 8860], ['a shrine', 9000], ['a key', 9110],
+];
 /** The labels of each page of the fx scene; the camera shows one screen of the stage per page. */
-export const FX_PAGES = [FX_SPOTS, FX_SPOTS_2, FX_SPOTS_3, FX_SPOTS_4, FX_SPOTS_5, FX_SPOTS_6];
-const FX_HERO_X = [300, 1800, 3500, 4450, 5720, 6900]; // where the view's own hero hovers on each page: the camera follows it
+export const FX_PAGES = [FX_SPOTS, FX_SPOTS_2, FX_SPOTS_3, FX_SPOTS_4, FX_SPOTS_5, FX_SPOTS_6, FX_SPOTS_7];
+const FX_HERO_X = [300, 1800, 3500, 4450, 5720, 6900, 8500]; // where the view's own hero hovers on each page: the camera follows it
 
 const FX_STAGE = deepFreeze({
-  id: 'gallery-fx', name: 'Effects', intro: '', type: 'march', realm: 'barrowfields', faction: 'risen', level: 1, width: 8000, groundY: GROUND,
+  id: 'gallery-fx', name: 'Effects', intro: '', type: 'march', realm: 'barrowfields', faction: 'risen', level: 1, width: 9400, groundY: GROUND,
   platforms: [], zones: [{ x0: 0, x1: 2090, spawners: [{ x: 1680, y: GROUND }, { x: 1900, y: GROUND }], mix: {}, tollSize: 0 }],
   start: { x: 60 }, end: { x: 3690 }, stars: [1, 2, 3], decor: { theme: 'barrowfields', seed: 2 },
 });
@@ -654,6 +664,8 @@ function fxScene(frame, page = 0) {
     events.push({ type: FX.TREASURE, x: 6570, y, value: 4, hero: 'h1' });
     events.push({ type: FX.PICKUP, x: 6700, y, kind: PICKUP.ITEM, value: 4, hero: 'h1' });
     for (const [x, kind, r, element] of [[6830, 'lightning', 80, ELEMENT.STORM], [6960, 'remark', 75, null], [7080, 'ward', 150, null]]) events.push({ type: FX.EXPLODE, x, y: y - 26, r, kind, element, hero: 'h1' });
+    events.push({ type: FX.SNATCH, x: 8120, y, value: 12, hero: 'h1' }, { type: FX.ESCAPE, x: 8240, y, value: 36, hero: 'h1' }, { type: FX.KILL, x: 8370, y, kind: ENEMY.THIEF }, { type: FX.CHEER, x: 8560, y: y - 25, r: 260 }, { type: FX.KILL, x: 8750, y, kind: ENEMY.SUPPORT }, { type: FX.CHEST, x: 8860, y, hero: 'h1' }, { type: FX.PICKUP, x: 9110, y, kind: PICKUP.KEY, value: 0, hero: 'h1' });
+    if (shown === 6) events.push({ type: FX.SHRINE, x: 9000, y, kind: 'gale' });
     if (shown === 2) { events.push({ type: FX.BEAT, x: 3500, y, kind: 'toll' }); events.push({ type: FX.TOLL, x: 3500, y }); }
   }
   if (f === 30) events.push({ type: FX.LAND, x: 1520, y, hero: 'h7' });
@@ -666,10 +678,11 @@ function fxScene(frame, page = 0) {
   const projectiles = s < 0.5 ? [{ id: 1, owner: 'h11', kind: 'wave', x: 3060 + 700 * s, y: y - 22, vx: 700, vy: 0, size: 22, element: null }] : [];
   heroes.push(hero('h16', CLASS.REAVER, 7280, y, { aim: 0 }));
   for (let i = 0; i < 5; i++) { const a = 5 * s + (i * Math.PI) / 4; projectiles.push({ id: 60 + i, owner: 'h16', kind: 'orbitgold', x: 7280 + Math.cos(a) * 72, y: y - 28 + Math.sin(a) * 54, vx: 0, vy: 0, size: 9, element: null }); }
+  enemies.push(enemy(3, ENEMY.SUPPORT, 8560, y, { state: s < 0.4 ? 'attack' : 'move', stateT: s }), enemy(4, ENEMY.THIEF, 8130, y, { bag: 0.4, facing: 1 }), enemy(5, ENEMY.RUSHER, 8620, y, { cheered: true }));
   const pickups = [{ id: 9, kind: PICKUP.ITEM, x: 6570, y: y - 6, amount: 0, rarity: 4, ttl: 90 }];
   const areas = [{ id: 5, kind: 'pool', x: 5630, y, r: 130, ttl: Math.max(0.01, 5 - s), element: null }];
   return viewOf(frame, FX_STAGE, {
-    areas, pickups, heroes, enemies, spawners, gates, events, projectiles,
+    areas, pickups, heroes, enemies, spawners, gates, events, projectiles, chests: [{ id: 1, x: 8860, y, open: true }], shrines: [{ id: 5, x: 9000, y, gives: 'gale', used: true }],
     hud: hudOf({ hp: 62, fervorStep: round % 2 ? 2 : 3, tollIn: null, gold: 5 * round, kills: round * 3, time: frame * DT }, { spawnersLeft: 1, spawnersTotal: 2, gateOpen: f >= 1 }),
   });
 }
@@ -783,6 +796,8 @@ const others = (classId, more) => ({ heroes: [hero('h2', classId, 0, 0, more)], 
 const proj = (kind, element, more) => ({ projectiles: [{ id: 1, owner: 'h1', kind, x: 0, y: -24, vx: 600, vy: 0, size: 8, element: element || null, ...more }] });
 const pick = (kind, more) => ({ pickups: [{ id: 3, kind, x: 0, y: -6, amount: 1, rarity: 0, ttl: 30, ...more }] });
 const walk = (t, v) => ({ x: ((t * v) % 46) - 23, vx: -v }); // paces on the spot so the run cycle plays
+
+const shrineCell = (gives, used = false) => ({ label: `shrine: ${gives}${used ? ', used' : ''}`, zoom: 1.7, make: () => ({ shrines: [{ id: 5, x: 0, y: 0, gives, used }] }) });
 
 const ANIMS = ['idle', 'run', 'jump', 'fall', 'dodge', 'slide', 'slam', 'glide', 'down'];
 const heroRow = (classId, zoom) => ANIMS.map((anim) => ({
@@ -1048,6 +1063,36 @@ export const CLOSEUPS = [
             };
           },
         })),
+      ],
+    ],
+  },
+  {
+    title: 'The parish clerk, the grave robber, and what is there to be used',
+    rows: [
+      [
+        { label: 'clerk', zoom: 2.4, make: (t) => one(E(ENEMY.SUPPORT, walk(t, 100))) },
+        { label: 'clerk: standing', zoom: 2.4, make: (t) => one(E(ENEMY.SUPPORT, {}, 1 + (Math.floor(t) % 2) * 2)) },
+        { label: 'clerk: windup (tell)', zoom: 2.4, make: () => one(E(ENEMY.SUPPORT, { state: 'windup', stateT: 0.6 })) },
+        { label: 'clerk: calls', zoom: 2.4, make: () => one(E(ENEMY.SUPPORT, { state: 'attack', stateT: 0.1 })) },
+        { label: 'clerk: stun', zoom: 2.4, make: () => one(E(ENEMY.SUPPORT, { state: 'stun', stateT: 0.3 })) },
+        { label: 'called: rusher', zoom: 2.4, make: (t) => one(E(ENEMY.RUSHER, { ...walk(t, 150), cheered: true })) },
+        { label: 'clerk, leeching', zoom: 2.4, make: (t) => one(E(ENEMY.SUPPORT, { ...walk(t, 100), elite: ELITE_MOD.LEECHING, hp: 0.7 })) },
+      ],
+      [
+        { label: 'robber', zoom: 2.4, make: (t) => one(E(ENEMY.THIEF, walk(t, 240))) },
+        { label: 'robber: standing', zoom: 2.4, make: (t) => one(E(ENEMY.THIEF, {}, 1 + (Math.floor(t) % 2) * 2)) },
+        { label: 'robber: something in the bag', zoom: 2.4, make: (t) => one(E(ENEMY.THIEF, { ...walk(t, 180), facing: 1, bag: 0.6 })) },
+        { label: 'robber: digs', zoom: 2.4, make: () => one(E(ENEMY.THIEF, { state: 'dig', stateT: 0.4, bag: 0.6 })) },
+        { label: 'robber: nearly gone', zoom: 2.4, make: () => one(E(ENEMY.THIEF, { state: 'dig', stateT: 1.35, bag: 0.6 })) },
+        { label: 'robber: stun', zoom: 2.4, make: () => one(E(ENEMY.THIEF, { state: 'stun', stateT: 0.3, bag: 0.6 })) },
+        { label: 'robber, hasted', zoom: 2.4, make: (t) => one(E(ENEMY.THIEF, { ...walk(t, 240), elite: ELITE_MOD.HASTED, hp: 0.7 })) },
+      ],
+      [
+        ...['splitshot', 'frenzy', 'stoneskin', 'gale', 'midas'].map((gives) => shrineCell(gives)), shrineCell('gale', true),
+        { label: 'chest', zoom: 2, make: () => ({ chests: [{ id: 1, x: 0, y: 0, open: false }] }) },
+        { label: 'chest, with a key to it', zoom: 2, make: () => ({ chests: [{ id: 1, x: 0, y: 0, open: false }], hud: { keys: 1 } }) },
+        { label: 'chest, open', zoom: 2, make: () => ({ chests: [{ id: 1, x: 0, y: 0, open: true }] }) },
+        { label: 'key', zoom: 2, make: () => pick('key') },
       ],
     ],
   },

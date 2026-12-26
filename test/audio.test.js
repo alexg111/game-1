@@ -84,6 +84,10 @@ const HEARD = [
   ['pocket', { type: FX.PICKUP, kind: 'item', value: 1, ...mine }],
   ['pocket', { type: FX.PICKUP, kind: 'food', value: 1, ...mine }],
   ['treasure', { type: FX.TREASURE, value: 4, ...mine }],
+  ['snatch', { type: FX.SNATCH, value: 4, ...mine }],
+  ['register', { type: FX.CHEER, r: 260, x: 0, y: 0 }],
+  ['chest', { type: FX.CHEST, ...mine }],
+  ['blessing', { type: FX.SHRINE, kind: 'gale', x: 0, y: 0 }],
   ['hurt', { type: FX.HERO_HURT, value: 8, ...mine }],
   ['toll', { type: FX.TOLL, x: 0, y: 0 }],
 ];
@@ -141,7 +145,7 @@ test('a crowd is held to a few of each sound, and never crowds out the bell or t
   assert.equal(ctx.started.length, 1, 'once they have finished there is room again');
   const weapons = new Set(HEARD.filter(([, event]) => event.type === FX.SHOT && event.hero).map(([name]) => name));
   const most = (names) => names.reduce((sum, name) => sum + SOUNDS[name].max, 0);
-  assert.ok(most(Object.keys(SOUNDS).filter((name) => !weapons.has(name))) + 2 <= 24 && [...weapons].every((name) => SOUNDS[name].max <= 2), 'and all together, with one weapon in hand, there is a ceiling');
+  assert.ok(most(Object.keys(SOUNDS).filter((name) => !weapons.has(name))) + 2 <= 25 && [...weapons].every((name) => SOUNDS[name].max <= 2), 'and all together, with one weapon in hand, there is a ceiling');
 });
 
 test("an archer is heard from its own side, even off the screen, and never in one ear alone", () => {
@@ -256,8 +260,9 @@ test('every sound is short, whole and starts and ends without a click', () => {
 test('the sounds are balanced: what is heard most is quietest, and all of it carries on a phone', () => {
   const loud = Object.fromEntries(Object.entries(SOUNDS).map(([name, sound]) => [name, loudness(phone(render(sound)))]));
   const range = (names, least, most) => { for (const n of names) assert.ok(loud[n] >= least && loud[n] <= most, `${n} is ${loud[n].toFixed(1)} dB, wanted ${least} to ${most}`); };
-  range(['bow', 'archer', 'axe', 'wand', 'staff', 'censer', 'javelin', 'dart', 'harpoon', 'flutter', 'honk', 'chain', 'gong', 'flame', 'squirt', 'shine', 'jar', 'gale', 'lid', 'hit', 'jump', 'dodge', 'coin', 'pocket'], -36, -27);
+  range(['bow', 'archer', 'axe', 'wand', 'staff', 'censer', 'javelin', 'dart', 'harpoon', 'flutter', 'honk', 'chain', 'gong', 'flame', 'squirt', 'shine', 'jar', 'gale', 'lid', 'hit', 'jump', 'dodge', 'coin', 'pocket', 'snatch', 'register'], -36, -27);
   range(['crit', 'kill', 'shove'], -28, -24);
+  range(['treasure', 'chest', 'blessing'], -28, -17);
   range(['hurt', 'boom', 'toll'], -24, -16);
 });
 

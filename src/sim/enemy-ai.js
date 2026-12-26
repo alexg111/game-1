@@ -1,4 +1,5 @@
-// Enemy behaviours: rusher, shooter, flyer, burster, brute, and the Risen bone pile.
+// Enemy behaviours: rusher, shooter, flyer, burster, brute, and the Risen bone pile. The Sexton, the support and the thief
+// have files of their own.
 // Everything works on the horde-side context `H` (see horde-side.js). Enemies never read hero objects:
 // their targets are the hero states the link has delivered.
 
@@ -11,6 +12,8 @@ import { moveBody } from './level.js';
 import { tickStatuses } from './statuses.js';
 import { stepElite } from './elites.js';
 import { sexton } from './sexton.js';
+import { support } from './support.js';
+import { thief } from './thief.js';
 
 const T = TUNING;
 const KNOCK_FRICTION = 600; // px/s^2 while an enemy is reeling from a knockback
@@ -53,8 +56,13 @@ function hop(H, e) {
   e.jumpCd = H.rng.range(0.5, 1.1);
 }
 
-/** Jump at a hero above, hop over a wall in the way, drop through a platform to a hero below. */
-function climb(H, e, dir, dx, dy) {
+/** Over a wall in the way, for whoever only walks. */
+export function hopOver(H, e, dir) {
+  if (e.onGround && e.hitWall !== 0 && e.hitWall === dir && e.jumpCd <= 0) hop(H, e);
+}
+
+/** Jump at what it is after above, hop over a wall in the way, drop through a platform to what is below. */
+export function climb(H, e, dir, dx, dy) {
   if (!e.onGround || e.knockT > 0) return;
   if (e.hitWall !== 0 && e.hitWall === dir) hop(H, e);
   else if (dy < -40 && Math.abs(dx) < 260 && e.jumpCd <= 0) hop(H, e);
@@ -135,7 +143,7 @@ function shooter(H, e, target) {
   if (d < def.holdMin) dir = -e.facing;
   else if (d > def.holdMax || !seen) dir = e.facing;
   walk(H, e, dir, e.speed);
-  if (e.onGround && e.hitWall !== 0 && e.hitWall === dir && e.jumpCd <= 0) hop(H, e);
+  hopOver(H, e, dir);
   if (e.timer <= 0 && e.knockT <= 0 && seen && Math.abs(dy) <= def.sightY) {
     if (H.t < (H.nextShot.get(target.id) || 0)) { // another archer has just had this turn: try again in a moment, not all at once
       e.timer = H.rng.range(0, def.shotGap);
@@ -191,11 +199,11 @@ function brute(H, e, target) {
   e.facing = dx >= 0 ? 1 : -1;
   const dir = Math.abs(dx) > 30 ? e.facing : 0;
   walk(H, e, dir, e.speed);
-  if (e.onGround && e.hitWall !== 0 && e.hitWall === dir && e.jumpCd <= 0) hop(H, e); // heaves itself over low walls
+  hopOver(H, e, dir); // heaves itself over low walls
   if (e.cd <= 0 && Math.abs(dx) <= def.chargeRange && Math.abs(dy) <= def.chargeLevel) setState(e, 'windup');
 }
 
-const GROUND_AI = { [ENEMY.RUSHER]: rusher, [ENEMY.SHOOTER]: shooter, [ENEMY.BURSTER]: burster, [ENEMY.BRUTE]: brute, [ENEMY.SEXTON]: sexton };
+const GROUND_AI = { [ENEMY.RUSHER]: rusher, [ENEMY.SHOOTER]: shooter, [ENEMY.BURSTER]: burster, [ENEMY.BRUTE]: brute, [ENEMY.SEXTON]: sexton, [ENEMY.SUPPORT]: support, [ENEMY.THIEF]: thief };
 
 /** Flyers ignore the level entirely: they cruise above their target and swoop through it in an arc. */
 function stepFlyer(H, e, target) {
@@ -268,7 +276,7 @@ function guardWakes(H, e) {
 }
 
 /** A bone pile that has lain long enough gets back up as a rusher. Its second death gives no reward. */
-function reassemble(H, e) {
+export function reassemble(H, e) {
   const def = ENEMIES[ENEMY.RUSHER];
   e.type = ENEMY.RUSHER;
   e.def = def;
@@ -296,6 +304,7 @@ export function stepEnemy(H, e) {
   if (e.knockT > 0) e.knockT -= dt;
   if (e.cd > 0) e.cd -= dt;
   if (e.jumpCd > 0) e.jumpCd -= dt;
+  if (e.cheerT > 0 && (e.cheerT -= dt) <= 0) e.haste /= e.cheerBy; // the good word has worn off
 
   let acting = !e.inert;
   if (e.dying) { // a burster that was killed: nothing stops its last fuse
@@ -340,7 +349,7 @@ export function stepEnemy(H, e) {
     if (acting && e.state !== 'move') setState(e, 'move');
     e.vx = approach(e.vx, 0, (e.knockT > 0 ? KNOCK_FRICTION : IDLE_FRICTION) * dt);
   }
-  if (e.dead) return; // blew itself up
+  if (e.dead) return; // blew itself up, or made off
   if (e.dropT > 0) e.dropT -= dt;
   e.vy = Math.min(e.vy + T.gravity * dt, T.hero.maxFall);
   moveBody(H.level, e, dt);

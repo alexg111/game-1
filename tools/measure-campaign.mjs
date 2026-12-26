@@ -1,13 +1,14 @@
 // Plays a realm in order, as a player would: a new save, each mission with whatever the ones before it left the
 // character (levels, the best gear that fits, talents down the first branch), the same mission again after losing it,
 // and an earlier one again when the Belfry wants more stars. The merchant is never used. Reports each mission's
-// first attempts: how many were finished, the length, the downs, the level on arrival and the score; and the items found.
+// first attempts: how many were finished, the length, the downs, the level on arrival and the score; what became of its shrines,
+// keys, chests and thieves; and the items found.
 // usage: node tools/measure-campaign.mjs [seeds] [strict|weak|mild|plain] [who] [last mission id]
 //   who: a class, several with commas between, or all (the default). hexer:ruin learns that branch of talents first.
 //   strict (the default) is the stand-in for a person that docs/decisions-sim.md, 2, describes; weak is the weaker one.
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { DT } from '../src/shared/contracts.js';
+import { DT, ENEMY, FX, PICKUP } from '../src/shared/contracts.js';
 import { MISSIONS, MISSION_ORDER } from '../src/data/missions/index.js';
 import { CLASS_IDS } from '../src/data/classes.js';
 import { TALENT_TREES } from '../src/data/talents.js';
@@ -57,16 +58,26 @@ function play(save, id, seed, bot, branch) {
   const think = BOTS[bot]();
   let view = side.view();
   const zones = [];
+  const extras = { shrines: 0, keys: 0, chests: 0, coins: 0, robbed: 0, away: 0, gone: 0, caught: 0, cheers: 0 };
   for (let tick = 0; !side.result() && tick < MAX_MINUTES * 3600; tick++) {
     session.step({ h1: think(view, stats) }, DT);
     view = side.view();
+    for (const e of view.events) {
+      if (e.type === FX.SHRINE) extras.shrines++;
+      else if (e.type === FX.CHEST) extras.chests++;
+      else if (e.type === FX.PICKUP && e.kind === PICKUP.KEY) extras.keys++;
+      else if (e.type === FX.SNATCH) { extras.coins++; extras.robbed += e.value; }
+      else if (e.type === FX.ESCAPE) { extras.away += e.value; extras.gone++; }
+      else if (e.type === FX.KILL && e.kind === ENEMY.THIEF) extras.caught++;
+      else if (e.type === FX.CHEER) extras.cheers++;
+    }
     const open = view.gates.filter((g) => g.open).length;
     while (zones.length < open) zones.push(+(view.t / 60).toFixed(2));
   }
   const result = side.result() || side.abandon();
   const chest = result.state === 'complete' ? rollMissionChest({ stars: result.stars, ilvl: mission.level, classId: character.classId, seed, firstBoss: firstBell(save, id) }) : [];
   const { hurtBy } = side.debug.totals;
-  return { result, row: { id, level: character.level, hp: Math.round(stats.maxHealth), weapon: stats.primary.id, state: result.state, min: result.time / 60, downs: result.downs, kills: result.kills, score: result.score, gold: result.gold, xp: result.xp, stars: result.stars, items: [...result.items, ...chest].map((item) => item.rarity), zones, hurtBy }, save: dress(applyMissionResult(save, result, chest).save, branch) };
+  return { result, row: { id, level: character.level, hp: Math.round(stats.maxHealth), weapon: stats.primary.id, state: result.state, min: result.time / 60, downs: result.downs, kills: result.kills, score: result.score, gold: result.gold, xp: result.xp, stars: result.stars, extras, items: [...result.items, ...chest].map((item) => item.rarity), zones, hurtBy }, save: dress(applyMissionResult(save, result, chest).save, branch) };
 }
 
 function campaign(who, seed, bot, last) {
@@ -129,6 +140,9 @@ if (!isMainThread) {
     for (const r of first) for (const [k, n] of Object.entries(r.hurtBy)) hits[k] = (hits[k] || 0) + n / first.length;
     console.log(`   hits taken a run: ${Object.entries(hits).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n.toFixed(1)}`).join(', ')}`);
   }
+  const of = (key) => mean(rows.map((r) => r.extras[key])).toFixed(1);
+  console.log(`a mission, all five together: shrines used ${of('shrines')}, keys ${of('keys')}, chests opened ${of('chests')} (${(100 * mean(rows.filter((r) => MISSIONS[r.id].chests).map((r) => (r.extras.chests > 0 ? 1 : 0)))).toFixed(0)}% of the runs that have one), clerks heard ${of('cheers')}`);
+  console.log(`thieves: ${of('coins')} coins worth ${of('robbed')} gold taken a mission, ${of('away')} of it never seen again; ${of('caught')} of them caught, ${of('gone')} away with something`);
   const found = rows.flatMap((r) => r.items);
   console.log(`items found a campaign: ${(found.length / levels.length).toFixed(0)}, legendaries among them ${(found.filter((r) => r === 4).length / levels.length).toFixed(2)}`);
   console.log(`level after ${last}: ${at(levels, 0.5)} (${at(levels, 0)} to ${at(levels, 1)})`);

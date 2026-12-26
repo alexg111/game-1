@@ -18,7 +18,8 @@ import { chargeAbility, createAbility, createHeavy, stepAbility, stepHeavy } fro
 import { stepProjectiles } from './projectiles.js';
 import { stepPools } from './pools.js';
 import { addShot, onExplosion, stepHazards, stepShots, stepSwings } from './hostiles.js';
-import { rollDrops, spawnPickup, stepPickups } from './pickups.js';
+import { litterOf, payBack, rollDrops, spawnPickup, stepPickups, stepThieves } from './pickups.js';
+import { createChests, stepBlessing, stepUse } from './use.js';
 import { blendSeen, createSeen, receiveHeroes, receiveHorde } from './seen.js';
 import { blastAt, blowOf } from './hero-damage.js';
 import { buildView } from './hero-view.js';
@@ -61,6 +62,7 @@ const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 
  * @property {Object} look
  * @property {import('./hero-damage.js').DamageReport[]} reports  rolling list
  * @property {{seq:number, share:number}[]} gifts  rolling list: food for every other hero, as a share of their max health
+ * @property {number[]} litter   where gold of this hero's lies, as [x, y, x, y, ...], while there is a thief to be seen
  * @property {Object[]} projs    this hero's projectiles, for the other players' screens
  */
 
@@ -73,6 +75,7 @@ function onDeath(ctx, death) {
   if (death.type === 'spawner') emit(ctx, FX.SPAWNER_DEAD, death.x, feet, {});
   if (!death.rewarded) return;
   rollDrops(ctx, death);
+  payBack(ctx, death);
   if (death.killerId !== ctx.heroId) return;
   totals.kills += 1;
   fervorKill(ctx);
@@ -100,6 +103,12 @@ function onHordeState(ctx, state, was) {
   ctx.readers.shots.read(state.shots, (s) => addShot(ctx, s));
   ctx.readers.explosions.read(state.explosions, (e) => onExplosion(ctx, e));
   ctx.readers.boons.read(state.boons, (b) => spawnPickup(ctx, b.kind, b.x, b.y, 0));
+  ctx.readers.cheers.read(state.cheers, (c) => emit(ctx, FX.CHEER, c.x, c.y, { r: c.r }));
+  ctx.readers.escapes.read(state.escapes, (e) => {
+    const took = ctx.stolen.get(e.enemyId);
+    if (took) emit(ctx, FX.ESCAPE, e.x, e.y, { value: took, hero: ctx.heroId });
+    ctx.stolen.delete(e.enemyId);
+  });
 
   // closed gates stop heroes
   ctx.walls.length = 0;
@@ -122,6 +131,7 @@ function onHordeState(ctx, state, was) {
     if (!before) emit(ctx, FX.SPAWN, s.x, s.y, { kind: 'spawner' }); // a grave that opens part way through
     else if (s.stage !== before.stage && !s.dead) emit(ctx, FX.SPAWNER_STAGE, s.x, s.y, { value: s.stage });
   }
+  state.shrines.forEach((s, i) => { if (s.left !== null && was.shrines[i].left === null) emit(ctx, FX.SHRINE, s.x, s.y, { kind: s.gives }); });
   if (state.beat !== was.beat) {
     emit(ctx, FX.BEAT, h.x, h.y, { kind: state.beat });
     if (state.beat === 'toll') emit(ctx, FX.TOLL, h.x, h.y, {});
@@ -162,6 +172,7 @@ function publish(ctx) {
   pub.ability = ctx.ability.activeT > 0 ? ctx.stats.ability.id : null;
   pub.shield = ctx.shieldUp;
   pub.banner = bannerOf(ctx);
+  pub.litter = litterOf(ctx);
   const projs = pub.projs;
   projs.length = 0;
   const mine = ctx.projectiles;
@@ -212,8 +223,10 @@ function makeResult(ctx) {
 export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, seed }) {
   const level = createLevel(mission);
   const ctx = {
-    heroId, stats, mission, level, endpoint, dropRoller, seed,
+    heroId, mission, level, endpoint, dropRoller, seed,
     rng: createRng(hash32(seed, 'hero', heroId)),
+    ownStats: stats, // and ctx.stats, the same under whatever blessing there is
+    stats,
     t: 0,
     dt: 0,
     hero: createHero(stats, mission, level),
@@ -222,10 +235,15 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     aimY: 0,
     walls: mission.zones.map(barrier).filter(Boolean),
     seen: createSeen(),
-    readers: { deaths: createRollingReader(), shots: createRollingReader(), explosions: createRollingReader(), boons: createRollingReader() },
+    readers: { deaths: createRollingReader(), shots: createRollingReader(), explosions: createRollingReader(), boons: createRollingReader(), cheers: createRollingReader(), escapes: createRollingReader() },
     reports: createRollingList(T.link.rollWindow),
     events: [],
     nextId: 1,
+    chests: createChests(mission),
+    keys: 0,
+    use: null, // what is in reach to be used
+    blessing: null,
+    stolen: new Map(), // thief id -> how much of this hero's gold it has
     projectiles: [],
     shots: [],
     pickups: [],
@@ -277,8 +295,10 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     blendSeen(ctx.seen, ctx.t, dt);
     if (fresh) onHordeState(ctx, fresh, was);
 
+    stepBlessing(ctx);
     stepAllies(ctx);
     stepBody(ctx, inp);
+    stepUse(ctx, inp);
     if (ctx.slamLanded) slamLanding(ctx);
     stepMoves(ctx);
     if (ctx.dodged) {
@@ -296,6 +316,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     stepSwings(ctx);
     stepHazards(ctx);
     stepPickups(ctx);
+    stepThieves(ctx);
     if (!ctx.over) stepFervor(ctx);
 
     ctx.reports.prune(ctx.t);
@@ -308,6 +329,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     prev.heavy = inp.heavy;
     prev.ability = inp.ability;
     prev.fire = inp.fire;
+    prev.interact = inp.interact;
     publish(ctx);
   }
 

@@ -4,8 +4,11 @@
 //   3. slay:    the Barrow Giant, a barrow knight with six times the usual health, guards the road. Its three
 //               graves are optional.
 // Then the walk to the bell at `end`.
+// Two shrines stand on the road itself, on the masonry everybody has to climb over, and give the same every time: this is
+// where a player finds out what they are. The chest is off the road, up two ledges, past where most of the keys turn up.
+// A thief may come from the second encounter on; nobody who looks after the others does until the second mission.
 
-import { LIGHT } from '../../shared/contracts.js';
+import { BLESSING, LIGHT } from '../../shared/contracts.js';
 import { GROUND, TIER1, TIER2, TIER3, block, ledge } from './terrain.js';
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
@@ -61,7 +64,7 @@ export default {
       x1: 4900,
       lock: { type: 'holdout', seconds: 90 },
       spawners: [{ x: 3150, y: GROUND }, { x: 4390, y: TIER2 }, { x: 4700, y: GROUND }],
-      mix: { rusher: 65, shooter: 15, flyer: 10, burster: 7, brute: 3 },
+      mix: { rusher: 63, shooter: 15, flyer: 10, burster: 7, brute: 3, thief: 2 },
       tollSize: 9,
     },
     {
@@ -69,10 +72,12 @@ export default {
       x1: 8600,
       lock: { type: 'slay', enemy: 'brute', elite: null, healthMult: 6, name: 'the Barrow Giant' },
       spawners: [{ x: 5560, y: GROUND }, { x: 6200, y: TIER3 }, { x: 7500, y: GROUND }],
-      mix: { rusher: 63, shooter: 15, flyer: 10, burster: 8, brute: 4 },
+      mix: { rusher: 61, shooter: 15, flyer: 10, burster: 8, brute: 4, thief: 2 },
       tollSize: 11,
     },
   ],
+  shrines: [{ x: 3750, y: GROUND - 100, gives: BLESSING.SPLITSHOT }, { x: 7150, y: GROUND - 110, gives: BLESSING.STONESKIN }],
+  chests: [{ x: 7830, y: TIER2 }],
   start: { x: 150 },
   end: { x: 8850 },
   stars: [500, 1000, 1600], // score needed: about a third, two thirds and a little over the gold a bot collects (median 1,500)

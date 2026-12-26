@@ -3,7 +3,9 @@
 //   2. slay:    the Head Crow, a carrion crow two and a half times the size, under an open sky.
 //   3. holdout: 90 seconds on the allotments.
 //   4. graves:  one on its own and three in one stack, which is what the parish did when it ran out of room.
-// Quiet spots kept free for later: the low terrace of 1, the first ledge of 2, the last block of 3, the last ledge of 4.
+// The shrines are on the first ledge of 2 and, on the road itself, the last block of 3 and the first of 4, which is where weak players
+// lose this one; the chest is on the last ledge of 4. The low terrace of 1 is still free. The third encounter is the first in the
+// game with somebody in it who looks after the others, and the only one here: the last is hard enough (docs/DECISIONS.md, 100).
 
 import { LIGHT } from '../../shared/contracts.js';
 import { GROUND, TIER1, TIER2, TIER3, block, ledge } from './terrain.js';
@@ -69,7 +71,7 @@ export default {
       x1: 5400,
       lock: { type: 'slay', enemy: 'flyer', elite: 'hasted', healthMult: 80, scale: 2.5, name: 'the Head Crow' },
       spawners: [{ x: 3400, y: GROUND }, { x: 4520, y: TIER3 }],
-      mix: { rusher: 66, shooter: 12, flyer: 12, burster: 6, brute: 4 },
+      mix: { rusher: 64, shooter: 12, flyer: 12, burster: 6, brute: 4, thief: 2 },
       tollSize: 9,
     },
     {
@@ -77,7 +79,7 @@ export default {
       x1: 7900,
       lock: { type: 'holdout', seconds: 90 },
       spawners: [{ x: 5880, y: GROUND - 60 }, { x: 6900, y: TIER2 }, { x: 7390, y: GROUND }],
-      mix: { rusher: 63, shooter: 15, flyer: 10, burster: 8, brute: 4 },
+      mix: { rusher: 59, shooter: 15, flyer: 10, burster: 8, brute: 4, support: 2, thief: 2 },
       tollSize: 10,
     },
     {
@@ -85,10 +87,12 @@ export default {
       x1: 10700,
       lock: { type: 'graves' },
       spawners: [{ x: 8590, y: GROUND }, { x: 9330, y: TIER1 }, { x: 9120, y: TIER2 }, { x: 9260, y: TIER3 }],
-      mix: { rusher: 62, shooter: 15, flyer: 10, burster: 8, brute: 5 },
+      mix: { rusher: 60, shooter: 15, flyer: 10, burster: 8, brute: 5, thief: 2 },
       tollSize: 11,
     },
   ],
+  shrines: [{ x: 2970, y: TIER1 }, { x: 7560, y: GROUND - 110 }, { x: 8210, y: GROUND - 70 }],
+  chests: [{ x: 9920, y: TIER1 }],
   start: { x: 150 },
   end: { x: 10950 },
   stars: [1100, 2300, 3700], // of the 3,500 gold a bot collects (median); a person's stand-in collects 3,000

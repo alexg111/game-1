@@ -12,6 +12,8 @@ export const SPAWN_TIME = 0.6; // seconds an enemy spends climbing out (its 'spa
 export const CLASS = Object.freeze({ FLETCHER: 'fletcher', REAVER: 'reaver', HEXER: 'hexer', WARDEN: 'warden' });
 export const ENEMY = Object.freeze({
   RUSHER: 'rusher', SHOOTER: 'shooter', FLYER: 'flyer', BURSTER: 'burster', BRUTE: 'brute',
+  SUPPORT: 'support', // keeps back, and sees to it that the others are up and hurrying
+  THIEF: 'thief', // takes gold off the ground and makes off with it
   PILE: 'pile', // a fallen Risen that may reassemble
   SEXTON: 'sexton', // the keeper of the Barrowfields' bell
 });
@@ -22,7 +24,8 @@ export const SLOT = Object.freeze({
   BOOTS: 'boots', CLOAK: 'cloak', TRINKET1: 'trinket1', TRINKET2: 'trinket2',
 });
 export const RARITY = Object.freeze(['common', 'fine', 'rare', 'epic', 'legendary']); // index is the rarity number
-export const PICKUP = Object.freeze({ GOLD: 'gold', FOOD: 'food', ITEM: 'item', CHARGE: 'charge', MOTE: 'mote' });
+export const PICKUP = Object.freeze({ GOLD: 'gold', FOOD: 'food', ITEM: 'item', CHARGE: 'charge', MOTE: 'mote', KEY: 'key' });
+export const BLESSING = Object.freeze({ SPLITSHOT: 'splitshot', FRENZY: 'frenzy', STONESKIN: 'stoneskin', GALE: 'gale', MIDAS: 'midas' }); // what a shrine can give
 export const BEAT = Object.freeze({ BUILD: 'build', TOLL: 'toll', BREATHER: 'breather' });
 export const LIGHT = Object.freeze({ AFTERNOON: 'afternoon', BLUE_HOUR: 'blueHour', DAWN: 'dawn' }); // the hour a mission is drawn at: a low sun, dusk with a moon and lamps lit, or a night that turns into morning as a holdout's clock runs down
 export const MISSION_STATE = Object.freeze({ PLAYING: 'playing', COMPLETE: 'complete', FAILED: 'failed' });
@@ -34,6 +37,11 @@ export const FX = Object.freeze({
   ABILITY: 'ability', HEAVY: 'heavy', DODGE: 'dodge', LAND: 'land', JUMP: 'jump',
   TOLL: 'toll', BEAT: 'beat', GATE_OPEN: 'gateOpen', SPAWNER_STAGE: 'spawnerStage', SPAWNER_DEAD: 'spawnerDead',
   TREASURE: 'treasure', // a legendary item of this hero's has landed on the ground
+  CHEER: 'cheer', // a support has seen to everybody around it
+  SNATCH: 'snatch', // a thief has picked up some of this hero's gold
+  ESCAPE: 'escape', // and is gone with it
+  CHEST: 'chest', // this hero has opened a chest
+  SHRINE: 'shrine', // a shrine has blessed every hero
   SPAWN: 'spawn', FERVOR_UP: 'fervorUp', FERVOR_DOWN: 'fervorDown', MISSION_END: 'missionEnd',
 });
 
@@ -50,7 +58,7 @@ export const FX = Object.freeze({
  * @property {boolean} dodge
  * @property {boolean} shove
  * @property {boolean} ability
- * @property {boolean} interact
+ * @property {boolean} interact pressed: open the chest, or ask the shrine, that is within reach (HudView.use)
  */
 
 /**
@@ -226,7 +234,7 @@ export const NO_PERKS = Object.freeze({
  * @typedef {Object} DeathInfo
  * @property {number} seq        horde-side sequence number, unique per death
  * @property {number} enemyId
- * @property {string} type       ENEMY value, or 'spawner'
+ * @property {string} type       ENEMY value, or 'spawner'; or 'chest', which is no death, but rolls for what is in it the same way
  * @property {string|null} elite ELITE_MOD value or null
  * @property {number} x
  * @property {number} y
@@ -246,6 +254,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} xp
  * @property {boolean} food
  * @property {boolean} charge   one heavy-weapon charge
+ * @property {boolean} [key]    a key to a chest in this mission
  * @property {Item[]} items
  */
 
@@ -325,6 +334,8 @@ export const NO_PERKS = Object.freeze({
  * @property {number} groundY     y of the ground surface; solid everywhere below it
  * @property {{x:number,y:number,w:number,h:number,oneWay:boolean}[]} platforms  (x, y) is the top-left corner
  * @property {{x0:number, x1:number, spawners:{x:number, y:number, phase?:number, bell?:boolean}[], mix:Object<string,number>, tollSize:number, build?:number, breather?:number, lock?:ZoneLock, phases?:ZonePhase[], floor?:number, hatch?:number}[]} zones  a gate stands at each zone's x1 until the zone's lock is met. In a tower every zone has a `floor`, the y of the ledge it is fought on, and in place of the gate a ceiling at `hatch`, the y of the floor above, which is shut until the lock is met; two zones on one floor have no hatch between them. A spawner with a phase opens when the zone reaches it. build and breather: seconds, in place of the usual beats
+ * @property {{x:number, y:number}[]} [chests]  locked; each hero opens each of them for themselves, with a key. (x, y) is the middle of its foot
+ * @property {{x:number, y:number, gives?:string}[]} [shrines]  each blesses every hero once, for TUNING.shrine.time seconds. `gives` is a BLESSING; left out, the mission's seed decides
  * @property {{x:number}} start
  * @property {{x:number}} [end]   reaching it after the last gate completes the mission; without one the mission is complete as soon as that gate opens
  * @property {number[]} stars     score needed for 1, 2 and 3 stars
@@ -362,6 +373,8 @@ export const NO_PERKS = Object.freeze({
  * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), the ability id ('volley', 'cataclysm'), 'wave' for the shockwave perk, 'glowworm' for what a planted jar shoots, or 'orbitgold' for the coins of the orbitGold power
  * @property {{id:number, kind:string, x:number, y:number, amount:number, rarity:number, ttl:number}[]} pickups  this hero's own pickups; (x, y) is the centre of a 12 px box, so 6 px above what it rests on
  * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null, by:string|null}[]} areas  lingering areas; `by` is the base id of the weapon a pool is from, null for anything else. 'telegraph' (a blast about to happen) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly; one without an element is a swarm of bees, or, by the gravypump, gravy) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'banner': the foot of a Bulwark's pole, and how far from it heroes are covered. 'volley' and 'cataclysm': the middle of the strip at ground height, r is half its length
+ * @property {{id:number, x:number, y:number, open:boolean}[]} chests  open: by this hero
+ * @property {{id:number, x:number, y:number, gives:string, used:boolean}[]} shrines
  * @property {FxEvent[]} events   everything that happened since the previous view() call
  * @property {HudView} hud
  */
@@ -398,7 +411,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} vx
  * @property {number} facing    1 or -1
  * @property {number} hp        0..1
- * @property {'spawn'|'move'|'windup'|'attack'|'charge'|'fuse'|'stun'|'frozen'|'throw'|'under'|'ring'} state  'fuse' with hp 0 is a burster that has been killed and is about to go off. The last three are the Sexton's: a spadeful of earth, digging along with only his hat above the floor, and pulling the bell rope; his 'fuse' is the spot he is about to come up in
+ * @property {'spawn'|'move'|'windup'|'attack'|'charge'|'fuse'|'stun'|'frozen'|'throw'|'under'|'ring'|'dig'} state  'fuse' with hp 0 is a burster that has been killed and is about to go off. 'dig' is a thief on its way out through the ground. The three before it are the Sexton's: a spadeful of earth, digging along with only his hat above the floor, and pulling the bell rope; his 'fuse' is the spot he is about to come up in
  * @property {number} stateT    seconds in the current state (for a pile: since it fell)
  * @property {string|null} elite
  * @property {number} burn      0..1 status intensities
@@ -410,6 +423,8 @@ export const NO_PERKS = Object.freeze({
  * @property {number} scale     size relative to normal, for drawing and for its hit box; 1 for ordinary enemies
  * @property {boolean} shield   true while a shielded elite's shield is still up
  * @property {boolean} champion true for the zone's 'slay' target
+ * @property {boolean} cheered  true while a support's good word is still making it hurry
+ * @property {number} bag       0..1 how full a thief's bag is
  * @property {number} [aim]     radians; where a shooter is aiming, during its 'windup' and 'attack'
  */
 
@@ -430,15 +445,16 @@ export const NO_PERKS = Object.freeze({
  * Where (x, y) is, by type: the middle of the body for hit, crit, explode, deflect, heroHurt and ability; chest
  * height in front of the hero for shove; the top of the hero for heal, fervorUp and fervorDown; the feet for kill,
  * spawn, dodge, jump, land, revive, heroDown, spawnerStage and spawnerDead; the foot of the gate (in a tower, the hatch above the hero) for gateOpen; the
- * hero for toll, beat and missionEnd; where the item lies for treasure.
+ * hero for toll, beat and missionEnd; where the item lies for treasure; the middle of the body for cheer; the coin for snatch; the
+ * feet for escape; the foot of it for chest and shrine.
  * @typedef {Object} FxEvent
  * @property {string} type      FX value
  * @property {number} x
  * @property {number} y
- * @property {number} [value]   damage, heal or gold amount; for the pickup of an item and for treasure, its rarity
- * @property {string} [kind]    enemy type, pickup kind, weapon id or ability id; for a dodge or a jump, the move (HeroStats.groundMove, airMove)
+ * @property {number} [value]   damage, heal or gold amount (for escape, what it got away with); for the pickup of an item and for treasure, its rarity
+ * @property {string} [kind]    enemy type, pickup kind, weapon id, ability id or BLESSING; for a dodge or a jump, the move (HeroStats.groundMove, airMove)
  * @property {string|null} [element]
- * @property {number} [r]       radius for explosions; for 'heavy', how far the weapon reaches (a bolt's length, otherwise its blast radius)
+ * @property {number} [r]       radius for explosions and for how far a support is heard; for 'heavy', how far the weapon reaches (a bolt's length, otherwise its blast radius)
  * @property {number} [arc]     for the shot of a weapon that swings: how wide it went, in degrees; `r` is then how far it reached. 0 for a beam, which got as far as `r`
  * @property {string} [hero]    hero id involved
  * @property {number} [zone]    for 'gateOpen': the encounter that has been won
@@ -458,6 +474,9 @@ export const NO_PERKS = Object.freeze({
  * @property {number} heavyCharges
  * @property {number} heavyMax
  * @property {number} secondWinds
+ * @property {number} keys         good for this mission only
+ * @property {{kind:string, left:number}|null} blessing  the BLESSING every hero is under, and the seconds left of it
+ * @property {{kind:'chest'|'shrine', id:number, x:number, y:number, ready:boolean, gives:string|null}|null} use  what pressing interact would use now; ready is false for a chest while this hero has no key. gives: a shrine's BLESSING
  * @property {{zone:number, zones:number, lock:string, spawnersLeft:number, spawnersTotal:number, timeLeft:number|null, target:string|null, targetHp:number|null, gateOpen:boolean}} objective  lock is the active zone's ZoneLock type; timeLeft is for 'holdout'; for 'slay', target (an ENEMY value) is set from the start, and targetHp (0..1) is null until the champion has appeared, then its health, then 0 once it is dead
  * @property {string} beat         BEAT value
  * @property {number|null} tollIn  seconds to the next Toll, or null

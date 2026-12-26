@@ -5,7 +5,8 @@
 //   4. graves:  six more. The parish ran out of ground before it ran out of parish.
 //   5. slay:    the Sexton, under his bell. He opens two graves at two thirds of his health and two more at one third.
 //   6. bell:    the bell itself.
-// Breaking it ends the mission where the hero stands. Quiet spots kept free for later: the first ledge of every floor.
+// Breaking it ends the mission where the hero stands. On the first ledge of the second floor and of the last there is a shrine,
+// on that of the fourth a chest.
 
 import { LIGHT } from '../../shared/contracts.js';
 import { GROUND, ledge } from './terrain.js';
@@ -42,7 +43,7 @@ export default {
       hatch: FLOOR[1],
       lock: { type: 'graves' },
       spawners: [{ x: 760, y: FLOOR[0] }, { x: 1310, y: FLOOR[0] - 240 }, { x: 1120, y: FLOOR[0] }, { x: 940, y: FLOOR[0] - 360 }, { x: 610, y: FLOOR[0] - 480 }],
-      mix: { rusher: 62, shooter: 14, flyer: 10, burster: 9, brute: 5 },
+      mix: { rusher: 60, shooter: 14, flyer: 10, burster: 9, brute: 5, thief: 2 },
       tollSize: 9,
     },
     {
@@ -52,7 +53,7 @@ export default {
       hatch: FLOOR[2],
       lock: { type: 'holdout', seconds: 110 },
       spawners: [{ x: 300, y: FLOOR[1] }, { x: 1320, y: FLOOR[1] }],
-      mix: { rusher: 60, shooter: 13, flyer: 14, burster: 8, brute: 5 },
+      mix: { rusher: 55, shooter: 13, flyer: 14, burster: 8, brute: 5, support: 3, thief: 2 },
       tollSize: 10,
     },
     {
@@ -62,7 +63,7 @@ export default {
       hatch: FLOOR[3],
       lock: { type: 'slay', enemy: 'brute', elite: 'molten', healthMult: 15, name: 'the Verger' },
       spawners: [{ x: 340, y: FLOOR[2] }, { x: 1080, y: FLOOR[2] - 360 }],
-      mix: { rusher: 64, shooter: 13, flyer: 11, burster: 9, brute: 3 },
+      mix: { rusher: 59, shooter: 13, flyer: 11, burster: 9, brute: 3, support: 3, thief: 2 },
       tollSize: 10,
     },
     {
@@ -72,7 +73,7 @@ export default {
       hatch: FLOOR[4],
       lock: { type: 'graves' },
       spawners: [{ x: 480, y: FLOOR[3] }, { x: 1120, y: FLOOR[3] }, { x: 190, y: FLOOR[3] - 240 }, { x: 1410, y: FLOOR[3] - 240 }, { x: 720, y: FLOOR[3] - 240 }, { x: 800, y: FLOOR[3] - 480 }],
-      mix: { rusher: 59, shooter: 14, flyer: 10, burster: 10, brute: 7 },
+      mix: { rusher: 54, shooter: 14, flyer: 10, burster: 10, brute: 7, support: 3, thief: 2 },
       tollSize: 10,
     },
     {
@@ -98,6 +99,8 @@ export default {
       tollSize: 6,
     },
   ],
+  shrines: [{ x: 180, y: FLOOR[1] - 120 }, { x: 230, y: FLOOR[4] - 120 }],
+  chests: [{ x: 440, y: FLOOR[3] - 120 }],
   start: { x: 200 },
   needsStars: 8,
   stars: [2600, 5200, 8400], // of the 8,000 gold a bot collects (median); a person's stand-in collects 7,000

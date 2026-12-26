@@ -1,7 +1,7 @@
 // Barrowfields, mission 4: a Vigil. One arena round a table tomb, from nightfall until dawn, with the horde coming in
 // from both sides. The night has four watches; each rings in more of them than the last and opens more graves.
 // Closing a grave slows the flood and is never required. The mission is over when the sun is up: there is no bell here.
-// Quiet spots kept free for later: the two outermost ledges.
+// The two outermost ledges have a shrine each. There is no chest: elites do not come here, and they have the keys.
 
 import { LIGHT } from '../../shared/contracts.js';
 import { GROUND, TIER1, TIER2, block, ledge } from './terrain.js';
@@ -43,12 +43,13 @@ export default {
       build: 10,
       breather: 6,
       phases: [
-        { from: 100, mix: { rusher: 62, shooter: 14, flyer: 10, burster: 9, brute: 5 }, tollSize: 10, build: 9, breather: 5 },
-        { from: 210, mix: { rusher: 57, shooter: 13, flyer: 13, burster: 9, brute: 8 }, tollSize: 12, build: 8, breather: 5 },
-        { from: 310, mix: { rusher: 56, shooter: 12, flyer: 10, burster: 11, brute: 11 }, tollSize: 14, build: 7, breather: 4 },
+        { from: 100, mix: { rusher: 57, shooter: 14, flyer: 10, burster: 9, brute: 5, support: 3, thief: 2 }, tollSize: 10, build: 9, breather: 5 },
+        { from: 210, mix: { rusher: 52, shooter: 13, flyer: 13, burster: 9, brute: 8, support: 3, thief: 2 }, tollSize: 12, build: 8, breather: 5 },
+        { from: 310, mix: { rusher: 51, shooter: 12, flyer: 10, burster: 11, brute: 11, support: 3, thief: 2 }, tollSize: 14, build: 7, breather: 4 },
       ],
     },
   ],
+  shrines: [{ x: 230, y: TIER1 }, { x: 2370, y: TIER1 }],
   start: { x: 1300 },
   stars: [1400, 2800, 4200], // lower than the other missions' (docs/DECISIONS.md, 77): a person's stand-in collects 3,900 (median), a bot 4,900
   decor: { theme: 'barrowfields', seed: 45, light: LIGHT.DAWN },

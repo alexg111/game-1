@@ -6,15 +6,17 @@
 // Everything is drawn in view coordinates (0..VIEW_W, 0..VIEW_H), over a sky that may be bright or dark: words are
 // either ink on cream paper or cream with a dark edge.
 
-import { FX, MISSION_STATE, VIEW_W } from '../shared/contracts.js';
+import { BLESSING, FX, MISSION_STATE, PICKUP, VIEW_W } from '../shared/contracts.js';
 import { CLASSES } from '../data/classes.js';
 import { glow } from './art/paint.js';
 import { rgba } from './art/color.js';
 import { BLOOD, BODY, CREAM, GILT, GREEN, HEAD, INK, SHOUT, banner as paintBanner, bell, blankTag, capsule, crown, halo, heart, live, liveBar, put, sign, stud } from './art/ui.js';
+import { BLESSING_COLOR, key, offering } from './art/shrine.js';
+import { TUNING } from '../data/tuning.js';
 import { touchMode } from '../touch/touch.js';
 import { ZOOM } from './camera.js';
 import { textStyle } from './gfx.js';
-import { abilityName, championName, className, itemName } from './names.js';
+import { BLESSING_WORDS, abilityName, championName, className, itemName } from './names.js';
 import { TAU } from './shapes.js';
 import { clamp, clamp01, commas, easeOut, easeOutBack, list, num, table } from './util.js';
 
@@ -75,6 +77,22 @@ const WATCH_LINES = [
 ];
 const FAILED_LINES = ['And down you go.', 'The bell, meanwhile, is fine.'];
 const CHAMPION_LINES = ['Here it comes.', 'It does not look reasonable.'];
+/** What a shrine has to say about what it has just given. What it does is on the shrine, and under the health bar. */
+const SHRINE_LINES = table({
+  [BLESSING.SPLITSHOT]: ['Splitshot.', 'Three for the price of one. Nobody has asked what the price is.'],
+  [BLESSING.FRENZY]: ['Frenzy.', 'Twice as fast. Where it goes is still up to you.'],
+  [BLESSING.STONESKIN]: ['Stoneskin.', 'Nothing hurts. Do not get used to it.'],
+  [BLESSING.GALE]: ['Gale.', 'Somebody has left a door open.'],
+  [BLESSING.MIDAS]: ['Midas.', 'Double gold. It ended badly for him.'],
+});
+/** Said once a mission, when there is nothing else to say: what has just turned up, and what to do about it. */
+const FIRSTS = table({
+  thief: ['Stop, thief!', 'He has your gold. Catch him and it comes back double.'],
+  key: ['A key.', 'It fits a chest somewhere about here.'],
+  chest: ['Finders keepers.', 'The owner is past minding.'],
+});
+/** The first good word of a mission, by faction: who it is that looks after the others, and that he should not be let. */
+const CHEER_LINES = table({ risen: ['The clerk is reading out names.', 'Whoever he calls gets up and hurries. Start with him.'] });
 /** A boss is introduced in his own words. */
 const ARRIVAL_LINES = table({ sexton: ['The Sexton is in.', 'He would like to know who is responsible for the noise.'] });
 
@@ -94,6 +112,8 @@ const heartOf = (g, s, col) => g.sprite(`hud|heart|${s}|${col}`, -s * 1.4, -s * 
 /** A stud: gold, a colour, or (col null) an empty socket. */
 const studOf = (g, r, col) => g.sprite(`hud|stud|${r}|${col}`, -r - 3, -r - 3, r + 4, r + 5, (c) => stud(c, g.kit.K, 0, 0, r, col !== null, col || undefined));
 const bellOf = (g) => g.sprite('hud|bell', -10, -3, 10, 20, (c) => bell(c, g.kit.K, 0, 0, 7));
+const keyOf = (g) => g.sprite('hud|key', -14, -22, 11, 3, (c) => { c.scale(0.74, 0.74); key(c, g.kit.K); });
+const giftOf = (g, gives) => g.sprite(`hud|gift|${gives}`, -19, -19, 19, 19, (c) => { stud(c, g.kit.K, 0, 0, 15, false); glow(c, 0, 0, 15, BLESSING_COLOR[gives] || GILT, 0.75, 'source-over'); c.translate(0, 0.6); c.scale(0.86, 0.86); offering(c, g.kit.K, gives); });
 const crownOf = (g) => g.sprite('hud|crown', -17, -22, 17, 6, (c) => crown(c, g.kit.K, 0, 0, 13));
 const pointerOf = (g, side) => g.sprite(`hud|pointer${side}`, -32, -24, 32, 26, (c) => {
   const K = g.kit.K;
@@ -164,12 +184,20 @@ export function createHud() {
   let watch = 0; // how many watches of a Vigil have been announced
   let phase = 0; // how many of a boss's thirds have been remarked on
   let championHere = false; // the slay target has appeared (its health is known)
+  const said = new Set(); // which FIRSTS this mission has had
   let lastMission = null;
   let lastT = 0;
 
   function show(kind, lines, hold = BANNER_HOLD) {
     if (banner && (banner.kind === 'complete' || banner.kind === 'failed')) return; // the end has the last word
     banner = { kind, title: lines[0], sub: lines[1], age: 0, hold };
+  }
+
+  /** Something worth a word the first time, if nobody is speaking. */
+  function first(what, lines) {
+    if (said.has(what) || !lines || banner) return;
+    said.add(what);
+    show(what, lines);
   }
 
   /** React to one FxEvent. */
@@ -182,6 +210,11 @@ export function createHud() {
       if (!zone || zone.floor === undefined) show('gate', GATE_LINES[lock] || GATE_LINES.graves);
       else if (lock !== 'bell') show('gate', HATCH_LINES[zone.hatch === undefined ? 'boss' : lock]);
     }
+    else if (ev.type === FX.SHRINE) { if (SHRINE_LINES[ev.kind]) show('shrine', SHRINE_LINES[ev.kind]); }
+    else if (ev.type === FX.CHEER) first('cheer', CHEER_LINES[view.mission && view.mission.faction]);
+    else if (ev.type === FX.SNATCH) first('thief', FIRSTS.thief);
+    else if (ev.type === FX.CHEST) first('chest', FIRSTS.chest);
+    else if (ev.type === FX.PICKUP && ev.kind === PICKUP.KEY) first('key', FIRSTS.key);
     else if (ev.type === FX.MISSION_END) {
       if (ev.kind === MISSION_STATE.FAILED) show('failed', FAILED_LINES, Infinity);
       else show('complete', completeLines(view), Infinity);
@@ -240,7 +273,7 @@ export function createHud() {
     const vt = num(view.t, lastT);
     if (view.mission !== lastMission || vt < lastT - 0.25) { // a new mission, or the same one started again: start clean
       lastMission = view.mission; banner = null; tolls = 0; lastStep = -1; shownHp = -1; lastGold = -1; windsMax = 0;
-      lastObjective = ''; championHere = false; watch = 0; phase = 0; lastState = MISSION_STATE.PLAYING;
+      lastObjective = ''; championHere = false; watch = 0; phase = 0; lastState = MISSION_STATE.PLAYING; said.clear();
     }
     lastT = vt;
     if (banner) { banner.age += dt; if (banner.age > banner.hold + 0.25) banner = null; }
@@ -319,6 +352,25 @@ export function createHud() {
       const n = Math.min(windsMax, 5);
       for (let i = 0; i < n; i++) g.blit(heartOf(g, 7.5, i < winds ? '#e9b541' : null), LEFT + 8 + i * 20, 112.5);
       put(g, sign(g, `Second winds: ${winds}`, 14), LEFT + n * 20 + 6, 117.5);
+    }
+    const keys = Math.min(5, Math.max(0, num(hud.keys) | 0));
+    if (keys > 0) {
+      g.blit(keyOf(g), LEFT + 192, 122);
+      put(g, sign(g, `Keys: ${keys}`, 14, GILT), LEFT + 204, 117.5);
+    }
+
+    const { blessing } = hud;
+    const words = blessing && BLESSING_WORDS[blessing.kind];
+    if (words) { // what is on you, and for how much longer
+      const left = clamp01(num(blessing.left) / TUNING.shrine.time);
+      const fading = num(blessing.left) < 3 && Math.sin(t * 16) < 0;
+      if (fading) ctx.globalAlpha = 0.5;
+      g.blit(giftOf(g, blessing.kind), LEFT + 14, 147);
+      ctx.globalAlpha = 1;
+      put(g, sign(g, words.name, 15, GILT), LEFT + 38, 145); // (what it does was on the shrine; more than this would run into a banner)
+      g.world();
+      ctx.fillStyle = rgba(INK, 0.75); ctx.beginPath(); ctx.roundRect(LEFT + 38, 152, 150, 7, 3.5); ctx.fill();
+      ctx.fillStyle = BLESSING_COLOR[blessing.kind]; ctx.beginPath(); ctx.roundRect(LEFT + 39.5, 153.5, Math.max(4, 147 * left), 4, 2); ctx.fill();
     }
 
     // ---- top centre: what opens the gate, and when the bell rings next ------------------------------------------
@@ -423,6 +475,18 @@ export function createHud() {
     live(g, `${commas(hud.kills)} bonked`, RIGHT, 58, 14, 1);
     live(g, `${clock(Math.floor(num(hud.time)))} \u00b7 ${commas(hud.xp)} XP`, RIGHT, 77, 13, 1);
 
+    // ---- over a chest or a shrine that is in reach: what it is, and what to press -------------------------------
+    if (hud.use && camX != null && !over) {
+      const { use } = hud;
+      const say = use.kind === 'shrine' ? BLESSING_WORDS[use.gives] : use.ready ? { name: 'Open the chest', does: 'It takes a key' } : { name: 'Locked', does: 'An elite may have the key' };
+      const sx = clamp((num(use.x) - num(camX)) * ZOOM, 150, VIEW_W - 150);
+      const sy = Math.max(190, (num(use.y) - camY - (use.kind === 'shrine' ? 108 : 88)) * ZOOM); // clear of the head of whoever is standing at it
+      if (say) {
+        pill(g, sx, sy - 26, use.ready && !touchMode.on ? `F: ${say.name}` : say.name, false, 1 + 0.03 * Math.sin(t * 5));
+        put(g, sign(g, use.kind === 'shrine' ? `${say.does}, ${TUNING.shrine.time} s` : say.does, 14), sx, sy + 6, 0.5);
+      }
+    }
+
     // ---- bottom left: the class ability and the heavy weapon -----------------------------------------------------
     if (banner) drawBanner(g, banner, champion ? BANNER_LOW_Y : BANNER_Y);
     if (touchMode.on) return; // on a phone these two are on the buttons themselves
@@ -460,6 +524,7 @@ export function createHud() {
       () => { for (const c of ['#ffd873', '#e0492f']) for (const r of [26, 40, 44]) halo(g, c, r); },
       () => { for (const id of ['volley', 'whirl', 'cataclysm', 'bulwark']) markOf(g, id); pointerOf(g, -1); pointerOf(g, 1); },
       () => { for (let w = 120; w <= 184; w += 8) blankTag(g, w, 29); },
+      () => { keyOf(g); for (const gives in BLESSING_WORDS) giftOf(g, gives); },
       () => ribbonOf(g, TOLL_LINES[0][0]),
     ];
     for (let n = 0; n <= 5; n++) jobs.push(() => sign(g, n ? `Fervor +${n * 25}%` : 'Fervor', 14));

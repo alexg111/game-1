@@ -1,10 +1,11 @@
-// The gameplay layer, back to front: spawners, ground marks, enemies, pickups, shots, projectiles, heroes, then
+// The gameplay layer, back to front: spawners, chests and shrines, ground marks, enemies, pickups, shots, projectiles, heroes, then
 // the warnings that must never be hidden. The renderer draws it over the world; the gallery's close-ups draw it
 // on its own, one entity at a time, so both always show the same thing.
 
 import { createAreas } from './areas.js';
 import { createEnemies } from './enemies.js';
 import { drawHero, warmHero } from './heroes.js';
+import { drawBlessing, drawFixtures, warmFixtures } from './fixtures.js';
 import { drawPickups } from './pickups.js';
 import { drawProjectiles, drawShots, warmProjectiles } from './projectiles.js';
 import { drawSpawner } from './spawners.js';
@@ -28,6 +29,7 @@ export function createScene(options) {
     /** Small jobs that bake what these layers will draw, for the renderer's prepare(). */
     warm: (g, mission, hero) => [
       ...enemies.warm(g, mission),
+      ...warmFixtures(g, mission),
       ...(hero ? [...warmHero(g, hero), ...warmProjectiles(g, hero.look && hero.look.primary, hero.element)] : []),
     ],
 
@@ -42,12 +44,14 @@ export function createScene(options) {
       const mission = view.mission || null;
       for (const sp of list(view.spawners)) if (sp && !sp.bell && sp.x > left && sp.x < right && !(sp.y > gy + 4)) // (not the graves under the floor: only their tops would show)
         drawSpawner(g, sp, mission);
+      drawFixtures(g, view, left, right);
       areas.under(g, view.areas, left, right, gy);
       enemies.draw(g, view.enemies, gy, left, right, fx);
       drawPickups(g, view.pickups, left, right);
       drawShots(g, view.shots, left, right);
       drawProjectiles(g, view.projectiles, left, right);
       if (fx) fx.drawBeams(g, list(view.heroes));
+      drawBlessing(g, view);
       let me = null;
       for (const h of list(view.heroes)) {
         if (!h || typeof h !== 'object') continue;

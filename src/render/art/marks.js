@@ -265,6 +265,13 @@ export const wasp = (g, v) => g.sprite(`ov|wasp${v}`, -10, -9, 10, 7, (c) => {
   c.fillStyle = 'rgba(255, 240, 190, 0.7)'; c.fillRect(0.2, -1.1, 2, 0.5);
 });
 
+/** A tick, in red ink, over the head of whoever has just been read out. */
+export const tick = (g) => g.sprite('ov|tick', -12, -12, 13, 11, (c) => {
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const P = new Path2D(); P.moveTo(-6.4, 0.4); P.lineTo(-2, 5.4); P.quadraticCurveTo(1.6, -3, 8, -7.4);
+  for (const [w, col] of [[7, 'rgba(35, 26, 34, 0.7)'], [5.4, '#fdf2d4'], [2.8, '#c9432f']]) { c.lineWidth = w; c.strokeStyle = col; c.stroke(P); }
+});
+
 /** A mote of light: embers, dust in the sun, and what a flask draws in. */
 export const mote = (g, col, name) => g.sprite(`ov|mote${name}`, -5, -5, 5, 5, (c) => {
   glow(c, 0, 0, 5, col, 0.8, 'source-over');

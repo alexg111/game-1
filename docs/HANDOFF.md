@@ -11,6 +11,8 @@ A single-player slice, playable from title to camp and back, all of it in the lo
 
 - the Barrowfields: three Marches, a Vigil held until dawn, and a bell tower to climb with the Sexton at the top. They
   open in order, and the tower wants 8 stars from the others;
+- shrines that bless for 20 seconds, chests that want a key, and two more kinds of trouble: a parish clerk who has the others
+  up and hurrying, and a grave robber who takes gold off the ground (`docs/DECISIONS.md`, 96 to 104);
 - sound effects made by code (`src/audio`), with mute and volume in the camp and on the pause screen;
 - four classes (Fletcher, Reaver, Hexer, Warden), each with a trait, an ability, three or four families of weapon and three
   branches of talents;
@@ -60,9 +62,12 @@ plan doc's Build briefs tab.
 3. Content to v1 (Brief 4). Its first batch, the rest of the Barrowfields, is built; the owner has not played it yet.
    `docs/DECISIONS.md`, 39 to 47, lists what was decided. Its second batch, the Hexer and the Warden, is built too (48 to
    60), and nobody but a bot has played them. Its third batch, the rest of the items and the 20 legendaries, is built too
-   (61 to 75), and has been measured, looked at and tested, but not played by a person. Batch 4 adds chests and shrines to
-   these missions: each file in `src/data/missions` says at the top which spots were kept free for them.
-   Then the other two realms and the difficulty tiers, in the brief's order.
+   (61 to 75), and has been measured, looked at and tested, but not played by a person. Its fourth batch, the Support and the Thief,
+   keys and chests, and shrines (96 to 104), is built on `claude/thieves-chests-shrines`, and only a bot has played it. The extra
+   gate conditions were left out until the owner says whether they want them (103).
+   Next is Deepwarren. What it needs from this batch: names in `FACTIONS` (`src/data/enemies.js`), painters for its clerk and its
+   thief (`src/render/enemy-art.js` picks by kind today, not yet by faction), and a line in `CHEER_LINES` (`src/render/hud.js`).
+   Then the Foundry and the difficulty tiers, in the brief's order.
 4. The balance pass, once all the missions and tiers are there: by end game any primary weapon should be a fair choice.
 5. After v1: the co-op connection decision, then online co-op (Brief 5).
 
@@ -78,7 +83,7 @@ nobody ever down). They are not equal, and all of it is too easy:
 - **The Champion Conker rolls for a critical hit once, when it is thrown**, and then every hit is one or none is, for as
   long as it is held out. Each Loose Goose does the same for its 7 seconds. This one is a fault, not a matter of taste.
 - **The Coat Hanger and the Dustbin Lid gain next to nothing from attack speed**, since they have to come back first, and
-  the Loose Goose little. They grow 3% on enemy health by level 30 where the other Fletcher weapons grow about 60%.
+  the Loose Goose little. A Frenzy shrine does nothing for the first two. They grow 3% on enemy health by level 30 where the other Fletcher weapons grow about 60%.
 - **The Tent Mallet, the Anvil on a Stick and the Bell Clapper get little from the Butcher branch**: reach, size, piercing and
   coming back do nothing for a burst's damage. They do about half of what the other Reaver weapons do in that build.
 - The harpoon, the javelin, the Weathervane and the Bottled Draught do the least damage of their classes at 30. All but the
@@ -100,6 +105,8 @@ nobody ever down). They are not equal, and all of it is too easy:
 - This repository is public. Nothing private goes in it: no personal details, no private links, no local paths.
 - Everything a player sees is original. Another game may be a reference for how real or how gritty something
   feels, or for how a kind of weapon works, never for what is drawn or written.
+- `node tools/measure-campaign.mjs` also says what became of the shrines, keys, chests and thieves. To compare one mission before and
+  after a change, give both the same character: over a campaign, whoever loses a mission more often comes to the next one stronger.
 - A new primary has to play like no other of its class: `test/game-data.test.js` checks. `node tools/measure-weapons.mjs`
   says how it does. One that is swung is drawn in the hand by its family, or by itself if it is in `OWN_LOOK`
   (`src/render/names.js`). A new way of using one is a `path` or a field of WeaponSpec: `src/sim/arsenal.js` has those that are
@@ -116,3 +123,4 @@ nobody ever down). They are not equal, and all of it is too easy:
 
 - `CLAUDE.md` links to the private plan doc. Only the owner can open it, but the address is visible here.
 - The co-op connection and the final name are still to decide (see the plan).
+- Whether there should be more ways for a gate to open, and which (`docs/DECISIONS.md`, 103).

@@ -41,3 +41,9 @@ export function surelySeen(mission, hx, hy, x, y, margin) {
   const top = viewTop(mission, mission.groundY, hy);
   return x >= left + margin && x <= right - margin && y >= top + margin && y <= top + SEEN_H - margin;
 }
+
+/** Is x off the screen of a hero at hx by at least `margin` px, whichever way that hero looks? */
+export function surelyUnseen(mission, hx, x, margin) {
+  const last = Math.max(0, mission.width - SEEN_W);
+  return x < clamp(hx - LOOK_AHEAD - SEEN_W / 2, 0, last) - margin || x > clamp(hx + LOOK_AHEAD - SEEN_W / 2, 0, last) + SEEN_W + margin;
+}

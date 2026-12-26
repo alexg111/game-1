@@ -52,6 +52,13 @@ Shapes and constants live in `src/shared/contracts.js`. Read both before writing
 - **Victim-side damage.** The hero side decides whether an enemy swing, shot or explosion hurt its own hero, from what it sees. The horde side decides *that* an enemy swings (an attack counter on the enemy), fires (a shot entry) or explodes (an explosion entry).
 - **Per-hero loot.** When a hero side sees a death, it calls its `DropRoller` and spawns its own pickups. Every hero gets their own drops from every death.
 - **Heroes help each other through their states** (`src/sim/allies.js`). A hero publishes its auras, how far it taunts and its banner while one stands. Every hero side works out what that means for its own hero (damage, haste, cover, mending), its own auras and banner included, so nothing about them is different alone. The horde side reads the banner and the taunt when an enemy picks a target. Food shared by The Last Loaf goes to the other heroes as a rolling list, `gifts`, like everything that must arrive once.
+- **Gold and thieves.** Gold belongs to each hero side, thieves to the horde. While a thief is about, a hero publishes where some of
+  their gold lies (`litter`). The hero side sees a thief reach a coin, takes the coin away and reports it (`robbed`); the horde side
+  only counts pieces and decides when the thief runs. Each hero side remembers what it lost to whom, and pays itself back double
+  when that thief dies. One that gets away goes on a rolling list, `escapes`.
+- **Chests are each hero's, shrines are everybody's** (`src/sim/use.js`). A chest is rolled hero-side with that hero's key, like a drop
+  (the roller is asked about a "death" of type `chest`). Asking a shrine is a report (`pray`); the horde side decides, once, and publishes
+  what is left of the blessing, so every hero side finds the same one in the state it has. A blessing swaps `ctx.stats` for a changed copy.
 - **Interpolation.** The hero side draws enemies and other heroes between the two most recent states it has. With the solo link settings there is no added delay.
 
 ### Link API (`src/link/loopback.js`)
@@ -96,6 +103,9 @@ and `ZonePhase` in `src/shared/contracts.js`. What the types of mission use:
   which is a ceiling to heroes until the lock is met. Encounters start when a hero sets foot on the floor. An enemy a
   storey below every hero is forgotten, so that it does not take up room in the crowd. The last champion's `phases` go
   by the share of health left (`below`), and the last lock is `bell`: a spawner that hangs, sends nobody out and cracks.
+
+Any mission may list `shrines` and `chests` ({ x, y }, standing on something). `test/sim-missions.test.js` has the rules: a chest only
+after an encounter elites come to, nothing within reach of anything else.
 
 The Sexton is an enemy like the others (`src/data/enemies.js`) with his behaviour in `src/sim/sexton.js`. He is sent over
 the link like any enemy; his phase is not, because both sides can read it off his health.
@@ -154,6 +164,10 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Shooter | 20 health, holds 260 to 500 px away and in the hero's view, shot every 3.2 s after a 0.4 s tell, 380 px/s, 10 damage; archers take turns, 1.2 s apart at each hero |
 | Flyer | 10 health, sine swoops, 6 contact damage |
 | Burster | 20 health, 220 px/s, 0.5 s fuse, 120 px blast, 25 to heroes and 30 to enemies |
+| Support | 40 health, holds 300 to 460 px away; every 7 s, after a 0.9 s tell, 20 health and 25% more haste for 4 s to whoever is within 260 px, and bone piles get up |
+| Thief | 60 health, 235 to 250 px/s, 180 with something in the bag; five coins at most, a 5 s run, 1.6 s to dig; pays back double |
+| Shrine | 20 s: 2 more projectiles; or 2x attack speed; or no damage; or 1.35x speed and 1.15x jump; or 2x gold |
+| Chest | a key from 1 elite in 4; 2 or 3 items, one of them rare or better |
 | Brute | 200 health, 70 px/s, 0.8 s wind-up then a 520 px/s charge, 30 damage and knockback |
 | Risen twist | 20% of rushers leave a bone pile that reassembles after 2.5 s unless hit again, burned or blasted; the second death gives no reward |
 | Spawner | 400 health, three stages by thirds, one enemy every 3 / 4.5 / 6.5 s, never more than 12 of its own alive |

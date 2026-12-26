@@ -2,7 +2,7 @@
 // mission progress. It learns about heroes only from the hero states the link delivers, applies each damage
 // report exactly once, decides deaths, and publishes its own state for every hero side to draw and react to.
 
-import { BEAT, ELEMENT, ELITE_MOD, ENEMY, HORDE_PEER, MISSION_STATE } from '../shared/contracts.js';
+import { BEAT, BLESSING, ELEMENT, ELITE_MOD, ENEMY, HORDE_PEER, MISSION_STATE } from '../shared/contracts.js';
 import { circleHitsFeetBox } from '../shared/math.js';
 import { createRng, hash32 } from '../shared/rng.js';
 import { enemyDamageScale, enemyHealthScale } from '../shared/scaling.js';
@@ -18,6 +18,7 @@ import { leech, makeElite, onEliteDeath, rollElite, stepHazards } from './elites
 
 const T = TUNING;
 const E = TUNING.elements;
+const GIFTS = Object.values(BLESSING);
 const DEAD_EPS = 1e-9;
 const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']); // where an elite can turn up by chance
 
@@ -32,12 +33,15 @@ const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']
  * @property {{lock:string, timeLeft:number|null, target:string|null, targetHp:number|null}} objective  the active zone's lock; targetHp stays null until the champion has appeared
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
  * @property {Object[]} spawners {id, x, y, zone, hp, max, stage, dead}
- * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, atk, burn, frost, shock, blight, barbs, shield, scale, champion, aim}
+ * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, atk, burn, frost, shock, blight, barbs, shield, scale, champion, aim, cheered, bag}
  * @property {import('../shared/contracts.js').DeathInfo[]} deaths  rolling list
  * @property {Object[]} shots       rolling list: {seq, id, kind, x, y, vx, vy, damage, life, size, ownerId}
  * @property {Object[]} explosions  rolling list: {seq, x, y, r, damage, kind, element}
  * @property {Object[]} boons       rolling list: {seq, kind, x, y}: things every hero gets a pickup of
  * @property {Object[]} hazards     lingering hostile areas: {id, x, y, r, ttl, damage, element}
+ * @property {Object[]} cheers      rolling list: {seq, x, y, r}: a support has seen to whoever was near
+ * @property {Object[]} escapes     rolling list: {seq, enemyId, x, y}: a thief that is gone, and not dead
+ * @property {{id:number, x:number, y:number, gives:string, left:number|null}[]} shrines  left: null until it is used, then the seconds left of its blessing
  */
 
 function stageOf(spawner) {
@@ -61,7 +65,7 @@ function spawn(H, type, x, y, opts = {}) {
     phase: rng.range(0, 6.28),
     cd: rng.range(0.2, 0.6), jumpCd: 0,
     timer: type === ENEMY.SHOOTER ? rng.range(0.5, 1.4) : def.flies ? rng.range(1, 2.2) : 0,
-    slow: 1, haste: 1, stunT: 0, pinAt: 0, knockT: 0, shield: false, scale: 1, trailT: 0,
+    slow: 1, haste: 1, cheerT: 0, cheerBy: 1, bag: 0, stunT: 0, pinAt: 0, knockT: 0, shield: false, scale: 1, trailT: 0,
     ...freshStatuses(),
     sx: 0, sy: 0, ex: 0, ty: 0, aim: null,
     spawnerId: opts.spawnerId || 0, zone: opts.zone === undefined ? -1 : opts.zone, wave: false, champion: false, guard: null,
@@ -79,7 +83,7 @@ function spawn(H, type, x, y, opts = {}) {
   }
   e.net = {
     id: e.id, type, x, y, vx: 0, facing: -1, hp: e.hp, max: e.maxHp, state, stateT: 0, elite: e.elite, atk: 0,
-    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: e.shield, scale: 1, champion: false, aim: null,
+    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: e.shield, scale: 1, champion: false, aim: null, cheered: false, bag: 0,
   };
   H.enemies.push(e);
   H.byId.set(e.id, e);
@@ -181,10 +185,22 @@ function hurtSpawner(H, s, damage, by) {
 
 const DEATH_CAUSE = { hit: 'hit', blast: 'blast', fire: 'fire', status: 'status', shove: 'hit', struck: 'other' };
 
+/** A hero asks a shrine: the first to do so has it, for everybody. A blessing still running gives way to the new one. */
+function bless(H, id) {
+  const shrine = H.shrines.find((s) => s.id === id);
+  if (!shrine || shrine.left !== null) return;
+  for (const s of H.shrines) if (s.left > 0) s.left = 0;
+  shrine.left = T.shrine.time;
+}
+
 /** Apply one damage report from a hero side. Each report gets here exactly once. */
 function applyReport(H, report, heroId) {
   H.counters.reports += 1;
   if (H.state !== MISSION_STATE.PLAYING) return;
+  if (report.cause === 'pray') {
+    bless(H, report.enemyId);
+    return;
+  }
   const spawner = H.spawnerById.get(report.enemyId);
   if (spawner) {
     hurtSpawner(H, spawner, report.damage + (report.barbs || 0), heroId); // a second's worth of whatever stays in a grave, at once
@@ -199,6 +215,10 @@ function applyReport(H, report, heroId) {
   if (cause === 'struck') { // a hero says this enemy landed a hit on them
     if (e.elite === ELITE_MOD.LEECHING) leech(H, e);
     if (report.damage > 0) hurtEnemy(H, e, report.damage, heroId, 'other', true); // thorns
+    return;
+  }
+  if (cause === 'robbed') { // a hero says this thief has just had a coin of theirs
+    e.bag += 1;
     return;
   }
   // a shield stops what comes from the front, until a shove or a hit from behind breaks it;
@@ -219,7 +239,7 @@ function applyReport(H, report, heroId) {
   if (report.knockX && !tough) {
     e.vx = report.knockX;
     e.knockT = 0.25;
-    if (Math.abs(report.knockX) >= 200 && e.state === 'windup') setState(e, 'move'); // a shove breaks a wind-up
+    if (Math.abs(report.knockX) >= 200 && (e.state === 'windup' || e.state === 'dig')) setState(e, 'move'); // a shove breaks a wind-up, and spoils a hole
   }
   if (report.stun > 0) e.stunT = Math.max(e.stunT, report.stun);
   if (report.pin > 0 && !tough && H.t >= e.pinAt) {
@@ -355,6 +375,8 @@ function publish(H) {
     n.shield = e.shield;
     n.scale = e.scale;
     n.champion = e.champion;
+    n.cheered = e.cheerT > 0;
+    n.bag = Math.min(1, e.bag / (e.def.bag || 1));
     n.aim = e.aim; // a shooter's line of fire while it winds up and shoots, else null
     list.push(n);
   }
@@ -406,6 +428,9 @@ export function createHordeSide({ mission, endpoint, seed }) {
     shots: createRollingList(T.link.rollWindow),
     explosions: createRollingList(T.link.rollWindow),
     boons: createRollingList(T.link.rollWindow),
+    cheers: createRollingList(T.link.rollWindow),
+    escapes: createRollingList(T.link.rollWindow),
+    shrines: [],
     hazards: [],
     director: createDirector(),
     spawning: true,
@@ -443,6 +468,13 @@ export function createHordeSide({ mission, endpoint, seed }) {
         damage: def.shotDamage * H.damageScale, life: def.shotLife, size: def.shotSize, ownerId: e.id,
       }, H.t);
     },
+    /** Off with the takings: gone, and nobody's kill. */
+    leave(e) {
+      e.dead = true;
+      H.anyDead = true;
+      leaveCount(H, e);
+      H.escapes.push({ enemyId: e.id, x: e.x, y: e.y }, H.t);
+    },
     detonate(e) {
       e.exploded = true;
       killEnemy(H, e, e.killer, 'blast');
@@ -450,6 +482,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
     },
   };
   mission.zones.forEach((z, zone) => { for (const at of z.spawners) if (!at.phase) addSpawner(H, zone, at); });
+  H.shrines = (mission.shrines || []).map(({ x, y, gives }, i) => ({ id: H.nextId++, x, y, gives: gives || GIFTS[hash32(seed, 'shrine', i) % GIFTS.length], left: null }));
   H.pub = {
     t: 0, state: H.state, time: 0, beat: BEAT.BUILD, tollIn: null, zone: 0,
     objective: { lock: 'graves', timeLeft: null, target: null, targetHp: null },
@@ -461,6 +494,9 @@ export function createHordeSide({ mission, endpoint, seed }) {
     explosions: H.explosions.list,
     boons: H.boons.list,
     hazards: H.hazards,
+    cheers: H.cheers.list,
+    escapes: H.escapes.list,
+    shrines: H.shrines,
   };
 
   function step(dt) {
@@ -473,6 +509,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
       const enemies = H.enemies;
       for (let i = 0; i < enemies.length; i++) if (!enemies[i].dead) stepEnemy(H, enemies[i]);
       if (H.hazards.length > 0) stepHazards(H);
+      for (const s of H.shrines) if (s.left > 0) s.left = Math.max(0, s.left - dt);
       if (mission.zones[0].floor !== undefined) forgetBelow(H);
       sweep(H);
       stepMission(H);
@@ -481,6 +518,8 @@ export function createHordeSide({ mission, endpoint, seed }) {
     H.shots.prune(H.t);
     H.explosions.prune(H.t);
     H.boons.prune(H.t);
+    H.cheers.prune(H.t);
+    H.escapes.prune(H.t);
     publish(H);
   }
 

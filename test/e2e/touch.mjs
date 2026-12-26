@@ -283,6 +283,77 @@ async function shield() {
   check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
 }
 
+/** What can be used, and who can be caught, with two thumbs: a shrine, a chest, and a thief with somebody nearer in the way. */
+async function using(name, width, height) {
+  const t = await open(name, { viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const { page, check, fingers, wait } = t;
+  await t.start();
+  await page.evaluate(() => {
+    const { horde } = window.__bb.run.session;
+    horde.setSpawning(false);
+    for (const s of horde.debug.spawners) horde.hurt(s.id, 1e9);
+    for (const e of [...horde.debug.enemies]) horde.hurt(e.id, 1e9);
+  });
+  const stand = async (x, y) => { await page.evaluate(([px, py]) => Object.assign(window.__bb.run.hero.debug.hero, { x: px, y: py, vx: 0, vy: 0 }), [x, y]); await wait(700); };
+  const button = page.locator('#touch .use');
+  const tap = async () => { const r = await button.boundingBox(); await fingers('touchStart', [1, r.x + r.width / 2, r.y + r.height / 2]); await fingers('touchEnd'); await wait(400); };
+  const hud = () => page.evaluate(() => { const { hud: h, chests } = window.__bb.view; return { use: h.use, blessing: h.blessing, keys: h.keys, gold: h.gold, open: chests.map((c) => c.open), items: window.__bb.view.pickups.filter((p) => p.kind === 'item').length + window.__bb.run.hero.debug.totals.items.length }; });
+  const [shrine] = await page.evaluate(() => window.__bb.view.shrines);
+  const [chest] = await page.evaluate(() => window.__bb.view.chests);
+
+  await stand(shrine.x - 300, 600);
+  check(!(await button.isVisible()), 'no button while there is nothing to use');
+  await stand(shrine.x - 30, shrine.y);
+  check(await button.isVisible() && (await button.textContent()) === 'Ask', 'one appears beside a shrine');
+  const touching = await page.evaluate(() => {
+    const all = [...document.querySelectorAll('#touch button')].filter((el) => !el.hidden).map((el) => { const r = el.getBoundingClientRect(); return { name: el.className, x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2, out: r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight }; });
+    return all.flatMap((a, i) => [...(a.out ? [`${a.name} off screen`] : []), ...all.slice(i + 1).filter((b) => Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r).map((b) => `${a.name}/${b.name}`)]);
+  });
+  check(touching.length === 0, `on screen, and touching no other ${touching.join(', ')}`);
+  await t.shot('shrine');
+  await tap();
+  check((await hud()).blessing?.kind === shrine.gives && !(await button.isVisible()), 'a tap is enough, and then it is gone');
+  await t.shot('blessed');
+
+  await stand(chest.x - 20, chest.y);
+  check((await hud()).use?.kind === 'chest' && !(await button.isVisible()), 'a chest without a key has no button');
+  await t.shot('locked');
+  await page.evaluate(() => { window.__bb.run.hero.debug.keys = 1; });
+  await wait(200);
+  check((await button.textContent()) === 'Open', 'with a key it has');
+  await tap();
+  const after = await hud();
+  check(after.open[0] && after.keys === 0 && after.items >= 2, `a tap opens it (${after.items} items)`);
+  await t.shot('chest');
+
+  await stand(7350, 600);
+  await page.evaluate(async () => {
+    const { session, hero } = window.__bb.run;
+    const { horde } = session;
+    const { spawnPickup } = await import('/src/sim/pickups.js');
+    const me = hero.debug.hero;
+    window.__near = horde.spawnEnemy('shooter', me.x - 130, 600, { inert: true, hp: 1e6 });
+    window.__thief = horde.spawnEnemy('thief', me.x + 330, 600);
+    spawnPickup(hero.debug, 'gold', me.x + 300, 600, 40);
+    hero.debug.totals.gold = 0;
+  });
+  const r = await page.locator('#touch .shoot').boundingBox();
+  const shoot = [2, r.x + r.width / 2, r.y + r.height / 2];
+  await wait(500);
+  await fingers('touchStart', [1, 100, height - 90]);
+  await fingers('touchMove', [1, 150, height - 90]); // the left thumb runs after it,
+  await fingers('touchStart', [1, 150, height - 90], shoot);
+  await fingers('touchMove', [1, 150, height - 90], [2, shoot[1] + 60, shoot[2] - 6]); // the right one drags that way
+  await wait(300);
+  await t.shot('thief');
+  const caught = await page.waitForFunction(() => !window.__bb.view.enemies.some((e) => e.id === window.__thief) && window.__bb.view.hud.gold, null, { timeout: 15000 }).then((h) => h.jsonValue(), () => 0);
+  await wait(900);
+  await fingers('touchEnd');
+  const gold = (await hud()).gold;
+  check(caught !== 0 && gold >= 80, `two thumbs catch a thief with somebody else nearer, and his 40 gold comes back as 80 (${gold})`);
+  check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
+}
+
 async function everything() {
   const t = await open('finger, keys and mouse', { viewport: { width: 1280, height: 720 }, hasTouch: true });
   const { page, wait, check } = t;
@@ -314,6 +385,7 @@ async function everything() {
 
 try {
   await Promise.all([phone('phone', 750, 340), phone('short phone', 667, 280), everything(), tower(), shield()]);
+  await Promise.all([using('using', 750, 340), using('using, short', 667, 280)]);
 } catch (e) {
   failures.push(e.message);
   console.error(e);

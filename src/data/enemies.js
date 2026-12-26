@@ -18,7 +18,7 @@ export const FACTIONS = Object.freeze({
     spawner: 'Open grave',
     skins: Object.freeze({
       rusher: 'Bone rabble', shooter: 'Grave archer', flyer: 'Carrion crow',
-      burster: 'Bog lantern', brute: 'Barrow knight', pile: 'Bone pile', sexton: 'The Sexton',
+      burster: 'Bog lantern', brute: 'Barrow knight', support: 'Parish clerk', thief: 'Grave robber', pile: 'Bone pile', sexton: 'The Sexton',
     }),
   }),
 });
@@ -62,6 +62,25 @@ export const ENEMIES = Object.freeze({
     chargeRange: 380, chargeLevel: 80, windup: 0.8, chargeSpeed: 520, chargeTime: 0.9, recover: 0.8, cooldown: 2.2,
     damage: 30, swingWindow: 0.95, heroKnock: 620, pad: 10,
     gold: 20, xp: 20, killPoints: 10, flies: false,
+  }),
+  // Keeps well back and hurts nobody. Every so often, if anybody around it could do with it, it says so (a tell), and then
+  // heals them, hurries them along and has the fallen up at once. Champions do not listen. Four hits, and worth aiming for.
+  [ENEMY.SUPPORT]: Object.freeze({
+    w: 26, h: 50, health: 40, speedMin: 100, speedMax: 120, accel: 1000, jumpSpeed: 820,
+    hitH: 66,
+    holdMin: 300, holdMax: 460, inView: 50, // like an archer, it does what it does only where the hero can see it
+    every: 7, tell: 0.9, attackTime: 0.5, hears: 260, heal: 20, haste: 1.25, cheer: 4,
+    gold: 6, xp: 6, killPoints: 4, flies: false,
+  }),
+  // Goes for gold that is lying about, fills its bag and runs. Out of everybody's sight it is gone; if it cannot get there
+  // it digs. It hurts nobody. Six hits, and whoever it robbed gets twice as much back.
+  [ENEMY.THIEF]: Object.freeze({
+    w: 26, h: 44, health: 60, speedMin: 235, speedMax: 250, accel: 1500, jumpSpeed: 840,
+    hitH: 58,
+    grab: 30, grasp: 0.15, bag: 5, greed: 2.5, // how near, and how long each piece takes it; it leaves with this many, or this long after the first
+    nose: 900, lurkMin: 260, lurkMax: 420, patience: 12, // how far off it smells gold; where it waits for some, and for how long
+    laden: 180, run: 5, dig: 1.6, // its speed with something in the bag (a hero does 330); how long it runs before it digs
+    gold: 12, xp: 10, killPoints: 6, flies: false,
   }),
   // The boss of the Barrowfields: what he does with these numbers is in sim/sexton.js. A tower's lock says how much
   // of this health he has.

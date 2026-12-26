@@ -2,7 +2,7 @@
 // Left half: a stick that appears under the thumb; up jumps, a tap jumps, down drops through a ledge,
 // a quick swipe to a side dodges.
 // Right half: buttons. Shoot, or anywhere that is not another button: tap to shoot, hold to keep shooting (or to draw back,
-// with a weapon that wants it), drag to aim.
+// with a weapon that wants it), drag to aim. One more, Use, is only there while there is something to be used.
 import { FX } from '../shared/contracts.js';
 import { abilityName, itemName } from '../render/names.js';
 import { createTrigger } from './shoot.js';
@@ -18,7 +18,8 @@ const REACH = 42; // px from the stick's centre to full speed
 const AIM_START = 24; // px of drag before it counts as aiming: a thumb that only holds still wanders less
 const TAP_MS = 200; // the stick's tap: this quick and
 const TAP_PX = 12; // this still
-const BUTTONS = ['dodge', 'shove', 'ability', 'heavy'];
+const BUTTONS = ['dodge', 'shove', 'ability', 'heavy', 'use'];
+const USE = { chest: 'Open', shrine: 'Ask' }; // what is on it, by what it is for
 
 /** @param {HTMLElement} before the element the controls go under @param {() => void} pause */
 export function createTouch(before, pause) {
@@ -103,7 +104,7 @@ export function createTouch(before, pause) {
       const side = swiped;
       swiped = 0;
       return {
-        moveX: side || moveX, down, interact: false, fire,
+        moveX: side || moveX, down, interact: press('use'), fire,
         jump: jump.read(up) || (down && onLedge(view)), dodge: press('dodge') || side !== 0, shove: press('shove'), ability: press('ability'), heavy: press('heavy'),
         ...pick(view, stats, drag, moveX, !fire && me.charge === 0),
       };
@@ -128,6 +129,9 @@ export function createTouch(before, pause) {
       $('ability').classList.toggle('off', !ready);
       text('heavy', hud.heavyMax > 0 ? `${itemName(me.look.heavy)} ${hud.heavyCharges}` : 'Heavy');
       $('heavy').classList.toggle('off', hud.heavyCharges <= 0);
+      const use = hud.use && hud.use.ready ? USE[hud.use.kind] : null; // (a chest without a key says so over itself)
+      if (use) text('use', use);
+      if ($('use').hidden === !!use) { $('use').hidden = !use; held.use = null; tapped.use = false; $('use').classList.remove('on'); }
     },
   };
 }

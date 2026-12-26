@@ -20,7 +20,7 @@ export const blowOf = (stats) => (stats.blow === undefined ? stats.primary.damag
  * @property {string|null} element
  * @property {number} elementPower
  * @property {number} knockX         px/s pushed into the target, signed
- * @property {string} cause          'hit' | 'blast' | 'fire' | 'status' | 'shove' | 'struck'
+ * @property {string} cause          'hit' | 'blast' | 'fire' | 'status' | 'shove'; and what is no damage: 'struck' (the enemy hit this hero), 'robbed' (the thief has a coin of theirs), 'pray' (enemyId is a shrine)
  * @property {boolean} crit
  * @property {number} fromX          where the damage came from, to tell front from behind
  * @property {number} stun           seconds
@@ -100,6 +100,9 @@ export function dealDamage(ctx, target, amount, o) {
   return damage;
 }
 
+/** A report of something that is not a hit: a cause, and whom it is about. */
+export const plainReport = (ctx, enemyId) => ({ enemyId, damage: 0, element: null, elementPower: 0, knockX: 0, cause: 'other', crit: false, fromX: ctx.hero.x, stun: 0, last: 1, chill: 0, pin: 0, barbs: 0 });
+
 /**
  * Tell the horde side that an enemy landed a hit on this hero: thorns damage goes back to it, and a
  * leeching elite heals its neighbours.
@@ -108,7 +111,7 @@ export function reportStruck(ctx, enemyId) {
   const thorns = ctx.stats.thorns;
   const enemy = ctx.seen.enemyById.get(enemyId);
   if (!enemy || (thorns <= 0 && enemy.elite !== 'leeching')) return;
-  ctx.reports.push({ enemyId, damage: thorns, element: null, elementPower: 0, knockX: 0, cause: 'struck', crit: false, fromX: ctx.hero.x, stun: 0, last: 1, chill: 0, pin: 0, barbs: 0 }, ctx.t);
+  ctx.reports.push({ ...plainReport(ctx, enemyId), damage: thorns, cause: 'struck' }, ctx.t);
   if (thorns > 0) {
     enemy.hurtAt = ctx.t;
     emit(ctx, FX.HIT, enemy.x, enemy.y - enemy.h / 2, { value: thorns, kind: enemy.type, element: null, hero: ctx.heroId });

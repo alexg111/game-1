@@ -27,6 +27,10 @@ export const CHARGE_CHANCE = Object.freeze({ common: 0.03, spawner: 0.5, elite: 
 export const GEAR_CHANCE = Object.freeze({ common: 1 / 40, spawner: 1 / 3, elite: 1 });
 /** An elite's item is at least this rarity (fine). */
 export const ELITE_RARITY_FLOOR = 1;
+/** Chance that an elite had a key to a chest on it. */
+export const KEY_CHANCE = 1 / 4;
+/** A locked chest holds two items or three, and one of them is at least this rarity (rare). */
+export const LOCKED_RARITY_FLOOR = 2;
 /** A champion's item is at least this rarity (rare). */
 export const CHAMPION_RARITY_FLOOR = 2;
 /** What a boss leaves in the chest the first time it is beaten is at least this rarity (epic). */
@@ -56,8 +60,8 @@ function roundByChance(rng, value) {
  * Gold and XP: the kind's worth in data/enemies.js, x5 for an elite, x5 for a champion, x rewardScale(level),
  * x (1 + 0.25 x Fervor step), x the hero's gold find or XP gain. Food 4.5% x food find. A heavy charge from 3%
  * of deaths, half of spawners and every elite. Gear from 1 death in 40, 1 spawner in 3, every elite (fine or
- * better) and every champion (rare or better), at the death's level. A death that is not rewarded, and a
- * bone pile, give nothing.
+ * better) and every champion (rare or better), at the death's level; a key from 1 elite in 4. A death that is not rewarded,
+ * and a bone pile, give nothing. A locked chest (type 'chest') gives two or three items, one of them rare or better.
  * @param {Object} [options]
  * @param {number} [options.missionLevel]  used when a death carries no level of its own
  * @param {string} [options.classId]       used when the context names no class
@@ -66,11 +70,22 @@ function roundByChance(rng, value) {
 export function createDropRoller({ missionLevel = 1, classId } = {}) {
   const fallbackLevel = clampLevel(missionLevel);
   return function rollDrops(death, ctx) {
-    const drops = { gold: 0, xp: 0, food: false, charge: false, items: [] };
+    const drops = { gold: 0, xp: 0, food: false, charge: false, key: false, items: [] };
     if (!death || death.rewarded === false || death.type === ENEMY.PILE) return drops;
     const hero = ctx || {};
     const seed = Number.isFinite(hero.seed) ? hero.seed >>> 0 : hash32('death', death.seq, hero.heroId);
     const rng = createRng(hash32('drops', seed));
+
+    if (death.type === 'chest') {
+      const count = 2 + (rng.chance(0.5) ? 1 : 0);
+      for (let i = 0; i < count; i++) {
+        drops.items.push(generateItem({
+          ilvl: clampLevel(death.level || fallbackLevel), classId: hero.classId || classId, rng,
+          rarity: i === 0 ? rollRarity(rng, LOCKED_RARITY_FLOOR) : undefined, uid: `k${seed.toString(36)}-${i}`,
+        }));
+      }
+      return drops;
+    }
 
     const spawner = death.type === 'spawner';
     const elite = Boolean(death.elite) && !spawner;
@@ -98,6 +113,7 @@ export function createDropRoller({ missionLevel = 1, classId } = {}) {
         uid: `d${seed.toString(36)}`,
       }));
     }
+    drops.key = elite && rng.chance(KEY_CHANCE); // rolled last, so that it changes nothing about the rest
     return drops;
   };
 }

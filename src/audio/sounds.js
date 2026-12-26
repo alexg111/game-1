@@ -164,6 +164,27 @@ export const SOUNDS = {
     { hz: 1319, at: 0.14, decay: 0.55, level: 0.7 }, { hz: 3297, at: 0.14, decay: 0.3, level: 0.2 },
     { hz: 1976, at: 0.24, decay: 0.8, level: 0.8 }, { hz: 1984, at: 0.24, decay: 0.7, level: 0.4 }, { hz: 4940, at: 0.24, decay: 0.3, level: 0.15 },
   ] },
+  snatch: { level: 0.14, max: 1, layers: [ // a coin, and then cloth
+    { hz: 3240, decay: 0.09, level: 0.7 }, { hz: 5210, decay: 0.07, level: 0.4 },
+    { hz: [900, 420], q: 0.9, at: 0.05, decay: 0.16, attack: 0.02, level: 0.8 },
+  ] },
+  register: { level: 0.2, max: 1, layers: [ // a throat cleared, and a name read out by somebody with no lips
+    { hz: [310, 250], decay: 0.11, attack: 0.02, level: 0.6 }, { hz: [930, 760], q: 3, decay: 0.12, attack: 0.02, level: 0.7 },
+    { hz: [360, 470], at: 0.17, decay: 0.2, attack: 0.03, level: 0.8 }, { hz: [720, 930], at: 0.17, decay: 0.2, attack: 0.03, level: 0.6 }, { hz: [1500, 1100], q: 3, at: 0.17, decay: 0.2, attack: 0.03, level: 0.7 },
+    { hz: [430, 300], at: 0.36, decay: 0.3, attack: 0.03, level: 0.8 }, { hz: [860, 600], at: 0.36, decay: 0.26, attack: 0.03, level: 0.5 }, { hz: [1200, 800], q: 3, at: 0.36, decay: 0.26, attack: 0.03, level: 0.6 },
+  ] },
+  chest: { level: 0.42, max: 1, vary: 0.03, layers: [ // a lock, a hinge, and what was in it
+    { hz: 1450, decay: 0.05, level: 0.8 }, { hz: 2600, q: 2, decay: 0.04, level: 0.7 }, { hz: 420, decay: 0.09, level: 0.6 },
+    { hz: [380, 760], q: 5, at: 0.09, decay: 0.34, attack: 0.08, level: 0.9 }, { hz: [620, 1180], q: 7, at: 0.12, decay: 0.3, attack: 0.08, level: 0.5 },
+    { hz: 340, at: 0.42, decay: 0.14, level: 0.7 },
+    { hz: 2870, at: 0.46, decay: 0.16, strikes: 6, over: 0.34, stray: 0.25, level: 0.5 }, { hz: 4610, at: 0.48, decay: 0.12, strikes: 5, over: 0.3, stray: 0.2, level: 0.3 },
+  ] },
+  blessing: { level: 0.3, max: 1, vary: 0, layers: [ // a finger round the rim of four glasses, one after another, and a candle going out
+    { hz: 523, decay: 0.95, attack: 0.05, level: 0.6 }, { hz: 526, decay: 0.9, attack: 0.05, level: 0.35 },
+    { hz: 659, at: 0.09, decay: 0.95, attack: 0.05, level: 0.6 }, { hz: 784, at: 0.18, decay: 1, attack: 0.05, level: 0.65 },
+    { hz: 1046, at: 0.27, decay: 1.05, attack: 0.06, level: 0.7 }, { hz: 1051, at: 0.27, decay: 0.95, attack: 0.06, level: 0.35 }, { hz: 2093, at: 0.3, decay: 0.6, attack: 0.08, level: 0.2 },
+    { hz: [2600, 700], q: 0.8, decay: 0.3, attack: 0.01, level: 0.5 },
+  ] },
   hurt: { level: 0.6, max: 1, layers: [ // a thump, and the armour it landed on
     { hz: [160, 75], decay: 0.28, level: 0.8 },
     { hz: 520, decay: 0.32, level: 0.7 },
@@ -238,6 +259,10 @@ const HEARD = {
   [FX.PICKUP]: 'pocket',
   [`${FX.PICKUP}:gold`]: 'coin',
   [FX.TREASURE]: 'treasure',
+  [FX.SNATCH]: 'snatch',
+  [FX.CHEER]: 'register',
+  [FX.CHEST]: 'chest',
+  [FX.SHRINE]: 'blessing',
   [FX.HERO_HURT]: 'hurt',
   [FX.TOLL]: 'toll',
 };

@@ -107,7 +107,7 @@ test('contract parser: finds the view typedefs', () => {
   for (const name of ['ViewState', 'HeroView', 'EnemyView', 'SpawnerView', 'FxEvent', 'HudView', 'MissionResult']) {
     assert.ok(DEFS[name] && DEFS[name].length > 3, `${name} parsed`);
   }
-  assert.deepEqual(DEFS.ViewState.map((p) => p.name), ['t', 'me', 'mission', 'heroes', 'enemies', 'spawners', 'gates', 'shots', 'projectiles', 'pickups', 'areas', 'events', 'hud']);
+  assert.deepEqual(DEFS.ViewState.map((p) => p.name), ['t', 'me', 'mission', 'heroes', 'enemies', 'spawners', 'gates', 'shots', 'projectiles', 'pickups', 'areas', 'chests', 'shrines', 'events', 'hud']);
 });
 
 test('view: matches the contract before the first step', () => {
@@ -121,7 +121,7 @@ test('view: matches the contract before the first step', () => {
 });
 
 test('view: matches the contract field for field through a busy fight, and every FX type is produced', () => {
-  const mission = arenaMission({ spawners: [{ x: 500, y: GROUND }], tollSize: 6, gateX: 2400, start: { x: 1500 }, mix: { rusher: 1 } }); // the grave is out of bowshot
+  const mission = arenaMission({ spawners: [{ x: 500, y: GROUND }], tollSize: 6, gateX: 2400, start: { x: 1500 }, mix: { rusher: 1 }, chests: [{ x: 1500, y: GROUND }], shrines: [{ x: 1550, y: GROUND, gives: 'midas' }] }); // the grave is out of bowshot
   const stats = {
     ...testHeroStats('fletcher'),
     maxHealth: 200,
@@ -149,6 +149,10 @@ test('view: matches the contract field for field through a busy fight, and every
     return { h1: mine, h2: makeInput({ aimX: h2x + 300, aimY: GROUND - 34, fire: tick % 120 < 60, moveX: tick % 240 < 120 ? 0.3 : -0.3 }) };
   });
 
+  // open the chest, ask the shrine
+  rig.ctx.keys = 1;
+  run(0.1);
+  for (let i = 0; i < 2; i++) { run(0.05, () => rig.aim({ interact: true })); run(0.1); }
   // jump, land, dodge
   run(0.1, () => rig.aim({ jump: true }));
   run(1);
@@ -181,6 +185,13 @@ test('view: matches the contract field for field through a busy fight, and every
   rig.horde.hurt(rig.H.spawners[0].id, 1e9);
   run(0.5);
   for (const e of [...rig.H.enemies]) rig.horde.hurt(e.id, 1e9);
+  // somebody gets a good word, and somebody else gets away with a coin
+  rig.enemy(rig.spawn('support', rig.h.x - 350, GROUND)).cd = 0;
+  rig.enemy(rig.spawn('rusher', rig.h.x - 380, GROUND, { inert: true })).hp = 1;
+  spawnPickup(rig.ctx, PICKUP.GOLD, rig.h.x - 300, GROUND, 5);
+  rig.spawn('thief', rig.h.x - 400, GROUND);
+  run(9);
+  for (const e of [...rig.H.enemies]) rig.horde.hurt(e.id, 1e9);
   rig.h.hp = rig.h.maxHp; // whatever state the fight left the hero in, stand them up for the walk out
   rig.h.down = false;
   rig.h.out = false;
@@ -190,7 +201,7 @@ test('view: matches the contract field for field through a busy fight, and every
 
   assert.equal(rig.view.hud.state, 'complete');
   assert.deepEqual([...produced].sort(), Object.values(FX).sort(), 'every FX type the contract lists was produced');
-  const arrays = ['view.heroes', 'view.enemies', 'view.spawners', 'view.gates', 'view.shots', 'view.projectiles', 'view.pickups', 'view.areas', 'view.events'];
+  const arrays = ['view.heroes', 'view.enemies', 'view.spawners', 'view.gates', 'view.shots', 'view.projectiles', 'view.pickups', 'view.areas', 'view.chests', 'view.shrines', 'view.events'];
   for (const name of arrays) assert.ok(seenArrays.has(name), `${name} had entries to check`);
   const kinds = new Set();
   rig.events.forEach((e) => { if (e.type === FX.PICKUP) kinds.add(e.kind); });

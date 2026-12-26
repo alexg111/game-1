@@ -11,11 +11,11 @@ import { AFFIX_COUNT } from '../src/game/items.js';
 import * as dropsModule from '../src/game/drops.js';
 import {
   CHAMPION_RARITY_FLOOR, CHAMPION_REWARD_MULT, CHARGE_CHANCE, ELITE_RARITY_FLOOR, ELITE_REWARD_MULT, GEAR_CHANCE,
-  createDropRoller, rollMissionChest,
+  KEY_CHANCE, LOCKED_RARITY_FLOOR, createDropRoller, rollMissionChest,
 } from '../src/game/drops.js';
 
-const KINDS = ['rusher', 'shooter', 'flyer', 'burster', 'brute'];
-const NOTHING = { gold: 0, xp: 0, food: false, charge: false, items: [] };
+const KINDS = ['rusher', 'shooter', 'flyer', 'burster', 'brute', 'support', 'thief'];
+const NOTHING = { gold: 0, xp: 0, food: false, charge: false, key: false, items: [] };
 /** What the enemy data says a kind is worth at level 1. */
 const worth = (type) => (type === 'spawner' ? SPAWNER : ENEMIES[type]);
 
@@ -61,11 +61,12 @@ test('drops: a drop has the contract\'s shape, in whole coins and whole XP', () 
   for (const type of [...KINDS, 'spawner']) {
     for (let i = 0; i < 200; i++) {
       const d = roll(death(type, { elite: i % 5 === 0 && type !== 'spawner' ? 'molten' : null, champion: i % 7 === 0 }), ctx(i + 1, { fervorStep: i % 6 }));
-      assert.deepEqual(Object.keys(d).sort(), ['charge', 'food', 'gold', 'items', 'xp']);
+      assert.deepEqual(Object.keys(d).sort(), ['charge', 'food', 'gold', 'items', 'key', 'xp']);
       assert.ok(Number.isInteger(d.gold) && d.gold >= 0, `gold ${d.gold}`);
       assert.ok(Number.isInteger(d.xp) && d.xp >= 0, `xp ${d.xp}`);
       assert.equal(typeof d.food, 'boolean');
       assert.equal(typeof d.charge, 'boolean');
+      assert.equal(typeof d.key, 'boolean');
       assert.ok(Array.isArray(d.items) && d.items.length <= 1);
     }
   }
@@ -171,9 +172,33 @@ test('drops: a death that is not rewarded gives nothing at all', () => {
 test('drops: a bone pile pays nothing, and a kind the enemy data does not know pays like a rusher', () => {
   for (const d of rollMany(300, 'pile')) assert.deepEqual(d, NOTHING);
   for (const d of rollMany(300, 'pile', { elite: 'molten', champion: true })) assert.deepEqual(d, NOTHING);
-  for (const type of ['thief', 'support', 'constructor', 'toString', '__proto__', undefined]) {
+  for (const type of ['stranger', 'constructor', 'toString', '__proto__', undefined]) {
     assertPays(rollMany(1500, type), ENEMIES.rusher.gold, ENEMIES.rusher.xp, `unknown kind ${type}`);
   }
+});
+
+test('drops: one elite in four has a key on it, and nobody else has', () => {
+  assert.equal(KEY_CHANCE, 1 / 4);
+  const share = rate(rollMany(6000, 'rusher', { elite: 'hasted' }), (d) => d.key);
+  assert.ok(Math.abs(share - KEY_CHANCE) < 0.03, `${share}`);
+  for (const type of [...KINDS, 'spawner']) assert.equal(rate(rollMany(400, type), (d) => d.key), 0, type);
+  assert.equal(rate(rollMany(400, 'brute', { champion: true }), (d) => d.key), 0);
+});
+
+test('drops: a locked chest holds two or three items at the mission\'s level, one of them rare or better, and no gold', () => {
+  assert.equal(RARITY[LOCKED_RARITY_FLOOR], 'rare');
+  const chests = rollMany(2000, 'chest', { level: 7 }, { fervorStep: 5, goldFind: 3 });
+  for (const d of chests) {
+    assert.deepEqual({ ...d, items: [] }, NOTHING);
+    assert.ok(d.items.length === 2 || d.items.length === 3, `${d.items.length} items`);
+    assert.ok(d.items.some((it) => it.rarity >= LOCKED_RARITY_FLOOR));
+    assert.ok(d.items.every((it) => it.ilvl === 7));
+    assert.equal(new Set(d.items.map((it) => it.uid)).size, d.items.length);
+  }
+  const three = rate(chests, (d) => d.items.length === 3);
+  assert.ok(Math.abs(three - 0.5) < 0.05, `${three} of them hold three`);
+  assert.ok(rate(chests, (d) => d.items.at(-1).rarity === 0) > 0.4, 'the others are whatever they are');
+  assert.deepEqual(rollMany(3, 'chest'), rollMany(3, 'chest'), 'and a seed always holds the same');
 });
 
 test('drops: the same death and seed always roll the same drops', () => {

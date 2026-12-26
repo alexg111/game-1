@@ -12,8 +12,8 @@
 import { ENEMIES } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMY, SPAWN_TIME } from '../shared/contracts.js';
-import { ART, BRUTE, BRUTE_STRIDE, BURSTER, ENEMY_ART, FLYER, PILE, RUSHER, RUSHER_ARTS, SEXTON, SEXTON_STRIDE, SHOOTER } from './enemy-art.js';
-import { aura, barCrown, barFill, barFrame, dress, earth, eliteStud, ice, mote, shaft, veil, wasp } from './art/marks.js';
+import { ART, BRUTE, BRUTE_STRIDE, BURSTER, ENEMY_ART, FLYER, PILE, RUSHER, RUSHER_ARTS, SEXTON, SEXTON_STRIDE, SHOOTER, SUPPORT, THIEF } from './enemy-art.js';
+import { aura, barCrown, barFill, barFrame, dress, earth, eliteStud, ice, mote, shaft, tick, veil, wasp } from './art/marks.js';
 import { bang, bubble, flame, smallStar, snow, zap } from './bits.js';
 import { bake, makeCanvas } from './sprites.js';
 import { dart } from './weapon-art.js';
@@ -24,6 +24,7 @@ const FLASH_REST = 0.3; // from one flash to the next, at least: something hit t
 const FUSE_TIME = ENEMIES[ENEMY.BURSTER].fuse;
 const DIVE_TIME = ENEMIES[ENEMY.FLYER].diveTime;
 const BOSS = ENEMIES[ENEMY.SEXTON];
+const DIG_TIME = ENEMIES[ENEMY.THIEF].dig;
 
 // What a figure is dressed as (3 bits in a set's key): nothing, an elite of some kind, or a shielded one with no shield.
 const SKIN = table({ shielded: 1, molten: 2, splitting: 3, hasted: 4, leeching: 5 });
@@ -138,6 +139,8 @@ function artOf(e, id) {
     case ENEMY.BRUTE: return ART.BRUTE;
     case ENEMY.PILE: return ART.PILE;
     case ENEMY.SEXTON: return ART.SEXTON;
+    case ENEMY.SUPPORT: return ART.SUPPORT;
+    case ENEMY.THIEF: return num(e.bag) > 0 ? ART.THIEF_LADEN : ART.THIEF;
     default: return RUSHER_ARTS[lookOf(id)]; // rushers, and anything not drawn yet
   }
 }
@@ -145,6 +148,7 @@ function artOf(e, id) {
 const ARTS_OF = table({
   [ENEMY.RUSHER]: [...RUSHER_ARTS, ART.PILE], [ENEMY.SHOOTER]: [ART.SHOOTER], [ENEMY.FLYER]: [ART.FLYER, ART.FLYER_HELM],
   [ENEMY.BURSTER]: [ART.BURSTER], [ENEMY.BRUTE]: [ART.BRUTE], [ENEMY.PILE]: [ART.PILE], [ENEMY.SEXTON]: [ART.SEXTON],
+  [ENEMY.SUPPORT]: [ART.SUPPORT], [ENEMY.THIEF]: [ART.THIEF, ART.THIEF_LADEN],
 });
 
 /** Walk cycle driven by distance, so feet do not slide; `id` de-synchronises the crowd. A bigger body takes longer strides. */
@@ -189,6 +193,18 @@ function frameOf(g, k, e, id, sc) {
       if (st === 'fuse') return SEXTON.FUSE + (Math.floor(g.t * 18) & 1);
       if (st === 'stun') return SEXTON.STUN;
       return still || st === 'spawn' ? idle(g, st, id, SEXTON) : SEXTON.WALK + stride(e, id, SEXTON_STRIDE * sc, SEXTON.WALK_N);
+    case ART.SUPPORT:
+      if (st === 'spawn') return SUPPORT.RISE + (stT < SPAWN_TIME * 0.55 ? 0 : 1);
+      if (st === 'windup') return SUPPORT.READ + (stT < 0.3 ? 0 : 1);
+      if (st === 'attack') return SUPPORT.CALL;
+      if (st === 'stun') return SUPPORT.STUN;
+      return still ? idle(g, st, id, SUPPORT) : SUPPORT.WALK + stride(e, id, 32 * sc, SUPPORT.WALK_N);
+    case ART.THIEF:
+    case ART.THIEF_LADEN:
+      if (st === 'spawn') return THIEF.RISE + (stT < SPAWN_TIME * 0.55 ? 0 : 1);
+      if (st === 'dig') return THIEF.DIG + (Math.floor(stT * 9) & 1);
+      if (st === 'stun') return THIEF.STUN;
+      return still ? idle(g, st, id, THIEF) : THIEF.RUN + stride(e, id, (k === ART.THIEF ? 58 : 44) * sc, THIEF.RUN_N);
     case ART.PILE: // breathes; rattles before it gets back up
       return lookOf(id) * PILE.FRAMES + (stT > 1.4 ? PILE.RATTLE + (Math.floor(g.t * 11 + id) & 1) : frac(g.t * 0.6 + id * 0.37) < 0.45 ? 1 : 0);
     default:
@@ -411,6 +427,12 @@ export function createEnemies(options = {}) {
       g.blitK(g.sprite('ov|earth2.0', -60, -24, 60, 16, (c) => { c.scale(2, 2); earth(c, g.kit.K); }), x, y + 1, 0.5 + 0.5 * p);
       return;
     }
+    if (st === 'dig') { // earth going up behind him, and then he goes down after it
+      const p = clamp01((stT / DIG_TIME - 0.5) * 2);
+      g.blitRise(s, x, y, 1 - p * p * 0.9, up);
+      g.blitK(g.sprite('ov|earth1.0', -30, -12, 30, 8, (c) => earth(c, g.kit.K)), x, y + 1, 0.7 + 0.6 * Math.min(1, stT / DIG_TIME) + 0.05 * Math.sin(stT * 40));
+      return;
+    }
     let beat = 0;
     if (k === ART.BURSTER) {
       const ctx = g.ctx;
@@ -468,8 +490,8 @@ export function createEnemies(options = {}) {
   // ---- over the bodies ----
 
   /** Whether anything is drawn over this one at all: most have nothing. */
-  const marked = (o) => o.skin || o.k === ART.BRUTE || o.e.champion === true || o.e.state === 'stun' || o.e.state === 'frozen' ||
-    (o.e.state === 'windup' && (o.k === ART.SHOOTER || o.art.flies)) ||
+  const marked = (o) => o.skin || o.k === ART.BRUTE || o.e.champion === true || o.e.state === 'stun' || o.e.state === 'frozen' || o.e.cheered === true ||
+    (o.e.state === 'windup' && (o.k === ART.SHOOTER || o.k === ART.SUPPORT || o.art.flies)) ||
     num(o.e.burn) > 0.05 || num(o.e.frost) > 0.05 || num(o.e.shock) > 0.05 || num(o.e.blight) > 0.05 || num(o.e.barbs) > 0;
 
   function healthBar(g, x, top, w, h, hp) {
@@ -566,8 +588,8 @@ export function createEnemies(options = {}) {
       healthBar(g, x, top, bw, bh, num(e.hp, 1));
       if (champion) g.blit(barCrown(g), x - bw / 2 - 12, top + bh / 2);
       if (skin) g.blit(eliteStud(g, SKIN_NAME[skin], skin === SPENT), champion ? x + bw / 2 + 11 : x - bw / 2 - 7, top + bh / 2);
-    }
-    if (st === 'windup' && (k === ART.SHOOTER || k === ART.BRUTE || k === ART.SEXTON || art.flies)) {
+    } else if (e.cheered === true) g.blitK(tick(g), x + w * 0.5, top - 5, 0.95 + 0.12 * Math.sin(t * 9 + id)); // present, and correct
+    if (st === 'windup' && (k === ART.SHOOTER || k === ART.SUPPORT || k === ART.BRUTE || k === ART.SEXTON || art.flies)) {
       const big = k === ART.BRUTE || k === ART.SEXTON ? 1.5 : 1;
       g.blitK(bang(g), x, top - 14 * big, big * (1 + 0.14 * Math.sin(t * 26)));
     }

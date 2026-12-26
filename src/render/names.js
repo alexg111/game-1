@@ -2,6 +2,7 @@
 // renderer keeps no copy of its own. Every lookup has a plain fallback for an id the data does not know.
 
 import { CLASSES } from '../data/classes.js';
+import { BLESSING } from '../shared/contracts.js';
 import { FACTIONS } from '../data/enemies.js';
 import { BASE_BY_ID } from '../data/items.js';
 import { titleFromId } from './util.js';
@@ -18,6 +19,15 @@ export function familyOf(id) {
   const base = own(BASE_BY_ID, id);
   return base && typeof base.family === 'string' ? base.family : typeof id === 'string' ? id : '';
 }
+
+/** What a shrine gives: what it is called, and what it does, in plain words. */
+export const BLESSING_WORDS = Object.freeze({
+  [BLESSING.SPLITSHOT]: { name: 'Splitshot', does: 'Three projectiles, or a harder blow' },
+  [BLESSING.FRENZY]: { name: 'Frenzy', does: 'Double attack speed' },
+  [BLESSING.STONESKIN]: { name: 'Stoneskin', does: 'Nothing hurts you' },
+  [BLESSING.GALE]: { name: 'Gale', does: 'Faster, and higher jumps' },
+  [BLESSING.MIDAS]: { name: 'Midas', does: 'Double gold' },
+});
 
 /** Bases that look like nothing else in their family in the hand, and swing: the rest are held as their family is. */
 const OWN_LOOK = new Set(['boathook', 'toastingfork', 'overduebook']);

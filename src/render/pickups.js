@@ -10,6 +10,7 @@ import { PICKUP } from '../shared/contracts.js';
 import { darken, lighten, mix, rgba } from './art/color.js';
 import { ellipse, glow, paint, poly, rrect, spline } from './art/paint.js';
 import { beam, coin, gem } from './art/props.js';
+import { key } from './art/shrine.js';
 import { MAT, pattern } from './art/tex.js';
 import { haze, softSprite, twinkle } from './bits.js';
 import { HEAL, RARITY_COLOR } from './palette.js';
@@ -125,6 +126,10 @@ const charge = (g) => lying(g, 'charge', 17, 27, (c, K) => {
   }
 });
 
+/** The key to a chest, bigger than keys are, so that it is found. */
+const keyOf = (g) => lying(g, 'key', 24, 48, (c, K) => { c.scale(1.45, 1.45); key(c, K); });
+const keyBeam = (g) => softSprite(g, 'pk|keybeam', -36, -120, 36, 14, (c) => beam(c, g.kit.K, 0, 0, 120, 22, '#ffcf5a'));
+
 /** A mote of somebody else's good health. */
 const mote = (g) => g.sprite('pk|mote', -20, -20, 20, 20, (c) => {
   haze(c, 0, 0, 20, HEAL, 0.75);
@@ -177,6 +182,15 @@ export function drawPickup(g, p) {
       glint(-7, -22 - hop);
       break;
     }
+    case PICKUP.KEY: {
+      const lift = (Math.sin(t * 3 + id) + 1) * 3;
+      const b = keyBeam(g);
+      g.blitK(b, x, y + 2, b.up);
+      shadow(12, 1 - lift * 0.04);
+      g.blitRot(keyOf(g), x, y - 3 - lift, 0.14 * Math.sin(t * 2.1 + id));
+      g.blitK(tw, x + 9, y - 40 - lift, 0.3 + 0.6 * Math.abs(Math.sin(t * 2.6 + id)));
+      break;
+    }
     case PICKUP.MOTE: {
       const my = y - 20 + Math.sin(t * 2.8 + id) * 4;
       g.blitK(mote(g), x, my, 0.9 + 0.12 * Math.sin(t * 6 + id));
@@ -200,6 +214,6 @@ export function drawPickups(g, pickups, left, right) {
 
 /** Small jobs that bake everything that can be dropped, for the renderer's prepare(). */
 export const warmPickups = (g) => [
-  () => { for (const n of [1, 2, 3]) coins(g, n); }, () => food(g), () => charge(g), () => { mote(g); twinkle(g); for (const r of [10, 12, 14, 17, 18]) shade(g, r); },
+  () => { for (const n of [1, 2, 3]) coins(g, n); }, () => food(g), () => charge(g), () => { keyOf(g); keyBeam(g); }, () => { mote(g); twinkle(g); for (const r of [10, 12, 14, 17, 18]) shade(g, r); },
   ...[0, 1, 2, 3, 4].map((r) => () => { gemOf(g, r); beamOf(g, r); }), () => raysOf(g),
 ];

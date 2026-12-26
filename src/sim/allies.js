@@ -3,6 +3,7 @@
 // Whatever comes from another hero is read off their published state, and each hero side works out what it means for its
 // own hero.
 
+import { BLESSING } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
 import { healHero } from './hero-body.js';
 import { createRollingReader } from './rolling.js';
@@ -52,7 +53,7 @@ export function stepAllies(ctx) {
     mend = Math.max(mend, b.mend);
   }
   help.damage = 1 + best.damage;
-  help.haste = 1 + best.haste;
+  help.haste = (1 + best.haste) * (ctx.blessing && ctx.blessing.kind === BLESSING.FRENZY ? T.shrine.frenzy : 1);
   help.taken = (1 - best.guard) * (covered ? T.bulwark.cover : 1);
   help.mendT = mend > 0 ? help.mendT + ctx.dt : 0;
   if (help.mendT >= 1 - 1e-9) { // once a second, so that it can be seen to happen

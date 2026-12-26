@@ -514,7 +514,10 @@ export const POSES = {
  * Draw a skeleton, feet on (0, 0), facing left.
  * @param {object} pose   a pose table (see POSES)
  * @param {object} [o]    hat: 'pan' | 'colander' | 'cap'; weapon: 'club' | 'arm' | 'bow' | null;
- *                        patch (archer's eye patch), crack, gap (a missing tooth), sunk: units of leg below the ground
+ *                        patch (archer's eye patch), crack, gap (a missing tooth), sunk: units of leg below the ground;
+ *                        and for whoever is dressed by art/parish.js, functions that paint in one of the figure's frames:
+ *                        head (over the skull), near, far (from that hand), and back, robe, neck (the whole figure's), which
+ *                        are also told the joints and the pose
  */
 export function skeleton(ctx, K, pose, o = {}) {
   const B = BONES;
@@ -568,9 +571,12 @@ export function skeleton(ctx, K, pose, o = {}) {
 
   const hold = add(wrN, down(p.armN[1], 2.0));
   const bowHand = add(wrF, down(p.armF[1], 2.2));
+  const joints = { collar, chest, hipN, kneeN, kneeF, wrN, wrF };
+  if (o.back) o.back(ctx, K, joints, p);
   // far side first
   if (!ownArm) {
-    arm(shF, elbF, wrF, p.armF, 1, o.weapon === 'bow');
+    arm(shF, elbF, wrF, p.armF, 1, o.weapon === 'bow' || !!o.far || !!o.back);
+    if (o.far) frame(ctx, bowHand, 0, () => o.far(ctx, K, p));
     if (o.weapon === 'bow') {
       const aim = p.aim || 0;
       const dx = hold[0] - bowHand[0];
@@ -590,6 +596,7 @@ export function skeleton(ctx, K, pose, o = {}) {
   collarBone(shN, 0);
   leg(hipN, kneeN, ankleN, p.legN, 0);
   if (o.rag) frame(ctx, [0.2, 0], -p.lean * 0.5, () => rag(ctx, K, { col: o.rag === true ? null : o.rag, seed: o.seed, sway: 0.6 + Math.abs(p.legN[0] - p.legF[0]) * 0.03 }));
+  if (o.robe) o.robe(ctx, K, joints, p);
   if (ownArm) { // the socket where the arm used to be
     const stump = ellipse(shF[0], shF[1], 1.3, 1.3);
     paint(ctx, K, stump, { col: K.pal.boneOld, box: [shF[0] - 1.3, shF[1] - 1.3, shF[0] + 1.3, shF[1] + 1.3], kind: 'ball', tex: MAT.bone, far: 1, ao: 0.8 });
@@ -601,8 +608,11 @@ export function skeleton(ctx, K, pose, o = {}) {
     if (o.hat === 'pan') saucepan(ctx, K);
     else if (o.hat === 'colander') colander(ctx, K);
     else if (o.hat === 'cap') archerKit(ctx, K, { patch: o.patch });
+    if (o.head) o.head(ctx, K);
   });
+  if (o.neck) o.neck(ctx, K, joints, p);
   // near arm and what it holds
+  if (o.near) frame(ctx, hold, p.armN[1], () => o.near(ctx, K, p));
   if (o.weapon === 'club') frame(ctx, hold, p.armN[1] + 180 + p.tool, () => club(ctx, K, { len: o.len }));
   if (ownArm) frame(ctx, hold, p.armN[1] + 180 + p.tool, () => armClub(ctx, K));
   arm(shN, elbN, wrN, p.armN, 0, o.weapon === 'bow' ? p.nock : !!o.weapon);
