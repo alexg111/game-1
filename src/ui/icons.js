@@ -67,6 +67,7 @@ const dab = (cx, cy, rx, ry, fill, opacity = 1) => `<ellipse cx="${cx}" cy="${cy
 const STAR = 'M24 4L30.2 16.6L44 18.6L34 28.3L36.4 42L24 35.5L11.6 42L14 28.3L4 18.6L17.8 16.6Z';
 const HEART = 'M12 20.5L4.2 12.6Q0.6 7.4 5.6 4Q9.4 2.4 12 6.6Q14.6 2.4 18.4 4Q23.4 7.4 19.8 12.6Z';
 const BELL = 'M6 27.5Q8.4 23 8.6 16.5Q9 7 17 6.4Q25 7 25.4 16.5Q25.6 23 28 27.5Z';
+const HORN = 'M3 9.4L7.4 9.4L13.4 4.4L13.4 19.6L7.4 14.6L3 14.6Z';
 
 const SIGNS = {
   coin: ['0 0 24 24', () => defs('gold') + disc(12, 12, 9.6, 'gold') + `<circle cx="12" cy="12" r="7" fill="none" stroke="#8a5a18" stroke-width="0.9" opacity="0.7"/>`
@@ -75,6 +76,8 @@ const SIGNS = {
   starEmpty: ['0 0 48 48', () => `<path d="${STAR}" fill="${INK}" fill-opacity="0.16" stroke="${INK}" stroke-opacity="0.55" stroke-width="1.8" ${JOIN}/>`],
   bell: ['0 0 34 38', () => defs('bronze') + line('M13.6 6.6Q13.4 2.6 17 2.6Q20.6 2.6 20.4 6.6', 2.4) + disc(17, 31.4, 3.2, 'bronze', 1.3) + shape(BELL, 'bronze', 1.5)
     + line('M7.4 23.4Q17 26.6 26.6 23.4', 1, INK, 0.45) + line('M12.6 11Q11.4 15 11.4 20', 1.8, '#fff1c4', 0.6) + line('M21 27L19.6 22.6L21.8 19.4L20.2 15.6', 1.2, INK, 0.8)],
+  sound: ['0 0 24 24', () => defs('bronze') + shape(HORN, 'bronze') + line('M16.4 9.2Q18.2 12 16.4 14.8M19 6.6Q22.4 12 19 17.4', 1.8)],
+  muted: ['0 0 24 24', () => defs('bronze') + shape(HORN, 'bronze') + line('M16.4 9.4L21.6 14.6M21.6 9.4L16.4 14.6', 2.2, '#a8301f')],
   up: ['0 0 24 24', () => '<path d="M12 4.6L20.4 18.4L3.6 18.4Z" fill="currentColor"/>'],
   down: ['0 0 24 24', () => '<path d="M12 19.4L20.4 5.6L3.6 5.6Z" fill="currentColor"/>'],
   plus: ['0 0 24 24', () => line('M12 5L12 19M5 12L19 12', 3.4, 'currentColor')],
@@ -93,8 +96,8 @@ const SIGNS = {
 };
 
 /**
- * One of the small signs the screens use: coin, star, starEmpty, bell, up, down, plus, check, clock, skull, flame,
- * spark, broken (a heart), cup, chest.
+ * One of the small signs the screens use: coin, star, starEmpty, bell, sound, muted, up, down, plus, check,
+ * clock, skull, flame, spark, broken (a heart), cup, chest.
  */
 export function icon(name, options = {}) {
   const [box, art] = SIGNS[name];

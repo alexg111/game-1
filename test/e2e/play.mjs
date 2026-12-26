@@ -52,6 +52,7 @@ try {
     // Real-time run: script time per frame once the crowd has built up.
     const page = await newPage();
     await page.goto(url(`?bot=1&speed=1&seed=1&class=${classId}`));
+    await page.mouse.click(640, 360); // sound only starts from a click, and it is part of the cost
     let peak = 0;
     for (let s = 0; s < 75; s += 5) {
       await page.waitForTimeout(5000);

@@ -1146,7 +1146,7 @@ try {
             }
             const select = scope.querySelector('select');
             if (select && random() < 0.05) { select.selectedIndex = Math.floor(random() * select.options.length); select.dispatchEvent(new Event('change', { bubbles: true })); }
-            const buttons = [...scope.querySelectorAll('button')].filter((node) => node.getClientRects().length > 0 && !node.closest('[inert]'));
+            const buttons = [...scope.querySelectorAll('button')].filter((node) => node.getClientRects().length > 0 && !node.closest('[inert]') && node.dataset.action !== 'mute'); // (mute: sound.mjs)
             if (buttons.length === 0) break;
             const node = buttons[Math.floor(random() * buttons.length)];
             const kind = node.dataset.action || (node.dataset.tab ? 'tab' : node.dataset.uid ? 'item' : node.dataset.slot ? 'slot' : node.dataset.class ? 'class' : node.dataset.filter ? 'filter' : 'other');
