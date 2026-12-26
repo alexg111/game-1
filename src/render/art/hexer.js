@@ -100,7 +100,7 @@ const head = (out) => (ctx, K) => {
   // the beard on this side burnt shorter than it was
   const B = spline([[-4.9, 3.2, 0.3], [-5.6, 5.6], [-5, 9.6, 0.2], [-3.6, 7.4, 0.2], [-2.6, 8.4, 0.2], [-1.4, 6, 0.2], [0.8, 5.6, 0.3], [2, 1.6, 0.4], [-0.6, 3], [-3, 4.2]], true, 0.5);
   paint(ctx, K, B, { col: GREY, box: [-5.8, 1.6, 2.1, 9.7], kind: 'ball', tex: [['fiber', 0.09, 'overlay', 0.9]], ao: 0.7, detail: (c) => { c.strokeStyle = rgba(darken(GREY, 0.4), 0.7); c.lineWidth = 0.3; c.beginPath(); for (let i = 0; i < 9; i++) { c.moveTo(-5 + i * 0.7, 3); c.quadraticCurveTo(-5.2 + i * 0.6, 6, -4.8 + i * 0.5, 10); } c.stroke(); c.fillStyle = rgba('#1d1418', 0.55); c.fillRect(-2.6, 6, 5, 4); } });
-  c2(ctx, K);
+  spectacles(ctx, K);
   // the hat
   const cone = spline([[-5.8, -3.6, 0.3], [-5, -10], [-3.4, -18], [0.6, -27], [5.4, -32], [11.4, -32.6], [15.2, -28.8, 0.2], [10.6, -28.4], [7.6, -24], [6.8, -15], [7, -4, 0.3]], true, 0.6);
   paint(ctx, K, cone, {
@@ -118,7 +118,7 @@ const head = (out) => (ctx, K) => {
   paint(ctx, K, brim, { col: lighten(FELT, 0.05), box: [-13.5, -5, 14, -1], kind: 'cyl', axis: 'x', tex: MAT.wool, ao: 0.6 });
 };
 /** His spectacles, mended at the bridge. */
-function c2(ctx, K) {
+function spectacles(ctx, K) {
   ctx.save();
   ctx.fillStyle = rgba('#dfeaf0', 0.35); ctx.fill(ellipse(-3.9, 0.1, 1.35, 1.5));
   ctx.strokeStyle = K.pal.brass; ctx.lineWidth = 0.42; ctx.stroke(ellipse(-3.9, 0.1, 1.35, 1.5));

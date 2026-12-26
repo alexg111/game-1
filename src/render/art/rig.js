@@ -60,7 +60,7 @@ function createPen(g) {
   const fine = S < 1.4 ? 1.5 : 1;
   const dens = S * fine;
   const { KF } = g.kit;
-  const { rim, cast, dir } = KF.light;
+  const { rim, cast: soft, dir } = KF.light;
   const K = { ...KF, light: { ...KF.light, rim: { ...rim, px: rim.px * fine * 0.8 } } }; // the lit edge stays a pixel wide
   const ox = Math.ceil(REACH.x * S);
   const oy = Math.ceil(REACH.up * S);
@@ -142,7 +142,7 @@ function createPen(g) {
       if (cast && out === ctx) {
         const sh = s.soft || (s.soft = shadowOf(s, K, dens));
         ctx.globalCompositeOperation = 'source-atop';
-        ctx.setTransform(a * 2, b * 2, c * 2, d * 2, x - dir[0] * cast.dist * S, y - dir[1] * cast.dist * S);
+        ctx.setTransform(a * 2, b * 2, c * 2, d * 2, x - dir[0] * soft.dist * S, y - dir[1] * soft.dist * S);
         ctx.drawImage(sh.img, -sh.ox, -sh.oy);
         ctx.globalCompositeOperation = 'source-over';
       }

@@ -364,7 +364,7 @@ function blades(g, x, y, front) {
         if ((Math.sin(a) > 0) !== front) continue;
         const near = 1 + 0.3 * Math.sin(a);
         for (const [w, k] of [[11, 0.18], [6, 0.28], [2, 0.46]]) {
-          c.strokeStyle = rgba(steel, k * (1 - j / 26) ** 1.6); c.lineWidth = w * near;
+          c.strokeStyle = rgba(steel, k * Math.min(1, (j + 1) / 5) * (1 - j / 26) ** 1.6); c.lineWidth = w * near;
           c.beginPath(); c.ellipse(0, 0, 44, 13, 0, a - 0.08, a); c.stroke();
         }
       }
@@ -436,7 +436,7 @@ export function drawHero(g, h, info = NO_INFO, isMe = true, mission = null) {
   if (floor) shade(g, fig, x, y, s, floor, m);
   if (anim === 'dodge' || anim === 'slide') smear(g, fig, x, y, s.vx < 0 ? -1 : 1, 0);
   else if (anim === 'slam') smear(g, fig, x, y, 0, 1);
-  if (glow) halo(g, s.whirl ? null : fig, x, y, h.invuln ? '#fff6dc' : '#ffc65a', h.invuln ? 0.6 + 0.25 * Math.sin(g.t * 26) : 0.85 + 0.12 * Math.sin(g.t * 9), m);
+  if (glow) halo(g, s.whirl ? null : fig, x, y, h.invuln ? '#fff6dc' : '#ffc65a', h.invuln ? 0.6 + 0.25 * Math.sin(g.t * 26) : 0.62 + 0.1 * Math.sin(g.t * 9), m);
   if (hurt) { // white for a frame or two
     pen.ctx.setTransform(1, 0, 0, 1, 0, 0);
     pen.ctx.globalCompositeOperation = 'source-atop';
