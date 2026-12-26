@@ -11,6 +11,7 @@ import { CLASSES } from '../data/classes.js';
 import { glow } from './art/paint.js';
 import { rgba } from './art/color.js';
 import { BLOOD, BODY, CREAM, GILT, GREEN, HEAD, INK, SHOUT, banner as paintBanner, bell, blankTag, capsule, crown, halo, heart, live, liveBar, put, sign, stud } from './art/ui.js';
+import { touchMode } from '../touch/touch.js';
 import { textStyle } from './gfx.js';
 import { abilityName, championName, className, itemName } from './names.js';
 import { TAU } from './shapes.js';
@@ -361,6 +362,8 @@ export function createHud() {
     live(g, `${clock(Math.floor(num(hud.time)))} \u00b7 ${commas(hud.xp)} XP`, RIGHT, 77, 13, 1);
 
     // ---- bottom left: the class ability and the heavy weapon -----------------------------------------------------
+    if (banner) drawBanner(g, banner, champion ? BANNER_LOW_Y : BANNER_Y);
+    if (touchMode.on) return; // on a phone these two are on the buttons themselves
     const charge = clamp01(num(hud.ability));
     const ready = charge >= 0.999;
     const def = me && CLASSES[me.classId] && CLASSES[me.classId].ability;
@@ -385,8 +388,6 @@ export function createHud() {
       for (let i = 0; i < n; i++) g.blit(chargeOf(g, i < left), 91 + i * 12, 689);
       put(g, sign(g, `Right click: ${name}, ${left} left`, 15), 91 + n * 12, 694);
     }
-
-    if (banner) drawBanner(g, banner, champion ? BANNER_LOW_Y : BANNER_Y);
   }
 
   /** Small jobs that bake what the HUD will want in this mission, for the renderer's prepare(). */

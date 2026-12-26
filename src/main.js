@@ -6,6 +6,8 @@ import { botInput } from './sim/bot.js';
 import { missions, MISSION_ORDER } from './data/missions/index.js';
 import { createRenderer } from './render/renderer.js';
 import { createInput } from './input.js';
+import { withCharge } from './touch/shoot.js';
+import { createTouch, touchMode } from './touch/touch.js';
 import { createUi } from './ui/ui.js';
 import { activeCharacter, applyMissionResult, loadSave, storeSave, switchClass } from './game/save.js';
 import { computeHeroStats } from './game/stats.js';
@@ -65,7 +67,7 @@ async function startMission(missionId) {
     heroes: [{ id: HERO, stats }],
     dropRoller: createDropRoller({ missionLevel: mission.level, classId: character.classId }),
   });
-  run = { mission, session, hero: session.hero(HERO), stats, seed, view: null, ended: false, endTimer: 0, result: null };
+  run = { mission, session, hero: session.hero(HERO), stats, weapons: { keys: stats.primary, touch: withCharge(stats).primary }, seed, view: null, ended: false, endTimer: 0, result: null };
   run.view = run.hero.view(); // before the first step, so what the first step does never depends on frame timing
   paused = false;
   acc = 0;
@@ -109,11 +111,13 @@ const ui = createUi(document.getElementById('ui'), {
   quit() { if (run && !run.ended) finish(run.hero.abandon()); },
 });
 
-input.setPauseHandler(() => {
+const togglePause = () => {
   if (!run || run.ended) return; // Escape belongs to the camp outside a mission
   if (paused) resume();
   else { paused = true; ui.showPause(); }
-});
+};
+input.setPauseHandler(togglePause);
+const touch = createTouch(document.getElementById('ui'), togglePause);
 window.addEventListener('resize', () => renderer.resize());
 
 // ---- loop ----
@@ -130,12 +134,14 @@ function frame(now) {
     const t0 = performance.now();
     const frozen = paused || run.result !== null;
     if (!frozen) {
+      // fingers and keys hold the weapon differently; never change it over in the middle of a charge
+      if (!(run.view.heroes.find((h) => h.id === HERO).charge > 0)) run.stats.primary = touchMode.on ? run.weapons.touch : run.weapons.keys;
       acc += frameDt * speed;
       let steps = 0;
       let events = null;
       while (acc >= DT && steps < 6 * speed) {
         const me = run.view ? run.view.heroes.find((h) => h.id === HERO) : null;
-        const inp = useBot && run.view ? botInput(run.view, run.stats) : input.read(me);
+        const inp = useBot && run.view ? botInput(run.view, run.stats) : touchMode.on ? touch.read(run.view, run.stats) : input.read(me);
         run.session.step({ [HERO]: inp }, DT);
         acc -= DT;
         steps++;
@@ -151,6 +157,7 @@ function frame(now) {
     const t1 = performance.now();
     if (run.view) renderer.draw(run.view, frozen ? 0 : frameDt);
     const t2 = performance.now();
+    touch.update(run.view, !frozen && touchMode.on);
     push(perf.step, t1 - t0);
     push(perf.draw, t2 - t1);
     push(perf.frame, frameDt * 1000);

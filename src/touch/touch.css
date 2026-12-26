@@ -1,0 +1,22 @@
+/* Everything here needs a finger: .bb-touch is on <html> only while the screen is being touched (touch.js). */
+.bb-touch #ui { touch-action: pan-x pan-y; } /* scroll, but never zoom */
+@media (max-height: 500px) { .bb-touch #ui .bb-app, .bb-touch #ui .bb-toasts { --u: max(0.5px, min(100vw / 1280, 100vh / 660)); } } /* the camp, shrunk to fit a phone */
+#touch { position: fixed; inset: 0; --b: clamp(44px, 14vmin, 58px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; font: 800 12px/1.05 Grandstander, 'Trebuchet MS', sans-serif; color: #fdf2d4; }
+#touch[hidden] { display: none; }
+#touch button { position: absolute; width: var(--b); height: var(--b); padding: 0; border: 2px solid #fdf2d4d9; border-radius: 50%; background: #231a228c; color: inherit; font: inherit; touch-action: none; }
+#touch button.on { filter: brightness(1.5); transform: scale(.94); }
+#touch button.off { opacity: .5; }
+#touch .shoot { width: calc(var(--b) * 1.4); height: calc(var(--b) * 1.4); right: 14px; bottom: 26px; background: linear-gradient(#fae09a, #e2aa3e); border-color: #231a22; color: #231a22; font-size: 15px; }
+#touch .dodge { right: calc(26px + var(--b) * 1.4); bottom: 12px; }
+#touch .shove { right: calc(14px + var(--b) * 1.25); bottom: calc(24px + var(--b) * 1.05); }
+#touch .ability { right: 20px; bottom: calc(38px + var(--b) * 1.4); }
+#touch .ability.ready { background: #c9432f; }
+#touch .heavy { right: calc(36px + var(--b) * 2.4); bottom: 12px; font-size: 10px; }
+#touch .pause { top: 10px; right: 10px; width: 44px; height: 44px; letter-spacing: 2px; }
+#touch i { position: absolute; width: 108px; height: 108px; margin: -54px; box-sizing: border-box; border: 2px solid #fdf2d480; border-radius: 50%; background: #231a2247; pointer-events: none; }
+#touch i::after { content: ''; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: #fdf2d4d9; transform: translate(var(--x, 0px), var(--y, 0px)); }
+#touch i.move::before { content: '\25B2'; position: absolute; left: 0; right: 0; top: 5px; text-align: center; font: 10px sans-serif; color: #fdf2d4; }
+#touch i.move:not(.held) { left: 88px !important; top: calc(100% - 84px) !important; opacity: .6; }
+#touch i.aim:not(.held) { display: none; }
+#turn { display: none; position: fixed; inset: 0; z-index: 9; align-items: center; justify-content: center; padding: 30px; background: #231a22; color: #fdf2d4; font: 800 22px/1.3 Grandstander, 'Trebuchet MS', sans-serif; text-align: center; }
+@media (orientation: portrait) and (max-width: 600px) { .bb-touch #turn { display: flex; } }

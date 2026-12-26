@@ -1,0 +1,191 @@
+// Browser check of the touch controls: real fingers on two sizes of phone, and a device that also has a keyboard and
+// a mouse, which must get the ordinary game the moment they are used.
+// Usage: node test/e2e/touch.mjs [--port 8141]
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const at = process.argv.indexOf('--port');
+const port = at > 0 ? Number(process.argv[at + 1]) : 8141;
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const outDir = resolve(root, 'test/e2e/out-touch');
+mkdirSync(outDir, { recursive: true });
+
+const server = spawn(process.execPath, ['tools/serve.js', String(port)], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
+await new Promise((ok) => server.stdout.once('data', ok));
+const browser = await chromium.launch();
+const failures = [];
+
+async function open(name, options) {
+  const context = await browser.newContext(options);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`http://localhost:${port}/?seed=1`);
+  await page.waitForFunction(() => window.__bb && document.querySelector('.bb-btn-main'));
+  await page.waitForTimeout(500);
+  const cdp = await context.newCDPSession(page);
+  return {
+    page,
+    errors,
+    wait: (ms) => page.waitForTimeout(ms),
+    check(ok, what) { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${what}`); if (!ok) failures.push(`${name}: ${what}`); },
+    shot: (what) => page.screenshot({ path: resolve(outDir, `${name}-${what}.png`) }),
+    /** Every finger on the glass, as [id, x, y]; 'touchEnd' with none lifts them all. */
+    fingers: (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) }),
+    shown: () => page.locator('#touch').isVisible(),
+    hero: () => page.evaluate(() => { const { x, y, charge } = window.__bb.view.heroes[0]; return { x, y, charge, mode: window.__bb.run.stats.primary.mode }; }),
+    /** What the simulation was told on every tick since the last call. */
+    inputs: () => page.evaluate(() => {
+      if (window.__ticks) return window.__ticks.splice(0);
+      window.__ticks = [];
+      const { session } = window.__bb.run;
+      const step = session.step.bind(session);
+      session.step = (inputs, dt) => { const { x, y } = window.__bb.view.heroes[0]; window.__ticks.push({ ...inputs['hero-1'], x, y }); return step(inputs, dt); };
+      return [];
+    }),
+    async start() {
+      await page.locator('.bb-btn-main').first().tap();
+      await page.waitForTimeout(500);
+      await page.getByText("Let's go!").tap();
+      await page.waitForFunction(() => window.__bb.view, null, { timeout: 60000 });
+      await page.waitForTimeout(300);
+    },
+  };
+}
+
+async function phone(name, width, height) {
+  const t = await open(name, { viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const { page, wait, check, fingers, inputs } = t;
+  const centre = async (what) => { const r = await page.locator(`#touch ${what}`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  const stick = [100, height - 90];
+  const move = (id, dx, dy) => [id, stick[0] + dx, stick[1] + dy];
+
+  check(!(await t.shown()), 'no controls on the title');
+  check(await page.getByText('Tap Shoot').isVisible(), 'the title explains fingers, not keys');
+  // browsers send one of these by themselves, at a time of their choosing: it must not end touch mode
+  await page.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', bubbles: true })));
+  check(await page.evaluate(() => document.querySelector('.bb-title-controls').getBoundingClientRect().bottom <= innerHeight), 'and all of it fits on the screen');
+  await t.shot('title');
+  await t.start();
+  check(await t.shown(), 'controls in the mission');
+  await inputs();
+  const [sx, sy] = await centre('.shoot');
+
+  await fingers('touchStart', move(1, 0, 0));
+  await fingers('touchMove', move(1, 50, 0));
+  await fingers('touchStart', move(1, 50, 0), [2, sx, sy]);
+  await wait(400);
+  let ticks = await inputs();
+  check(ticks.at(-1).moveX === 1 && ticks.at(-1).x - ticks[0].x > 60, 'the stick runs');
+  check(ticks.at(-1).fire && (await t.hero()).charge > 0.2, 'holding Shoot charges at the same time');
+  await t.shot('charge');
+  await fingers('touchEnd');
+  await wait(150);
+  ticks = await inputs();
+  check(ticks.at(-1).moveX === 0 && !ticks.at(-1).fire && (await t.hero()).charge === 0, 'letting go stops, and looses the shot');
+
+  await wait(500);
+  await inputs();
+  await fingers('touchStart', move(3, 0, 0));
+  await fingers('touchEnd');
+  await wait(300);
+  ticks = await inputs();
+  check(ticks.some((i) => i.jump) && Math.min(...ticks.map((i) => i.y)) < 500, 'a tap on the left is a full jump');
+
+  await wait(800);
+  await inputs();
+  await fingers('touchStart', move(4, 0, 0));
+  await fingers('touchMove', move(4, 60, -22));
+  await wait(150);
+  check(!(await inputs()).some((i) => i.jump), 'a thumb that drifts while running does not jump');
+  await fingers('touchMove', move(4, 45, -50));
+  await wait(200);
+  ticks = await inputs();
+  check(ticks.at(-1).jump && ticks.at(-1).moveX === 1, 'pushing up jumps, still running');
+  await fingers('touchEnd');
+
+  await wait(700);
+  await inputs();
+  await fingers('touchStart', [5, sx, sy]);
+  await fingers('touchEnd');
+  await wait(200);
+  ticks = await inputs();
+  check(ticks.some((i) => i.fire) && !ticks.at(-1).fire, 'a tap on Shoot is one shot');
+  await wait(400);
+  check(!(await inputs()).some((i) => i.fire), 'and nothing is shot without a thumb');
+  await fingers('touchStart', [6, sx, sy]);
+  await fingers('touchMove', [6, sx - 60, sy]);
+  await wait(150);
+  ticks = await inputs();
+  check(ticks.at(-1).fire && ticks.at(-1).aimX < ticks.at(-1).x, 'dragging off Shoot aims');
+  await fingers('touchEnd');
+
+  const [vx, vy] = await centre('.shove');
+  await inputs();
+  await fingers('touchStart', [7, vx, vy]);
+  await fingers('touchEnd');
+  await wait(120);
+  check((await inputs()).some((i) => i.shove), 'a very quick tap still shoves');
+
+  const overlaps = await page.evaluate(() => {
+    const all = [...document.querySelectorAll('#touch button')].map((el) => { const r = el.getBoundingClientRect(); return { name: el.className, x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2, out: r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight }; });
+    return all.flatMap((a, i) => [...(a.out ? [`${a.name} off screen`] : []), ...all.slice(i + 1).filter((b) => Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r).map((b) => `${a.name}/${b.name}`)]);
+  });
+  check(overlaps.length === 0, `every button on screen, none touching another ${overlaps.join(', ')}`);
+
+  await fingers('touchStart', [8, ...await centre('.pause')]);
+  await fingers('touchEnd');
+  await wait(300);
+  check(await page.evaluate(() => window.__bb.paused) && !(await t.shown()), 'the pause button pauses');
+  await t.shot('pause');
+  await page.getByText('Carry on').tap();
+  await wait(300);
+  check(!(await page.evaluate(() => window.__bb.paused)) && await t.shown(), 'and Carry on carries on');
+  await page.setViewportSize({ width: height, height: width });
+  await wait(200);
+  check(await page.locator('#turn').isVisible(), 'held upright, it asks to be turned');
+  check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
+}
+
+async function everything() {
+  const t = await open('finger, keys and mouse', { viewport: { width: 1280, height: 720 }, hasTouch: true });
+  const { page, wait, check } = t;
+  await t.start();
+  check(await t.shown() && (await t.hero()).mode === 'charge', 'a finger gets the touch controls');
+  const [x, y] = await page.locator('#touch .shoot').boundingBox().then((r) => [r.x + 40, r.y + 40]);
+  await t.fingers('touchStart', [1, x, y]);
+  await wait(200);
+  const before = await t.hero();
+  await page.keyboard.down('KeyD');
+  await wait(500);
+  const keys = await t.hero();
+  check(before.charge > 0 && !(await t.shown()) && keys.x - before.x > 60, 'a key takes over at once, even in the middle of a charge');
+  check(keys.mode === 'auto' && keys.charge === 0, 'with the weapon as it is on a computer');
+  await page.keyboard.up('KeyD');
+  await t.fingers('touchEnd');
+  await page.mouse.move(900, 400);
+  await page.mouse.down();
+  await wait(400);
+  check(!(await t.shown()) && await page.evaluate(() => window.__bb.view.projectiles.length > 0), 'the mouse aims and shoots');
+  await page.mouse.up();
+  await page.touchscreen.tap(300, 500);
+  await wait(200);
+  check(await t.shown() && (await t.hero()).mode === 'charge', 'and a finger takes it back');
+  check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
+}
+
+try {
+  await Promise.all([phone('phone', 750, 340), phone('short phone', 667, 280), everything()]);
+} catch (e) {
+  failures.push(e.message);
+  console.error(e);
+} finally {
+  await browser.close();
+  server.kill();
+}
+console.log(failures.length ? `touch: ${failures.length} failed` : 'touch: ok');
+process.exitCode = failures.length ? 1 : 0;

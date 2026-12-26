@@ -27,6 +27,21 @@ Any static file server works: there is no build step.
 | Class ability | Q |
 | Pause | Escape |
 
+On a phone, hold it sideways. For the whole screen on an iPhone, open the game in Safari, tap Share, then Add to Home
+Screen, and start it from there.
+
+| Do | With |
+| --- | --- |
+| Move | Drag the left thumb |
+| Jump | Tap on the left, or push the stick up |
+| Drop through a ledge | Pull the stick down |
+| Shoot the nearest enemy | Tap Shoot |
+| Bigger shot | Hold Shoot, then let go |
+| Aim yourself | Drag from Shoot |
+| Everything else | Its own button |
+
+Keyboard and mouse come first: press a key or move the mouse and the touch controls step aside.
+
 ## Develop
 
 Node 22 or newer. Nothing to install for the game or its unit tests.
@@ -35,6 +50,7 @@ Node 22 or newer. Nothing to install for the game or its unit tests.
 npm test                   # unit tests for the simulation and the game logic
 node test/e2e/play.mjs     # the whole game in headless Chromium, played by a bot (needs Playwright)
 node test/e2e/ui-camp.mjs  # every camp screen: layout and click-through checks
+node test/e2e/touch.mjs    # the touch controls, on two sizes of phone
 node test/e2e/render-gallery.mjs  # every piece of art, as pictures, with a draw-time check
 ```
 

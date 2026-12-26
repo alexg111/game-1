@@ -5,7 +5,8 @@ import { BASE_BY_ID } from '../data/items.js';
 import { describeItem } from '../game/items.js';
 import { h, focusFirst, svg, tabbable } from './dom.js';
 import { classEmblem, icon, itemIcon } from './icons.js';
-import { CONTROLS, className } from './words.js';
+import { touchMode } from '../touch/touch.js';
+import { CONTROLS, TOUCH_CONTROLS, className } from './words.js';
 
 /**
  * A real button in the game's look.
@@ -147,9 +148,9 @@ export function bar(share, label) {
     h('div', { class: 'bb-bar-fill', style: `width:${pct}%` }));
 }
 
-/** The controls, as key caps. */
+/** The controls, as key caps: for keyboard and mouse, or for fingers while those are what the player uses. */
 export function controlsList() {
-  return h('dl', { class: 'bb-controls' }, CONTROLS.map((entry) => h('div', { class: 'bb-control' },
+  return h('dl', { class: 'bb-controls' }, (touchMode.on ? TOUCH_CONTROLS : CONTROLS).map((entry) => h('div', { class: 'bb-control' },
     h('dt', { class: 'bb-control-name' }, entry.action, entry.note ? h('span', { class: 'bb-control-note', text: entry.note }) : null),
     h('dd', { class: 'bb-keys' }, entry.keys.map((combo, index) => [
       index > 0 ? h('span', { class: 'bb-key-join', text: 'or' }) : null,
