@@ -57,7 +57,7 @@ export function createFx() {
       spray('dust', x, y - 10, 2, 60, 0.35, 0.8, PUFF);
     } else if (kind === ENEMY.BURSTER) {
       spray('gas', x, y - 26, some(6), 190, 0.6, 1.3, PUFF, -40);
-      pieces([['skull', 44, 1], ['rag', 30, 1], ['bone', 20, 1], ['bone', 12, 0.6]], x, y);
+      pieces([['skull', 44, 1], ['scrap', 34, 1], ['scrap', 26, 1], ['button', 34, 1], ['button', 26, 1], ['bone', 16, 1]], x, y);
     } else if (kind === ENEMY.BRUTE) { // the big lad's armour falls off him, and there turns out to be mostly dust in it
       spray('dust', x, y - 60, some(9), 190, 0.7, 2.4, PUFF);
       spray('bone', x, y - 60, some(5), 330, 1, 1.5, DEBRIS, 900, 0.8, 14);

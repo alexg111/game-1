@@ -96,7 +96,7 @@ const SPRITES = {
 };
 for (const name in PIECES) {
   const [r, draw] = PIECES[name];
-  SPRITES[name] = { r, rot: 8, n: name === 'chip' || name === 'clod' || name === 'board' ? 2 : 1, draw, sway: name === 'feather' || name === 'rag' || name.startsWith('paper') };
+  SPRITES[name] = { r, rot: 8, n: name === 'chip' || name === 'clod' || name === 'board' ? 2 : 1, draw, sway: name === 'feather' || name === 'rag' || name === 'scrap' || name.startsWith('paper') };
 }
 for (const el in BURN) {
   const cols = BURN[el];

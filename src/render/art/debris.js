@@ -104,15 +104,20 @@ function club(c, K) {
 function feather(c, K) {
   const P = spline([[-8.5, 0.6], [-5, -1.6], [2, -2.6], [7.6, -1.2], [8.6, 0.2], [4, 1.7], [-3, 1.8]], true, 0.6);
   paint(c, K, P, {
-    col: K.pal.crow, box: [-8.6, -2.7, 8.7, 2], kind: 'cyl', axis: 'x', tex: MAT.feather, light: 1.6, ao: 0.3, rimK: 1.2,
-    detail: (d) => { d.strokeStyle = rgba(K.pal.crowSheen, 0.8); d.lineWidth = 0.4; for (let x = -6; x < 8; x += 1.5) { d.beginPath(); d.moveTo(x, 0); d.lineTo(x + 1.6, -2.6); d.moveTo(x, 0); d.lineTo(x + 1.6, 2); d.stroke(); } d.strokeStyle = rgba('#b9bdd6', 0.8); d.lineWidth = 0.5; d.beginPath(); d.moveTo(-10, 0.5); d.lineTo(8, 0); d.stroke(); },
+    col: K.pal.crow, box: [-8.6, -2.7, 8.7, 2], kind: 'cyl', axis: 'x', tex: MAT.feather, light: 1.3, ao: 0.3, rimK: 0.6,
+    detail: (d) => { d.strokeStyle = rgba(K.pal.crowSheen, 0.4); d.lineWidth = 0.35; for (let x = -6; x < 8; x += 1.5) { d.beginPath(); d.moveTo(x, 0); d.lineTo(x + 1.6, -2.6); d.moveTo(x, 0); d.lineTo(x + 1.6, 2); d.stroke(); } d.strokeStyle = rgba('#9ba0c0', 0.7); d.lineWidth = 0.4; d.beginPath(); d.moveTo(-10, 0.5); d.lineTo(8, 0); d.stroke(); },
   });
 }
 
-/** A scrap of shroud. */
-function rag(c, K) {
+/** A scrap of cloth: old shroud, or whatever `col` it was. */
+function rag(c, K, col = mix(K.pal.linen, K.pal.soil, 0.4)) {
   const P = spline([[-6, -3, 0.3], [0, -4], [6, -2.4, 0.3], [4.6, 1.6, 0.2], [5.4, 4.4, 0.2], [2, 2.6, 0.2], [0.6, 5.2, 0.2], [-2, 2.8, 0.2], [-5, 4.6, 0.2]], true, 0.5);
-  paint(c, K, P, { col: mix(K.pal.linen, K.pal.soil, 0.4), box: [-6, -4, 6, 5.3], kind: 'soft', tex: MAT.linen, ao: 0.4, detail: (d) => { fold(d, K, [[-3, -3], [-2, 0], [-3, 4]], 0.4, 0.5); fold(d, K, [[2, -3], [2.4, 0], [3.4, 4]], 0.4, 0.5); wear(d, 'grime', 0.09, 2, 4, 7, 0.7); } });
+  paint(c, K, P, { col, box: [-6, -4, 6, 5.3], kind: 'soft', tex: MAT.linen, ao: 0.4, detail: (d) => { fold(d, K, [[-3, -3], [-2, 0], [-3, 4]], 0.4, 0.5); fold(d, K, [[2, -3], [2.4, 0], [3.4, 4]], 0.4, 0.5); wear(d, 'grime', 0.09, 2, 4, 7, 0.7); } });
+}
+
+/** A brass button off a waistcoat that was asked to do too much. */
+function button(c, K) {
+  paint(c, K, ellipse(0, 0, 2.8, 2.8), { col: K.pal.brass, box: [-2.8, -2.8, 2.8, 2.8], kind: 'ball', tex: MAT.tin, gloss: 1, ao: 0.4, light: 1.5, over: (d) => { d.fillStyle = hollow(K); for (const x of [-0.8, 0.8]) { d.beginPath(); d.arc(x, 0, 0.45, 0, TAU); d.fill(); } } });
 }
 
 const iron = (K, dark = 0) => mix(K.pal.iron, K.pal.ironDark, dark);
@@ -175,7 +180,7 @@ function board(c, K, i) {
   const P = poly([[-9, -3], [-6, -3.6], [7.4, -3.2], [9.4, -1], [8, 0.4], [9, 3.2], [-7.4, 3.4], [-9.6, 1.2]]);
   paint(c, K, P, {
     col: PAINT, box: [-9.6, -3.6, 9.4, 3.4], kind: 'flat', face: [-0.5, -0.7], tex: MAT.woodAcross, texUnit: 1.2, ao: 0.4,
-    detail: (d) => { d.fillStyle = K.pal.wood; d.fill(poly([[4 - i, -4], [9.6, -4], [9.6, 4], [6 - i * 2, 4], [7 - i, 0]])); wear(d, 'grime', 0.12, i * 11, 3, 10, 0.5); },
+    detail: (d) => { d.fillStyle = K.pal.wood; d.fill(poly([[4 - i, -4], [9.6, -4], [9.6, 4], [6 - i * 2, 4], [7 - i, 0]])); if (i) { d.fillStyle = '#e6e0cf'; d.fill(spline([[-7, 4], [-5, -1], [-1, -2.4], [1, 0], [-1.6, 4]], true, 0.6)); } wear(d, 'grime', 0.12, i * 11, 3, 10, 0.5); },
   });
 }
 function hoop(c, K) {
@@ -198,7 +203,7 @@ const paper = (col) => (c, K, i) => paint(c, K, poly([[-5, -2.4 + i * 0.4], [4.6
 
 /** name -> [radius of the box it is painted in, draw(ctx, K, variant)]. */
 export const DEBRIS = Object.freeze({
-  skull: [9, skull], ribs: [10, ribs], bone: [10, bone], sliver: [5, sliver], pan: [16, pan], cap: [14, cap], club: [14, club], feather: [11, feather], rag: [8, rag],
+  skull: [9, skull], ribs: [10, ribs], bone: [10, bone], sliver: [5, sliver], pan: [16, pan], cap: [14, cap], club: [14, club], feather: [11, feather], rag: [8, (c, K) => rag(c, K)], scrap: [8, (c, K) => rag(c, K, K.pal.plum)], button: [4, button],
   helm: [18, helm], plate: [18, plate], boot: [17, boot], crown: [10, crown], chip: [8, chip], clod: [6, clod], board: [11, board], hoop: [15, hoop], boss: [6, boss], lock: [14, lock],
   paperGold: [7, paper('#dba638')], paperRed: [7, paper('#b0402c')], paperCream: [7, paper('#efe2c0')],
 });
