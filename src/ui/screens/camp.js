@@ -60,6 +60,7 @@ export function mountCamp(ctx, { tab } = {}) {
     },
     showTab,
     drawTabs,
+    refresh: () => refresh(),
   };
 
   function focusKey(node) {

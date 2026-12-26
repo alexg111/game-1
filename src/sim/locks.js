@@ -46,9 +46,9 @@ function spawnChampion(H, index) {
     state: 'spawn', from: 'champion', zone: index, healthMult: lock.healthMult, elite: lock.elite || null, pile: false,
   });
   champion.champion = true;
-  champion.scale = T.slay.scale; // bigger than its kind: body and target box both
-  champion.w = def.w * T.slay.scale;
-  champion.h = def.h * T.slay.scale;
+  champion.scale = lock.scale || T.slay.scale; // bigger than its kind: body and target box both
+  champion.w = def.w * champion.scale;
+  champion.h = def.h * champion.scale;
   z.champion = champion;
   if (!H.spawning) return; // the director is stopped (tests): the champion comes alone
   const cap = crowdCap(H);

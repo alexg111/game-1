@@ -79,7 +79,8 @@ function rusher(H, e, target) {
   const dir = want > 8 ? 1 : want < -8 ? -1 : 0;
   walk(H, e, dir, e.speed);
   climb(H, e, dir, dx, dy);
-  if (e.cd <= 0 && e.knockT <= 0 && Math.abs(dx) <= def.reach * 0.8 && dy <= def.reachDown && -dy <= def.reachUp * 0.7) setState(e, 'windup');
+  const far = Math.max(1, e.scale); // as in hostiles.js
+  if (e.cd <= 0 && e.knockT <= 0 && Math.abs(dx) <= def.reach * far * 0.8 && dy <= def.reachDown && -dy <= def.reachUp * far * 0.7) setState(e, 'windup');
 }
 
 /** The angle a shooter's shot would leave at, from its bow to its target's chest: what the renderer points the bow along. */

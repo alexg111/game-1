@@ -78,7 +78,8 @@ export function createDropRoller({ missionLevel = 1, classId } = {}) {
     const scale = rewardScale(level) * (1 + FERVOR_REWARD_STEP * fervor)
       * (elite ? ELITE_REWARD_MULT : 1) * (champion ? CHAMPION_REWARD_MULT : 1);
 
-    const worth = worthOf(death.type);
+    const kindWorth = worthOf(death.type);
+    const worth = champion && kindWorth.gold < ENEMIES[ENEMY.BRUTE].gold ? ENEMIES[ENEMY.BRUTE] : kindWorth; // a champion is never worth less than a brute
     drops.gold = roundByChance(rng, amount(worth.gold) * scale * multiplier(hero.goldFind));
     drops.xp = roundByChance(rng, amount(worth.xp) * scale * multiplier(hero.xpGain));
     drops.food = rng.chance(FOOD_CHANCE * multiplier(hero.foodFind));

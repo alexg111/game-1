@@ -95,6 +95,13 @@ export function saveWarning(status) {
   return null;
 }
 
+/** Why a mission cannot be played yet: `blocker` is what game/unlocks.js says. */
+export function missionShut(blocker, missions) {
+  if (blocker.reason === 'finish') return `Opens once "${missions[blocker.mission].name}" is done.`;
+  if (blocker.reason === 'stars') return `Opens at ${blocker.need} of the realm's other ${blocker.of} stars. You have ${blocker.have}.`;
+  return 'Not on any map.';
+}
+
 const LOCK_WORDS = {
   graves: () => 'close the graves',
   holdout: (lock) => (lock.seconds ? `hold out for ${whole(lock.seconds)} seconds` : 'hold out'),

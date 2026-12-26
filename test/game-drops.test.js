@@ -99,8 +99,8 @@ test('drops: a champion pays five times its kind, and always leaves one piece of
   const share = rate(champions, (d) => d.items[0].rarity === 3);
   assert.ok(Math.abs(share - 0.05) < 0.02, `an epic about one time in twenty: ${(share * 100).toFixed(1)}%`);
   for (const d of champions.slice(0, 200)) assert.equal(d.items[0].affixes.length, AFFIX_COUNT[d.items[0].rarity]);
-  // Any kind of enemy can be the champion.
-  assertPays(rollMany(1500, 'rusher', { champion: true }), 5 * ENEMIES.rusher.gold, 5 * ENEMIES.rusher.xp, 'champion rusher');
+  // Any kind of enemy can be the champion, and it is worth as much as a brute at least.
+  assertPays(rollMany(1500, 'rusher', { champion: true }), 5 * ENEMIES.brute.gold, 5 * ENEMIES.brute.xp, 'champion rusher');
   // A champion gets no heavy charge for being one: that is the elites' and the spawners' business.
   const charges = rate(rollMany(30000, 'brute', { champion: true }), (d) => d.charge);
   assert.ok(Math.abs(charges - CHARGE_CHANCE.common) < 0.003, `charge from ${(charges * 100).toFixed(2)}% of champions`);
