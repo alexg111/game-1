@@ -5,6 +5,8 @@ anything visual, read `docs/art/README.md` (the look) and `docs/art/HOW.md` (how
 doc, the playable preview, the design canvas) are not in this repository: they are in the plan doc's Build briefs tab,
 under "Handoff".
 
+GitHub Pages is on: every push to `main` puts the game online for anyone, at the repository's Pages address.
+
 ## What exists
 
 A single-player slice, playable from title to camp and back, all of it in the look the owner chose:
@@ -58,7 +60,5 @@ or the blue hour).
 
 ## Waiting on the owner
 
-- GitHub Pages is still off, so there is no public link. It is switched on in the repository's settings
-  (Pages, deploy from a branch, `main`, root).
 - `CLAUDE.md` links to the private plan doc. Only the owner can open it, but the address is visible here.
 - The co-op connection and the final name are still to decide (see the plan).
