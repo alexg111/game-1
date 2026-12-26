@@ -206,10 +206,10 @@ export const TALENT_TREES = deepFreeze(Object.assign(Object.create(null), {
       talents: [
         talent('impatientSkies', 'Impatient Skies',
           'The end of the world comes round a little sooner.',
-          [{ stat: 'abilityGain', op: 'add', value: 0.1 }]),
+          [{ stat: 'abilityGain', op: 'add', value: 0.12 }]),
         talent('heavierWeather', 'Heavier Weather',
           'More of it, and harder.',
-          [{ stat: 'ability.power', op: 'pct', value: 0.12 }]),
+          [{ stat: 'ability.power', op: 'pct', value: 0.12 }, { stat: 'primary.damage', op: 'pct', value: 0.03 }]),
         talent('oneMoreVerse', 'One More Verse',
           'The incantation has a second page. Most people stop at the first.',
           [{ stat: 'ability.duration', op: 'add', value: 0.4 }]),
