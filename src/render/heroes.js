@@ -6,6 +6,7 @@
 // coming from), so that his feet stay where they are put and one pose flows into the next. Without that memory (the
 // gallery's cells, portraits) the same view always gives the same picture.
 
+import { CLASSES as CLASS_DATA } from '../data/classes.js';
 import { smallStar } from './bits.js';
 import { textStyle } from './gfx.js';
 import { display } from './palette.js';
@@ -14,7 +15,7 @@ import { clamp, clamp01, easeOut, frac, idNum, list, num, table } from './util.j
 import { rgba } from './art/color.js';
 import * as FLETCHER from './art/fletcher.js';
 import * as HEXER from './art/hexer.js';
-import { between, gaitOf, poseOf } from './art/poses.js';
+import { between, deedShows, gaitOf, poseOf, throwBodyInto } from './art/poses.js';
 import * as REAVER from './art/reaver.js';
 import { livePen, penFor } from './art/rig.js';
 import { CREAM, INK } from './art/ui.js';
@@ -25,53 +26,64 @@ const TAU = Math.PI * 2;
 const SPIN = 15; // radians a second a whirling hero turns
 const DEG = 180 / Math.PI;
 const KEY_STYLE = textStyle(display(800, 13), INK);
-const NO_INFO = Object.freeze({ sinceShot: 99, sinceLand: 99, sinceHurt: 99 });
+const NO_INFO = Object.freeze({ sinceShot: 99, sinceLand: 99, sinceHurt: 99, sinceJump: 99, sinceDeed: 99, deed: null });
+const SKYWARD = table({ volley: 66, cataclysm: 80 }); // abilities that come down from above are sent up there first: degrees
 
 // ---- what each class does with its hands -----------------------------------------------------------------------
 
+/** Seconds since the last shot. Firing with no shot seen (another player's hero): he goes through the motions, one every `every`. */
+const sinceShot = (a, every) => (a.since < 5 || !a.firing ? a.since : frac(a.clock / every) * every);
+
 /** The bow between two shots: loosed, a new arrow on the string, drawn again. `s`: seconds since the last one left. */
 function bowArm(a) {
+  if (a.deedW > 0) return { pull: 0.16 * (1 - a.deedW), hand: 0.16, loaded: a.deedW < 0.5, kick: 0 }; // his hand is wanted elsewhere
   if (a.charge > 0) return { pull: a.charge, hand: a.charge, loaded: true, kick: 0 };
   if (a.family === 'crossbow') return { pull: 0, hand: 1, loaded: !a.firing || a.since > 0.05, kick: clamp01(1 - a.since / 0.09) };
   if (!a.firing && a.since > 0.3) { // at rest: an arrow on the string, hardly drawn
     const k = 0.16 + 0.84 * a.raise * clamp01(1.6 - a.since * 2);
     return { pull: k, hand: k, loaded: true, kick: 0 };
   }
-  const s = a.since < 5 ? a.since : frac(a.clock / 0.24) * 0.24; // no shot seen: run the cycle off the clock
+  const s = sinceShot(a, 0.24);
   if (s < 0.045) return { pull: 0, hand: 1 + 0.3 * easeOut(s / 0.045), loaded: false, kick: 1 - s / 0.06 };
   if (s < 0.1) return { pull: 0, hand: 1.3 * (1 - (s - 0.045) / 0.055), loaded: false, kick: clamp01(1 - s / 0.12) };
   const k = easeOut(clamp01((s - 0.1) / 0.1));
   return { pull: k, hand: k, loaded: true, kick: 0 };
 }
 
-/** An axe between two throws: over the top, down past his knee, round behind for the next one, and up by his ear. */
+/** An axe between two throws: over the top, down past his knee, round behind for the next one, and up by his ear. Held, it goes further back. */
 function axeArm(a) {
   if (a.whirl) return { whirl: true, loaded: true, swing: 0, reach: 1, follow: 0 };
+  if (a.charge > 0) return { swing: 122 + 44 * a.charge, reach: 0.3 + 0.5 * a.charge, loaded: true, follow: -0.5 * a.charge };
   const still = { swing: 122, reach: 0.3, loaded: true, follow: 0 };
   if (!a.firing && a.since > 0.4) return still;
   const beat = a.family === 'greataxe' ? 1.7 : a.family === 'hammer' ? 1.4 : 1; // the heavy ones take their time
-  const s = (a.since < 5 ? a.since : frac(a.clock / 0.36) * 0.36) / beat;
+  const s = sinceShot(a, 0.36) / beat;
   if (s < 0.05) return { swing: 14 - (s / 0.05) * 50, reach: 1, loaded: false, follow: 1 };
   if (s < 0.12) return { swing: -36 - ((s - 0.05) / 0.07) * 120, reach: 0.8, loaded: false, follow: 1 - (s - 0.05) / 0.07 };
   const k = easeOut(clamp01((s - 0.12) / 0.1));
   return { swing: 204 - 82 * k, reach: 0.8 - 0.5 * k, loaded: true, follow: 0 };
 }
 
-/** A wand is flicked; a staff and a censer are swung, and take longer to come back. */
-const wandArm = (a) => ({ push: a.firing ? 1 - clamp01((a.since < 5 ? a.since : frac(a.clock / 0.3) * 0.3) / (a.family === 'staff' ? 0.3 : a.family === 'censer' ? 0.22 : 0.14)) : 0 });
+/** A wand is thrust out, and drawn back for the next one; a staff and a censer are swung, and take longer to come back. */
+function wandArm(a) {
+  if (a.charge > 0) return { push: -a.charge };
+  const s = sinceShot(a, 0.3) / (a.family === 'staff' ? 2 : a.family === 'censer' ? 1.5 : 1);
+  return { push: 1 - (1 + 0.5 * a.raise) * easeOut(clamp01((s - 0.05) / 0.12)) };
+}
 
 /** A javelin drawn back, thrown, and the next one brought up. */
 function javelinArm(a) {
-  if (!a.firing) return { push: 0, loaded: true };
-  const s = a.since < 5 ? a.since : frac(a.clock / 0.4) * 0.4;
-  return s < 0.1 ? { push: 1, loaded: false } : { push: 0.6 * clamp01(1 - (s - 0.1) / 0.1) - 0.4 * clamp01((s - 0.12) / 0.16), loaded: s > 0.16 };
+  if (a.charge > 0) return { push: -a.charge, loaded: true };
+  const s = sinceShot(a, 0.4);
+  return { push: clamp01(1 - (s - 0.1) / 0.1) - 0.4 * a.raise * clamp01((s - 0.12) / 0.16), loaded: s > 0.16 && !(a.deedW > 0.5 && a.deed !== 'shove') };
 }
 
+// own: the heavies and abilities that go the way of the primary weapon; for the others the free hand does the work
 const CLASSES = table({
-  fletcher: { id: 'fletcher', build: FLETCHER.BUILD, draw: FLETCHER.fletcher, arm: bowArm },
-  reaver: { id: 'reaver', build: REAVER.BUILD, draw: REAVER.reaver, arm: axeArm },
-  hexer: { id: 'hexer', build: HEXER.BUILD, draw: HEXER.hexer, arm: wandArm },
-  warden: { id: 'warden', build: WARDEN.BUILD, draw: WARDEN.warden, arm: javelinArm },
+  fletcher: { id: 'fletcher', build: FLETCHER.BUILD, draw: FLETCHER.fletcher, arm: bowArm, own: ['bolt', 'volley'] },
+  reaver: { id: 'reaver', build: REAVER.BUILD, draw: REAVER.reaver, arm: axeArm, own: ['lob', 'bolt'] },
+  hexer: { id: 'hexer', build: HEXER.BUILD, draw: HEXER.hexer, arm: wandArm, own: ['bolt'] },
+  warden: { id: 'warden', build: WARDEN.BUILD, draw: WARDEN.warden, arm: javelinArm, own: ['lob', 'bolt'] },
 });
 const classOf = (id) => CLASSES[id] || CLASSES.fletcher; // an unknown class is drawn as the Fletcher
 
@@ -86,7 +98,7 @@ function recall(g, h) {
   const x = num(h.x);
   if (!m || Math.abs(x - m.x) > 300 || g.t < m.t) { // a new hero, or one who has been put somewhere else
     if (all.size > 16) all.clear(); // a party is four; this is only a guard
-    m = { t: g.t, x, phase: null, anim: null, from: null, last: null, at: 0, raise: 0, calm: 9, guard: 0, hand: null, vx: 0, vy: 0, soft: {}, rest: 0 };
+    m = { t: g.t, x, phase: null, anim: null, from: null, last: null, at: 0, raise: 0, calm: 9, guard: 0, hand: null, vx: 0, vy: 0, soft: {}, rest: 0, jumped: 99 };
     all.set(h.id, m);
   }
   m.x = x;
@@ -108,7 +120,7 @@ export function handOf(g, id) {
 // ---- posing ----------------------------------------------------------------------------------------------------
 
 /** Everything the art needs to draw a hero: his class, pose and hands, and which way he faces. */
-function stand(h, info, m, clock) {
+export function stand(h, info, m, clock) {
   const cls = classOf(h.classId);
   const down = !!h.down || h.anim === 'down';
   const anim = down ? 'down' : h.anim;
@@ -132,10 +144,20 @@ function stand(h, info, m, clock) {
     m.phase = anim === 'run' ? phase : null;
   }
 
+  // a heavy, a shove or an ability: the body sees it through, the hands only until the next shot
+  const shot = num(info.sinceShot, 99);
+  const deedT = num(info.sinceDeed, 99);
+  const deedW = down || whirl ? 0 : deedShows(info.deed, deedT);
+  const handsW = deedT < shot ? deedW : 0;
+  const own = handsW > 0 && cls.own.includes(info.deed);
+  const sky = handsW > 0 ? SKYWARD[info.deed] : undefined;
+
   const firing = !!h.firing || num(h.charge) > 0;
-  let raise = firing ? 1 : 0;
-  if (m) { // the weapon comes up at once and sinks again a while after the last shot
-    m.calm = firing ? 0 : m.calm + m.dt;
+  const now = shot < 0.05 || own || sky !== undefined;
+  let raise = firing || now ? 1 : 0;
+  if (m) { // the weapon comes up at once, with a shot in the same moment, and sinks again a while after the last one
+    m.calm = firing || now ? 0 : m.calm + m.dt;
+    if (now) m.raise = 1;
     const want = m.calm < 0.5 ? 1 : 0;
     m.raise += (want - m.raise) * (1 - Math.exp(-m.dt * (want ? 30 : 7)));
     raise = m.raise;
@@ -144,27 +166,31 @@ function stand(h, info, m, clock) {
   let guard = h.shield ? 1 : 0;
   if (m) { m.guard += (guard - m.guard) * (1 - Math.exp(-m.dt * 22)); guard = m.guard; }
 
-  let pose = poseOf(build, anim, { t: num(h.animT, clock), clock, phase, speed, back, ready: raise, id: idNum(h.id) % 7 });
+  const jumped = num(info.sinceJump, 99);
+  let pose = poseOf(build, anim, { t: anim === 'jump' ? Math.min(num(h.animT, clock), jumped) : num(h.animT, clock), clock, phase, speed, back, ready: raise, id: idNum(h.id) % 7 });
   const land = num(info.sinceLand, 99);
-  if (land < 0.18 && (anim === 'idle' || anim === 'run')) { // the knees give on touching down
-    const k = Math.sin(clamp01(1 - land / 0.18) * Math.PI * 0.5) ** 2;
-    pose.h -= build.leg * 0.17 * k; pose.lean += 7 * k; pose.lift += 0.7 * k;
+  if (land < 0.24 && (anim === 'idle' || anim === 'run')) { // the knees give on touching down
+    const k = Math.sin(clamp01(1 - land / 0.24) * Math.PI * 0.5) ** 2;
+    pose.h -= build.leg * (anim === 'idle' ? 0.3 : 0.2) * k; pose.lean += 9 * k; pose.lift += 0.7 * k; pose.arms -= 0.6 * k;
   }
   if (m) {
-    if (m.anim !== anim) { m.from = m.last; m.at = clock; m.anim = anim; }
-    const over = anim === 'dodge' || anim === 'slam' ? 0.04 : 0.09;
+    if (m.anim !== anim || jumped < m.jumped) { m.from = m.last; m.at = clock; m.anim = anim; }
+    m.jumped = jumped;
+    const over = anim === 'dodge' || anim === 'slam' || anim === 'jump' ? 0.04 : 0.09;
     if (m.from) {
       const k = clamp01((clock - m.at) / over);
       if (k < 1) pose = between(m.from, pose, k * k * (3 - 2 * k)); else m.from = null;
     }
-    m.last = pose;
+    m.last = { ...pose };
   }
+  if (deedW > 0) throwBodyInto(pose, build, info.deed, deedW);
 
+  const level = whirl ? 0 : Math.atan2(-Math.sin(aim), Math.cos(aim) * face) * DEG; // degrees above level
   const act = {
-    aim: whirl ? 0 : Math.atan2(-Math.sin(aim), Math.cos(aim) * face) * DEG, raise, guard, clock, // degrees above level
-    family: familyOf(h.look && h.look.primary),
+    aim: sky === undefined ? level : level + (sky - level) * handsW, raise, guard, clock, family: familyOf(h.look && h.look.primary),
+    deed: info.deed, deedT, deedW: own ? 0 : handsW,
   };
-  Object.assign(act, cls.arm({ firing, charge: clamp01(num(h.charge)), since: num(info.sinceShot, 99), clock, raise, family: act.family, whirl }));
+  Object.assign(act, cls.arm({ ...act, firing, charge: handsW > 0 ? 0 : clamp01(num(h.charge)), since: own ? deedT : shot, whirl }));
   return { cls, pose, act, face, down, anim, aim, vx, whirl };
 }
 
@@ -176,13 +202,13 @@ export function paintHero(ctx, kit, h, act) {
 
 /**
  * Small jobs that bake the parts of the hero about to be played, each a sprite or a few: him standing and aiming all round
- * with his weapon in every state, then every way he moves, facing both ways.
+ * with his weapon in every state, then every way he moves and everything else he does, facing both ways.
  * @param {{classId?: string, look?: object}} hero  as in a HeroView
  */
 export function warmHero(g, hero) {
   const jobs = [];
-  const add = (more, sinceShot = 0.3) => jobs.push(() => {
-    const s = stand({ ...hero, id: 0, vx: 0, animT: 1, firing: true, ...more }, { ...NO_INFO, sinceShot }, null, more.clock || 0);
+  const add = (more, sinceShot = 0.3, info = {}) => jobs.push(() => {
+    const s = stand({ ...hero, id: 0, vx: 0, animT: 1, firing: true, ...more }, { ...NO_INFO, sinceShot, ...info }, null, more.clock || 0);
     const pen = penFor(g);
     pen.begin(s.cls.id, s.face > 0 ? -1 : 1);
     s.cls.draw(pen, s.pose, s.act);
@@ -197,7 +223,10 @@ export function warmHero(g, hero) {
       for (let i = 0; i < 12; i++) add({ anim: 'run', facing, aim: at(0), vx: way * facing * 330, animT: i * 0.036 });
       for (const anim of ['dodge', 'slide']) for (const t of [0.03, 1]) add({ anim, facing, aim: at(0), vx: way * facing * 800, animT: t });
     }
-    for (const anim of ['jump', 'fall']) for (const t of [0, 0.1, 1]) add({ anim, facing, aim: at(0), animT: t });
+    for (const anim of ['jump', 'fall']) for (const t of [0, 0.1, 0.15, 1]) for (const firing of [true, false]) add({ anim, facing, aim: at(0), animT: t, firing }, firing ? 0.3 : 99);
+    for (const charge of [0.35, 0.7, 1]) add({ anim: 'idle', facing, aim: at(0), charge });
+    const data = CLASS_DATA[hero.classId];
+    for (const deed of [familyOf(hero.look && hero.look.heavy), 'shove', data && data.ability.id]) for (const t of [0.02, 0.05, 0.12, 0.25, 0.4]) add({ anim: 'idle', facing, aim: at(0), firing: false }, 99, { deed, sinceDeed: t });
     for (const t of [0.06, 0.12, 0.18, 1]) add({ anim: 'down', down: true, facing, aim: at(0), animT: t });
     if (hero.classId === 'warden') for (const deg of [-30, 0, 30]) add({ anim: 'idle', facing, aim: at(deg), firing: false, shield: true }, 99);
     if (hero.classId === 'reaver') for (let i = 0; i < 4; i++) add({ anim: 'idle', facing, aim: at(0), ability: 'whirl', clock: i * 0.05 });

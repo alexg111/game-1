@@ -24,7 +24,7 @@ export function createFx() {
   const rng = createRng(0xbe11); // seeded: the same events always draw the same frame
   const fx = createParticles(rng);
   const { emit, spray, number, ring, some, busy } = fx;
-  const heroInfo = new Map(); // hero id -> { shot, land, hurt } as renderer clock times
+  const heroInfo = new Map(); // hero id -> { shot, land, hurt, jump, deed, deedAt } as renderer clock times
   let now = 0;
   let trauma = 0; // screen shake, 0..1; the offset goes with its square
   let flash = 0; // pale screen flash, 0..1
@@ -37,11 +37,12 @@ export function createFx() {
     let h = heroInfo.get(id);
     if (!h) {
       if (heroInfo.size > 32) heroInfo.clear(); // a party is four; this is only a guard
-      h = { shot: -99, land: -99, hurt: -99 };
+      h = { shot: -99, land: -99, hurt: -99, jump: -99, deed: null, deedAt: -99 };
       heroInfo.set(id, h);
     }
     return h;
   };
+  const did = (id, deed) => { if (id != null) { const h = info(id); h.deed = deed; h.deedAt = now; } };
   const heroOf = (view, id) => { for (const h of list(view.heroes)) if (h && h.id === id) return h; return null; };
 
   /** Something with bones in it comes apart: `n` long bones, and whatever else it had on it, each at its own height. */
@@ -228,6 +229,7 @@ export function createFx() {
         emit('glint', x, y, 0, 0, 0.2, 0.9, POP);
         break;
       case FX.SHOVE: { // the event sits a little in front of the hero, at chest height
+        did(ev.hero, 'shove');
         const h = heroOf(view, ev.hero);
         fx.arc(h ? num(h.x) : x - 30, y, h && x < num(h.x) ? -1 : 1);
         spray('earth', x, h ? num(h.y) - 4 : y + 24, 2, 110, 0.34, 0.7, PUFF);
@@ -280,6 +282,7 @@ export function createFx() {
         shake(0.14);
         break;
       case FX.ABILITY:
+        did(ev.hero, ev.kind);
         ring(x, y, 20, 190, 0.5, GOLD, 22);
         ring(x, y, 10, 120, 0.4, '#fff6dc', 12);
         spray('spark', x, y, 8, 460, 0.45, 1.3, DEBRIS, 0, 0.1);
@@ -289,6 +292,7 @@ export function createFx() {
         break;
       case FX.HEAVY: { // a puff at the muzzle; a bolt and a horn have no projectile, so their reach is drawn here
         const family = familyOf(ev.kind);
+        did(ev.hero, family);
         const h = heroOf(view, ev.hero);
         if (h && (family === 'bolt' || family === 'cone')) {
           const aim = num(h.aim, num(h.facing, 1) < 0 ? Math.PI : 0);
@@ -344,6 +348,7 @@ export function createFx() {
         emit('earth', x + 10, y - 3, 110, -16, 0.36, 0.7, PUFF);
         break;
       case FX.JUMP:
+        if (ev.hero != null) info(ev.hero).jump = now;
         if (ev.kind === 'updraft') { // a chimney's worth of air, from below
           ring(x, y - 6, 12, 110, 0.36, '#f4ecd8', 9);
           for (let i = 0; i < 6; i++) fx.line(x + jitter() * 46, y - 10 - rng.next() * 30, 0, -(46 + rng.next() * 50), 0.24 + rng.next() * 0.1);
@@ -468,12 +473,15 @@ export function createFx() {
     /** Screen shake offset in world pixels at renderer time t. */
     shakeX: (t) => MAX_SHAKE * trauma * trauma * (Math.sin(t * 61) * 0.6 + Math.sin(t * 97 + 1.3) * 0.4),
     shakeY: (t) => MAX_SHAKE * trauma * trauma * (Math.sin(t * 73 + 2.1) * 0.6 + Math.sin(t * 113) * 0.4),
-    /** What the renderer remembers about a hero, as seconds ago, written into `out`. */
+    /** What the renderer remembers about a hero, as seconds ago, written into `out`; `deed`: the last heavy (its kind), shove or ability. */
     heroInfo(id, out) {
       const h = heroInfo.get(id);
       out.sinceShot = h ? now - h.shot : 99;
       out.sinceLand = h ? now - h.land : 99;
       out.sinceHurt = h ? now - h.hurt : 99;
+      out.sinceJump = h ? now - h.jump : 99;
+      out.sinceDeed = h ? now - h.deedAt : 99;
+      out.deed = h ? h.deed : null;
       return out;
     },
     /** Live counts, for tests and the gallery. */

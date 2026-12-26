@@ -203,6 +203,8 @@ export function layDown(pen, p, back) {
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const lerp2 = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t)];
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/** The point p, or as near to it as can be had within `r` of o. */
+export const within = (o, p, r) => lerp2(o, p, Math.min(1, r / (Math.hypot(p[0] - o[0], p[1] - o[1]) || 1)));
 /** The point (x, y) of a frame at `o` turned by `deg`. */
 export const turn = (o, deg, x, y) => { const c = Math.cos(deg * RAD); const s = Math.sin(deg * RAD); return [o[0] + x * c - y * s, o[1] + x * s + y * c]; };
 

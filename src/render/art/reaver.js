@@ -8,6 +8,7 @@ import { localDir, paint, strand, spline, poly, rrect, fold, ellipse } from './p
 import { RAD, ik, limb } from './parts.js';
 import { bone, clamp, layDown, legs, lerp, lerp2, turn } from './rig.js';
 import { axe, greatAxe, hammer } from '../weapon-art.js';
+import { freeHand } from './poses.js';
 
 export const BUILD = Object.freeze({ leg: 29, ankle: 3.6, hip: 31.8, settle: -0.6, stance: [9.6, -10.2], tall: 74 });
 const THIGH = 15;
@@ -320,9 +321,10 @@ export function reaver(pen, p, act) {
   if (p.low > 0.5) { handF = [shF[0] - 5, shF[1] - 20.5]; handN = turn(neck, tilt, -7, 17); haft = 10; } else if (act.whirl) {
     handN = [shN[0] - 18.5, shN[1] - 1 + Math.sin(act.clock * 31) * 1.5]; handF = [shF[0] + 18.5, shF[1] + 1 + Math.sin(act.clock * 31) * 1.5]; haft = 90;
   } else {
-    const rest = turn(shF, tilt, -1.5, 7.5); // the axe over his shoulder
+    const rest = turn(shF, tilt, -1.5, 7.5 - 9 * p.arms); // the axe over his shoulder
     handF = lerp2(rest, round(shF, act.swing, lerp(13, 22.5, act.reach)), clamp(ready * 1.2, 0, 1));
-    handN = lerp2([shN[0] - 8, shN[1] + 15], [shN[0] + av[0] * 21.5, shN[1] + av[1] * 21.5], ready);
+    handN = lerp2([shN[0] - 8 - 5 * p.arms, shN[1] + 15 - 13 * p.arms], [shN[0] + av[0] * 21.5, shN[1] + av[1] * 21.5], ready);
+    handN = freeHand(act, handN, shN, turn(headC, nod, -8, 4), 22.5);
     haft = lerp(52, aim + act.swing - 85, clamp(ready * 1.2, 0, 1));
   }
   const elbowF = ik(shF, handF, UPPER, FORE, p.low > 0.5 || (ready > 0.5 && act.swing > 60 && act.swing < 175) ? 1 : -1);

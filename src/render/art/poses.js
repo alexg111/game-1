@@ -8,13 +8,14 @@
 //   wind        cloth and feather: blown back    lift      blown up (falling) or down (rising)
 //   lie         0..1 laid flat on his back       wide      0..1 the cape thrown wide
 //   low         0..1 how far the arms hang (a hero who has been knocked flat)
+//   arms        1: resting arms thrown up, -1: pressed down
 
-import { clamp01, easeOut } from '../util.js';
+import { clamp01, easeOut, table } from '../util.js';
 
 const mix = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2;
 
-const REST = { u: 0, h: 0, lean: 0, nu: 0, nh: 0, np: 0, fu: 0, fh: 0, fp: 0, head: 0, open: 1, wind: 0, lift: 0, lie: 0, wide: 0, low: 0 };
+const REST = { u: 0, h: 0, lean: 0, nu: 0, nh: 0, np: 0, fu: 0, fh: 0, fp: 0, head: 0, open: 1, wind: 0, lift: 0, lie: 0, wide: 0, low: 0, arms: 0 };
 
 /** a at t = 0, b at t = 1. */
 export function between(a, b, t) {
@@ -102,15 +103,15 @@ export function poseOf(b, anim, s) {
       p.lift = 0.16 * Math.sin(beat);
       break;
     }
-    case 'jump': {
-      const k = easeOut(clamp01(s.t / 0.22));
-      p.h = b.hip + 1.5; p.lean = 9 - 3 * k; p.open = 0.35; p.wind = 0.45; p.lift = -0.75;
-      feet(mix(0.2, 0.36, k), mix(0.12, 0.5, k), mix(20, 24, k), mix(-0.42, -0.36, k), mix(0.02, 0.16, k), 58);
+    case 'jump': { // pushed off: both legs straight out behind him, the arms thrown up; then the knees follow
+      const k = easeOut(clamp01((s.t - 0.05) / 0.2));
+      p.h = b.hip + mix(3, 1.5, k); p.lean = mix(15, 6, k); p.arms = mix(1, 0.4, k); p.open = 0.35; p.wind = 0.45; p.lift = -0.75;
+      feet(mix(-0.04, 0.36, k), mix(0, 0.5, k), mix(50, 24, k), mix(-0.42, -0.36, k), mix(0.02, 0.16, k), 58);
       break;
     }
     case 'fall': {
       const k = easeOut(clamp01(s.t / 0.25));
-      p.h = b.hip + 1; p.lean = 1 - 3 * k; p.open = 0.5; p.wind = 0.1; p.lift = 0.95 + 0.08 * Math.sin(s.clock * 23); p.head = 8;
+      p.h = b.hip + 1; p.lean = 1 - 3 * k; p.open = 0.5; p.wind = 0.1; p.lift = 0.95 + 0.08 * Math.sin(s.clock * 23); p.head = 8; p.arms = 0.7 * k;
       feet(0.3, 0.18, 6, -0.36, 0.3, 44);
       break;
     }
@@ -161,4 +162,45 @@ export function poseOf(b, anim, s) {
     }
   }
   return p;
+}
+
+// What the body does while the hands are at something other than the primary weapon: a heavy (by its kind), the shove, an
+// ability. time: seconds; lean: degrees, forward or thrown back; u: hips forward; sink: hips down, as a share of the leg;
+// hand: where a free hand goes, in degrees above level (null: to the mouth, with a horn).
+const DEEDS = table({
+  lob: { time: 0.36, lean: 17, u: 4, sink: 0.08, hand: 0 },
+  bolt: { time: 0.42, lean: -17, u: -5, sink: 0.12, hand: 0 },
+  cone: { time: 0.55, lean: 9, u: 2, sink: 0.08, hand: null },
+  placed: { time: 0.42, lean: 28, u: 2, sink: 0.3, hand: -66 },
+  shove: { time: 0.28, lean: 18, u: 7, sink: 0.12, hand: 2 },
+  volley: { time: 0.55, lean: -7, u: -2, sink: 0.05, hand: 0 },
+  cataclysm: { time: 0.9, lean: -7, u: 0, sink: 0, hand: 76 },
+  bulwark: { time: 0.5, lean: 26, u: 3, sink: 0.28, hand: -60 },
+});
+
+/** How much of a deed still shows `t` seconds after it was done, 0..1: there almost at once, and ebbing away. */
+export function deedShows(deed, t) {
+  const d = DEEDS[deed];
+  if (!d || t >= d.time) return 0;
+  const k = clamp01((t / d.time - 0.4) / 0.6);
+  return clamp01(t / 0.04) * (1 - k * k * (3 - 2 * k));
+}
+
+/** Put `w` of a deed into the pose `p` of build `b`. */
+export function throwBodyInto(p, b, deed, w) {
+  const d = DEEDS[deed];
+  p.lean += d.lean * w; p.head -= d.lean * 0.35 * w; p.u += d.u * w;
+  p.h -= Math.min(d.sink * b.leg, Math.max(0, p.h - 0.5 * b.leg)) * w; // he may be low already, in a slide
+}
+
+/** Where a free hand goes that is at `rest` otherwise: `act.deedW` of the way to its deed. `r`: how far it reaches from the shoulder `sh`. */
+export function freeHand(act, rest, sh, mouth, r) {
+  if (!act.deedW) return rest;
+  const { hand } = DEEDS[act.deed];
+  let to = mouth;
+  if (hand !== null) { // a pot goes over the top, along the aim
+    const a = ((act.deed === 'lob' ? act.aim + mix(80, -60, easeOut(clamp01(act.deedT / 0.2))) : hand) * Math.PI) / 180;
+    to = [sh[0] - Math.cos(a) * r, sh[1] - Math.sin(a) * r];
+  }
+  return [mix(rest[0], to[0], act.deedW), mix(rest[1], to[1], act.deedW)];
 }

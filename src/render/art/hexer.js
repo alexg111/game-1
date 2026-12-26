@@ -7,6 +7,7 @@ import { paint, strand, spline, rrect, fold, ellipse, glow } from './paint.js';
 import { RAD, frame, ik, limb } from './parts.js';
 import { bone, clamp, layDown, legs, lerp, lerp2, turn } from './rig.js';
 import { censer, staff } from '../weapon-art.js';
+import { freeHand } from './poses.js';
 
 export const BUILD = Object.freeze({ leg: 33, ankle: 3.2, hip: 35.4, settle: -0.6, stance: [7, -7.6], tall: 100 });
 const TORSO = 22;
@@ -85,9 +86,9 @@ const wand = (bright) => (ctx, K) => {
 
 /** What he casts with, in the hand at `at`. A staff leans back over his shoulder and is brought down; a censer hangs, and is swung out. */
 function hold(pen, family, at, { aim, push, clock }, ready) {
-  if (family === 'staff') pen.part(`staff${push > 0.4 ? 1 : 0}`, at, lerp(82, aim + 46 * (1 - push), ready), [-56, -20, 33, 20], staff(push > 0.4 ? 1 : 0));
-  else if (family === 'censer') pen.part('censer', at, lerp(-90 + 7 * Math.sin(clock * 3), aim, Math.sin(push * Math.PI * 0.5) * ready), [-41, -15, 3, 15], censer);
-  else pen.part(`wand${push > 0.4 ? 1 : 0}`, at, aim, [-34, -14, 7, 14], wand(push > 0.4 ? 1 : 0));
+  if (family === 'staff') pen.part(`staff${push > 0.4 ? 1 : 0}`, at, lerp(82, aim + 46 - (push > 0 ? 46 : 22) * push, ready), [-56, -20, 33, 20], staff(push > 0.4 ? 1 : 0));
+  else if (family === 'censer') pen.part('censer', at, lerp(-90 + 7 * Math.sin(clock * 3), aim, Math.sin(Math.max(0, push) * Math.PI * 0.5) * ready), [-41, -15, 3, 15], censer);
+  else pen.part(`wand${push > 0.4 ? 1 : 0}`, at, aim + 58 * Math.max(0, -push), [-34, -14, 7, 14], wand(push > 0.4 ? 1 : 0));
 }
 
 /** The head, centre at (0, 0): spectacles, a singed beard, and the hat. */
@@ -135,11 +136,11 @@ function spectacles(ctx, K) {
   ctx.restore();
 }
 
-/** Draw him. act: aim, raise, push 0..1 (a spell just cast), family of the weapon, clock. Returns where the spell leaves the wand. */
+/** Draw him. act: aim, raise, push (-1 drawn back, 1 a spell just cast), family of the weapon, clock. Returns where the spell leaves the wand. */
 export function hexer(pen, p, act) {
   const { aim } = act;
   const ready = (0.45 + 0.55 * act.raise) * (1 - p.low);
-  const lean = p.lean * 0.8 + (2 - aim * 0.1) * (1 - p.low);
+  const lean = p.lean * 0.8 + (2 - aim * 0.1 + 7 * act.push) * (1 - p.low);
   const hip = [-p.u, -p.h];
   const back = (x, y) => turn(hip, -lean, x, y);
   const neck = back(-0.6, -TORSO);
@@ -160,13 +161,15 @@ export function hexer(pen, p, act) {
   const up = q(Math.max(0, 33.8 - p.h)) + out * 0.7; // sitting down, he sits on it; gliding, it is all the sail he has
   pen.part(`robe${q(front)},${q(hind)},${up}`, hip, -lean * 0.3 - p.wind * 4, [-40, -9, 40, 36], robe(clamp(-q(front) - 6, -26, -8) - out, clamp(-q(hind) + 7, 8, 28) + out, up), true);
 
-  const handF = p.low > 0.5 ? [shF[0] - 4, shF[1] - 20] : turn(shF, tilt, -9, 13 + p.wide * -22);
+  const handF = p.low > 0.5 ? [shF[0] - 4, shF[1] - 20] : freeHand(act, turn(shF, tilt, -9, 13 + p.wide * -22 - 15 * p.arms), shF, turn(headC, nod, -8, 4), 22.5);
   const elbowF = ik(shF, handF, UPPER, FORE, -1);
   bone(pen, 'armF', shF, elbowF, UPPER, 4, upperArm(0.3));
   const tq = clamp(Math.round((tilt + lean) / 8), -4, 4) * 8;
   pen.part(`chest${tq}`, hip, -lean, [-11, -28, 11, 6], chest(tq), true);
   bone(pen, 'foreF', elbowF, handF, FORE, 5.4, forearm(0.2), true);
-  const handN = p.low > 0.5 ? turn(neck, tilt, -6, 15) : lerp2([shN[0] - 9, shN[1] + 13], [shN[0] + av[0] * (20 + 3 * act.push), shN[1] + av[1] * (20 + 3 * act.push)], ready);
+  const cocked = Math.max(0, -act.push);
+  const span = 20 + (act.push > 0 ? 4 : 13) * act.push; // the arm is thrust out with a spell, and before one drawn in and up
+  const handN = p.low > 0.5 ? turn(neck, tilt, -6, 15) : lerp2([shN[0] - 9, shN[1] + 13 - 14 * p.arms], [shN[0] + av[0] * span, shN[1] + av[1] * span - 9 * cocked], ready);
   const elbowN = ik(shN, handN, UPPER, FORE, -1);
   bone(pen, 'armN', shN, elbowN, UPPER, 4, upperArm(0));
   if (p.low < 0.5) hold(pen, act.family, handN, act, ready);

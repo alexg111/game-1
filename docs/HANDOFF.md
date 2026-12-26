@@ -55,7 +55,7 @@ plan doc's Build briefs tab.
 
 ## Known rough edges in the art
 
-- Throwing a heavy weapon has no arm movement of its own.
+- A heavy weapon is thrown, but it is not seen in the hand first; and the Fletcher's drawing arm is too long at a steep aim.
 - A hero knocked flat has slightly tangled limbs up close.
 - The champion's walk is about seven poses a second.
 - The first mission of a visit takes a few seconds to paint (about 3 on a slow machine without a graphics card).

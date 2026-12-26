@@ -5,8 +5,9 @@ import { rgba, mix, lighten } from './color.js';
 import { MAT, pattern } from './tex.js';
 import { paint, spline, poly, rrect, fold, ellipse } from './paint.js';
 import { RAD, ik, limb } from './parts.js';
-import { bone, clamp, layDown, legs, lerp, lerp2, turn } from './rig.js';
+import { bone, clamp, layDown, legs, lerp, lerp2, turn, within } from './rig.js';
 import { darts, harpoonHeld, javelin } from '../weapon-art.js';
+import { freeHand } from './poses.js';
 
 export const BUILD = Object.freeze({ leg: 31, ankle: 3.6, hip: 33.8, settle: -0.4, stance: [9.4, -9.8], tall: 78 });
 const THIGH = 16;
@@ -167,7 +168,7 @@ const HELD = {
 export function warden(pen, p, act) {
   const { aim } = act;
   const ready = act.raise * (1 - p.low);
-  const lean = p.lean + (3 + 4 * act.push - aim * 0.08) * (1 - p.low);
+  const lean = p.lean + (3 + 9 * act.push - aim * 0.08) * (1 - p.low);
   const hip = [-p.u, -p.h];
   const back = (x, y) => turn(hip, -lean, x, y);
   const neck = back(-0.6, -TORSO);
@@ -181,7 +182,13 @@ export function warden(pen, p, act) {
   const [ka, kb] = legs(pen, p, lean, LEGS);
 
   // the javelin stands beside her until it is wanted; then it goes over her shoulder, the hand by her ear
-  const handF = p.low > 0.5 ? [shF[0] - 5, shF[1] - 20] : lerp2([shF[0] + 9.5, shF[1] + 15], [shF[0] + 4 + av[0] * 14 * act.push, shF[1] - 11 + av[1] * 14 * act.push], ready);
+  const bash = act.deed === 'shove' && act.deedW ? act.deedW : 0; // she shoves with the door
+  let handF = [shF[0] - 5, shF[1] - 20];
+  if (p.low <= 0.5) {
+    const far = (act.push > 0 ? 24 : 13) * act.push;
+    handF = lerp2([shF[0] + 9.5, shF[1] + 15 - 6 * p.arms], within(shF, [shF[0] + 4 + av[0] * far, shF[1] - 11 + 5 * Math.max(0, act.push) + av[1] * far], UPPER + FORE), ready);
+    if (!bash) handF = freeHand(act, handF, shF, turn(headC, nod, -7, 4), 22.5);
+  }
   const [part, draw, box, [slack, taut]] = HELD[act.family] || HELD.javelin;
   const point = lerp(part === 'darts' ? 40 : 84, aim, ready); // the way it points
   const along = [-Math.cos(point * RAD), -Math.sin(point * RAD)];
@@ -197,8 +204,8 @@ export function warden(pen, p, act) {
   bone(pen, 'foreF', elbowF, handF, FORE, 4.4, forearm, true);
 
   // the door goes in front of everything: up and out when it is wanted, back by her hip while she throws
-  const guard = act.guard * (1 - p.low);
-  const handN = p.low > 0.5 ? turn(neck, tilt, -11, 18) : turn(shN, 0, lerp(lerp(-7.5, -1.5, ready), -14.5, guard), lerp(20 - Math.max(0, aim) * 0.04 + 2 * ready, 14, guard));
+  const guard = Math.max(act.guard, bash) * (1 - p.low);
+  const handN = p.low > 0.5 ? turn(neck, tilt, -11, 18) : turn(shN, 0, lerp(lerp(-7.5, -1.5, ready), -14.5, guard) - 6 * bash, lerp(20 - Math.max(0, aim) * 0.04 + 2 * ready, 14, guard) - 5 * bash - 5 * p.arms);
   const elbowN = ik(shN, handN, UPPER, FORE, -1);
   bone(pen, 'armN', shN, elbowN, UPPER, 5.2, upperArm(0));
   bone(pen, 'foreN', elbowN, handN, FORE, 4.4, forearm);

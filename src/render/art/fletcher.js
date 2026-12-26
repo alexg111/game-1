@@ -8,6 +8,7 @@ import { paint, strand, spline, poly, rrect, fold } from './paint.js';
 import { RAD, along, frame, ik, limb } from './parts.js';
 import { bone, clamp, layDown, legs, lerp, lerp2, turn } from './rig.js';
 import { bow, bowTips, crossbow } from './bows.js';
+import { freeHand } from './poses.js';
 
 /** His proportions, for the poses. */
 export const BUILD = Object.freeze({ leg: 34.4, ankle: 3.2, hip: 36.5, settle: -1.2, stance: [10.8, -11.4], tall: 80 });
@@ -285,7 +286,7 @@ export function fletcher(pen, p, act) {
   const up = Math.max(0, aim);
   const dn = Math.max(0, -aim);
   const ready = act.raise * (1 - p.low);
-  const lean = p.lean - (4 + up * 0.15 - dn * 0.24) * lerp(0.5, 1, ready) * (1 - p.low); // he bends at the waist to aim up or down
+  const lean = p.lean - (4 + up * 0.15 - dn * 0.24 + 5 * act.kick) * lerp(0.5, 1, ready) * (1 - p.low); // he bends at the waist to aim up or down
   const hip = [-p.u, -p.h];
   const back = (x, y) => turn(hip, -lean, x, y);
   const neck = back(0, -TORSO);
@@ -354,7 +355,7 @@ function aimArms(act, b) {
   const pv = [av[1], -av[0]]; // square to it: down the bow
   if (p.low > 0.5) return limp(b);
   const jaw = turn(headC, nod, -1.2, 5.1); // the string hand comes to the jaw
-  const chest = turn(neck, tilt * 0.6, -1.5, 9.5);
+  const chest = turn(neck, tilt * 0.6, -1.5, 9.5 - 6 * p.arms);
   const anchor = lerp2(chest, jaw, ready);
   const cross = act.family === 'crossbow';
   const reach = lerp(17.5, 25.2, ready) - (cross ? 5 : 0) - act.kick * 0.8 - (hand < 0.5 ? 4 * (1 - hand * 2) * ready : 0); // shoulder to grip: he gives a little to nock the next one
@@ -370,14 +371,15 @@ function aimArms(act, b) {
   let grip = null;
   let fistC = fistAt;
   if (cross) { // the stock lies along the aim: one hand under it, one at the tiller
-    grip = on(len - 6 + act.kick * -1.5);
+    grip = on(len - 6 - act.kick * 3);
     fistC = turn(grip, aim, -6, 1.6);
     at = turn(grip, aim, 7.4, 2.4);
   }
+  at = freeHand(act, at, shDraw, turn(headC, nod, -7, 3), 23);
   // the elbow of the drawing arm goes straight back at full draw, and out to the side when the hand is at the bow
   const full = [shDraw[0] + 8.4 * Math.cos(tilt * RAD) - 2 * Math.sin(tilt * RAD), shDraw[1] + 8.4 * Math.sin(tilt * RAD) + 2 * Math.cos(tilt * RAD)];
   const bent = ik(shDraw, at, UPPER, FORE, -1);
-  const e = cross ? 0.35 : clamp(hand, 0, 1); // (a loaded string takes the hand with it)
+  const e = (cross ? 0.35 : clamp(hand, 0, 1)) * (1 - (act.deedW || 0)); // (a loaded string takes the hand with it)
   return {
     turn: aim, nockTo, fist: fistC, grip, string, hand: at,
     elbowBow: ik(shBow, fistC, UPPER, FORE, -1), elbowDraw: lerp2(bent, full, e * e * (3 - 2 * e)),

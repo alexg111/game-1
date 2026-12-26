@@ -39,6 +39,17 @@ with Canvas 2D, once, into sprites; the game then only copies sprites.
 | Item pictures | `item-icons.js` with `art/items*.js` |
 | The camp's world | `src/ui/backdrop.js`, which uses the same painters |
 
+## What a hero does with his hands
+
+The simulation lets a shot go at once, so nothing may wait for a wind-up. The figure catches up with it instead
+(`stand` in `heroes.js`): the weapon is up in the same frame, follows through, and is drawn back for the next one. While a
+shot is held, `charge` alone draws it back.
+
+Everything else done with the hands is a **deed**: a heavy (by its kind), the shove, an ability. `fx.js` remembers the last
+one from its event. `DEEDS` in `art/poses.js` says what the body does with it and where the free hand goes, and `own` in
+`heroes.js` which deeds a class does with its weapon. The next shot takes the hands back at once; the body sees the deed
+through. A new deed needs a row in `DEEDS`.
+
 ## Baking ahead
 
 Painting is slow and copying is fast, so nothing should be painted for the first time in the middle of a fight. Each
