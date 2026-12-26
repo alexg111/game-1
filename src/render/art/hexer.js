@@ -2,8 +2,8 @@
 // yet: seen in the camp and nowhere else, so built from fewer parts than the others. See rig.js; faces left.
 
 import { rgba, mix, darken, lighten } from './color.js';
-import { MAT, pattern } from './tex.js';
-import { paint, strand, spline, poly, rrect, fold, ellipse, glow } from './paint.js';
+import { MAT } from './tex.js';
+import { paint, strand, spline, rrect, fold, ellipse, glow } from './paint.js';
 import { RAD, frame, ik, limb } from './parts.js';
 import { bone, clamp, layDown, legs, lerp, lerp2, turn } from './rig.js';
 

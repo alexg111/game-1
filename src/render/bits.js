@@ -5,9 +5,9 @@
 // everything else in the world. Nothing here has an outline.
 
 import { darken, lighten, mix, rgb, rgba } from './art/color.js';
-import { ellipse, paint, poly, spline, unitScale } from './art/paint.js';
+import { ellipse, paint, poly, unitScale } from './art/paint.js';
 import { hour } from './art/props.js';
-import { clamp, fbm, rng, smooth, vnoise } from './art/rand.js';
+import { clamp, fbm, smooth, vnoise } from './art/rand.js';
 import { MAT } from './art/tex.js';
 import { ELEMENT_COLOR } from './palette.js';
 import { TAU } from './shapes.js';
@@ -240,23 +240,6 @@ export const smallStar = (g) => g.sprite('bit|sstar', -11, -11, 11, 11, (c) => {
 });
 
 // ---- earth and air ---------------------------------------------------------------------------------------------
-
-/** A low heap of fresh earth. */
-export const dirt = (g) => g.sprite('bit|dirt', -23, -11, 23, 8, (c) => {
-  const { K } = g.kit;
-  const r = rng(71);
-  soft(c, ellipse(0, 2.5, 19, 3), K.light.shadowCol, 0.5, 1.6);
-  const P = spline([[-18, 3], [-15, 0.6], [-11, -0.4], [-9, -3.2], [-5, -3.4], [-2, -6.4], [2, -5.2], [5, -5.6], [8, -2.4], [12, -1.6], [14, 1], [18, 3], [8, 4.6], [-8, 4.8]], true, 0.6);
-  paint(c, K, P, { col: K.pal.soil, box: [-18, -7, 18, 5], kind: 'soft', tex: MAT.earth, texUnit: 0.7, ao: 0.4, rimK: 0.4 });
-  for (let i = 0; i < 16; i++) { const x = -18 + r() * 36; clod(c, K, x, 3.6 - r() * (8 - Math.abs(x) * 0.36), 0.9 + r() * 1.7, r); }
-});
-
-/** A lump of earth. */
-export function clod(c, K, x, y, s, r) {
-  const pts = [];
-  for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU; const d = s * (0.75 + r() * 0.5); pts.push([x + Math.cos(a) * d, y + Math.sin(a) * d * 0.85]); }
-  paint(c, K, spline(pts, true, 0.6), { col: mix(K.pal.soil, K.pal.soilDark, r() * 0.7), box: [x - s * 1.2, y - s * 1.1, x + s * 1.2, y + s * 1.1], kind: 'ball', tex: MAT.earth, texUnit: 0.4, ao: 0.4, rimK: 0.4 });
-}
 
 /**
  * A billow of smoke, dust or gas about 13 in radius: thick in the middle, torn at the edges, lit from the side the light

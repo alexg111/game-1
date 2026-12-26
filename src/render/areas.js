@@ -212,6 +212,17 @@ function hazardFlames(g, a, id) {
   rising(g, x, y - 10, r, 3, id, mote(g, '#ff4a26', '#ffd8a8'), k);
 }
 
+/** Draw something that must not show through the soil: nothing lands below the front edge of the ground at `gy`. */
+function aboveGround(g, gy, fn) {
+  const { ctx } = g;
+  g.world();
+  ctx.save();
+  ctx.beginPath(); ctx.rect(-1e6, gy - 1e6, 2e6, 1e6 + 14); ctx.clip();
+  fn();
+  ctx.restore();
+  g.dirty();
+}
+
 function telegraphFill(g, a, progress) {
   const ctx = g.ctx;
   const x = num(a.x);
@@ -314,7 +325,7 @@ export function createAreas() {
 
   return {
     /** Ground marks, and whatever is behind the characters, drawn before them. */
-    under(g, areas, left, right) {
+    under(g, areas, left, right, groundY) {
       const all = list(areas);
       if (firstTtl.size > 64) firstTtl.clear();
       for (const a of all) {
@@ -324,19 +335,19 @@ export function createAreas() {
         const id = idNum(a.id);
         if (a.kind === 'pool') pool(g, a, id);
         else if (a.kind === 'hazard') scorch(g, a, id);
-        else if (a.kind === 'telegraph') telegraphFill(g, a, progressOf(a));
+        else if (a.kind === 'telegraph') aboveGround(g, groundY, () => telegraphFill(g, a, progressOf(a)));
         else if (a.kind === 'volley') volleyMark(g, a, id);
         else if (a.kind === 'whirl') whirl(g, a, id, false);
         else unknown(g, a);
       }
     },
     /** Warnings, hostile flames and the near side of the whirl, drawn after the characters. */
-    over(g, areas, left, right) {
+    over(g, areas, left, right, groundY) {
       for (const a of list(areas)) {
         if (!a) continue;
         const r = num(a.r, 60);
         if (!(a.x + r > left && a.x - r < right)) continue;
-        if (a.kind === 'telegraph') telegraphRing(g, a);
+        if (a.kind === 'telegraph') aboveGround(g, groundY, () => telegraphRing(g, a));
         else if (a.kind === 'hazard') hazardFlames(g, a, idNum(a.id));
         else if (a.kind === 'whirl') whirl(g, a, idNum(a.id), true);
       }

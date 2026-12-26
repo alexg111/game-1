@@ -55,9 +55,10 @@ import { createGfx, textStyle } from '../src/render/gfx.js';
 import { drawPortrait } from '../src/render/portrait.js';
 import { createScene } from '../src/render/scene.js';
 import { createWorld } from '../src/render/world.js';
-import { BONE, INK, body, display, themeOf } from '../src/render/palette.js';
+import { INK, body, display } from '../src/render/palette.js';
 import { CLOSEUPS, DT, FX_PAGES, HUD_STATES, HUD_STATE_FRAMES, SCENES, SCENE_NAMES } from './gallery-data.js';
 
+const BONE = '#fff3d6'; // the gallery's own paper
 const params = new URLSearchParams(location.search);
 const sceneName = SCENE_NAMES.includes(params.get('scene')) ? params.get('scene') : 'crowd';
 const fixedFrame = params.has('frame') ? Math.max(0, Number(params.get('frame')) | 0) : null;
@@ -131,7 +132,6 @@ function drawCloseups(frame) {
   const oy = Math.round((h - VIEW_H * S) / 2);
   if (!close.g) { close.g = createGfx(ctx); close.scene = createScene(); close.world = createWorld(); }
   const { g, scene, world } = close;
-  const col = themeOf('barrowfields');
   const pageDef = CLOSEUPS[page % CLOSEUPS.length];
   const t = frame * DT;
   g.t = t;
@@ -174,7 +174,7 @@ function drawCloseups(frame) {
         world.drawGate(g, 0, 0, cell.gate);
         world.drawWard(g, 0, 0, -(groundY - (cell.lift || 0) - y) / zoom - 12, 1 - cell.gate); // up to the top of the cell
       }
-      if (cell.ledge) world.drawLedge(g, -cell.ledge / 2, 0, cell.ledge, col);
+      if (cell.ledge) world.drawLedge(g, -cell.ledge / 2, 0, cell.ledge);
       scene.draw(g, { mission: CELL_MISSION, ...made }, -1e6, 1e6, null);
       ctx.restore();
       g.dirty();
@@ -309,7 +309,11 @@ function start() {
       };
       state.ready = true;
     };
-    requestAnimationFrame(step);
+    // bake what the scene shows first, as the game does behind its loading card; the scene has a champion, which only a
+    // slay lock announces
+    const { mission } = viewAt(0);
+    const zones = [...((mission && mission.zones) || []), { mix: {}, lock: { type: 'slay', enemy: 'brute' } }];
+    renderer.prepare({ ...mission, zones }, null, { classId: 'fletcher', look: { primary: 'shortbow' }, element: null }).then(() => requestAnimationFrame(step));
     return;
   }
 

@@ -62,5 +62,4 @@ export function fbm(x, y, seed = 0, octaves = 4, wx = 0, wy = wx, gain = 0.5) {
 }
 
 export const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
-export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };

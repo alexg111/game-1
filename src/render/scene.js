@@ -34,7 +34,7 @@ export function createScene(options) {
       const mission = view.mission || null;
       const gy = num(mission && mission.groundY, 600);
       for (const sp of list(view.spawners)) if (sp && sp.x > left && sp.x < right) drawSpawner(g, sp, mission);
-      areas.under(g, view.areas, left, right);
+      areas.under(g, view.areas, left, right, gy);
       enemies.draw(g, view.enemies, gy, left, right, fx);
       drawPickups(g, view.pickups, left, right);
       drawShots(g, view.shots, left, right);
@@ -46,7 +46,7 @@ export function createScene(options) {
         if (h.x > left && h.x < right) drawHero(g, h, fx ? fx.heroInfo(h.id, info) : calm, false, mission);
       }
       if (me) drawHero(g, me, fx ? fx.heroInfo(me.id, info) : calm, true, mission); // the player's own hero goes on top
-      areas.over(g, view.areas, left, right);
+      areas.over(g, view.areas, left, right, gy);
     },
   };
 }

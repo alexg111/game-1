@@ -127,14 +127,6 @@ export function createGfx(ctx) {
     ctx.drawImage(s.img, -s.ox, -s.oy);
     g.mode = -1;
   };
-  /** Blit rotated and scaled about the sprite's own centre: numbers and banners that pop. */
-  g.blitRotC = (s, x, y, a, k = 1) => {
-    const c = Math.cos(a) * k;
-    const sn = Math.sin(a) * k;
-    ctx.setTransform(c, sn, -sn, c, x * g.S + g.ox, y * g.S + g.oy);
-    ctx.drawImage(s.img, -s.w / 2, -s.h / 2);
-    g.mode = -1;
-  };
   /** Blit mirrored left to right about the anchor (and scaled by k): a large sprite facing the other way, without a second copy. */
   g.blitFlip = (s, x, y, k = 1) => {
     ctx.setTransform(-k, 0, 0, k, Math.round(x * g.S) + g.ox, Math.round(y * g.S) + g.oy);
@@ -189,54 +181,6 @@ export function createGfx(ctx) {
     texts.set(key, s);
     return s;
   };
-  /**
-   * Cached sprite of one line of text turned by `angle`, anchored at its centre: damage numbers. Baking the turn in
-   * keeps every later draw a plain blit, which software rasterisers handle far better than a rotated one.
-   */
-  g.stamp = (style, str, angle = 0) => {
-    const key = `${style.key}${angle}~${str}`;
-    let s = texts.get(key);
-    if (s) return s;
-    ctx.font = style.font;
-    const hw = ctx.measureText(str).width / 2 + style.sw / 2 + 2;
-    const hh = style.px * 0.62 + style.sw / 2 + 2;
-    const ca = Math.abs(Math.cos(angle));
-    const sa = Math.abs(Math.sin(angle));
-    const bw = hw * ca + hh * sa;
-    const bh = hw * sa + hh * ca;
-    s = bake(g.S, -bw, -bh, bw, bh, (c) => {
-      c.rotate(angle);
-      c.font = style.font;
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.lineJoin = 'round';
-      if (style.stroke && style.sw > 0) { c.strokeStyle = style.stroke; c.lineWidth = style.sw; c.strokeText(str, 0, 0); }
-      c.fillStyle = style.fill;
-      c.fillText(str, 0, 0);
-    });
-    if (texts.size >= TEXT_CACHE_MAX) {
-      let n = TEXT_CACHE_MAX / 4;
-      for (const k of texts.keys()) { texts.delete(k); if (--n <= 0) break; }
-    }
-    texts.set(key, s);
-    return s;
-  };
-  /**
-   * Draw one line of text straight onto the canvas, uncached: for counters that change many times a second,
-   * where baking a sprite per value would cost more than it saves. align: 0 left, 0.5 centre, 1 right.
-   */
-  g.textLive = (style, str, x, y, align = 0) => {
-    g.world();
-    ctx.font = style.font;
-    ctx.textAlign = align === 1 ? 'right' : align === 0.5 ? 'center' : 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.lineJoin = 'round';
-    if (style.stroke && style.sw > 0) { ctx.strokeStyle = style.stroke; ctx.lineWidth = style.sw; ctx.strokeText(str, x, y); }
-    ctx.fillStyle = style.fill;
-    ctx.fillText(str, x, y);
-  };
-  /** Width of a line of text in world units, without caching it. */
-  g.measure = (style, str) => { ctx.font = style.font; return ctx.measureText(str).width; };
   /** Draw one line of text. align: 0 left, 0.5 centre, 1 right; y is the baseline. Returns the advance. */
   g.text = (style, str, x, y, align = 0) => {
     const s = g.label(style, str);

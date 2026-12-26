@@ -6,7 +6,7 @@
 // helpers at the end take the Gfx instead and draw every frame from sprites they bake themselves: use those for
 // anything that moves.
 
-import { rgba, mix, darken, lighten } from './color.js';
+import { rgba, darken, lighten } from './color.js';
 import { pattern } from './tex.js';
 import { paint, poly, ellipse, rrect, glow, unitScale } from './paint.js';
 
@@ -209,12 +209,6 @@ export function bar(ctx, K, x, y, w, h, frac, col = BLOOD) {
   filling(ctx, K, x + q, y + q, (w - q * 2) * frac, h - q * 2, col);
 }
 
-/** A champion's bar, centred on cx, with his crown at the head of it. */
-export function bossBar(ctx, K, cx, y, w, frac, h = 10) {
-  bar(ctx, K, cx - w / 2, y, w, h, frac);
-  crown(ctx, K, cx - w / 2 - h * 1.2, y + h * 0.9, h * 0.76);
-}
-
 /** Small studs over a grave, centred on cx: how nearly it is closed. */
 export function gravePips(ctx, K, cx, y, n, lit) {
   for (let i = 0; i < n; i++) stud(ctx, K, cx + (i - (n - 1) / 2) * 19, y, 6.5, i < lit);
@@ -260,15 +254,6 @@ export function banner(ctx, K0, w, h, line, px = 36) {
   words(ctx, K, rest, x0 + w1, px * 0.36, font, INK);
 }
 
-/** The gold button: the one thing on a screen to press. */
-export function button(ctx, K0, x, y, w, h, text, px = 20) {
-  const K = uiKit(K0);
-  const P = rrect(x, y, w, h, h / 2);
-  under(ctx, P, 0.4, 6, 4);
-  paint(ctx, K, P, { col: '#e9b541', box: [x, y, x + w, y + h], kind: 'cyl', axis: 'x', tex: [['mottle', 0.6, 'overlay', 0.3], ['grain', 0.3, 'overlay', 0.3]], ao: 0.4, shade: 0.9, light: 1.5, contourK: 2 });
-  words(ctx, K, text, x + w / 2, y + h / 2 + px * 0.35, `900 ${px}px ${HEAD}`, INK, { align: 'center' });
-}
-
 /** Break text into lines no wider than maxW, in the context's current font. */
 function wrap(ctx, text, maxW) {
   const out = [];
@@ -279,49 +264,6 @@ function wrap(ctx, text, maxW) {
   }
   if (line) out.push(line);
   return out;
-}
-
-/**
- * An item card. `icon(ctx)` draws the thing itself, centred on (0, 0), about 56 across.
- * it: { name: [line, line], kind: "RARE · HELM · LEVEL 1", ink: the colour `kind` is set in, stats: [..], flavour }
- */
-export function itemCard(ctx, K0, x, y, w, h, it, icon) {
-  const K = uiKit(K0);
-  sheet(ctx, K, rrect(x, y, w, h, 10), [x, y, x + w, y + h], K.pal.paper, 9, {
-    contourK: 1.8,
-    detail: (c) => {
-      c.strokeStyle = rgba(INK, 0.3); c.lineWidth = 1; c.strokeRect(x + 7, y + 7, w - 14, h - 14);
-      c.beginPath(); c.moveTo(x + 16, y + 106); c.lineTo(x + w - 16, y + 106); c.stroke();
-    },
-  });
-  // the well the thing sits in
-  const ix = x + 16;
-  const iy = y + 18;
-  const is = 70;
-  const well = rrect(ix, iy, is, is, 9);
-  const g = ctx.createRadialGradient(ix + is / 2, iy + is / 2 - 6, 4, ix + is / 2, iy + is / 2, is * 0.8);
-  g.addColorStop(0, '#a9c3cf'); g.addColorStop(1, '#58788f');
-  ctx.save();
-  ctx.fillStyle = g; ctx.fill(well);
-  ctx.strokeStyle = rgba(INK, 0.85); ctx.lineWidth = 1.6; ctx.stroke(well);
-  ctx.translate(ix + is / 2, iy + is / 2 + 2);
-  icon(ctx);
-  ctx.restore();
-  // what it is: the name is set as large as the card allows
-  const tx = ix + is + 14;
-  let px = 17;
-  for (; px > 12; px -= 0.5) { ctx.font = `800 ${px}px ${HEAD}`; if (Math.max(...it.name.map((ln) => ctx.measureText(ln).width)) <= x + w - 14 - tx) break; }
-  it.name.forEach((ln, i) => words(ctx, K, ln, tx, y + 42 + i * 21, `800 ${px}px ${HEAD}`, INK));
-  words(ctx, K, it.kind, tx, y + 88, `800 11px ${HEAD}`, it.ink || '#2a68a8');
-  // what it does
-  it.stats.forEach((st, i) => {
-    words(ctx, K, '+', x + 20, y + 128 + i * 21, `900 15px ${HEAD}`, '#3c7a35');
-    words(ctx, K, st.replace(/^\+/, ''), x + 32, y + 128 + i * 21, `800 14px ${HEAD}`, INK);
-  });
-  // and what the narrator thinks of it
-  const aside = `italic 700 12.5px ${BODY}`;
-  ctx.font = aside;
-  wrap(ctx, it.flavour, w - 40).forEach((ln, i) => words(ctx, K, ln, x + 20, y + 174 + i * 15.5, aside, mix(INK, '#6a5a50', 0.45)));
 }
 
 // ---- every frame, from sprites ---------------------------------------------------------------------------------
