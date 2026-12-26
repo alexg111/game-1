@@ -20,6 +20,7 @@ import { dart } from './weapon-art.js';
 import { clamp, clamp01, easeOut, easeOutBack, frac, hash2, idNum, list, num, table } from './util.js';
 
 const FLASH_TIME = 0.09;
+const FLASH_REST = 0.3; // from one flash to the next, at least: something hit ten times a second is still to be seen
 const FUSE_TIME = ENEMIES[ENEMY.BURSTER].fuse;
 const DIVE_TIME = ENEMIES[ENEMY.FLYER].diveTime;
 const BOSS = ENEMIES[ENEMY.SEXTON];
@@ -214,6 +215,7 @@ export function createEnemies(options = {}) {
   const champions = [];
   const sets = new Map(); // size step * 8 + skin -> { q, skin, base, S, sc, kit, map, lent, seen }: `lent`, the set that some arts borrow their poses from
   const shields = new Map(); // id -> true for every shielded elite seen with its shield up: a break shows once
+  const lit = new Map(); // id -> when it last began to flash
   const feet = new Map(); // id -> { y, at, still }: where a walker last stood, since a view does not say who is in the air
   let owner = null; // the sprite cache `sets` belongs to: a new pixel scale or light starts over
   const known = new Set(); // the kinds (and sizes) that are baked, or are being
@@ -430,7 +432,13 @@ export function createEnemies(options = {}) {
     if (up === 1) g.blit(s, x, y);
     else g.blitK(s, x, y, up);
 
-    const hit = num(e.flash, 99) / FLASH_TIME;
+    const struck = g.t - num(e.flash, 99);
+    let from = lit.get(o.id);
+    if (e.flash < FLASH_TIME && !(struck - from < FLASH_REST && g.t >= from)) {
+      if (lit.size > 400) lit.clear();
+      lit.set(o.id, from = struck);
+    }
+    const hit = from === undefined || g.t < from ? 1 : (g.t - from) / FLASH_TIME;
     if (hit < 1) lay(g, o, 'flash', (k === ART.BRUTE ? 0.72 : 1) * (1 - 0.45 * hit * hit), up); // (a large one is hit twenty times: it should not turn to paper each time)
     else {
       const frost = num(e.frost);

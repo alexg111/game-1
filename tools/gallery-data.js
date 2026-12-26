@@ -992,6 +992,19 @@ export const CLOSEUPS = [
     ],
   },
   {
+    title: 'Things that are not quite weapons',
+    rows: [
+      ...[[CLASS.FLETCHER, ['champconker', 'coathanger', 'homingpigeons', 'loosegoose']], [CLASS.REAVER, ['bellclapper', 'dinnergong', 'fireeatersflask', 'gravypump']],
+        [CLASS.HEXER, ['burningglass', 'stainedglass', 'glowwormjar', 'bottleddraught']], [CLASS.WARDEN, ['dustbinlid', 'barndoor', 'curtainpole', 'wheelbarrow']]].map(([classId, ids]) => ids.flatMap((primary) => [
+        { label: primary, zoom: 1.1, dx: -20, make: () => H(classId, { look: { ...LOOKS[classId], primary }, aim: 0 }) },
+        { label: 'in use', zoom: 1.1, dx: -20, make: () => H(classId, { look: { ...LOOKS[classId], primary }, aim: -0.2, firing: true }) },
+      ])),
+      [['champconker', 15], ['coathanger', 14], ['homingpigeons', 9], ['loosegoose', 16], ['bellclapper', 20], ['dustbinlid', 13]].map(([kind, size]) => ({ label: kind, zoom: 1.6, make: () => proj(kind, null, { size }) })),
+      [['fireeatersflask', ELEMENT.FIRE, { size: 24 }], ['gravypump', null, { size: 9 }], ['bottleddraught', ELEMENT.FROST, { size: 44 }], ['glowwormjar', ELEMENT.STORM, { size: 11, vx: 0, y: 0 }], ['glowworm', ELEMENT.STORM, { size: 7 }]].map(([kind, el, more]) => ({ label: kind, zoom: 1.4, make: () => proj(kind, el, more) }))
+        .concat([{ label: 'pool: gravy', zoom: 1.2, w: 1.3, make: () => ({ areas: [{ id: 2, kind: 'pool', x: 0, y: 0, r: 48, ttl: 3, element: null, by: 'gravypump' }] }) }]),
+    ],
+  },
+  {
     title: 'The Sexton',
     rows: [
       [['walking', 1.2, 0, (t) => ({ ...walk(t, 95), hp: 0.8 })], ['leaning on the spade', 0, 0, () => ({})], ['winding up', 0, 0, (t) => ({ state: 'windup', stateT: t % 0.7 })], ['the sweep', 0, 46, () => ({ state: 'attack', stateT: 0.05 })], ['following through', 0, 46, () => ({ state: 'attack', stateT: 0.3 })], ['facing right', 0, -20, () => ({ facing: 1, state: 'windup', stateT: 0.6 })]],

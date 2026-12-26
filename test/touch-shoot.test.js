@@ -30,12 +30,15 @@ function shots(baseId, downAt, upAt, ticks = 120) {
 }
 
 test('a tap is one shot, of every weapon there is; a burst is a burst', () => {
-  for (const { id, weapon } of PRIMARIES) assert.equal(shots(id, [5], [8]).length, weapon.burstCount, id);
+  for (const { id, weapon } of PRIMARIES) assert.equal(shots(id, [5], [8]).length, weapon.path === 'lance' ? 0 : weapon.burstCount, id); // a lance is only ever held out
 });
 test('held down, a weapon does what it does: a fast one keeps going, a slow one waits to be let go', () => {
   for (const { id, weapon } of PRIMARIES) {
     const held = shots(id, [5], [], 200).length;
-    if (weapon.mode === 'charge') assert.equal(held, 0, id);
+    if (weapon.mode === 'charge' || weapon.path === 'lance') assert.equal(held, 0, id);
+    else if (weapon.path === 'held') assert.equal(held, 1, `${id} goes out once, and stays out`);
+    else if (weapon.out > 0 && !weapon.homeward) assert.equal(held, weapon.out, `${id}: as many as there may be, and then they are left to it`);
+    else if (weapon.homeward) assert.ok(held >= 3 && held <= 12, `${id}: ${held} in three seconds, each as soon as the last is back`);
     else assert.ok(held >= Math.floor(3 / weapon.interval / 1.4) && held >= 2, `${id}: ${held} in three seconds`);
   }
   assert.ok(shots('shortbow', [5], [], 185).length > 3 * shots('javelin', [5], [], 185).length);

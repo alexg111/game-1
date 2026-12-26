@@ -155,30 +155,74 @@ function knownAffixes(item, base) {
   return out;
 }
 
+const px = (n) => `${Math.round(n)} px`;
+const aSecond = (every) => `${plainNumber(1 / every)} times a second`;
+/** What is said first of a weapon that is neither shot nor swung: what it does, how often, and how it is done. */
+const ODD = {
+  held: (w, damage) => [
+    `${w.count > 1 ? `${w.count} x ` : ''}${damage} damage ${aSecond(w.again)} to whoever it is on`,
+    `Goes where you aim for as long as you hold, ${px(weaponReach(w))} from you at most`,
+  ],
+  flail: (w, damage) => [
+    `${damage} damage as it goes round, and stops arrows`,
+    `Let go to throw it ${px(weaponReach(w))}: x${plainNumber(w.chargeMult)} damage after ${plainNumber(w.chargeTime, 2)} s`,
+  ],
+  ring: (w, damage) => [`${damage} damage to everybody within ${px(w.blastRadius)}, whichever way you face`, aSecond(w.interval)],
+  beam: (w, damage) => [
+    `${w.count > 1 ? `${w.count} x ` : ''}${damage} damage ${aSecond(w.interval)}`,
+    `There at once, ${px(weaponReach(w))} away or up to a wall`,
+    w.ramp > 0 && `Grows on whoever it stays on, to ${percent(w.ramp * TUNING.beam.hold)} more after ${TUNING.beam.hold} s`,
+  ],
+  plant: (w, damage) => [
+    `${damage} damage ${aSecond(w.sentry.every)} from each`,
+    `Stands ${plainNumber(w.sentry.life)} s where it lands, and shoots whoever comes within ${px(w.sentry.range)}`,
+    `Up to ${w.out + w.count - 1} at once`,
+  ],
+  lance: (w, damage) => [
+    `${damage} damage at a run, ${plainNumber(w.damage * TUNING.lance.least)} at a stand, up to ${plainNumber(w.damage * TUNING.lance.most)} in a dodge`,
+    `Hold it out and go: reaches ${px(weaponReach(w))}`,
+    w.carry && 'Takes whoever it catches along with you',
+  ],
+};
+
 /** `replaced`: a rolled bonus puts another element on it, and says so itself. */
 function weaponLines(w, replaced) {
   const damage = plainNumber(w.damage);
   const swings = w.path === 'swing';
-  const lines = [w.count > 1 ? `${w.count} x ${damage} damage` : `${damage} damage`];
-  if (w.mode === 'burst') {
-    lines.push(`Bursts of ${w.burstCount}, ${plainNumber(1 / ((w.burstCount - 1) * w.burstGap + w.interval))} bursts a second`);
-  } else if (w.mode === 'charge') {
-    lines.push(`Hold to charge: x${plainNumber(w.chargeMult)} damage after ${plainNumber(w.chargeTime, 2)} s, ${swings ? 'striking' : 'piercing'} 3 more`);
-  } else {
-    lines.push(`${plainNumber(1 / w.interval)} ${swings ? 'swings' : 'shots'} a second`);
+  const odd = ODD[w.path];
+  const alone = w.seek > 0 && w.again > 0; // it looks after itself
+  const lines = [];
+  if (odd) lines.push(...odd(w, damage).filter(Boolean));
+  else {
+    lines.push(w.count > 1 ? `${w.count} x ${damage} damage` : `${damage} damage`);
+    if (w.mode === 'burst') {
+      lines.push(`Bursts of ${w.burstCount}, ${plainNumber(1 / ((w.burstCount - 1) * w.burstGap + w.interval))} bursts a second`);
+    } else if (w.mode === 'charge') {
+      lines.push(`Hold to charge: x${plainNumber(w.chargeMult)} damage after ${plainNumber(w.chargeTime, 2)} s, ${swings ? 'striking' : 'piercing'} 3 more`);
+    } else if (alone) {
+      lines.push(`Goes for one after another by itself for ${plainNumber(w.life)} s, striking ${aSecond(w.again)}`, `Up to ${w.out * w.count} at once`);
+    } else if (w.homeward) {
+      lines.push(w.hops > 0 ? `Goes on to ${w.hops} more, one after the other, and comes home` : 'Comes back, and hits again on the way', 'Throw it again as soon as it is back');
+    } else {
+      lines.push(`${plainNumber(1 / w.interval)} ${swings ? 'swings' : 'shots'} a second`);
+    }
   }
-  if (swings) lines.push(`Reaches ${Math.round(weaponReach(w))} px, ${Math.round(w.spread)} degrees wide`, 'Knocks arrows out of the air');
+  if (w.braces > 0) lines.push(`Held back, it stops arrows and ${percent(w.braces)} of any blow from in front`, 'Everything it stops winds it up further');
+  if (w.seek > 0 && !alone) lines.push('Finds its own way to the nearest enemy');
+  if (swings) lines.push(`Reaches ${px(weaponReach(w))}, ${Math.round(w.spread)} degrees wide`, 'Knocks arrows out of the air');
   else if (w.path === 'lob') lines.push('Lobbed, and bursts where it lands');
-  else if (w.path !== 'straight') lines.push('Thrown in an arc');
+  else if (w.path === 'arc') lines.push('Thrown in an arc');
+  if (w.swats) lines.push('Turns arrows round');
   if (w.element && !replaced) lines.push(`Deals ${w.element} damage`);
   if (w.chop > 0) lines.push(`Swung at whoever is within ${w.chop} px`);
-  if (w.blastRadius > 0) lines.push(`Splashes ${w.blastRadius} px around`);
+  if (w.blastRadius > 0 && w.path !== 'ring') lines.push(`Splashes ${w.blastRadius} px around`);
   if (w.barbs > 0) lines.push(`Stays in: ${percent(w.barbs)} of the damage again every second for ${TUNING.barbs.time} s, up to ${TUNING.barbs.max} at once`);
-  if (w.trail) lines.push(`Leaves the ground ${w.element === 'fire' ? 'burning' : 'alight'} for ${plainNumber(w.trail.duration)} s: ${percent(w.trail.share)} of the damage a second`);
+  if (w.trail) lines.push(`Leaves the ground ${w.element === 'fire' ? 'burning' : w.element ? 'alight' : 'covered'} for ${plainNumber(w.trail.duration)} s: ${percent(w.trail.share)} of the damage a second`);
+  if (w.chill > 0) lines.push('Slows whoever it hits, and stops them in the end');
   if (w.pin > 0) lines.push(`Holds what it hits for ${plainNumber(w.pin)} s, once every ${TUNING.pin.rest} s`);
   if (w.pull > 0) lines.push('Pulls in what it does not kill');
-  if (w.grow > 0) lines.push(`Hits everything in front, as far as ${Math.round((w.speed + w.grow) * w.life + w.size)} px`);
-  else if (swings) lines.push(w.pierce >= 12 ? 'Strikes everybody in reach' : w.pierce > 0 ? `Strikes up to ${w.pierce + 1} at once` : 'Strikes one at a time');
+  if (w.grow > 0) lines.push(`Hits everything in front, as far as ${px((w.speed + w.grow) * w.life + w.size)}`);
+  else if (swings || w.path === 'lance') lines.push(w.pierce >= 12 ? 'Strikes everybody in reach' : w.pierce > 0 ? `Strikes up to ${w.pierce + 1} at once` : 'Strikes one at a time');
   else if (w.pierce > 0) lines.push(`Pierces ${w.pierce} ${w.pierce === 1 ? 'enemy' : 'enemies'}`);
   return lines;
 }

@@ -333,7 +333,7 @@ function wake(ctx, len, w, col, a) {
 }
 const tiles = new Map(); // what is made of noise, by what it is and how dense: it can only be painted upright, and is slow
 /** Draw something made of noise, `r` to each side of (0, 0), whichever way the picture is turned. */
-function noisy(ctx, name, r, draw) {
+export function noisy(ctx, name, r, draw) {
   const dens = Math.max(0.5, unitScale(ctx));
   const key = `${name}|${dens.toFixed(2)}`;
   let tile = tiles.get(key);
@@ -355,6 +355,14 @@ function ball(ctx, r, element, seed) {
   ctx.fillStyle = body; ctx.fill(ellipse(0, 0, r * 1.05, r * 1.05));
   ctx.save(); ctx.globalAlpha = 0.6; ctx.scale(r / 19, r / 19); noisy(ctx, `ball${element}${seed}`, 32, (c) => fireball(c, seed, cols, 0.12)); ctx.restore();
 }
+
+/** A lick of an element on its way out, 34 in radius: hottest in the middle, and coming apart. */
+export function breathe(ctx, element) {
+  glow(ctx, 0, 0, 34, BREATH[element] || BREATH.fire, 0.55, 'source-over');
+  for (const [x, y, r, seed] of [[9, 7, 13, 5], [-9, -6, 14, 3], [2, -1, 17, 2]]) { ctx.save(); ctx.translate(x, y); ball(ctx, r, element, seed); ctx.restore(); }
+  glow(ctx, 0, 0, 13, '#fff6cf', 0.75, 'source-over');
+}
+const BREATH = { fire: '#ff8a2a', frost: '#9fd8f4', storm: '#ffe06a', blight: '#9cc24a', radiant: '#ffe9a0' };
 
 /** A breath of a censer's smoke, 34 in radius: thick, coloured by what is burning, with sparks of it inside. */
 export const smoke = (ctx, K, col) => noisy(ctx, `smoke${col && col[0]}`, 40, (c) => breath(c, K, col));

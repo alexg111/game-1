@@ -7,10 +7,12 @@
 
 import { ENEMY, FX, VIEW_H, VIEW_W } from '../shared/contracts.js';
 import { createRng } from '../shared/rng.js';
+import { BASE_BY_ID } from '../data/items.js';
 import { TUNING } from '../data/tuning.js';
 import { familyOf } from './names.js';
 import { warmAreas } from './areas.js';
 import { SEEN_W } from './camera.js';
+import { handOf } from './heroes.js';
 import { rgba } from './art/color.js';
 import { GOLD, RARITY_COLOR, WHITE, elementColor } from './palette.js';
 import { DEBRIS, NUMBER, POP, PUFF, burnOf, createParticles } from './particles.js';
@@ -24,6 +26,7 @@ export function createFx() {
   const rng = createRng(0xbe11); // seeded: the same events always draw the same frame
   const fx = createParticles(rng);
   const { emit, spray, number, ring, some, busy } = fx;
+  const beams = new Map(); // hero and which of them -> { hero, off: radians off the aim, r, color, el, at }
   const heroInfo = new Map(); // hero id -> { shot, land, hurt, jump, deed, deedAt } as renderer clock times
   let now = 0;
   let trauma = 0; // screen shake, 0..1; the offset goes with its square
@@ -44,6 +47,14 @@ export function createFx() {
   };
   const did = (id, deed) => { if (id != null) { const h = info(id); h.deed = deed; h.deedAt = now; } };
   const heroOf = (view, id) => { for (const h of list(view.heroes)) if (h && h.id === id) return h; return null; };
+
+  /** Is it a great many small hits that this hero does, and not a few to be counted? */
+  const pours = (view, id) => { const h = heroOf(view, id); const base = h && h.look ? BASE_BY_ID[h.look.primary] : null; return !!base && !!base.weapon && base.weapon.interval < 0.14 && base.weapon.damage < 5; };
+  const sums = []; // small hits in one place, added up before they are shown: { x, y, sum, at }
+  function tally(value, x, y) {
+    const near = sums.find((s) => Math.abs(s.x - x) < 60 && Math.abs(s.y - y) < 60);
+    if (near) near.sum += value; else sums.push({ x, y, sum: value, at: now });
+  }
 
   /** Something with bones in it comes apart: `n` long bones, and whatever else it had on it, each at its own height. */
   function pieces(list, x, y, spread = 1) {
@@ -98,7 +109,7 @@ export function createFx() {
     }
     const el = burnOf(ev.element);
     const family = familyOf(ev.kind);
-    if (family === 'wand' || family === 'staff' || family === 'tome' || ev.kind === 'cataclysm' || ev.kind === 'pyre') { // spells burst without powder: no quake, and nobody hidden behind it
+    if (family === 'wand' || family === 'staff' || family === 'tome' || family === 'glass' || ev.kind === 'cataclysm' || ev.kind === 'pyre') { // spells burst without powder: no quake, and nobody hidden behind it
       if (family === 'wand') emit(`ball|${el}`, x, y, 0, 0, 0.3, r / 38, PUFF);
       else fx.blast(x, y, r * 0.86, el);
       ring(x, y, r * 0.3, r, 0.24, elementColor(el)[1], 3 + r / 28);
@@ -108,7 +119,14 @@ export function createFx() {
       if (family !== 'wand') shake(0.05);
       return;
     }
-    if (family === 'hammer' || ev.kind === 'dive') { // something heavy, arriving
+    if (ev.kind === 'dinnergong') { // no harm in it to look at: a note, and everybody coming in on it
+      for (const [r0, r1, life, w] of [[r, r * 0.16, 0.42, 9], [r * 0.7, r * 0.1, 0.34, 6], [12, r * 0.5, 0.26, 5]]) ring(x, y, r0, r1, life, ev.element ? elementColor(el)[1] : '#ffdf8a', w);
+      for (let i = 0; i < some(10); i++) { const a = rng.next() * Math.PI * 2; const d = r * (0.6 + 0.4 * rng.next()); fx.line(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8, -Math.cos(a) * d * 0.4, -Math.sin(a) * d * 0.32, 0.24); }
+      if (ev.element) spray(`ember|${el}`, x, y, some(6), r * 3, 0.4, 0.9, DEBRIS, 300, 0.4);
+      shake(0.05);
+      return;
+    }
+    if (family === 'hammer' || family === 'peal' || ev.kind === 'dive') { // something heavy, arriving
       if (ev.element) fx.blast(x, y, r * 0.7, el);
       ring(x, y, r * 0.25, r, 0.26, ev.element ? elementColor(el)[1] : '#ecd9ae', 5 + r / 20);
       emit('hit', x, y, 0, 0, 0.16, 0.8 + r / 90, POP);
@@ -198,7 +216,7 @@ export function createFx() {
           emit('dust', x + jitter() * 8, y, jitter() * 60, -20, 0.3, 0.55, PUFF);
           spray(elementColor(ev.element) ? 'sparkWhite' : 'sliver', x, y, 2, 230, 0.34, 0.9, DEBRIS, 500, 0.4, 20);
         }
-        if (value > 0) number(NUMBER.HIT, `${Math.round(value)}!`, x, y - 14);
+        if (value > 0) { if (pours(view, ev.hero)) tally(value, x, y - 14); else number(NUMBER.HIT, `${Math.round(value)}!`, x, y - 14); }
         break;
       case FX.CRIT:
         emit('crit', x, y, 0, 0, 0.24, 1, POP);
@@ -220,6 +238,18 @@ export function createFx() {
         if (num(ev.arc) > 0) { // nothing leaves the hand: the air shows where it went
           const h = heroOf(view, ev.hero);
           if (h) fx.slash(num(h.x), num(h.y) - TUNING.hero.muzzleY, num(h.vx), num(h.vy), num(h.aim), clamp(num(ev.arc), 10, 360), clamp(num(ev.r, 100), 20, 400), elementColor(ev.element));
+        }
+        if (ev.arc === 0 && ev.r > 0) { // a beam: it stays on until the next one, or a moment longer
+          const h = heroOf(view, ev.hero);
+          const off = h ? num(ev.value) - num(h.aim) : 0;
+          if (h) beams.set(`${ev.hero}|${Math.round(off * 12)}`, { hero: ev.hero, off, r: num(ev.r), color: elementColor(ev.element) || ['#ffe9a8', '#fffbe6'], el: burnOf(ev.element), at: now });
+        }
+        if (ev.kind === 'fireeatersflask' || ev.kind === 'bottleddraught') { // more of it than there is of what counts
+          const h = heroOf(view, ev.hero);
+          const a = (h ? num(h.aim) : 0) + jitter() * 0.4;
+          const el = burnOf(ev.element);
+          if (el === 'fire' || rng.next() < 0.5) emit(`ember|${el}`, x + Math.cos(a) * 30, y + Math.sin(a) * 30, Math.cos(a) * 420, Math.sin(a) * 420 - 30, 0.45, 0.9, DEBRIS, -60);
+          emit(`fume|${el}`, x + Math.cos(a) * 60, y + Math.sin(a) * 60, Math.cos(a) * 520, Math.sin(a) * 520 - 40, 0.5, 0.9, PUFF, -90);
         }
         if (familyOf(ev.kind) === 'censer') { // but a censer gives off more smoke than the one breath that counts
           const h = heroOf(view, ev.hero);
@@ -434,6 +464,11 @@ export function createFx() {
       trauma = Math.max(0, trauma - dt * 1.7);
       flash = Math.max(0, flash - dt * 1.4);
       hurt = Math.max(0, hurt - dt * 2.2);
+      for (let i = sums.length - 1; i >= 0; i--) {
+        if (now - sums[i].at < 0.24) continue;
+        number(NUMBER.HIT, `${Math.round(sums[i].sum)}!`, sums[i].x, sums[i].y);
+        sums.splice(i, 1);
+      }
       fx.update(dt, floor);
     },
     /** A shielded elite's shield has just broken at (x, y): it goes in pieces. */
@@ -478,6 +513,32 @@ export function createFx() {
       ctx.setTransform(0, 1, -1, 0, g.ox + w, g.oy); ctx.drawImage(strip.img, 2, 3, 1, sh, 0, 0, h, d); // right
       ctx.globalAlpha = 1;
       g.dirty();
+    },
+    /** Light that is still shining, from whoever is holding it: drawn under them, so that it comes out of the glass. */
+    drawBeams(g, heroes) {
+      if (beams.size === 0) return;
+      const { ctx } = g;
+      g.world();
+      ctx.lineCap = 'round';
+      for (const [key, b] of beams) {
+        const h = heroes.find((one) => one && one.id === b.hero);
+        const k = 1 - Math.max(0, now - b.at - 0.1) / 0.08;
+        if (!h || k <= 0) { beams.delete(key); continue; }
+        const a = num(h.aim) + b.off;
+        const [cx, cy] = [Math.cos(a), Math.sin(a)];
+        const [x, y] = [num(h.x), num(h.y) - TUNING.hero.muzzleY];
+        const hand = handOf(g, b.hero); // out of the glass, wherever that is just now, and on to where it falls
+        const [x0, y0] = hand && b.r > 60 ? [hand.x + cx * 8, hand.y + cy * 8] : [x, y];
+        const hum = 1 + 0.16 * Math.sin(now * 57) + 0.08 * Math.sin(now * 131);
+        for (const [w, alpha, col] of [[17, 0.2, b.color[0]], [9, 0.42, b.color[0]], [4.6, 0.85, b.color[1]], [1.8, 1, '#ffffff']]) {
+          ctx.globalAlpha = alpha * k; ctx.strokeStyle = col; ctx.lineWidth = w * hum;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x + cx * b.r, y + cy * b.r); ctx.stroke();
+        }
+        ctx.fillStyle = b.color[1]; // where it falls
+        for (const [r, alpha] of [[13, 0.3], [7, 0.6], [3.4, 1]]) { ctx.globalAlpha = alpha * k; ctx.beginPath(); ctx.arc(x + cx * b.r, y + cy * b.r, r * hum, 0, Math.PI * 2); ctx.fill(); }
+        if (rng.next() < 0.5) emit(`ember|${b.el}`, x + cx * b.r, y + cy * b.r, -cx * 90 + jitter() * 190, -cy * 90 - 60 - rng.next() * 120, 0.4, 0.8, DEBRIS, 300);
+      }
+      ctx.globalAlpha = 1;
     },
     /** Screen shake offset in world pixels at renderer time t. */
     shakeX: (t) => MAX_SHAKE * trauma * trauma * (Math.sin(t * 61) * 0.6 + Math.sin(t * 97 + 1.3) * 0.4),

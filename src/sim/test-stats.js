@@ -19,7 +19,7 @@ const BASE = () => ({
 const WEAPON = (over) => ({
   id: 'weapon', mode: 'auto', path: 'straight', damage: 10, interval: 0.22, count: 1, spread: 0, speed: 1100, gravity: 0,
   life: 0.8, pierce: 0, ricochet: 0, size: 4, knockback: 60, burstCount: 1, burstGap: 0, chargeTime: 0, chargeMult: 1,
-  blastRadius: 0, grow: 0, pull: 0, pin: 0, chill: 0, chop: 0, barbs: 0, trail: null, element: null, elementPower: 0, ...over,
+  blastRadius: 0, grow: 0, pull: 0, pin: 0, chill: 0, chop: 0, barbs: 0, trail: null, seek: 0, again: 0, out: 0, homeward: false, hops: 0, orbit: 0, ramp: 0, braces: 0, carry: false, swats: false, sentry: null, element: null, elementPower: 0, ...over,
 });
 
 const CLASSES = {

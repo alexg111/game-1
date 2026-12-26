@@ -27,7 +27,7 @@ const TAU = Math.PI * 2;
 const SPIN = 15; // radians a second a whirling hero turns
 const DEG = 180 / Math.PI;
 const KEY_STYLE = textStyle(display(800, 13), INK);
-const NO_INFO = Object.freeze({ sinceShot: 99, sinceLand: 99, sinceHurt: 99, sinceJump: 99, sinceDeed: 99, deed: null, swung: false, shots: 0 });
+const NO_INFO = Object.freeze({ sinceShot: 99, sinceLand: 99, sinceHurt: 99, sinceJump: 99, sinceDeed: 99, deed: null, swung: false, shots: 0, out: false });
 const SKYWARD = table({ volley: 66, cataclysm: 80 }); // abilities that come down from above are sent up there first: degrees
 
 // ---- what each class does with its hands -----------------------------------------------------------------------
@@ -63,6 +63,10 @@ function jab(a) {
 
 /** The bow between two shots: loosed, a new arrow on the string, drawn again. `s`: seconds since the last one left. */
 function bowArm(a) {
+  if (a.family === 'string' || a.family === 'bird') { // thrown from the hand, or kept on a string: the arm stays out for as long as that is
+    const push = a.held === 'champconker' && a.out ? 1 : jab(a);
+    return { push, follow: 0.4 * Math.max(0, push), pull: 0, hand: 0, loaded: a.family === 'bird' ? a.since > 0.16 : !a.out, kick: 0 };
+  }
   if (a.family === 'knife') return { ...swingArm(a, 0.6), push: jab(a), pull: 0, hand: 0, loaded: false, kick: 0 };
   if (a.deedW > 0) return { pull: 0.16 * (1 - a.deedW), hand: 0.16, loaded: a.deedW < 0.5, kick: 0 }; // his hand is wanted elsewhere
   if (a.charge > 0) return { pull: a.charge, hand: a.charge, loaded: true, kick: 0 };
@@ -81,6 +85,9 @@ function bowArm(a) {
 /** An axe between two throws: over the top, down past his knee, round behind for the next one, and up by his ear. Held, it goes further back. */
 function axeArm(a) {
   if (a.whirl) return { whirl: true, loaded: true, swing: 0, reach: 1, follow: 0 };
+  if (a.held === 'bellclapper') return a.charge > 0 ? { swing: 96 + 16 * Math.sin(a.clock * 11), reach: 1, loaded: true, follow: 0 } : { ...swingArm(a, 1.3), loaded: true };
+  if (a.held === 'dinnergong') return swingArm(a, 1.1);
+  if (a.family === 'spray') return { swing: 0, reach: 0.6, loaded: false, follow: 0.12 * Math.sin(a.clock * 23) * (a.firing ? 1 : 0) };
   if (a.swung) return swingArm(a, a.family === 'greataxe' ? 1.6 : 0.75);
   if (a.charge > 0) return { swing: 122 + 44 * a.charge, reach: 0.3 + 0.5 * a.charge, loaded: true, follow: -0.5 * a.charge };
   const still = { swing: 122, reach: 0.3, loaded: true, follow: 0 };
@@ -96,6 +103,8 @@ function axeArm(a) {
 /** A wand is thrust out, and drawn back for the next one; a staff and a censer are swung, and take longer to come back. */
 function wandArm(a) {
   if (a.family === 'tome') return { push: 0, ...swingArm(a, a.held === 'overduebook' ? 1 : 1.5) };
+  if (a.family === 'glass' || a.held === 'bottleddraught') return { push: a.firing ? 0.55 + 0.05 * Math.sin(a.clock * 27) : 0 }; // held out, and held steady
+  if (a.family === 'jar') return { push: jab(a) };
   if (a.charge > 0) return { push: -a.charge };
   const s = sinceShot(a, 0.3) / (a.family === 'staff' ? 2 : a.family === 'censer' ? 1.5 : 1);
   return { push: 1 - (1 + 0.5 * a.raise) * easeOut(clamp01((s - 0.05) / 0.12)) };
@@ -104,8 +113,14 @@ function wandArm(a) {
 /** A javelin drawn back, thrown, and the next one brought up. */
 function javelinArm(a) {
   if (a.held === 'boathook') { const s = sinceShot(a, 0.5); return { push: jab(a), loaded: true, sweep: a.firing || a.since < 0.3 ? 30 - 60 * easeOut(clamp01(s / 0.12)) * (1 - clamp01((s - 0.16) / 0.2)) : 0 }; }
+  if (a.held === 'barndoor') { // she is behind it; then it is on top of them
+    const s = a.since < 0.4 && a.charge === 0 ? a.since : 9;
+    return { push: s < 0.4 ? 0.9 * (1 - s / 0.4) : -0.3 * a.charge, loaded: false, guard: Math.max(a.guard, a.charge > 0 || s < 0.3 ? 1 : 0), slam: s < 0.05 ? easeOut(s / 0.05) : 1 - easeOut(clamp01((s - 0.12) / 0.2)) };
+  }
+  if (a.family === 'charge') return { push: a.firing ? 0.25 : 0, loaded: true, roll: a.x };
   if (a.charge > 0) return { push: -a.charge, loaded: true };
   const s = sinceShot(a, 0.4);
+  if (a.held === 'dustbinlid') return { push: jab(a), loaded: !a.out };
   return { push: clamp01(1 - (s - 0.1) / 0.1) - 0.4 * a.raise * clamp01((s - 0.12) / 0.16), loaded: s > 0.16 && !(a.deedW > 0.5 && a.deed !== 'shove') };
 }
 
@@ -218,10 +233,10 @@ export function stand(h, info, m, clock) {
 
   const level = whirl ? 0 : Math.atan2(-Math.sin(aim), Math.cos(aim) * face) * DEG; // degrees above level
   const act = {
-    aim: sky === undefined ? level : level + (sky - level) * handsW, raise, guard, clock, family: familyOf(h.look && h.look.primary), held: heldAs(h.look && h.look.primary), swung: !!info.swung || pathOf(h.look && h.look.primary) === 'swing', shots: num(info.shots),
+    aim: sky === undefined ? level : level + (sky - level) * handsW, raise, guard, clock, family: familyOf(h.look && h.look.primary), held: heldAs(h.look && h.look.primary), swung: !!info.swung || pathOf(h.look && h.look.primary) === 'swing', shots: num(info.shots), out: !!info.out,
     deed: info.deed, deedT, deedW: own ? 0 : handsW,
   };
-  Object.assign(act, cls.arm({ ...act, firing, charge: handsW > 0 ? 0 : clamp01(num(h.charge)), since: own ? deedT : shot, whirl }));
+  Object.assign(act, cls.arm({ ...act, x: num(h.x) * face, firing, charge: handsW > 0 ? 0 : clamp01(num(h.charge)), since: own ? deedT : shot, whirl }));
   return { cls, pose, act, face, down, anim, aim, vx, whirl };
 }
 

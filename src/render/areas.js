@@ -8,6 +8,7 @@
 // singed turf; a hazard is tall and crimson, smoking, on ground burnt black and split by glowing cracks; a blast about
 // to happen is a sphere of red light with a burning rim and a "!" over it, filling from the middle as its time runs out.
 
+import { gravyPool } from './art/arsenal.js';
 import { BANNER_BOX, BANNER_FRAMES, banner } from './art/banner.js';
 import { rgb, rgba } from './art/color.js';
 import { clamp as within, fbm, smooth } from './art/rand.js';
@@ -160,6 +161,15 @@ function pool(g, a, id) {
   }
   if (el === 'fire') rising(g, x, y, r, 4, id, mote(g, '#ff9a34', '#fff0b8'), k);
   else if (el === 'frost') rising(g, x, y, r, 4, id, snow(g), k * 0.8);
+}
+
+/** What a pump leaves behind: gravy. */
+function puddle(g, a, id) {
+  const k = clamp01(num(a.ttl, 9) / FADE);
+  const s = g.sprite('area|gravy', -48, -9, 48, 9, (c) => gravyPool(c, g.kit.K));
+  g.ctx.globalAlpha = k;
+  g.blitXY(s, num(a.x), num(a.y) + 2 + (id % 3), ((id % 2 ? -1 : 1) * radius(a, 48)) / 48, 0.9);
+  g.ctx.globalAlpha = 1;
 }
 
 /** What a beehive leaves behind: nothing on the ground, and a good deal in the air. */
@@ -444,7 +454,7 @@ export function createAreas() {
         const r = num(a.r, 60);
         if (!(a.x + r > left && a.x - r < right)) continue;
         const id = idNum(a.id);
-        if (a.kind === 'pool') { if (a.element) pool(g, a, id); }
+        if (a.kind === 'pool') { if (a.element) pool(g, a, id); else if (a.by) puddle(g, a, id); }
         else if (a.kind === 'hazard') scorch(g, a, id);
         else if (a.kind === 'telegraph') aboveGround(g, groundY, () => telegraphFill(g, a, progressOf(a)));
         else if (a.kind === 'volley') volleyMark(g, a, id);
@@ -463,7 +473,7 @@ export function createAreas() {
         if (a.kind === 'telegraph') aboveGround(g, groundY, () => telegraphRing(g, a));
         else if (a.kind === 'hazard') hazardFlames(g, a, idNum(a.id));
         else if (a.kind === 'whirl') whirl(g, a, idNum(a.id), true);
-        else if (a.kind === 'pool' && !a.element) swarm(g, a, idNum(a.id));
+        else if (a.kind === 'pool' && !a.element && !a.by) swarm(g, a, idNum(a.id));
       }
     },
   };

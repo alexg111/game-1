@@ -57,6 +57,19 @@ test('something to swing is turned towards whoever is coming, though they are ou
   assert.equal(createThumbAim()(view([enemy(1, 500)]), axe, null, 1).aimX, 1300, 'but not to somebody at the far end of the screen');
 });
 
+test('with something to run at people with nobody turns round to whoever is behind, unless they stand still or say so', () => {
+  const pole = { primary: { mode: 'auto', path: 'lance', speed: 800, life: 0.2, size: 12, gravity: 0 } };
+  const v = view([enemy(1, 900), enemy(2, 1200)]);
+  assert.equal(createThumbAim()(v, pole, null, 1).aimX, 1200);
+  assert.equal(createThumbAim()(v, pole, null, 0).aimX, 900);
+  assert.equal(createThumbAim()(v, pole, Math.PI, 1).aimX, 900);
+});
+
+test('what is put down and shoots by itself is thrown towards somebody it cannot quite reach', () => {
+  const jar = { primary: { mode: 'auto', path: 'plant', speed: 760, life: 3, size: 11, gravity: 1500, sentry: { life: 14, every: 0.5, range: 400 } } }; // 385 px
+  assert.equal(createThumbAim()(view([enemy(1, 1500)]), jar, null, 0).aimX, 1500);
+});
+
 test('a shield turns to the arrow that will arrive first, while the thumb is off Shoot and only then', () => {
   const DOOR = { ...BOW, shield: { arc: 55 } };
   const arrow = (x, vx, more = {}) => ({ id: 1, kind: 'bonearrow', x, y: 570, vx, vy: 0, deflected: false, ...more });

@@ -8,6 +8,8 @@ import { RAD, ik, limb } from './parts.js';
 import { bone, clamp, layDown, legs, lerp, lerp2, turn, within } from './rig.js';
 import { boathook, darts, harpoonHeld, javelin } from '../weapon-art.js';
 import { freeHand } from './poses.js';
+import { table } from '../util.js';
+import { barnDoor, barrow, curtainPole, lid } from './arsenal.js';
 
 export const BUILD = Object.freeze({ leg: 31, ankle: 3.6, hip: 33.8, settle: -0.4, stance: [9.4, -9.8], tall: 78 });
 const THIGH = 16;
@@ -155,12 +157,14 @@ function door(ctx, K) {
 
 // What she throws, by weapon family: the name of the part, its painter, what it covers, and how far from its butt she holds
 // it at rest and ready.
-const HELD = {
+const HELD = table({
   javelin: ['javelin', (c, K) => javelin(c, K, OCHRE), [-58, -5, 2, 7], [34, 26]],
   dart: ['darts', darts, [-24, -12, 13, 12], [0, 0]],
   harpoon: ['harpoon', harpoonHeld, [-63, -9, 2, 16], [34, 27]],
+  dustbinlid: ['lid', lid, [-16, -15, 16, 15], [0, 0]],
+  curtainpole: ['curtainpole', curtainPole, [-85, -7, 10, 22], [40, 14]],
   boathook: ['boathook', boathook, [-87, -9, 2, 5], [40, 26]],
-};
+});
 
 /**
  * Draw her. act: aim, raise, push (-1 drawn back, 1 just thrown), loaded, guard 0..1 (the door held up in front), family of
@@ -183,33 +187,48 @@ export function warden(pen, p, act) {
   const [ka, kb] = legs(pen, p, lean, LEGS);
 
   // the javelin stands beside her until it is wanted; then it goes over her shoulder, the hand by her ear
-  const bash = act.deed === 'shove' && act.deedW ? act.deedW : 0; // she shoves with the door
+  const bash = Math.max(act.deed === 'shove' && act.deedW ? act.deedW : 0, act.slam || 0); // she shoves with the door
   let handF = [shF[0] - 5, shF[1] - 20];
   if (p.low <= 0.5) {
     const far = (act.push > 0 ? 24 : 13) * act.push;
     handF = lerp2([shF[0] + 9.5, shF[1] + 15 - 6 * p.arms], within(shF, [shF[0] + 4 + av[0] * far, shF[1] - 11 + 5 * Math.max(0, act.push) + av[1] * far], UPPER + FORE), ready);
+    if (act.family === 'charge') handF = lerp2(handF, [shF[0] - 3 + av[0] * 5, shF[1] + 14 + av[1] * 5], ready); // under her arm, not over it
     if (!bash) handF = freeHand(act, handF, shF, turn(headC, nod, -7, 4), 22.5);
   }
+  const wheels = act.held === 'wheelbarrow' && p.low < 0.5;
+  if (wheels) handF = within(shF, [hip[0] - 11, -32], UPPER + FORE - 1);
   const [part, draw, box, [slack, taut]] = HELD[act.held] || HELD[act.family] || HELD.javelin;
-  const point = lerp(part === 'darts' ? 40 : 84, aim + (act.sweep || 0), ready); // the way it points
+  const point = lerp(part === 'darts' || part === 'lid' ? 40 : 84, aim + (act.sweep || 0), ready); // the way it points
   const along = [-Math.cos(point * RAD), -Math.sin(point * RAD)];
   const grip = lerp(slack, taut, ready);
   const elbowF = ik(shF, handF, UPPER, FORE, 1);
+  if (wheels) pen.part('door', back(9, -13), -lean - 6, [-12.5, -26.5, 12.5, 21.5], door);
   bone(pen, 'armF', shF, elbowF, UPPER, 5.2, upperArm(0.3));
   const tq = clamp(Math.round((tilt + lean) / 8), -4, 4) * 8;
   pen.part(`trunk${tq}`, hip, -lean, [-13, -30, 13, -2], trunk(tq));
   pen.part(`skirt${ka},${kb}`, hip, -lean, [-22, -10, 22, 18], skirt(ka, kb), true);
   pen.part('plait', turn(headC, nod, 4.6, 4.6), -6 - p.wind * 22 + p.lift * 40 - lean * 0.5, [-4, -2, 4, 24], plait, true);
   pen.part(p.low > 0.5 ? 'headOut' : 'head', headC, nod, [-12.5, -12, 13, 8], head(p.low > 0.5), true);
-  if (act.loaded && p.low < 0.5) pen.part(part, [handF[0] - along[0] * grip, handF[1] - along[1] * grip], point, box, draw);
+  if (act.loaded && p.low < 0.5 && !wheels) pen.part(part, [handF[0] - along[0] * grip, handF[1] - along[1] * grip], point, box, draw);
   bone(pen, 'foreF', elbowF, handF, FORE, 4.4, forearm, true);
 
   // the door goes in front of everything: up and out when it is wanted, back by her hip while she throws
   const guard = Math.max(act.guard, bash) * (1 - p.low);
+  if (wheels) { // both hands on the handles; the door rides on her back
+    const handN = within(shN, [hip[0] - 13, -31], UPPER + FORE - 1);
+    const elbowN = ik(shN, handN, UPPER, FORE, -1);
+    const roll = ((Math.floor((act.roll || 0) / 1.8) % 4) + 4) % 4;
+    pen.part(`barrow${roll}`, [handN[0], handN[1] + 31], clamp(aim * 0.2, -4, 10), [-62, -38, 5, 5], barrow(roll), true);
+    bone(pen, 'armN', shN, elbowN, UPPER, 5.2, upperArm(0));
+    bone(pen, 'foreN', elbowN, handN, FORE, 4.4, forearm);
+    return [handN[0] - 40, handN[1] - 10];
+  }
+  const barn = act.held === 'barndoor';
   const handN = p.low > 0.5 ? turn(neck, tilt, -11, 18) : turn(shN, 0, lerp(lerp(-7.5, -1.5, ready), -14.5, guard) - 6 * bash, lerp(20 - Math.max(0, aim) * 0.04 + 2 * ready, 14, guard) - 5 * bash - 5 * p.arms);
   const elbowN = ik(shN, handN, UPPER, FORE, -1);
   bone(pen, 'armN', shN, elbowN, UPPER, 5.2, upperArm(0));
   bone(pen, 'foreN', elbowN, handN, FORE, 4.4, forearm);
-  pen.part('door', handN, p.low > 0.5 ? 6 : lerp(-lean * 0.5 + 3 - 9 * ready, 2, guard), [-12.5, -26.5, 12.5, 21.5], door, true);
+  if (barn) pen.part('barndoor', handN, p.low > 0.5 ? 6 : lerp(-lean * 0.5 + 3, 2, guard) - 24 * (act.slam || 0), [-18, -34, 19, 28], barnDoor, true);
+  else pen.part('door', handN, p.low > 0.5 ? 6 : lerp(-lean * 0.5 + 3 - 9 * ready, 2, guard), [-12.5, -26.5, 12.5, 21.5], door, true);
   return [handF[0] + av[0] * 16, handF[1] + av[1] * 16];
 }

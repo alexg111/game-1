@@ -14,10 +14,11 @@ const TICK = TUNING.heavy.poolTick;
  * @param {{duration:number, dps:number, radius:number}} pool
  * @param {string|null} element
  * @param {number} power
+ * @param {string|null} by  base id of the weapon that left it, if it was one
  */
-export function addPool(ctx, x, y, pool, element, power) {
+export function addPool(ctx, x, y, pool, element, power, by = null) {
   const ground = surfaceBelow(ctx.level, x, y); // a pool lies on the ground under where the pot burst
-  ctx.pools.push({ id: ctx.nextId++, x, y: ground, r: pool.radius, ttl: pool.duration, dps: pool.dps, element: element || null, power: power || 0, tickT: TICK });
+  ctx.pools.push({ id: ctx.nextId++, x, y: ground, r: pool.radius, ttl: pool.duration, dps: pool.dps, element: element || null, power: power || 0, tickT: TICK, by });
 }
 
 /** Advance this hero's pools one tick. */

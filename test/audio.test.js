@@ -58,6 +58,19 @@ const HEARD = [
   ['shove', { type: FX.EXPLODE, kind: 'dive', r: 95, ...mine }],
   ['boom', { type: FX.EXPLODE, kind: 'cataclysm', r: 75, ...mine }],
   ['archer', { type: FX.SHOT, kind: 'bonearrow', x: 0, y: 0 }],
+  ['axe', { type: FX.SHOT, kind: 'coathanger', ...mine }],
+  ['flutter', { type: FX.SHOT, kind: 'homingpigeons', ...mine }],
+  ['honk', { type: FX.SHOT, kind: 'loosegoose', ...mine }],
+  ['chain', { type: FX.SHOT, kind: 'bellclapper', ...mine }],
+  ['gong', { type: FX.SHOT, kind: 'dinnergong', ...mine }],
+  ['flame', { type: FX.SHOT, kind: 'fireeatersflask', ...mine }],
+  ['squirt', { type: FX.SHOT, kind: 'gravypump', ...mine }],
+  ['shine', { type: FX.SHOT, kind: 'stainedglass', ...mine }],
+  ['jar', { type: FX.SHOT, kind: 'glowwormjar', ...mine }],
+  ['gale', { type: FX.SHOT, kind: 'bottleddraught', ...mine }],
+  ['lid', { type: FX.SHOT, kind: 'dustbinlid', ...mine }],
+  ['sweep', { type: FX.SHOT, kind: 'barndoor', ...mine }],
+  ['shove', { type: FX.EXPLODE, kind: 'bellclapper', r: 85, ...mine }],
   ['hit', { type: FX.HIT, kind: 'rusher', value: 10, ...mine }],
   ['crit', { type: FX.CRIT, kind: 'rusher', value: 20, ...mine }],
   ['kill', { type: FX.KILL, kind: 'rusher', ...mine }],
@@ -243,7 +256,7 @@ test('every sound is short, whole and starts and ends without a click', () => {
 test('the sounds are balanced: what is heard most is quietest, and all of it carries on a phone', () => {
   const loud = Object.fromEntries(Object.entries(SOUNDS).map(([name, sound]) => [name, loudness(phone(render(sound)))]));
   const range = (names, least, most) => { for (const n of names) assert.ok(loud[n] >= least && loud[n] <= most, `${n} is ${loud[n].toFixed(1)} dB, wanted ${least} to ${most}`); };
-  range(['bow', 'archer', 'axe', 'wand', 'staff', 'censer', 'javelin', 'dart', 'harpoon', 'hit', 'jump', 'dodge', 'coin', 'pocket'], -36, -27);
+  range(['bow', 'archer', 'axe', 'wand', 'staff', 'censer', 'javelin', 'dart', 'harpoon', 'flutter', 'honk', 'chain', 'gong', 'flame', 'squirt', 'shine', 'jar', 'gale', 'lid', 'hit', 'jump', 'dodge', 'coin', 'pocket'], -36, -27);
   range(['crit', 'kill', 'shove'], -28, -24);
   range(['hurt', 'boom', 'toll'], -24, -16);
 });

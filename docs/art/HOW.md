@@ -49,6 +49,13 @@ Something that is **swung** never leaves the hand. The shot's event says how wid
 `swingArm` and `jab` in `heroes.js` move the arm, and `slash` in `particles.js` draws the air it went through. The Fletcher's
 two knives take turns. What is in the hand is painted by family, and by itself for the bases in `OWN_LOOK` (`names.js`).
 
+The things in `art/arsenal.js` (a goose, a gong, a wheelbarrow) are painted once for the hand and for the air, and again, larger
+and with company, for the stash in `art/items-arsenal.js`. The families in `ALL_SORTS` have a use in common and not a shape, so each
+base in them is drawn as itself. Whether something thrown is still out comes from the view (`out` in `scene.js`): the hand is empty
+until it is back, and its string or chain is drawn from there (`tether` in `projectiles.js`). A beam is an event ten times a second;
+`drawBeams` in `fx.js` keeps it shining in between, out of the glass. Small hits that come that fast are added up into one number
+four times a second, and no enemy flashes white more than about three times a second.
+
 Everything else done with the hands is a **deed**: a heavy (by its kind), the shove, an ability. `fx.js` remembers the last
 one from its event. `DEEDS` in `art/poses.js` says what the body does with it and where the free hand goes, and `own` in
 `heroes.js` which deeds a class does with its weapon. The next shot takes the hands back at once; the body sees the deed

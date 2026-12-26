@@ -205,7 +205,7 @@ export function stepBody(ctx, input) {
   } else if (h.slamming) {
     h.vx = approach(h.vx, 0, T.hero.accelAir * dt);
   } else {
-    const want = clamp(input.moveX, -1, 1) * stats.moveSpeed * (h.sprintT > 0 ? T.sprint.speed : 1);
+    const want = clamp(input.moveX, -1, 1) * stats.moveSpeed * (h.sprintT > 0 ? T.sprint.speed : 1) * (ctx.bracing ? T.brace.pace : 1);
     h.vx = approach(h.vx, want, (h.onGround ? T.hero.accelGround : T.hero.accelAir) * dt);
   }
 
@@ -313,6 +313,11 @@ function stands(ctx) {
   return true;
 }
 
+/** Something has run into what the hero is holding back: that much more behind it when it is let go. */
+export function windUp(ctx) {
+  ctx.weapon.charge = Math.min(1, ctx.weapon.charge + T.brace.wind);
+}
+
 /**
  * Try to hurt the hero. Nothing happens while down, immune (dodging or just hit) or after the mission ended.
  * @param {Object} ctx
@@ -324,12 +329,18 @@ function stands(ctx) {
 export function hurtHero(ctx, amount, fromX, knock = T.hero.hurtKnockX) {
   const h = ctx.hero;
   if (h.down || h.invulnT > 0 || ctx.over || warded(ctx)) return false;
-  const damage = amount * (1 - ctx.stats.damageReduction) * ctx.help.taken;
+  const braced = ctx.bracing && (fromX - h.x) * h.facing > 0;
+  const damage = amount * (1 - ctx.stats.damageReduction) * ctx.help.taken * (braced ? 1 - ctx.stats.primary.braces : 1);
   h.hp -= damage;
   h.invulnT = T.hero.hurtImmune;
-  h.vx = (h.x >= fromX ? 1 : -1) * knock;
-  h.vy = Math.min(h.vy, -T.hero.hurtKnockY);
-  h.onGround = false;
+  h.vx = (h.x >= fromX ? 1 : -1) * knock * (braced ? T.brace.knock : 1);
+  if (braced) {
+    windUp(ctx);
+    emit(ctx, FX.DEFLECT, h.x + h.facing * 20, h.y - h.h / 2, { hero: ctx.heroId });
+  } else {
+    h.vy = Math.min(h.vy, -T.hero.hurtKnockY);
+    h.onGround = false;
+  }
   h.move = null;
   h.slamming = false;
   emit(ctx, FX.HERO_HURT, h.x, h.y - h.h / 2, { value: damage, hero: ctx.heroId });

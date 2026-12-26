@@ -57,7 +57,13 @@ export const FX = Object.freeze({
  * @typedef {Object} WeaponSpec
  * @property {string} id            base id, used for drawing and naming
  * @property {'auto'|'charge'|'burst'} mode  auto: fires every `interval` while held; charge: hold up to chargeTime, release to fire; burst: burstCount shots burstGap apart, then `interval`
- * @property {'straight'|'arc'|'lob'|'swing'} path   straight: no gravity; arc: thrown, light gravity; lob: heavy gravity, lands; swing: nothing leaves the hand: whoever is in front, as far as speed x life + size and `spread` degrees wide, is struck at once, the nearest first, `pierce` more than one
+ * @property {'straight'|'arc'|'lob'|'swing'|'held'|'flail'|'ring'|'beam'|'plant'|'lance'} path   straight: no gravity; arc: thrown, light gravity; lob: heavy gravity, lands; swing: nothing leaves the hand: whoever is in front, as far as speed x life + size and `spread` degrees wide, is struck at once, the nearest first, `pierce` more than one;
+ *   held: on a string, as long as speed x life: it goes where the aim is while fire is held, and home when it is let go;
+ *   flail: goes round the hero, `orbit` px out, while it is charged, stopping hostile shots, and flies out when it is let go;
+ *   ring: strikes everybody within blastRadius of the hero, whichever way they aim, and draws them in if it has any pull;
+ *   beam: a line that arrives at once, as far as speed x life or the first wall;
+ *   plant: lobbed, stays where it lands and shoots by itself (`sentry`);
+ *   lance: lowered while fire is held, it strikes whoever is in front and does more the faster the hero is going, dodging included
  * @property {number} damage        per projectile, before crits and multipliers
  * @property {number} interval      seconds between shots (auto) or between bursts / charge shots
  * @property {number} count         projectiles per shot; for a swing, each one more than the first makes the blow harder (TUNING.swing.extra)
@@ -81,6 +87,17 @@ export const FX = Object.freeze({
  * @property {number} chop          > 0: something thrown that is swung instead at whoever is this close, px
  * @property {number} barbs         > 0: a hit stays in its target and goes on hurting it, for this share of its damage a second; TUNING.barbs says how long and how many
  * @property {null|{duration:number, radius:number, share:number}} trail  what a projectile leaves on the ground where its flight ends, dealing this share of its damage a second
+ * @property {number} seek          degrees a second a projectile turns by, towards the nearest enemy
+ * @property {number} again         > 0: seconds after which it strikes the same one again; a projectile with it is not used up by what it hits
+ * @property {number} out           > 0: how many may be out at once (counting `count` together as one); of what is planted, the oldest makes room
+ * @property {boolean} homeward     a projectile comes back to the hand at the end of its flight, striking again on the way
+ * @property {number} hops          how many more enemies a projectile goes on to, from one to the next
+ * @property {number} orbit         flail: how far out it goes round, px
+ * @property {number} ramp          beam: this share more damage for every second it stays on the same target, for TUNING.beam.hold seconds
+ * @property {number} braces        > 0: while it is held back a shield is up in front, this share of any blow from there is kept off, and every blow winds the charge up
+ * @property {boolean} carry        lance: whoever is struck is taken along
+ * @property {boolean} swats        a projectile that turns hostile shots round
+ * @property {null|{life:number, every:number, range:number}} sentry  plant: how long it stands, how often it shoots and how far
  * @property {string|null} element  one of ELEMENT or null
  * @property {number} elementPower  strength of the element's status effect; 1 is the baseline
  */
@@ -342,9 +359,9 @@ export const NO_PERKS = Object.freeze({
  * @property {SpawnerView[]} spawners
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
  * @property {{id:number, kind:string, x:number, y:number, vx:number, vy:number, deflected:boolean}[]} shots  hostile projectiles; kind names the look ('bonearrow', or the Sexton's 'clod' and 'ripple')
- * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), the ability id ('volley', 'cataclysm'), 'wave' for the shockwave perk, or 'orbitgold' for the coins of the orbitGold power
+ * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), the ability id ('volley', 'cataclysm'), 'wave' for the shockwave perk, 'glowworm' for what a planted jar shoots, or 'orbitgold' for the coins of the orbitGold power
  * @property {{id:number, kind:string, x:number, y:number, amount:number, rarity:number, ttl:number}[]} pickups  this hero's own pickups; (x, y) is the centre of a 12 px box, so 6 px above what it rests on
- * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null}[]} areas  lingering areas. 'telegraph' (a blast about to happen) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly; one without an element is a swarm of bees) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'banner': the foot of a Bulwark's pole, and how far from it heroes are covered. 'volley' and 'cataclysm': the middle of the strip at ground height, r is half its length
+ * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null, by:string|null}[]} areas  lingering areas; `by` is the base id of the weapon a pool is from, null for anything else. 'telegraph' (a blast about to happen) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly; one without an element is a swarm of bees, or, by the gravypump, gravy) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'banner': the foot of a Bulwark's pole, and how far from it heroes are covered. 'volley' and 'cataclysm': the middle of the strip at ground height, r is half its length
  * @property {FxEvent[]} events   everything that happened since the previous view() call
  * @property {HudView} hud
  */
@@ -422,7 +439,7 @@ export const NO_PERKS = Object.freeze({
  * @property {string} [kind]    enemy type, pickup kind, weapon id or ability id; for a dodge or a jump, the move (HeroStats.groundMove, airMove)
  * @property {string|null} [element]
  * @property {number} [r]       radius for explosions; for 'heavy', how far the weapon reaches (a bolt's length, otherwise its blast radius)
- * @property {number} [arc]     for the shot of a weapon that swings: how wide it went, in degrees; `r` is then how far it reached
+ * @property {number} [arc]     for the shot of a weapon that swings: how wide it went, in degrees; `r` is then how far it reached. 0 for a beam, which got as far as `r`
  * @property {string} [hero]    hero id involved
  * @property {number} [zone]    for 'gateOpen': the encounter that has been won
  */

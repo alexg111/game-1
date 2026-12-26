@@ -84,6 +84,51 @@ export const SOUNDS = {
     { hz: 610, decay: 0.12, level: 0.4 }, { hz: 1490, decay: 0.09, level: 0.25 },
     { hz: 1900, q: 4, decay: 0.035, strikes: 12, over: 0.34, at: 0.05, stray: 0.25, level: 0.55 },
   ] },
+  flutter: { level: 0.12, max: 2, layers: [ // a pigeon, leaving
+    { hz: [1100, 1900], q: 1.1, decay: 0.05, attack: 0.012, strikes: 5, over: 0.26, stray: 0.12 },
+    { hz: [430, 560], decay: 0.09, attack: 0.02, strikes: 2, over: 0.16, at: 0.05, level: 0.4 },
+  ] },
+  honk: { level: 0.2, max: 1, layers: [ // a goose, arriving
+    { hz: [430, 330], decay: 0.24, attack: 0.02, level: 0.8 }, { hz: [860, 650], decay: 0.24, attack: 0.02, level: 0.9 },
+    { hz: [1290, 980], decay: 0.2, attack: 0.02, level: 0.7 }, { hz: [1720, 1300], decay: 0.15, attack: 0.02, level: 0.4 },
+    { hz: [2200, 1500], q: 2.4, decay: 0.16, attack: 0.02, level: 0.5 },
+  ] },
+  chain: { level: 0.17, max: 1, layers: [ // links running out, with something heavy at the end of them
+    { hz: [380, 760], q: 0.9, decay: 0.34, attack: 0.05 },
+    { hz: 2350, decay: 0.05, strikes: 9, over: 0.3, stray: 0.25, level: 0.5 }, { hz: 3480, decay: 0.04, strikes: 9, over: 0.3, at: 0.015, stray: 0.25, level: 0.35 },
+    { hz: 444, decay: 0.4, level: 0.25 },
+  ] },
+  gong: { level: 0.17, max: 2, vary: 0.02, layers: [ // supper
+    { hz: 196, decay: 1.1, attack: 0.02, level: 0.45 }, { hz: 311, decay: 1.05, attack: 0.03, level: 0.6 }, { hz: 318, decay: 0.95, attack: 0.03, level: 0.5 },
+    { hz: 466, decay: 0.8, attack: 0.05, level: 0.45 }, { hz: 702, decay: 0.6, attack: 0.07, level: 0.4 }, { hz: 1130, decay: 0.45, attack: 0.09, level: 0.25 },
+    { hz: 900, q: 0.8, decay: 0.05, level: 0.7 },
+  ] },
+  flame: { level: 0.13, max: 2, layers: [ // a mouthful of it going up
+    { hz: [340, 620], q: 0.5, decay: 0.34, attack: 0.07 },
+    { hz: [1500, 900], q: 0.7, decay: 0.26, attack: 0.05, level: 0.6 },
+    { hz: 2600, q: 3, decay: 0.02, strikes: 5, over: 0.24, stray: 0.6, level: 0.4 },
+  ] },
+  squirt: { level: 0.12, max: 2, layers: [ // brass, a plunger, and something thick
+    { hz: [520, 1250], q: 1.8, decay: 0.16, attack: 0.03 },
+    { hz: [330, 210], decay: 0.1, at: 0.05, level: 0.5 },
+    { hz: [900, 480], q: 3, decay: 0.05, strikes: 3, over: 0.12, at: 0.06, stray: 0.3, level: 0.5 },
+  ] },
+  shine: { level: 0.08, max: 2, vary: 0.02, layers: [ // light, if light were a sound: a wet finger round a glass, and something beginning to singe
+    { hz: 1046, decay: 0.26, attack: 0.07, level: 0.7 }, { hz: 1052, decay: 0.26, attack: 0.07, level: 0.5 }, { hz: 2093, decay: 0.2, attack: 0.07, level: 0.25 },
+    { hz: 4200, q: 2, decay: 0.2, attack: 0.05, level: 0.35 },
+  ] },
+  jar: { level: 0.14, max: 1, layers: [ // glass, put down with more care than usual
+    { hz: 1780, decay: 0.16, level: 0.7 }, { hz: 3120, decay: 0.1, level: 0.4 }, { hz: 620, decay: 0.05, level: 0.5 },
+    { hz: [2400, 3400], q: 2, decay: 0.06, strikes: 4, over: 0.2, at: 0.05, stray: 0.4, level: 0.3 },
+  ] },
+  gale: { level: 0.12, max: 2, layers: [ // a window somebody has left open
+    { hz: [620, 1050], q: 2.2, decay: 0.36, attack: 0.09 },
+    { hz: [1900, 1300], q: 1.2, decay: 0.3, attack: 0.08, level: 0.45 },
+  ] },
+  lid: { level: 0.16, max: 1, layers: [ // tin, thrown with a clear conscience
+    { hz: 690, decay: 0.32, level: 0.6 }, { hz: 1130, decay: 0.28, level: 0.55 }, { hz: 1840, decay: 0.2, level: 0.4 }, { hz: 2970, decay: 0.12, level: 0.3 },
+    { hz: [700, 1300], q: 1.2, decay: 0.26, attack: 0.04, level: 0.7 },
+  ] },
   hit: { level: 0.3, max: 2, layers: bone },
   crit: { level: 0.34, max: 1, layers: [...bone, ...pan(0, 0.6)] },
   kill: { level: 0.4, max: 3, layers: [ // bones going down in a heap, and last of all the saucepan
@@ -157,6 +202,19 @@ const HEARD = {
   [`${FX.SHOT}:javelin`]: 'javelin',
   [`${FX.SHOT}:dart`]: 'dart',
   [`${FX.SHOT}:harpoon`]: 'harpoon',
+  [`${FX.SHOT}:string`]: 'axe',
+  [`${FX.SHOT}:homingpigeons`]: 'flutter',
+  [`${FX.SHOT}:loosegoose`]: 'honk',
+  [`${FX.SHOT}:bellclapper`]: 'chain',
+  [`${FX.SHOT}:dinnergong`]: 'gong',
+  [`${FX.SHOT}:fireeatersflask`]: 'flame',
+  [`${FX.SHOT}:gravypump`]: 'squirt',
+  [`${FX.SHOT}:glass`]: 'shine',
+  [`${FX.SHOT}:glowwormjar`]: 'jar',
+  [`${FX.SHOT}:bottleddraught`]: 'gale',
+  [`${FX.SHOT}:dustbinlid`]: 'lid',
+  [`${FX.SHOT}:barndoor`]: 'sweep',
+  [`${FX.SHOT}:charge`]: null, // whoever it meets is heard
   [FX.HIT]: 'hit',
   [FX.CRIT]: 'crit',
   [FX.KILL]: 'kill',
@@ -169,6 +227,8 @@ const HEARD = {
   [`${FX.EXPLODE}:rally`]: null,
   [`${FX.EXPLODE}:bulwark`]: 'shove', // a pole going into the ground is much the same as a plank going into somebody
   [`${FX.EXPLODE}:hammer`]: 'shove',
+  [`${FX.EXPLODE}:bellclapper`]: 'shove',
+  [`${FX.EXPLODE}:dinnergong`]: null, // it has been heard
   [`${FX.EXPLODE}:dive`]: 'shove',
   [`${FX.EXPLODE}:ward`]: 'shove',
   [`${FX.EXPLODE}:remark`]: null,

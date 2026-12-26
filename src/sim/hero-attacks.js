@@ -4,79 +4,33 @@ import { ELEMENT, ENEMY, FX } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
 import { emit } from './fx.js';
 import { clamp, weaponReach } from '../shared/math.js';
-import { segmentBoxEntry } from './level.js';
 import { bounce } from './hero-body.js';
-import { blastAt, blowOf, dealDamage, eachTargetInCircle, eachTargetInCone } from './hero-damage.js';
+import { blastAt, blowOf, dealDamage, eachTargetInCircle } from './hero-damage.js';
+import { beam, letFly, outThere, plantRoom, ring, stepLance, whirl } from './arsenal.js';
+import { DEG, PIERCE_ALL, chest, harder, inFront, lobVelocity, muzzle, roll } from './blows.js';
 import { addPool } from './pools.js';
 import { addProjectile, pushOf, setOff, splitOff } from './projectiles.js';
 
 const T = TUNING;
-const DEG = Math.PI / 180;
 const EPS = 1e-9;
-const MUZZLE = 18; // px from the chest to the muzzle flash
 const SCATTER = 0.04; // random scatter of a fanned shot, as a share of its spread
-const PIERCE_ALL = 999;
+const FALLS = new Set(['arc', 'lob', 'plant']);
+const BY_THE_DOZEN = new Set(['straight', 'arc', 'lob']); // what a dodge burst can throw a ring of
 const SPLINTER = { speed: 1000, size: 4 }; // what the splitOnHit perk throws off the first thing a swing strikes
 const LEFT_SPINNING = 20; // px: the size of what the lingers power leaves in the air after a swing
 
 /** Fresh weapon state for a hero. */
 export function createWeapon() {
-  return { cd: 0, charge: 0, charging: false, burstLeft: 0, burstT: 0, shots: 0, firing: false, back: null };
-}
-
-/**
- * Launch velocity for something thrown from (x0, y0) to land at (tx, ty): the low arc if the point is in
- * reach, otherwise 45 degrees toward it.
- */
-export function lobVelocity(x0, y0, tx, ty, speed, gravity) {
-  const dx = tx - x0;
-  const up = y0 - ty;
-  const adx = Math.abs(dx);
-  const v2 = speed * speed;
-  const disc = v2 * v2 - gravity * (gravity * adx * adx + 2 * up * v2);
-  let angle;
-  if (adx < 1) angle = Math.PI / 2;
-  else if (disc < 0) angle = Math.PI / 4;
-  else angle = Math.atan2(v2 - Math.sqrt(disc), gravity * adx);
-  const dir = dx >= 0 ? 1 : -1;
-  return { vx: Math.cos(angle) * speed * dir, vy: -Math.sin(angle) * speed };
-}
-
-/** Where the muzzle flash shows, along the aim. */
-export function muzzle(hero) {
-  return { x: hero.x + Math.cos(hero.aim) * MUZZLE, y: hero.y - T.hero.muzzleY + Math.sin(hero.aim) * MUZZLE };
-}
-
-/**
- * Where projectiles start: the middle of the chest, not the muzzle, so that an enemy standing right on top
- * of the hero is still hit.
- */
-export function chest(hero) {
-  return { x: hero.x, y: hero.y - T.hero.muzzleY };
-}
-
-/** What one shot or swing of the primary is worth: the roll for a critical hit, and everything that hangs on it. */
-function roll(ctx, { charge = 0, blast = null, mult = 1 }) {
-  const { stats } = ctx;
-  const { primary: spec, perks } = stats;
-  const crit = ctx.rng.next() < stats.critChance;
-  const plain = spec.damage * (1 + (spec.chargeMult - 1) * charge) * (blast ? blast.mult : 1) * mult;
-  const weight = clamp(plain / blowOf(stats), ...T.chillWeight);
-  return {
-    crit,
-    damage: plain * (crit ? stats.critMult : 1),
-    pierce: crit && perks.critPierce ? PIERCE_ALL : spec.pierce + (charge >= 1 ? 3 : 0),
-    chill: spec.chill * weight,
-    power: spec.elementPower * (spec.element === ELEMENT.FROST ? weight : 1),
-  };
+  return { cd: 0, charge: 0, charging: false, burstLeft: 0, burstT: 0, shots: 0, firing: false, holding: false, fresh: false, pace: 1, back: null, struck: new Map(), focus: { id: 0, t: 0 } };
 }
 
 /**
  * One primary projectile along `angle` (radians). `charge` is 0..1 for charge weapons; `blast` is the
- * nthShotBlast perk when this shot is the nth, `calls` the callDown power likewise; `mult` a multiplier on its damage.
+ * nthShotBlast perk when this shot is the nth, `calls` the callDown power likewise; `mult` a multiplier on its damage; `more`
+ * whatever else the projectile is to have.
  * @returns {Object} the projectile
  */
-export function spawnPrimary(ctx, x, y, angle, { charge = 0, blast = null, calls = null, mult = 1 } = {}) {
+export function spawnPrimary(ctx, x, y, angle, { charge = 0, blast = null, calls = null, mult = 1 } = {}, more = null) {
   const { primary: spec, perks } = ctx.stats;
   const { crit, damage, pierce, chill, power } = roll(ctx, { charge, blast, mult });
   const wide = 1 + T.chargeWiden * charge;
@@ -85,7 +39,7 @@ export function spawnPrimary(ctx, x, y, angle, { charge = 0, blast = null, calls
     x, y,
     vx: Math.cos(angle) * spec.speed,
     vy: Math.sin(angle) * spec.speed,
-    gravity: spec.path === 'straight' ? 0 : spec.gravity,
+    gravity: FALLS.has(spec.path) ? spec.gravity : 0,
     life: spec.life,
     size: spec.size,
     grow: (spec.grow || 0) * wide,
@@ -103,27 +57,23 @@ export function spawnPrimary(ctx, x, y, angle, { charge = 0, blast = null, calls
     worsens: perks.pierceGrowth,
     element: spec.element,
     power,
-    lands: spec.path === 'lob',
+    lands: spec.path === 'lob' || spec.path === 'plant',
+    seek: spec.seek || 0,
+    again: spec.again || 0,
+    hops: spec.hops || 0,
+    swats: spec.swats === true,
+    counts: spec.out > 0,
     cause: 'hit',
     split: perks.splitOnHit,
-    returns: perks.returning,
+    returns: perks.returning || spec.homeward === true,
+    better: perks.returning && spec.homeward ? 1 + T.swing.back : 1,
     calls,
     critBlast: crit ? perks.critBlast : null,
     skips: perks.skips,
     hearsay: perks.hearsay,
     lingers: perks.lingers,
+    ...more,
   });
-}
-
-/** Whoever is in front with no wall between, as [distance, target], the nearest first; bones on the ground come after anybody still up. */
-function inFront(ctx, reach, arc) {
-  const from = chest(ctx.hero);
-  const found = [];
-  eachTargetInCone(ctx, from.x, from.y, ctx.hero.aim, (arc / 2) * DEG, reach, T.swing.near, (e, d) => {
-    if (ctx.level.solids.some((s) => segmentBoxEntry(from.x, from.y, e.x, e.y - e.h / 2, s.x0, s.y0, s.x1, s.y1) >= 0)) return;
-    found.push([e.type === ENEMY.PILE ? d + reach : d, e]);
-  });
-  return found.sort((a, b) => a[0] - b[0]);
 }
 
 /**
@@ -135,7 +85,7 @@ function inFront(ctx, reach, arc) {
 function swing(ctx, reach, arc, { charge = 0, blast = null, mult = 1, back = false, all = false } = {}) {
   const h = ctx.hero;
   const { primary: spec, perks } = ctx.stats;
-  const hit = roll(ctx, { charge, blast, mult: mult * (1 + (Math.max(1, spec.count) - 1) * T.swing.extra) });
+  const hit = roll(ctx, { charge, blast, mult: mult * harder(spec) });
   const shared = { kind: spec.id, element: spec.element, power: hit.power, chill: hit.chill, crit: hit.crit, cause: 'hit', knockback: spec.knockback };
   const struck = inFront(ctx, reach, arc).slice(0, all ? undefined : 1 + hit.pierce).map(([, e]) => e);
   let { damage } = hit;
@@ -162,7 +112,7 @@ function swing(ctx, reach, arc, { charge = 0, blast = null, mult = 1, back = fal
     if (perks.splitOnHit > 0) splitOff(ctx, { ...shared, damage: hit.damage, split: perks.splitOnHit, vx: Math.cos(h.aim), vy: Math.sin(h.aim), speed: SPLINTER.speed, size: SPLINTER.size, gravity: 0 }, first, x, y);
   }
   if (!back) {
-    if (perks.returning) ctx.weapon.back = { t: T.swing.backAfter, reach, arc, charge };
+    if (perks.returning) ctx.weapon.back = { t: T.swing.backAfter, strike: () => swing(ctx, reach, arc, { charge, mult: T.swing.back, back: true }) };
     if (perks.lingers) {
       const from = chest(h);
       addProjectile(ctx, {
@@ -184,8 +134,9 @@ export function attackHaste(ctx) {
 
 /** Perk dodgeBurst: a ring of primary projectiles around the hero, or one swing all the way round. */
 export function fireRing(ctx, count) {
-  if (ctx.stats.primary.path === 'swing') {
-    swing(ctx, weaponReach(ctx.stats.primary), 360, { back: true, all: true });
+  const spec = ctx.stats.primary;
+  if (!BY_THE_DOZEN.has(spec.path) || spec.again > 0 || spec.homeward) {
+    swing(ctx, spec.path === 'swing' ? weaponReach(spec) : T.round, 360, { back: true, all: true });
     return;
   }
   const from = chest(ctx.hero);
@@ -247,6 +198,7 @@ function shoot(ctx, charge) {
   const spec = ctx.stats.primary;
   const w = ctx.weapon;
   w.shots += 1;
+  w.fresh = false;
   const { nthShotBlast, callDown, nthShotFan } = ctx.stats.perks;
   const due = (perk) => (perk && w.shots % perk.n === 0 ? perk : null); // the perks that wait for every nth shot
   const blast = due(nthShotBlast);
@@ -258,6 +210,18 @@ function shoot(ctx, charge) {
   }
   if (spec.chop > 0 && inFront(ctx, spec.chop, T.swing.chopArc).length > 0) {
     swing(ctx, spec.chop, T.swing.chopArc, { charge, blast });
+    return;
+  }
+  if (spec.path === 'ring') {
+    ring(ctx, { charge, blast });
+    return;
+  }
+  if (spec.path === 'beam') {
+    beam(ctx, blast);
+    return;
+  }
+  if (spec.path === 'flail' || spec.path === 'held' || spec.path === 'plant') {
+    letFly(ctx, spawnPrimary, { charge, blast, calls });
     return;
   }
   const from = chest(h);
@@ -287,18 +251,32 @@ export function stepPrimary(ctx, input) {
   const w = ctx.weapon;
   const spec = ctx.stats.primary;
   const h = ctx.hero;
-  const step = ctx.dt * attackHaste(ctx);
-  const can = !h.down && !ctx.over && (ctx.stats.attackWhileDodging || h.move === null);
+  w.pace = attackHaste(ctx); // read by whatever is out there as well
+  const step = ctx.dt * w.pace;
+  const can = !h.down && !ctx.over && (ctx.stats.attackWhileDodging || h.move === null || spec.path === 'lance');
   const fire = input.fire && can;
   if (w.cd > 0) w.cd -= step;
   w.firing = false;
-  if (w.back) { // perk returning: the last swing on its way back
+  w.fresh = fire && (w.fresh || !w.holding); // pressed anew, and nothing has come of it yet
+  w.holding = fire; // read by whatever is out on a string
+  if (w.back) { // perk returning: the last blow on its way back
     w.back.t -= step;
     if (w.back.t <= EPS) {
-      const { reach, arc, charge } = w.back;
+      const { strike } = w.back;
       w.back = null;
-      if (can) swing(ctx, reach, arc, { charge, mult: T.swing.back, back: true });
+      if (can) strike();
     }
+  }
+  if (spec.path === 'lance') {
+    w.firing = fire;
+    if (fire) stepLance(ctx);
+    return;
+  }
+  const free = !(spec.out > 0) || (spec.path === 'plant' ? w.fresh || outThere(ctx).length < plantRoom(spec) : outThere(ctx).length <= (spec.out - 1) * Math.max(1, spec.count)); // is one to be had, or are they all out? One more of what stands about takes the place of the oldest, but only when it is asked for
+  if (!free) {
+    w.firing = fire && spec.path === 'held';
+    if (w.cd < 0) w.cd = 0;
+    return;
   }
 
   if (spec.mode === 'charge') {
@@ -306,6 +284,7 @@ export function stepPrimary(ctx, input) {
       w.charging = true;
       w.firing = true;
       w.charge = Math.min(1, w.charge + step / spec.chargeTime);
+      if (spec.path === 'flail') whirl(ctx);
     } else if (w.charging) {
       if (can) shoot(ctx, w.charge);
       w.charging = false;
@@ -339,12 +318,13 @@ export function stepPrimary(ctx, input) {
   if (!fire && w.cd < 0) w.cd = 0; // no banked shots
 }
 
-/** Raise or lower the shield: it is up while the hero is not attacking (or, with the shieldWall perk, whatever they do). */
+/** Raise or lower the shield: it is up while the hero is not attacking, or is holding back something that braces (or, with the shieldWall perk, whatever they do). */
 export function stepShield(ctx) {
   const { stats, hero: h } = ctx;
   if (ctx.weapon.firing) ctx.attackedAt = ctx.t;
+  ctx.bracing = ctx.weapon.charging && stats.primary.braces > 0;
   ctx.shieldUp = stats.shield !== null && !h.down && h.move === null
-    && (stats.perks.shieldWall || ctx.t - ctx.attackedAt >= T.shield.raise);
+    && (ctx.bracing || stats.perks.shieldWall || ctx.t - ctx.attackedAt >= T.shield.raise);
 }
 
 /** Is a hostile shot at the hero stopped by the shield? It is when it comes at the front, not too steeply. */

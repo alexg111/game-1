@@ -7,7 +7,7 @@ import { circleHitsFeetBox, feetBoxOverlap } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { solidAt } from './level.js';
 import { emit } from './fx.js';
-import { hitHeight, hurtHero } from './hero-body.js';
+import { hitHeight, hurtHero, windUp } from './hero-body.js';
 import { answerShot, deflectShot, shieldStops } from './hero-attacks.js';
 import { dealDamage, reportStruck } from './hero-damage.js';
 
@@ -49,6 +49,7 @@ export function stepShots(ctx) {
     s.y += s.vy * dt;
     s.life -= dt;
     if (s.life <= 0 || s.x < -60 || s.x > level.width + 60 || solidAt(level, s.x, s.y)) continue;
+    if (!s.deflected && ctx.projectiles.some((p) => p.swats && Math.hypot(p.x - s.x, p.y - s.y) <= p.size + s.size + 4)) deflectShot(ctx, s);
     if (s.deflected) {
       const target = firstTargetTouching(ctx, s);
       if (target) {
@@ -57,6 +58,7 @@ export function stepShots(ctx) {
       }
     } else if (!h.down && circleHitsFeetBox(s.x, s.y, s.size, h.x, h.y, h.w, hitHeight(h))) {
       if (shieldStops(ctx, s)) {
+        if (ctx.bracing) windUp(ctx);
         answerShot(ctx, s);
         if (!ctx.stats.perks.shieldWall) {
           emit(ctx, FX.DEFLECT, s.x, s.y, { kind: s.kind, hero: ctx.heroId });

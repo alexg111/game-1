@@ -236,6 +236,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     help: createHelp(),
     attackedAt: -99,
     shieldUp: false,
+    bracing: false, // behind a weapon held back that is a shield as well
     fervor: createFervor(),
     shoveCd: 0,
     clapAt: 0, // when the thunderclap perk is next ready

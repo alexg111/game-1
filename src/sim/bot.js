@@ -6,7 +6,7 @@
 // Tests drive whole missions with it; so can browser smoke tests.
 
 import { ENEMY, MISSION_STATE, PICKUP } from '../shared/contracts.js';
-import { weaponReach } from '../shared/math.js';
+import { upClose, weaponReach } from '../shared/math.js';
 import { hash32 } from '../shared/rng.js';
 import { ENEMIES, SPAWNER, bodyHeight } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
@@ -138,7 +138,9 @@ export function botInput(view, stats) {
   const weapon = stats ? stats.primary : null;
   const shotSpeed = weapon ? weapon.speed : SHOT_SPEED;
   const shotDrop = weapon && weapon.path === 'arc' ? weapon.gravity : 0; // a lobbed weapon is aimed by the simulation itself
-  const brawler = Boolean(weapon) && weapon.path === 'swing'; // it has to be close to do anything, so it goes and gets close
+  const brawler = Boolean(weapon) && upClose(weapon); // it has to be close to do anything, so it goes and gets close
+  const tilts = Boolean(weapon) && weapon.path === 'lance';
+  const standing = weapon && weapon.path === 'plant' ? view.projectiles.filter((p) => p.kind === weapon.id && Math.abs(p.x - me.x) < 450).length : 0; // of what it has put down, near enough to matter
   const range = brawler ? weaponReach(weapon) + 20 : weapon ? Math.min(RANGE, weaponReach(weapon) * (shotDrop > 0 ? 0.75 : 0.92)) : RANGE;
   const standOff = Math.min(STAND_OFF, range * 0.6);
   const falls = weapon && weapon.path !== 'straight' ? weapon.gravity : 0;
@@ -151,7 +153,7 @@ export function botInput(view, stats) {
   const health = me.hp / me.maxHp;
   const floor = zone.floor === undefined ? mission.groundY : zone.floor;
   const tooHigh = brawler ? (zone.floor === undefined ? JUMP_REACH + range * 0.5 - 12 : 40) // struck from below in open country; in a tower there is always a way up
-    : falls > 0 ? Math.min(TOO_HIGH, 0.35 * shotSpeed * shotSpeed / falls) : TOO_HIGH;
+    : falls > 0 ? Math.min(TOO_HIGH, 0.35 * shotSpeed * shotSpeed / falls) : Math.min(TOO_HIGH, range * 0.7);
   const onGround = me.anim !== 'jump' && me.anim !== 'fall' && me.anim !== 'glide' && me.anim !== 'slam';
   const gate = view.gates.find((g) => !g.open) || null;
   const wallRight = gate && zone.floor === undefined ? gate.x - 30 : mission.width - 20;
@@ -304,11 +306,11 @@ export function botInput(view, stats) {
     const sin = Math.sin(wobble);
     input.aimX = me.x + dx * cos - dy * sin;
     input.aimY = eyeY + dx * sin + dy * cos;
-    input.fire = me.charge < 1; // charge weapons: let go at full charge
+    input.fire = weapon && weapon.path === 'plant' ? press && standing < weapon.out : me.charge < 1; // charge weapons: let go at full charge
   } else if (prey) { // on the way there, winding up already if the weapon wants it
     input.aimX = prey.x;
     input.aimY = prey.y;
-    input.fire = weapon.mode === 'charge';
+    input.fire = weapon.mode === 'charge' || tilts;
   }
 
   // ---- where to stand
@@ -338,7 +340,8 @@ export function botInput(view, stats) {
   } else if (food) {
     wish = Math.abs(food.x - me.x) < 12 ? 0 : food.x > me.x ? 1 : -1;
   } else if (prey) {
-    wish = band(prey.x, 0, range * 0.6);
+    const past = Math.abs(prey.x - me.x) < 170 && Math.abs(me.vx) > 60;
+    wish = tilts ? Math.sign(past ? me.vx : prey.x - me.x) || 1 : band(prey.x, 0, range * 0.6); // with something to run at people with, it runs on past them
     if (prey.flies && Math.abs(prey.x - me.x) < 60 && prey.d > range) leap = true;
   } else if ((objective.lock === 'graves' || objective.lock === 'bell') && goalSpawner) {
     wish = brawler ? band(goalSpawner.x, 0, range * (goalSpawner.y < me.y - 40 ? 0.3 : 0.7)) : band(goalSpawner.x, standOff - 90, standOff + 90);
@@ -350,7 +353,7 @@ export function botInput(view, stats) {
     // press on to the middle, where the champion appears; then let it come, and keep out of its charge
     if (!champion) wish = 1;
     else if (brawler) wish = band(champion.x, 0, range * 0.7);
-    else if (Math.abs(champion.x - me.x) < CHAMPION_NEAR) wish = champion.x > me.x ? -1 : 1;
+    else if (Math.abs(champion.x - me.x) < Math.min(CHAMPION_NEAR, range * 0.8)) wish = champion.x > me.x ? -1 : 1;
   } else if (target && !target.spawner && target.d < 300) {
     wish = 0; // finish what is in front first
   } else {
@@ -423,6 +426,10 @@ export function botInput(view, stats) {
     }
   }
   input.moveX = move;
+  if (tilts && move !== 0 && !(target && (target.x - me.x) * move > 0)) { // facing the way it runs
+    input.aimX = me.x + move * 200;
+    input.aimY = eyeY;
+  }
 
   // ---- jumping: tap on the ground, hold while rising for full height, tap again in the air if still in trouble
   if (drop) {
@@ -444,6 +451,7 @@ export function botInput(view, stats) {
     input.aimX = me.x - me.facing * 100; // turn on whoever is behind
   }
   if (onGround && ((hugging >= 4 && !brawler) || flee !== 0)) input.dodge = press;
+  if (tilts && onGround && prey && prey.d < 230 && prey.d > 90 && (prey.x - me.x) * move > 0) input.dodge = press;
   if (onGround && through !== 0) {
     input.moveX = through;
     input.dodge = press;

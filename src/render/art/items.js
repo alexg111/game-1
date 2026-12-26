@@ -4,6 +4,7 @@
 import { LEGENDARIES } from '../../data/legendaries.js';
 import { kettleHelm } from './props.js';
 import * as arms from './items-arms.js';
+import * as arsenal from './items-arsenal.js';
 import * as hexers from './items-hexer.js';
 import * as legends from './items-legends.js';
 import * as melee from './items-melee.js';
@@ -25,6 +26,10 @@ const PLACED = {
   chapelcenser: [3.3, -4, 0.86], kippersmoker: [0.4, -4.6, 0.87],
   javelin: [1.4, -1, 0.94], churchrailing: [-3.1, 3.9, 0.79], wardarts: [-0.1, -5.3, 0.98], taverndarts: [-6.1, 0.9, 0.9],
   harpoon: [0.3, -2.8, 0.85], boathook: [1.3, -1.4, 0.87],
+  champconker: [-3.8, -2.0, 0.99], coathanger: [2.2, 9.8, 1.02], homingpigeons: [1.2, 3.8, 0.93], loosegoose: [-1.0, -1.6, 0.8],
+  bellclapper: [-0.4, 2.1, 1.05], dinnergong: [6.1, -0.7, 0.93], fireeatersflask: [-5.9, 3.4, 0.82], gravypump: [1.1, 5.6, 0.93],
+  burningglass: [2.9, -0.1, 0.96], stainedglass: [-0.1, -6.5, 0.9], glowwormjar: [0.0, -1.5, 1.13], bottleddraught: [-6.1, -10.0, 0.75],
+  dustbinlid: [-0.1, -0.3, 0.97], barndoor: [-1.6, 0.3, 1.01], curtainpole: [0.3, -2.0, 0.97], wheelbarrow: [0.1, -3.1, 0.86],
   firepot: [0.7, -0.9, 0.94], ballistabolt: [-2.2, 2.6, 0.92], thunderhorn: [-2.2, 1.4, 0.97], powderkeg: [0.7, -1.1, 0.97],
   poachershood: [-1.1, 2, 0.93], tincirclet: [-0.2, -4.4, 1.12], kettlehelm: [-3.8, -1, 1.03],
   quiltedcoat: [-0.2, 3.5, 0.99], ringmail: [-0.2, 1.2, 0.99], dentedplate: [-0.2, 0.9, 0.97],
@@ -54,7 +59,7 @@ const WHOLE = new Set(['lastloaf', 'misersknuckle']);
 
 /** Painters of (ctx, kit) by item base id, and by legendary id. The kit is a figure's (KF): the parts of a thing shadow each other. */
 export const ITEM_ART = Object.fromEntries(
-  Object.entries({ ...weapons, ...arms, ...melee, ...hexers, ...wardens, ...worn, ...wardrobe, ...trinkets, kettlehelm: kettleHelm })
+  Object.entries({ ...weapons, ...arms, ...melee, ...arsenal, ...hexers, ...wardens, ...worn, ...wardrobe, ...trinkets, kettlehelm: kettleHelm })
     .filter(([id]) => PLACED[id]) // the rest are parts these files share
     .map(([id, painter]) => [id, place(id, painter)]),
 );

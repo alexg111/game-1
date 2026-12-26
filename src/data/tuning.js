@@ -69,6 +69,13 @@ export const TUNING = Object.freeze({
   // near: whoever is this close is struck wherever the swing is aimed. extra: each projectile more than one makes a blow this much
   // harder. back: what a swing that comes back is worth, `backAfter` seconds later. chopArc: how wide a thrown weapon chops, degrees
   swing: Object.freeze({ near: 24, extra: 0.4, back: 0.5, backAfter: 0.16, chopArc: 110 }),
+  round: 130, // how far the blow goes that a dodge burst becomes with a weapon there is no throwing eight of
+  lance: Object.freeze({ full: 330, least: 0.15, most: 2.6 }), // the speed it does its own damage at, px/s; and the least and most of it
+  brace: Object.freeze({ pace: 0.5, wind: 0.25, knock: 0.3 }), // behind something held back: how fast the hero goes, what a blow winds it up by, how much of the knock is felt
+  beam: Object.freeze({ hold: 2 }), // seconds on the same one until it is at its hottest
+  seek: Object.freeze({ range: 460 }),
+  hops: Object.freeze({ reach: 300 }),
+  flail: Object.freeze({ turn: 11, flat: 0.4 }), // radians a second round the hero, seen a little from above
   barbs: Object.freeze({ time: 3, max: 6 }), // how long they stay in, counted from the last, and how many count
   chillWeight: Object.freeze([0.4, 2]), // a hit chills by how heavy it is against the hero's blow, between these
 

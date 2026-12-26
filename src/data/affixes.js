@@ -62,16 +62,16 @@ export const AFFIXES = deepFreeze([
   { id: 'extraProjectile', group: 'offense', slots: ['primary'], min: 1, max: 1, scale: 'fixed', step: 1, weight: 0.5,
     prefix: 'Generous', suffix: 'of One More',
     mods: [{ stat: 'primary.count', op: 'add' }, { stat: 'primary.spread', op: 'add', value: 8 }] },
-  { id: 'pierce', group: 'offense', slots: ['primary'], min: 1, max: 1, scale: 'step', step: 1, weight: 1,
+  { id: 'pierce', group: 'offense', slots: ['primary'], min: 1, max: 1, scale: 'step', step: 1, weight: 1, fits: (w) => w.path !== 'ring' && w.path !== 'held' && !(w.seek > 0 && w.again > 0), // those do not stop at the first as it is
     prefix: 'Thorough', suffix: 'of Following Through',
     mods: [{ stat: 'primary.pierce', op: 'add' }] },
   pct('critMult', 'offense', ['primary', 'helm', 'trinket'], 0.12, 0.24, 'Cutting', 'of Old Grudges',
     [{ stat: 'critMult', op: 'add' }]),
-  { id: 'ricochet', group: 'offense', slots: ['primary'], min: 1, max: 1, scale: 'step', step: 1, weight: 1, fits: (w) => w.blastRadius === 0 && w.path !== 'swing',
+  { id: 'ricochet', group: 'offense', slots: ['primary'], min: 1, max: 1, scale: 'step', step: 1, weight: 1, fits: (w) => w.blastRadius === 0 && (w.path === 'straight' || w.path === 'arc') && !w.homeward && w.again === 0,
     prefix: 'Bouncing', suffix: 'of Second Chances',
     mods: [{ stat: 'primary.ricochet', op: 'add' }] },
   pct('projectileSpeed', 'offense', ['primary'], 0.08, 0.16, 'Punctual', 'of Prompt Delivery',
-    [{ stat: 'primary.speed', op: 'pct' }], { fits: (w) => w.path !== 'swing' }),
+    [{ stat: 'primary.speed', op: 'pct' }], { fits: (w) => !['swing', 'ring', 'lance'].includes(w.path) }),
 
   // ---------------------------------------------------------------- element: one at most on an item. The first five are the elements
   // themselves, for a weapon; the rest strengthen whatever element there is, from somewhere else

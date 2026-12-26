@@ -84,7 +84,7 @@ export const CLASSES = deepFreeze(Object.assign(Object.create(null), {
     blow: 10,
     starterPrimary: 'shortbow',
     starterGear: ['shortbow', 'firepot'],
-    families: ['shortbow', 'longbow', 'crossbow', 'knife'],
+    families: ['shortbow', 'longbow', 'crossbow', 'knife', 'string', 'bird'],
   },
   [CLASS.REAVER]: {
     id: CLASS.REAVER,
@@ -97,7 +97,7 @@ export const CLASSES = deepFreeze(Object.assign(Object.create(null), {
     blow: 10,
     starterPrimary: 'handaxe',
     starterGear: ['handaxe', 'powderkeg'],
-    families: ['handaxe', 'greataxe', 'hammer'],
+    families: ['handaxe', 'greataxe', 'hammer', 'peal', 'spray'],
   },
   [CLASS.HEXER]: {
     id: CLASS.HEXER,
@@ -110,7 +110,7 @@ export const CLASSES = deepFreeze(Object.assign(Object.create(null), {
     blow: 12,
     starterPrimary: 'hazelwand',
     starterGear: ['hazelwand', 'thunderhorn'],
-    families: ['wand', 'staff', 'censer', 'tome'],
+    families: ['wand', 'staff', 'censer', 'tome', 'glass', 'jar'],
   },
   [CLASS.WARDEN]: {
     id: CLASS.WARDEN,
@@ -123,7 +123,7 @@ export const CLASSES = deepFreeze(Object.assign(Object.create(null), {
     blow: 13,
     starterPrimary: 'javelin',
     starterGear: ['javelin', 'ballistabolt'],
-    families: ['javelin', 'dart', 'harpoon'],
+    families: ['javelin', 'dart', 'harpoon', 'door', 'charge'],
   },
 }));
 

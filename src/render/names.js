@@ -21,8 +21,10 @@ export function familyOf(id) {
 
 /** Bases that look like nothing else in their family in the hand, and swing: the rest are held as their family is. */
 const OWN_LOOK = new Set(['boathook', 'toastingfork', 'overduebook']);
-/** What a weapon is drawn as in the hand: a family, or one of the bases above. */
-export const heldAs = (id) => (OWN_LOOK.has(id) ? id : familyOf(id));
+/** Families that have a use in common and not a shape: each of them is a thing of its own. */
+const ALL_SORTS = new Set(['string', 'bird', 'peal', 'spray', 'glass', 'jar', 'door', 'charge']);
+/** What a weapon is drawn as in the hand: a family, or the base itself. */
+export const heldAs = (id) => (OWN_LOOK.has(id) || ALL_SORTS.has(familyOf(id)) ? id : familyOf(id));
 
 /** Display name of an item base id ("Thunder Horn"); an unknown id is tidied up ("Thunderhorn"). */
 export function itemName(id) {

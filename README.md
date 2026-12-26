@@ -21,7 +21,7 @@ Any static file server works: there is no build step.
 | Move | A and D, or the arrow keys |
 | Jump | Space or W |
 | Drop through a ledge | S + Space |
-| Aim, and shoot or swing | Mouse, hold the left button. Slow weapons are drawn back while it is held and go off when it is let go |
+| Aim, and shoot or swing | Mouse, hold the left button. Slow weapons are drawn back while it is held and go off when it is let go; the item says if it does anything else |
 | Heavy weapon | Right button, or R |
 | Dodge | Shift |
 | Shove | E |

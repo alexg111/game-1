@@ -14,7 +14,8 @@ A single-player slice, playable from title to camp and back, all of it in the lo
 - sound effects made by code (`src/audio`), with mute and volume in the camp and on the pause screen;
 - four classes (Fletcher, Reaver, Hexer, Warden), each with a trait, an ability, three or four families of weapon and three
   branches of talents;
-- 28 primary weapons that each play their own way: at least one in every class is swung, not thrown or shot
+- 44 primary weapons that each play their own way: swung, shot, thrown and come back, whirled, sprayed, held on a string, put down
+  to shoot by themselves, hidden behind, or run at people with
   (`docs/DECISIONS.md`, 80 to 88);
 - loot (72 item bases, each with its own painting, 40 bonuses and 20 legendaries), a merchant, a camp with loadout, talents,
   merchant and save tabs;
@@ -41,6 +42,10 @@ the blue hour, or a night that turns into morning).
 7. "The primary weapons aren't varied enough. They should have a major impact on the way a character plays and affect the
    build." Asked, they chose that on a phone each weapon goes its own way (holding Shoot no longer charges everything), and
    that all four classes get melee. Done: `docs/DECISIONS.md`, 80 to 88. Measured and looked at, not yet played by a person.
+
+8. "Make even more varied weapons. Look at terraria for ideas. Short range, long range, medium range. Melee, shields. Consider
+   like a flamethrower or similar sprays. Many different ways to play." Done: sixteen more, `docs/DECISIONS.md`, 89 to 95.
+   Measured and looked at, not yet played by a person.
 
 ## Next steps, in order
 
@@ -73,10 +78,11 @@ plan doc's Build briefs tab.
 - Keep to the module lanes in `docs/ARCHITECTURE.md`. `src/shared/contracts.js` changes deliberately.
 - This repository is public. Nothing private goes in it: no personal details, no private links, no local paths.
 - Everything a player sees is original. Another game may be a reference for how real or how gritty something
-  feels, never for what is drawn.
+  feels, or for how a kind of weapon works, never for what is drawn or written.
 - A new primary has to play like no other of its class: `test/game-data.test.js` checks. `node tools/measure-weapons.mjs`
   says how it does. One that is swung is drawn in the hand by its family, or by itself if it is in `OWN_LOOK`
-  (`src/render/names.js`).
+  (`src/render/names.js`). A new way of using one is a `path` or a field of WeaponSpec: `src/sim/arsenal.js` has those that are
+  neither shot nor swung, `projectiles.js` what becomes of the things that fly.
 - A new item base needs a row in `src/data/items.js`, a painter named after its id in one of `src/render/art/items-*.js`,
   and a line in `PLACED` in `art/items.js`. In play it looks and sounds like its family, unless `projectiles.js` and
   `sounds.js` say otherwise.

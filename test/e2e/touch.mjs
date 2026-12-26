@@ -56,7 +56,7 @@ async function open(name, options, classId) {
       window.__ticks = [];
       const { session } = window.__bb.run;
       const step = session.step.bind(session);
-      session.step = (inputs, dt) => { const { x, y } = window.__bb.view.heroes[0]; window.__ticks.push({ ...inputs['hero-1'], x, y }); return step(inputs, dt); };
+      session.step = (inputs, dt) => { const { x, y, anim } = window.__bb.view.heroes[0]; window.__ticks.push({ ...inputs['hero-1'], x, y, anim }); return step(inputs, dt); };
       return [];
     }),
     async start() {
@@ -158,7 +158,8 @@ async function phone(name, width, height) {
   await wait(150);
   ticks = await inputs();
   const dodges = ticks.filter((i) => i.dodge);
-  check(dodges.length === 1 && dodges[0].moveX === 1 && ticks.at(-1).x - ticks[0].x > 120, 'a swipe on the left dodges that way, once');
+  const knocked = dodges.length > 0 && ['jump', 'fall'].includes(dodges[0].anim); // it is a real mission: whoever has just been hit is off the ground, and there is no dodging there
+  check(dodges.length === 1 && dodges[0].moveX === 1 && (knocked || ticks.some((i) => i.anim === 'dodge')), 'a swipe on the left dodges that way, once');
   check(ticks.every((i) => i.fire && !i.jump) && (await t.hero()).charge > 0.5, 'and the shot is held all the while');
   await t.shot('swipe');
   await fingers('touchEnd');

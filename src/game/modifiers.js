@@ -5,7 +5,7 @@
 //   { stat, op, value }
 //   stat   a HeroStats field ('maxHealth'), or a field of its weapon, heavy, ability or perks
 //          ('primary.damage', 'heavy.charges', 'ability.duration', 'perks.returning').
-//          'attackSpeed' is shorthand for the primary's interval, burstGap and chargeTime together.
+//          'attackSpeed' is shorthand for every time the primary goes by: see ATTACK_SPEED_FIELDS.
 //   op     'add'  value is added
 //          'pct'  the field is multiplied by 1 + the sum of the values (0.1 is +10%)
 //          'rate' the field is divided by 1 + the sum of the values (a time made 10% faster)
@@ -70,7 +70,7 @@ export function rollAffixValue(affix, ilvl, t) {
  */
 export function weaponAt(base, ilvl) {
   const { weapon } = base;
-  return { ...weapon, damage: weapon.damage * itemScale(clampLevel(ilvl)), trail: weapon.trail && { ...weapon.trail } };
+  return { ...weapon, damage: weapon.damage * itemScale(clampLevel(ilvl)), trail: weapon.trail && { ...weapon.trail }, sentry: weapon.sentry && { ...weapon.sentry } };
 }
 
 /**
@@ -112,7 +112,7 @@ export function affixMods(affix, value, slot) {
   return mods.map((mod) => ({ stat: mod.stat, op: mod.op, value: mod.value === undefined ? value : mod.value }));
 }
 
-const ATTACK_SPEED_FIELDS = ['primary.interval', 'primary.burstGap', 'primary.chargeTime'];
+const ATTACK_SPEED_FIELDS = ['primary.interval', 'primary.burstGap', 'primary.chargeTime', 'primary.again', 'primary.sentry.every'];
 
 /** The object and key a dotted stat path points at, or null when the path leads nowhere (no heavy equipped). */
 function locate(stats, path) {
@@ -174,28 +174,38 @@ export function applyMods(stats, mods) {
   return stats;
 }
 
-/** Shots, or swings, a second. Charge weapons are measured at full charge, bursts over the whole burst-and-rest cycle. */
+/** Shots, swings or blows a second. Charge weapons are measured at full charge, bursts over the whole burst-and-rest cycle. */
 export function shotRate(weapon) {
   if (weapon.mode === 'burst') return weapon.burstCount / ((weapon.burstCount - 1) * weapon.burstGap + weapon.interval);
-  return 1 / (weapon.interval + (weapon.mode === 'charge' ? weapon.chargeTime : 0));
+  if (weapon.path === 'plant') return 1 / weapon.sentry.every;
+  if (weapon.again > 0 && weapon.path !== 'flail') return 1 / weapon.again; // it stays on them
+  const flight = weapon.out > 0 ? (weapon.homeward ? 2 : 1) * weapon.life : 0; // there and back
+  return 1 / (Math.max(weapon.interval, flight) + (weapon.mode === 'charge' ? weapon.chargeTime : 0));
 }
+
+/** The paths that are one blow, whatever the count: each projectile more makes it harder (TUNING.swing.extra). */
+export const ONE_BLOW = new Set(['swing', 'ring', 'lance', 'flail']);
 
 /** Damage of one shot or swing: every projectile, at full charge if it charges. What it leaves behind is not in it. */
 export function shotDamage(weapon) {
-  const count = weapon.path === 'swing' ? 1 + (weapon.count - 1) * TUNING.swing.extra : weapon.count;
+  const count = ONE_BLOW.has(weapon.path) ? 1 + (weapon.count - 1) * TUNING.swing.extra : weapon.count;
   return weapon.damage * count * (weapon.mode === 'charge' ? weapon.chargeMult : 1);
 }
 
 /**
  * Damage per second of a primary against one target that stays put, every projectile hitting, with the barbs left in it and
- * whatever burns on the ground under it.
+ * whatever burns on the ground under it. Things that stay out are taken as all out, a beam as half way to its hottest, a lance
+ * as at a run.
  * @param {import('../shared/contracts.js').WeaponSpec} weapon
  */
 export function weaponDps(weapon) {
   const rate = shotRate(weapon);
   const barbs = Math.min(TUNING.barbs.max, rate * weapon.count * TUNING.barbs.time) * weapon.damage * weapon.barbs;
   const trail = weapon.trail ? shotDamage(weapon) * weapon.trail.share * weapon.trail.duration * rate : 0;
-  return shotDamage(weapon) * rate + barbs + trail;
+  const out = weapon.path === 'plant' || (weapon.seek > 0 && weapon.again > 0) ? weapon.out : 1;
+  const back = weapon.homeward && weapon.hops === 0 && weapon.blastRadius === 0 ? 2 : 1; // it hits again on the way home
+  const round = weapon.path === 'flail' ? (weapon.damage * TUNING.flail.turn * weapon.chargeTime * rate) / (2 * Math.PI) : 0; // while it is wound up
+  return shotDamage(weapon) * rate * out * back * (1 + weapon.ramp * (TUNING.beam.hold / 2)) + barbs + trail + round;
 }
 
 // ------------------------------------------------------------------------------------------------ wording
@@ -232,8 +242,10 @@ const share = (label) => (v) => `${signedPercent(v)} ${label}`;
 const WORDING = {
   'primary.damage|pct': share('primary damage'),
   'primary.count|add': (v, w) => {
-    const [more, harder] = [`+${v} ${plural(v, 'projectile', 'projectiles')} per shot`, `wings ${percent(v * TUNING.swing.extra)} harder`];
-    return !w ? `${more}, or s${harder}` : w.path === 'swing' ? `S${harder}` : more;
+    const [more, harder] = [`+${v} ${plural(v, 'projectile', 'projectiles')} per shot`, `${percent(v * TUNING.swing.extra)} harder`];
+    if (!w) return `${more}, or swings ${harder}`;
+    if (w.path === 'plant') return `${v} more may stand at once`;
+    return w.path === 'swing' ? `Swings ${harder}` : ONE_BLOW.has(w.path) ? `Strikes ${harder}` : more;
   },
   'primary.spread|add': null,
   'primary.pierce|add': (v) => `Pierces ${v} more ${plural(v, 'enemy', 'enemies')}`,

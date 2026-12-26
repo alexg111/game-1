@@ -15,6 +15,13 @@ export function createScene(options) {
   const enemies = createEnemies(options);
   const areas = createAreas();
   const info = { sinceShot: 99, sinceLand: 99, sinceHurt: 99 };
+  /** What the effects remember of a hero, and whether something of theirs is out: thrown, and not back yet. */
+  const about = (h, view, fx) => {
+    if (!fx) return calm;
+    fx.heroInfo(h.id, info);
+    info.out = !!h.look && list(view.projectiles).some((p) => p && p.owner === h.id && p.kind === h.look.primary);
+    return info;
+  };
   const calm = Object.freeze({ sinceShot: 99, sinceLand: 99, sinceHurt: 99 });
 
   return {
@@ -40,13 +47,14 @@ export function createScene(options) {
       drawPickups(g, view.pickups, left, right);
       drawShots(g, view.shots, left, right);
       drawProjectiles(g, view.projectiles, left, right);
+      if (fx) fx.drawBeams(g, list(view.heroes));
       let me = null;
       for (const h of list(view.heroes)) {
         if (!h || typeof h !== 'object') continue;
         if (h.id === view.me) { me = h; continue; }
-        if (h.x > left && h.x < right) drawHero(g, h, fx ? fx.heroInfo(h.id, info) : calm, false, mission);
+        if (h.x > left && h.x < right) drawHero(g, h, about(h, view, fx), false, mission);
       }
-      if (me) drawHero(g, me, fx ? fx.heroInfo(me.id, info) : calm, true, mission); // the player's own hero goes on top
+      if (me) drawHero(g, me, about(me, view, fx), true, mission); // the player's own hero goes on top
       areas.over(g, view.areas, left, right, gy);
     },
   };

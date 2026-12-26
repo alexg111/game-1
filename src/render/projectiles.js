@@ -17,6 +17,7 @@ import { bolt } from './art/bows.js';
 import { arrow } from './art/fletcher.js';
 import { glow } from './art/paint.js';
 import { coin } from './art/props.js';
+import * as A from './art/arsenal.js';
 import * as W from './weapon-art.js';
 
 const TAU = Math.PI * 2;
@@ -25,6 +26,7 @@ const GILT = '#ffc23a';
 
 // look: how a thing in flight is drawn. Everything is painted facing left. turn: faces its velocity, `tip` units ahead of
 // its nock; rope: tied to the hand that threw it; spin: radians per second; flip: faces left or right only; grow: scales with `size` (the size it is drawn for).
+// flaps: wings, in four beats, facing left or right; stands: upright and still once it has come to rest; tether: what it is tied to the hand with.
 // `least`: the smallest it is drawn, against that size. thins: it fades as it swells. box: what it covers, the way it is
 // painted. streak: how far behind it the air is drawn out, and how wide.
 const LOOKS = {
@@ -45,6 +47,16 @@ const LOOKS = {
   hive: { box: [-19, -16, 19, 14], draw: (c, K) => W.hive(c, K) },
   orb: { box: [-15, -15, 28, 15], turn: true, tip: 0, grow: 8, draw: (c, K, col, element) => W.orb(c, K, col, element) },
   smoke: { box: [-36, -36, 36, 36], spin: 1.2, grow: 34, least: 0.3, thins: true, draw: (c, K, col) => W.smoke(c, K, col) },
+  conker: { box: [-9, -9, 9, 9], tether: 'string', draw: (c, K) => A.conker(c, K) },
+  hanger: { box: [-21, -18, 21, 9], spin: 13, sweep: 17, draw: (c, K) => A.hanger(c, K) },
+  pigeon: { box: [-16, -16, 18, 11], flaps: 16, draw: (c, K, col, element, beat) => A.pigeon(beat)(c, K) },
+  goose: { box: [-42, -24, 25, 14], flaps: 11, draw: (c, K, col, element, beat) => A.goose(beat)(c, K) },
+  clapper: { box: [-12, -22, 12, 12], tether: 'chain', draw: (c, K) => A.clapper(c, K) },
+  flame: { box: [-36, -36, 36, 36], spin: 3, grow: 30, least: 0.34, thins: true, draw: (c, K, col, element) => W.breathe(c, element || 'fire') },
+  gravy: { box: [-10, -6, 21, 7], turn: true, tip: 4, streak: [40, 3], draw: (c, K) => A.gravy(c, K) },
+  gust: { box: [-36, -36, 36, 36], spin: 6, grow: 44, least: 0.3, thins: true, draw: (c, K, col) => W.noisy(c, `gust${col && col[0]}`, 40, (n) => A.gust(n, K, col)) },
+  worms: { box: [-28, -30, 28, 20], spin: 7, stands: true, draw: (c, K) => { c.translate(0, 9); A.wormJar(c, K); } },
+  lid: { box: [-16, -15, 16, 15], spin: 17, sweep: 15, draw: (c, K) => A.lid(c, K) },
   strike: { box: [-26, -26, 152, 26], turn: true, tip: 0, draw: (c, K, col, element) => W.strike(c, K, col, element) },
   coin: { box: [-9, -9, 10, 11], spin: 3, draw: (c, K) => coin(c, K, 1) },
   clod: { box: [-12, -11, 12, 11], spin: 7, draw: (c, K) => W.clod(c, K) },
@@ -61,6 +73,8 @@ const FAMILY_LOOK = new Map(Object.entries({
   lob: 'pot', bolt: 'spear', placed: 'keg',
   volley: 'rain', wave: 'wave', cataclysm: 'strike', bonearrow: 'bone',
   jarofjanuary: 'jar', beehive: 'hive', orbitgold: 'coin',
+  champconker: 'conker', coathanger: 'hanger', homingpigeons: 'pigeon', loosegoose: 'goose', bellclapper: 'clapper', fireeatersflask: 'flame', gravypump: 'gravy',
+  glowwormjar: 'worms', glowworm: 'orb', bottleddraught: 'gust', dustbinlid: 'lid',
 }));
 const lookByKind = new Map();
 function lookOf(kind, hostile) {
@@ -76,6 +90,7 @@ function lookOf(kind, hostile) {
   return look;
 }
 for (const name in LOOKS) LOOKS[name].name = name;
+const NO_HALO = new Set(['pot', 'jar', 'smoke', 'flame', 'gust', 'worms']); // they are made of their element already
 
 // Each look is baked once per heading it is seen at, under the light, so drawing a projectile is a plain blit.
 const TURN_STEPS = 64; // headings for things that fly point first
@@ -112,9 +127,10 @@ function sprite(g, look, element, danger, step, steps, left, trail) {
   let s = g.cache.get(key);
   if (s) return s;
   const K = g.kit.K;
-  const a = look.flip ? 0 : (step / steps) * TAU;
+  const beat = look.flaps ? step >> 1 : 0;
+  const a = look.flip || look.flaps ? 0 : (step / steps) * TAU;
   // the picture points left: mirror it, so that heading 0 is to the right, then turn it
-  const mir = look.turn || look.flip ? (look.flip && step === 1 ? 1 : -1) : left ? 1 : -1;
+  const mir = look.flaps ? (step & 1 ? 1 : -1) : look.turn || look.flip ? (look.flip && step === 1 ? 1 : -1) : left ? 1 : -1;
   const m = new DOMMatrix().rotate((a * 180) / Math.PI).scale(mir, 1).translate(look.tip || 0, 0);
   const b = [look.box[0], look.box[1], look.box[2], look.box[3]];
   if (trail && look.streak) b[2] = Math.max(b[2], look.streak[0]);
@@ -132,8 +148,8 @@ function sprite(g, look, element, danger, step, steps, left, trail) {
     }
     if (col && look.turn && look.tip) { // its element, gathered at the point
       glow(c, -look.tip + 2, 0, 9, col[0], 0.8, 'source-over'); glow(c, -look.tip + 10, 0, 20, col[0], 0.5, 'source-over', 0.2);
-    } else if (col && look.spin && look.name !== 'pot' && look.name !== 'jar' && look.name !== 'smoke') glow(c, 0, -look.box[3] * 0.4, 16, col[0], 0.6, 'source-over');
-    c.save(); look.draw(c, K, col, element); c.restore();
+    } else if (col && look.spin && !NO_HALO.has(look.name)) glow(c, 0, -look.box[3] * 0.4, 16, col[0], 0.6, 'source-over');
+    c.save(); look.draw(c, K, col, element, beat); c.restore();
   };
   const box = [Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1];
   s = bake(g.S, ...box, paintIt(trail && !danger));
@@ -200,13 +216,29 @@ function rope(g, owner, x, y) {
   }
 }
 
+/** What something on a string, or a chain, is tied to the hand with: taut. */
+function tether(g, look, p, x, y) {
+  const hand = handOf(g, p.owner);
+  if (!hand || Math.hypot(x - hand.x, y - hand.y) > 900) return;
+  const { ctx } = g;
+  g.world();
+  const chain = look.tether === 'chain';
+  ctx.lineCap = chain ? 'butt' : 'round';
+  const dim = g.kit.K.light.amb;
+  for (const [w, col, dash] of chain ? [[4.6, 'rgba(24,20,26,0.8)', [6, 2.4]], [2.4, dim ? '#7d818b' : '#a9adb4', [5, 3.4]], [1.4, 'rgba(24,20,26,0.8)', [2, 6.4]]] : [[2.2, 'rgba(38,28,24,0.6)', []], [1.1, dim ? '#b9ae96' : '#efe6cc', []]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(hand.x, hand.y); ctx.quadraticCurveTo((x + hand.x) / 2, (y + hand.y) / 2 + 5, x, y); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+
 function place(g, look, p, id, k, element, danger, flight) {
   let x = num(p.x);
   let y = num(p.y);
   let vx = num(p.vx);
   let vy = num(p.vy);
   let trail = true;
-  if (flight) {
+  if (flight && !(look.stands && !vx && !vy)) {
     const f = flightOf(g, p, x, y, vx, vy);
     const gone = Math.hypot(x - f.x, y - f.y);
     trail = !f.near || gone > 70; // no streak reaching back through the hand that threw it
@@ -224,6 +256,12 @@ function place(g, look, p, id, k, element, danger, flight) {
   if (look.turn) {
     steps = TURN_STEPS;
     step = vx || vy ? ((Math.round((Math.atan2(vy, vx) / TAU) * steps) % steps) + steps) % steps : 0;
+  } else if (look.flaps) {
+    steps = 8;
+    step = ((Math.floor(g.t * look.flaps + id * 1.3) % 4) << 1) | (left ? 1 : 0);
+  } else if (look.stands && !vx && !vy) {
+    steps = SPIN_STEPS;
+    y -= 9; // its middle, over the ground it stands on
   } else if (look.spin) {
     steps = SPIN_STEPS;
     step = ((Math.round((((left ? -1 : 1) * (g.t * look.spin + id * 1.7)) / TAU) * steps) % steps) + steps) % steps;
@@ -232,6 +270,7 @@ function place(g, look, p, id, k, element, danger, flight) {
     step = left ? 1 : 0;
   }
   if (look.rope) { const v = Math.hypot(vx, vy) || 1; rope(g, p.owner, x - (vx / v) * look.tip, y - (vy / v) * look.tip); }
+  if (look.tether) tether(g, look, p, x, y);
   const s = sprite(g, look, element, danger, step, steps, !!look.spin && left, !!look.streak && trail);
   if (k === 1) g.blit(s, x, y);
   else g.blitK(s, x, y, k);
@@ -271,7 +310,7 @@ export function warmProjectiles(g, kind, element = null) {
   const jobs = [];
   const mine = lookOf(kind, false);
   const headings = (look, el, danger, trails) => {
-    const steps = look.turn ? TURN_STEPS : look.spin ? SPIN_STEPS : 1;
+    const steps = look.turn ? TURN_STEPS : look.spin ? SPIN_STEPS : look.flaps ? 8 : 1;
     for (let i = 0; i < steps; i++) for (const left of look.spin ? [false, true] : [false]) for (const trail of trails) jobs.push(() => sprite(g, look, el, danger, i, steps, left, trail));
   };
   headings(mine, element, null, mine.streak ? [true, false] : [false]);

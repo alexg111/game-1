@@ -96,7 +96,7 @@ export function buildView(ctx) {
   const areas = [];
   for (const p of ctx.projectiles) {
     projectiles.push({ id: p.id, owner: ctx.heroId, kind: p.kind, x: p.x, y: p.y, vx: p.vx, vy: p.vy, size: p.size, element: p.element });
-    if (p.fuse >= 0) areas.push({ id: p.id, kind: 'telegraph', x: p.x, y: p.y, r: p.blastRadius, ttl: p.fuse, element: p.element });
+    if (p.fuse >= 0) areas.push({ id: p.id, kind: 'telegraph', x: p.x, y: p.y, r: p.blastRadius, ttl: p.fuse, element: p.element, by: null });
   }
   for (const rec of seen.otherList) {
     heroes.push(otherHeroView(rec));
@@ -123,7 +123,7 @@ export function buildView(ctx) {
     if (e.aim !== null && (e.state === 'windup' || e.state === 'attack')) seenEnemy.aim = e.aim; // a shooter's line of fire
     enemies.push(seenEnemy);
     if (e.state === 'fuse' && e.def.blastRadius) {
-      areas.push({ id: e.id, kind: 'telegraph', x: e.x, y: e.y - e.h / 2, r: e.def.blastRadius, ttl: Math.max(0, e.def.fuse - e.stateT - since), element: null });
+      areas.push({ id: e.id, kind: 'telegraph', x: e.x, y: e.y - e.h / 2, r: e.def.blastRadius, ttl: Math.max(0, e.def.fuse - e.stateT - since), element: null, by: null });
     }
   }
 
@@ -145,12 +145,12 @@ export function buildView(ctx) {
   const pickups = [];
   for (const p of ctx.pickups) pickups.push({ id: p.id, kind: p.kind, x: p.x, y: p.y - p.h / 2, amount: p.amount, rarity: p.rarity, ttl: p.ttl });
 
-  for (const pool of ctx.pools) areas.push({ id: pool.id, kind: 'pool', x: pool.x, y: pool.y, r: pool.r, ttl: pool.ttl, element: pool.element });
+  for (const pool of ctx.pools) areas.push({ id: pool.id, kind: 'pool', x: pool.x, y: pool.y, r: pool.r, ttl: pool.ttl, element: pool.element, by: pool.by });
   const special = abilityArea(ctx);
-  if (special) areas.push(special);
-  for (const b of banners(ctx)) areas.push({ id: b.id, kind: 'banner', x: b.x, y: b.y, r: TUNING.bulwark.radius, ttl: b.ttl, element: null });
+  if (special) areas.push({ ...special, by: null });
+  for (const b of banners(ctx)) areas.push({ id: b.id, kind: 'banner', x: b.x, y: b.y, r: TUNING.bulwark.radius, ttl: b.ttl, element: null, by: null });
   if (horde && horde.hazards) {
-    for (const z of horde.hazards) areas.push({ id: z.id, kind: 'hazard', x: z.x, y: z.y, r: z.r, ttl: z.ttl, element: z.element || null });
+    for (const z of horde.hazards) areas.push({ id: z.id, kind: 'hazard', x: z.x, y: z.y, r: z.r, ttl: z.ttl, element: z.element || null, by: null });
   }
 
   const events = ctx.events;

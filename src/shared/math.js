@@ -17,8 +17,12 @@ export function circleHitsFeetBox(cx, cy, r, bx, by, bw, bh) {
   return dist2(cx, cy, nx, ny) <= r * r;
 }
 
+/** Does it take getting close to do anything with it? @param {import('./contracts.js').WeaponSpec} w */
+export const upClose = (w) => w.path === 'swing' || w.path === 'ring' || w.path === 'lance';
+
 /** How far a weapon throws at level ground, or swings, px: something lobbed comes down before its time is up. @param {import('./contracts.js').WeaponSpec} w */
 export function weaponReach(w) {
-  if (w.path === 'lob') return (w.speed * w.speed) / w.gravity;
-  return w.speed * w.life + (w.path === 'swing' ? w.size : 0);
+  if (w.path === 'lob' || w.path === 'plant') return (w.speed * w.speed) / w.gravity;
+  if (w.path === 'ring') return w.blastRadius;
+  return w.speed * w.life + (w.path === 'swing' || w.path === 'lance' ? w.size : 0);
 }

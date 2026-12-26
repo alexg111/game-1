@@ -9,6 +9,8 @@ import { RAD, ik, limb } from './parts.js';
 import { bone, clamp, layDown, legs, lerp, lerp2, turn, within } from './rig.js';
 import { axe, greatAxe, hammer } from '../weapon-art.js';
 import { freeHand } from './poses.js';
+import { table } from '../util.js';
+import { clapper, flailHandle, flask, gong, gongStick, pump, torch } from './arsenal.js';
 
 export const BUILD = Object.freeze({ leg: 29, ankle: 3.6, hip: 31.8, settle: -0.6, stance: [9.6, -10.2], tall: 74 });
 const THIGH = 15;
@@ -280,7 +282,7 @@ const pelt = (beat) => (ctx, K) => {
 
 // ---- putting him together --------------------------------------------------------------------------------------
 
-const HELD = { greataxe: ['greataxe', greatAxe, [-17, -29, 17, 24], 13], hammer: ['hammer', hammer, [-13, -22, 12, 16], 9] };
+const HELD = table({ greataxe: ['greataxe', greatAxe, [-17, -29, 17, 24], 13], hammer: ['hammer', hammer, [-13, -22, 12, 16], 9], bellclapper: ['flail', flailHandle, [-4, -19, 4, 14], -4], dinnergong: ['gongstick', gongStick, [-6, -21, 6, 14], -8] });
 const HAND_AXE = ['axe', axe, [-13, -18, 5, 16], 8.5];
 
 /** What he holds, by its haft: `at` the fist, `deg` the turn of the haft from upright. */
@@ -328,11 +330,18 @@ export function reaver(pen, p, act) {
     haft = lerp(52, aim + act.swing - 85, clamp(ready * 1.2, 0, 1));
     if (act.swung && act.family === 'greataxe' && ready > 0.5) handN = within(shN, turn(handF, haft, 0, 11), UPPER + FORE - 1); // it takes both hands
   }
+  if (act.family === 'spray' && p.low < 0.5 && !act.whirl) {
+    if (act.held === 'gravypump') { // from the hip, both hands on it
+      handF = within(shF, lerp2(handF, [neck[0] + 4 + av[0] * 2, neck[1] + 15 + av[1] * 2 + act.follow * 6], ready), UPPER + FORE - 1);
+      handN = within(shN, lerp2(handN, [handF[0] + av[0] * 21, handF[1] + av[1] * 21 + 2], Math.max(ready, act.deedW ? 0 : 0.4)), UPPER + FORE - 1);
+    } else handF = lerp2(handF, turn(headC, nod, -9, 4), ready); // a mouthful, and past the torch in the other
+  }
   const elbowF = ik(shF, handF, UPPER, FORE, p.low > 0.5 || (ready > 0.5 && act.swing > 60 && act.swing < 175) ? 1 : -1);
   const elbowN = ik(shN, handN, UPPER, FORE, -1);
   bone(pen, 'armF', shF, elbowF, UPPER, 5, upperArm(0.3));
   const over = act.whirl || p.low > 0.5 || ready < 0.5 || Math.abs(act.swing) < 100; // thrown forward the arm comes across his chest; drawn back it is behind him
-  const throwing = () => { if (act.loaded) hold(pen, act.family, handF, haft); bone(pen, 'foreF', elbowF, handF, FORE, 4.6, forearm, over); };
+  const spray = act.family === 'spray' && p.low < 0.5 && !act.whirl;
+  const throwing = () => { if (act.loaded) hold(pen, HELD[act.held] ? act.held : act.family, handF, haft); if (act.held === 'fireeatersflask' && spray) pen.part('flask', handF, lerp(60, 8 + nod, ready), [-15, -8, 11, 12], flask); bone(pen, 'foreF', elbowF, handF, FORE, 4.6, forearm, over); };
   if (!over) throwing();
   bone(pen, 'armN', shN, elbowN, UPPER, 5, upperArm(0));
 
@@ -343,7 +352,17 @@ export function reaver(pen, p, act) {
   pen.part(p.low > 0.5 ? 'headOut' : 'head', headC, nod, [-9, -15, 9.5, 15.5], head(p.low > 0.5), true);
   pen.part('beard', turn(headC, nod, -1, 6.4), nod * 0.6 + 4 + p.wind * -16 + p.lift * 24, [-9, -6, 6, 15], beard, true);
   if (act.whirl) hold(pen, act.family, handN, -90);
+  if (spray && act.held === 'gravypump') pen.part('pump', handF, lerp(-16, aim, ready), [-49, -7, 12, 17], pump);
+  else if (spray) pen.part(`torch${Math.floor(act.clock * 9) % 2}`, handN, lerp(62, aim, ready), [-40, -17, 8, 17], (c, K) => { if (Math.floor(act.clock * 9) % 2) c.scale(1, -1); torch(c, K); });
+  if (act.held === 'dinnergong' && p.low < 0.5 && !act.whirl) pen.part('gong', handN, act.follow * -14 + p.wind * -10, [-18, -2, 18, 41], gong, true);
+  if (act.held === 'bellclapper' && p.low < 0.5 && !act.whirl && !act.out) { // it hangs from the end of its chain
+    const eye = turn(handF, haft, 0, -13);
+    const end = [eye[0] + 3 + 3 * Math.sin(act.clock * 2.6) + p.wind * 6, eye[1] + 9];
+    pen.line([eye, end], 2, pen.K.pal.ironDark);
+    pen.part('clapper', [end[0], end[1] + 18], 0, [-12, -22, 12, 12], clapper);
+  }
   bone(pen, 'foreN', elbowN, handN, FORE, 4.6, forearm, true);
   if (over) throwing();
+  if (act.held === 'bellclapper') return turn(handF, haft, 0, -13); // the end of its chain is there
   return round(shF, 4, 20);
 }

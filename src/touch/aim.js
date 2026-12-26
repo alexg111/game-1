@@ -5,13 +5,13 @@
 import { SPAWNER, bodyHeight } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMY } from '../shared/contracts.js';
-import { weaponReach } from '../shared/math.js';
+import { upClose, weaponReach } from '../shared/math.js';
 import { segmentBoxEntry } from '../sim/level.js';
 
 const STICKY = 0.75; // the current target counts as this much nearer, so that two alike do not swap
 const CONE = 20 * (Math.PI / 180); // a drag takes the enemy this close to its direction
 const MAX_RANGE = 760;
-const TURN_TO = 340; // with something to swing in hand it turns to whoever is this close, before they can be reached
+const TURN_TO = 340; // it turns to whoever is this close, before a short weapon can reach them
 
 const WARNING = 0.9; // seconds before it arrives that a shot is worth turning a shield to
 const BODY = 60; // px above or below the hero's eyes that a shot still counts as coming at them
@@ -45,19 +45,21 @@ export function createThumbAim() {
     const turn = resting && stats.shield ? incoming(view.shots, me.x, eyeY) : null;
     if (turn) return turn;
     const drop = weapon.path === 'arc' ? weapon.gravity : 0; // (something lobbed is aimed at where it is to land, and the simulation does the rest)
-    const range = weapon.path === 'swing' ? TURN_TO : Math.min(MAX_RANGE, weaponReach(weapon) * (drop > 0 ? 0.75 : 0.92));
+    const thrown = weaponReach(weapon) * (drop > 0 ? 0.75 : 0.92) + (weapon.sentry ? weapon.sentry.range * 0.6 : 0); // what stands about reaches further by itself
+    const range = upClose(weapon) ? TURN_TO : Math.min(MAX_RANGE, Math.max(TURN_TO, thrown));
+    const ahead = weapon.path === 'lance' && drag === null ? Math.sign(moveX) : 0; // nobody turns their back on where they are running with one of those
 
     let best = null;
     const consider = (id, x, y, vx) => {
       const d = Math.hypot(x - me.x, y - eyeY);
-      if (d > range || blocked(view.mission, me.x, eyeY, x, y)) return;
+      if (d > range || (x - me.x) * ahead < 0 || blocked(view.mission, me.x, eyeY, x, y)) return;
       let cost = id === current ? d * STICKY : d;
       if (drag !== null) {
         const off = Math.atan2(y - eyeY, x - me.x) - drag;
         cost = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
         if (cost > CONE) return;
       }
-      if (!best || cost < best.cost) best = { id, x: weapon.path === 'swing' ? x : x + vx * Math.min(0.5, d / weapon.speed), y, cost };
+      if (!best || cost < best.cost) best = { id, x: upClose(weapon) ? x : x + vx * Math.min(0.5, d / weapon.speed), y, cost };
     };
     for (const e of view.enemies) if (e.type !== ENEMY.PILE) consider(e.id, e.x, e.y - (bodyHeight(e.type, e.state) * e.scale) / 2, e.vx);
     for (const s of view.spawners) if (!s.dead) consider(`grave${s.id}`, s.x, s.y - SPAWNER.h / 2, 0);

@@ -6,7 +6,8 @@ import { segmentBoxEntry, surfaceBelow } from './level.js';
 import { emit } from './fx.js';
 import { blastAt, blowOf, dealDamage, eachTargetInCircle, eachTargetInCone } from './hero-damage.js';
 import { addProjectile } from './projectiles.js';
-import { chest, deflectShot, lobVelocity, muzzle } from './hero-attacks.js';
+import { chest, lobVelocity, muzzle } from './blows.js';
+import { deflectShot } from './hero-attacks.js';
 
 const T = TUNING;
 const GOLDEN = 0.6180339887498949;

@@ -85,9 +85,10 @@ const HERO_BOUNDS = {
   elementLast: [1, 3], taunt: [0, 1000],
 };
 const WEAPON_BOUNDS = {
-  damage: [4, 1e5], interval: [0.05, 2], count: [1, 12], spread: [0, 200], speed: [300, 3000], gravity: [0, 3000], life: [0.2, 3],
+  damage: [3, 1e5], interval: [0.05, 2], count: [1, 12], spread: [0, 200], speed: [300, 3000], gravity: [0, 3000], life: [0.15, 9],
   pierce: [0, 12], ricochet: [0, 5], size: [2, 60], knockback: [0, 2000], burstCount: [1, 6], burstGap: [0, 0.5],
   chargeTime: [0, 2], chargeMult: [1, 10], blastRadius: [0, 400], grow: [0, 400], pull: [0, 2000], pin: [0, 3], chill: [0, 1], chop: [0, 300], barbs: [0, 3], elementPower: [0, 5],
+  seek: [0, 720], again: [0, 3], out: [0, 8], hops: [0, 8], orbit: [0, 250], ramp: [0, 3], braces: [0, 0.9],
 };
 const HEAVY_BOUNDS = {
   damage: [10, 1e6], blastRadius: [0, 600], charges: [1, 6], cooldown: [0.2, 10], fuse: [0, 5], stun: [0, 6], knockback: [0, 3000], elementPower: [0, 5],
@@ -129,11 +130,13 @@ function assertComplete(stats, where) {
 
   const p = stats.primary;
   assert.deepEqual(Object.keys(p).sort(), WEAPON_FIELDS, `${where}: exactly the WeaponSpec fields`);
-  assertNumbers(p, WEAPON_BOUNDS, `${where}.primary`, ['id', 'mode', 'path', 'element', 'trail']);
+  assertNumbers(p, WEAPON_BOUNDS, `${where}.primary`, ['id', 'mode', 'path', 'element', 'trail', 'homeward', 'carry', 'swats', 'sentry']);
+  for (const flag of ['homeward', 'carry', 'swats']) assert.equal(typeof p[flag], 'boolean', `${where}.primary.${flag}`);
+  if (p.sentry !== null) assertNumbers(p.sentry, { life: [1, 60], every: [0.1, 5], range: [50, 800] }, `${where}.primary.sentry`);
   if (p.trail !== null) assertNumbers(p.trail, { duration: [0.5, 10], radius: [20, 300], share: [0.1, 3] }, `${where}.primary.trail`);
   assert.equal(typeof p.id, 'string');
   assert.ok(['auto', 'charge', 'burst'].includes(p.mode));
-  assert.ok(['straight', 'arc', 'lob', 'swing'].includes(p.path));
+  assert.ok(['straight', 'arc', 'lob', 'swing', 'held', 'flail', 'ring', 'beam', 'plant', 'lance'].includes(p.path));
   assert.ok(p.element === null || Object.values(ELEMENT).includes(p.element), `${where}: element ${p.element}`);
   assert.equal(p.element === null, p.elementPower === 0, `${where}: element power goes with an element`);
 

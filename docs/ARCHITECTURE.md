@@ -133,13 +133,19 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Ground moves | dash as above; slide 340 px, low; sprint 60% faster for 1.5 s, the cooldown after it; blink 240 px at once; slam 3 x primary damage over 120 px; stomp 2.5 x primary on a head, and a bounce |
 | Air moves | an air jump at 0.92 of a jump; glide at 110 px/s; hover for 1.6 s in all; updraft at 1.25 times a jump, every 4 s; air dash as the dodge; dive at 620 by 900 px/s, 1.5 x primary over 95 px on landing |
 | Shove | reach 70 px, 4 damage, knockback 420 px/s, 0.6 s cooldown, turns hostile shots around |
-| Primary weapons (level 1) | `src/data/items.js`: 28 of them, from 5 damage 8 times a second to 110 in one blow; a common enemy has 10 health. Every weapon also changes its owner's health, damage reduction or speed |
+| Primary weapons (level 1) | `src/data/items.js`: 44 of them, from 4 damage 14 times a second to 116 in one blow, 90 px to right across the screen; a common enemy has 10 health. Every weapon also changes its owner's health, damage reduction or speed |
 | A hero's blow | 10, 10, 12 and 13 for the Fletcher, Reaver, Hexer and Warden: what abilities, moves and most perks go by, whatever is in the hand (`HeroStats.blow`) |
 | A swing | lands at once on whoever is in reach (speed x life + size) and inside its arc (`spread`), 1 + pierce of them; knocks hostile shots down; an extra projectile makes it 40% harder; one that comes back is worth half |
 | Barbs, burning ground | darts stay in for 3 s, at most 6 count, each for a share of its hit a second; a censer's cloud leaves a pool where it ends |
 | Chill | by how heavy the hit is against the hero's blow, from 0.4 to 2 times, so that a rapid weapon does not freeze everybody |
 | Volley | 2 s of falling arrows over 600 px ahead, 100 kill points to charge |
 | Whirl, Cataclysm | 3 s of strikes around the hero; 3 s of the weapon's element falling, 11 strikes a second over 540 px to each side, following the hero |
+| On a string (`held`) | goes where the aim is while fire is held, as far as its string, striking the same one every `again` seconds; home when it is let go |
+| A flail | goes round the hero while it is wound up, stopping hostile shots, and flies out and back when it is let go |
+| A ring, a beam | everybody within `blastRadius`, whichever way the hero faces; a line that arrives at once, up to a wall or the first body, and grows by `ramp` a second on the same one for 2 s |
+| Something planted | stands where it lands and shoots by itself (`sentry`), `out` at once; holding fire puts them all down, another press moves the oldest |
+| A lance | held out in front: 15% of its damage standing, all of it at 330 px/s, up to 2.6 times that in a dodge; with `carry` it takes along whoever it meets |
+| Behind something that `braces` | that share of a blow from in front is stopped, and arrows; the hero goes at half speed, and every blow winds the charge up by a quarter |
 | Bulwark | a banner for 8 s: half damage to heroes within 200 px, enemies within 620 px go for it, and a thump of 6 x primary damage over 220 px as it lands |
 | The Warden's shield | stops hostile shots coming from the side she faces, from 55 degrees above level to 55 below; up again 0.15 s after the last throw |
 | Auras | reach 260 px; the strongest of each kind counts |
