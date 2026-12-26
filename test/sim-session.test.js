@@ -169,10 +169,10 @@ test('defaultDropRoller: gold, XP and food only, from a seed', () => {
 
   let food = 0;
   for (let seed = 1; seed <= 4000; seed++) if (defaultDropRoller({ ...death, type: 'rusher' }, { ...ctx, seed }).food) food++;
-  assert.ok(food > 80 && food < 160, `about 3% of kills drop food: ${food} of 4000`);
+  assert.ok(food > 140 && food < 220, `about 4.5% of kills drop food: ${food} of 4000`);
   let more = 0;
   for (let seed = 1; seed <= 4000; seed++) if (defaultDropRoller({ ...death, type: 'rusher' }, { ...ctx, seed, foodFind: 2 }).food) more++;
-  assert.ok(more > 190 && more < 290, `foodFind doubles it: ${more} of 4000`);
+  assert.ok(more > 300 && more < 420, `foodFind doubles it: ${more} of 4000`);
   assert.ok(defaultDropRoller({ ...death, type: 'spawner' }, ctx).gold >= 40, 'a spawner pays a burst of gold');
 });
 

@@ -213,29 +213,29 @@ test('drops: everything is rolled from the seed in the context', () => {
   assert.notDeepEqual(unseeded('h1'), unseeded('h2'));
 });
 
-test('drops: food drops 3% of the time, times food find', () => {
+test('drops: food drops 4.5% of the time, times food find', () => {
   const plain = rate(rollMany(40000, 'rusher'), (d) => d.food);
-  assert.ok(Math.abs(plain - 0.03) < 0.004, `food from ${(plain * 100).toFixed(2)}% of deaths`);
+  assert.ok(Math.abs(plain - 0.045) < 0.005, `food from ${(plain * 100).toFixed(2)}% of deaths`);
   const hungry = rate(rollMany(40000, 'rusher', {}, { foodFind: 2 }), (d) => d.food);
-  assert.ok(Math.abs(hungry - 0.06) < 0.006, `with double food find: ${(hungry * 100).toFixed(2)}%`);
+  assert.ok(Math.abs(hungry - 0.09) < 0.008, `with double food find: ${(hungry * 100).toFixed(2)}%`);
 });
 
-test('drops: heavy charges come from 1.5% of deaths, half of spawners and every elite', () => {
-  assert.deepEqual({ ...CHARGE_CHANCE }, { common: 0.015, spawner: 0.5, elite: 1 });
+test('drops: heavy charges come from 3% of deaths, half of spawners and every elite', () => {
+  assert.deepEqual({ ...CHARGE_CHANCE }, { common: 0.03, spawner: 0.5, elite: 1 });
   const common = rate(rollMany(60000, 'rusher'), (d) => d.charge);
-  assert.ok(Math.abs(common - 0.015) < 0.002, `common: ${(common * 100).toFixed(2)}%`);
+  assert.ok(Math.abs(common - 0.03) < 0.003, `common: ${(common * 100).toFixed(2)}%`);
   const spawner = rate(rollMany(6000, 'spawner'), (d) => d.charge);
   assert.ok(Math.abs(spawner - 0.5) < 0.03, `spawner: ${(spawner * 100).toFixed(1)}%`);
   assert.equal(rate(rollMany(500, 'flyer', { elite: 'hasted' }), (d) => d.charge), 1);
 });
 
-test('drops: gear comes from about 1 common enemy in 80, 1 spawner in 3 and every elite', () => {
-  assert.deepEqual({ ...GEAR_CHANCE }, { common: 1 / 80, spawner: 1 / 3, elite: 1 });
+test('drops: gear comes from about 1 common enemy in 40, 1 spawner in 3 and every elite', () => {
+  assert.deepEqual({ ...GEAR_CHANCE }, { common: 1 / 40, spawner: 1 / 3, elite: 1 });
   assert.equal(ELITE_RARITY_FLOOR, 1);
   const common = rate(rollMany(120000, 'rusher'), (d) => d.items.length === 1);
-  assert.ok(Math.abs(common - 1 / 80) < 0.0015, `common: 1 in ${(1 / common).toFixed(0)}`);
+  assert.ok(Math.abs(common - 1 / 40) < 0.002, `common: 1 in ${(1 / common).toFixed(0)}`);
   const brutes = rate(rollMany(120000, 'brute'), (d) => d.items.length === 1);
-  assert.ok(Math.abs(brutes - 1 / 80) < 0.0015, 'a brute that is not an elite is a common enemy');
+  assert.ok(Math.abs(brutes - 1 / 40) < 0.002, 'a brute that is not an elite is a common enemy');
   const spawner = rate(rollMany(9000, 'spawner'), (d) => d.items.length === 1);
   assert.ok(Math.abs(spawner - 1 / 3) < 0.02, `spawner: ${(spawner * 100).toFixed(1)}%`);
   const elites = rollMany(1000, 'rusher', { elite: 'shielded' });

@@ -19,12 +19,12 @@ export const CHAMPION_REWARD_MULT = 5;
 export const FERVOR_REWARD_STEP = TUNING.fervor.goldXpPerStep;
 /** Fervor has five steps above none. */
 export const FERVOR_MAX_STEP = TUNING.fervor.steps.length - 1;
-/** Chance of food from any rewarded death, before the hero's food find (0.03). */
+/** Chance of food from any rewarded death, before the hero's food find (0.045). */
 export const FOOD_CHANCE = TUNING.food.dropChance;
-/** Chance of one heavy-weapon charge: about 13 a mission of 460 kills, 4 elites and 5 spawners. */
-export const CHARGE_CHANCE = Object.freeze({ common: 0.015, spawner: 0.5, elite: 1 });
+/** Chance of one heavy-weapon charge: about 13 a mission of 245 kills, 3 elites and 5 spawners. */
+export const CHARGE_CHANCE = Object.freeze({ common: 0.03, spawner: 0.5, elite: 1 });
 /** Chance of a piece of gear; a champion always leaves one. About 12 pieces a mission, before the chest. */
-export const GEAR_CHANCE = Object.freeze({ common: 1 / 80, spawner: 1 / 3, elite: 1 });
+export const GEAR_CHANCE = Object.freeze({ common: 1 / 40, spawner: 1 / 3, elite: 1 });
 /** An elite's item is at least this rarity (fine). */
 export const ELITE_RARITY_FLOOR = 1;
 /** A champion's item is at least this rarity (rare). */
@@ -52,8 +52,8 @@ function roundByChance(rng, value) {
  * Make the DropRoller for one hero in one mission.
  *
  * Gold and XP: the kind's worth in data/enemies.js, x5 for an elite, x5 for a champion, x rewardScale(level),
- * x (1 + 0.25 x Fervor step), x the hero's gold find or XP gain. Food 3% x food find. A heavy charge from 1%
- * of deaths, half of spawners and every elite. Gear from 1 death in 120, 1 spawner in 3, every elite (fine or
+ * x (1 + 0.25 x Fervor step), x the hero's gold find or XP gain. Food 4.5% x food find. A heavy charge from 3%
+ * of deaths, half of spawners and every elite. Gear from 1 death in 40, 1 spawner in 3, every elite (fine or
  * better) and every champion (rare or better), at the death's level. A death that is not rewarded, and a
  * bone pile, give nothing.
  * @param {Object} [options]

@@ -38,6 +38,6 @@ test('two heroes over a 15 Hz link with 150 ms delay and 5% loss both finish, an
   const solo = TUNING.crowd.base;
   const duo = solo + TUNING.crowd.perExtraHero;
   assert.ok(peak > solo + 1 && peak <= duo + 1, `two heroes raise the crowd cap from ${solo} to ${duo} (plus the champion): peak ${peak}`);
-  assert.ok(results[0].kills + results[1].kills > 300);
+  assert.ok(results[0].kills + results[1].kills > 200);
   assert.notEqual(results[0].gold, results[1].gold, 'loot is rolled separately for each hero');
 });

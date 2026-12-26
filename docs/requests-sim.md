@@ -11,14 +11,14 @@ After the horde was thinned, pacing (`src/game/pacing.js`), the drop chances and
 
 ## Not the contract, but the integrator should know
 
-- **What a first mission pays.** Sixteen bot runs of `barrowfields-1` with the game's starting Fletcher and drop
-  roller, after the thinning: 375 to 533 kills (median 456), 2,556 to 3,907 gold rolled (median 2,991), 2,131
-  to 3,064 gold collected (median 2,606), 2,850 to 4,241 XP (median 3,307), 6 to 17 items (median 10; about 12 since gear was raised to 1 common enemy in 80), 2 to 10
-  elites (median 4), an average Fervor step of 3.9. Deaths that paid, by kind, medians: rusher 302, shooter
-  65.5, flyer 45.5, burster 33, brute 14.5 (the champion is one of them), spawner 5.
-- **Elites at 1 in 80.** With the thinner horde that is 2 to 10 a run, median 4, and the bot kills all of them.
-- **The horde state is large.** About 285 bytes an enemy as JSON: 10 KB at the solo cap of 36, 26 KB at the
-  four-hero cap of 90. Nothing is packed or rounded yet; it does not matter on the loopback link.
+- **What a first mission pays.** Thirty-two bot runs of `barrowfields-1` with the game's starting Fletcher and drop
+  roller, after the second thinning: 219 to 280 kills (median 243), 1,360 to 2,216 gold rolled (median 1,857), 1,036
+  to 1,947 gold collected (median 1,503), 1,497 to 2,374 XP (median 2,014), 5 to 17 items (median 11), 0 to 7
+  elites (median 2), an average Fervor step of 3.5. Deaths that paid, by kind, medians: rusher 155, shooter
+  36.5, flyer 24, burster 16.5, brute 7 (the champion is one of them), spawner 5.
+- **Elites at 1 in 80.** With the thinner horde that is 0 to 7 a run, median 2, and the bot kills all of them.
+- **The horde state is large.** About 285 bytes an enemy as JSON: 6 KB at the solo cap of 20, 14 KB at the
+  four-hero cap of 50. Nothing is packed or rounded yet; it does not matter on the loopback link.
 - **Mission tables.** `src/data/missions/index.js` exports the same table as `missions` (what `src/main.js`
   imports) and as `MISSIONS`, plus `MISSION_ORDER`.
 - **`abandon()` in co-op.** A hero side that abandons publishes itself as out of the fight, so in solo the

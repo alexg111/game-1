@@ -61,7 +61,7 @@ export default {
       lock: { type: 'graves' },
       spawners: [{ x: 1100, y: GROUND }, { x: 2160, y: TIER2 }],
       mix: { rusher: 70, shooter: 15, flyer: 10, burster: 5 },
-      tollSize: 14,
+      tollSize: 6,
     },
     {
       x0: 2400,
@@ -69,7 +69,7 @@ export default {
       lock: { type: 'holdout', seconds: 90 },
       spawners: [{ x: 3150, y: GROUND }, { x: 4390, y: TIER2 }, { x: 4700, y: GROUND }],
       mix: { rusher: 65, shooter: 15, flyer: 10, burster: 7, brute: 3 },
-      tollSize: 15,
+      tollSize: 9,
     },
     {
       x0: 4900,
@@ -77,11 +77,11 @@ export default {
       lock: { type: 'slay', enemy: 'brute', elite: null, healthMult: 6, name: 'the Barrow Giant' },
       spawners: [{ x: 5560, y: GROUND }, { x: 6200, y: TIER3 }, { x: 7500, y: GROUND }],
       mix: { rusher: 63, shooter: 15, flyer: 10, burster: 8, brute: 4 },
-      tollSize: 20,
+      tollSize: 11,
     },
   ],
   start: { x: 150 },
   end: { x: 8850 },
-  stars: [850, 1800, 2750], // score needed: about a third, two thirds and a little over the gold a bot collects (median 2,600)
+  stars: [500, 1000, 1600], // score needed: about a third, two thirds and a little over the gold a bot collects (median 1,500)
   decor: { theme: 'barrowfields', seed: 11, light: LIGHT.AFTERNOON },
 };

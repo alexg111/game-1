@@ -44,7 +44,7 @@ test('barrowfields-1: zones run left to right without gaps, and everything sits 
     for (const z of m.zones) assert.ok(!(p.x < z.x1 + 30 && p.x + p.w > z.x1 - 30), 'nothing is built across a gate');
   }
   for (const z of m.zones) {
-    assert.ok(z.tollSize >= 8);
+    assert.ok(z.tollSize >= 6);
     const total = Object.values(z.mix).reduce((a, b) => a + b, 0);
     assert.ok(total > 0);
     for (const type of Object.keys(z.mix)) assert.ok(Object.values(ENEMY).includes(type) && type !== ENEMY.PILE, `mix lists a real behaviour: ${type}`);
@@ -86,8 +86,8 @@ test('barrowfields-1: each zone has its own lock: the graves, then a holdout, th
 });
 
 // One seed, so this is a check that the mission can be finished and stays a horde, not a pacing measurement.
-// Over 16 seeds the bot takes about 3.4 to 5.3 minutes: see docs/decisions-sim.md, 3 and 4.
-test('a bot hero completes barrowfields-1 in between 3.5 and 12 simulated minutes, against a horde', (t) => {
+// Over 32 seeds the bot takes about 2.9 to 4.7 minutes: see docs/decisions-sim.md, 3 and 4.
+test('a bot hero completes barrowfields-1 in between 3 and 12 simulated minutes, against a horde', (t) => {
   const mission = MISSIONS['barrowfields-1'];
   // a new character: level 1, the starter shortbow and firepot
   const fresh = testHeroStats('fletcher');
@@ -128,12 +128,12 @@ test('a bot hero completes barrowfields-1 in between 3.5 and 12 simulated minute
   t.diagnostic(`zones cleared at ${zoneDone.map((s) => `${(s / 60).toFixed(2)} min`).join(', ')}; the walk to the bell took ${(lastWalk / 60).toFixed(1)} s`);
   t.diagnostic(`crowd: peak ${peak} enemies, ${(crowdTicks / ticks * 100).toFixed(0)}% of the run with ${crowded} or more alive; longest spell with nothing on screen to shoot ${(longestIdle / 60).toFixed(1)} s`);
   assert.equal(result.state, 'complete');
-  assert.ok(minutes >= 3.5 && minutes <= 12, `finished in ${minutes.toFixed(2)} minutes`);
+  assert.ok(minutes >= 3 && minutes <= 12, `finished in ${minutes.toFixed(2)} minutes`);
   assert.ok(peak >= cap * 0.75 && peak <= cap + 1, `a horde, capped at ${cap} for one hero (plus the champion): peak ${peak}`);
   assert.ok(crowdTicks / ticks > 0.3, 'a horde, not a trickle');
   assert.ok(longestIdle / 60 <= 12, `never more than about 10 seconds without something to shoot while a gate is shut: ${(longestIdle / 60).toFixed(1)} s`);
   assert.ok(lastWalk / 60 <= 90, 'and mopping up and walking to the bell does not drag on');
-  assert.ok(result.kills > 300, `hundreds, not dozens: ${result.kills} kills`);
+  assert.ok(result.kills > 200, `hundreds, not dozens: ${result.kills} kills`);
   assert.ok(result.stars >= 1, 'a finished run earns a star');
   assert.equal(result.missionId, 'barrowfields-1');
 });

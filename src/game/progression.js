@@ -20,10 +20,10 @@ export function newCharacter(classId) {
 }
 
 /**
- * XP needed to go from `level` to the next: 700, 920, 1180 ... in tens. The curve is a multiple of
+ * XP needed to go from `level` to the next: 820, 1080, 1390 ... in tens. The curve is a multiple of
  * FIRST_MISSION_XP (game/pacing.js): the first two levels cost 95% of it; missions pay more as they rise
  * (rewardScale) and levels cost more still, so by the cap a level takes two or three missions of the
- * character's own level. About 256,000 XP in all.
+ * character's own level. About 301,000 XP in all.
  * @param {number} level
  * @returns {number} Infinity at the level cap
  */

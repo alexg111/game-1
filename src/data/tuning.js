@@ -63,7 +63,7 @@ export const TUNING = Object.freeze({
   }),
 
   closeRange: 120, // closeRangeBonus applies inside this distance
-  food: Object.freeze({ healPct: 0.25, dropChance: 0.03 }),
+  food: Object.freeze({ healPct: 0.25, dropChance: 0.045 }),
   mote: Object.freeze({ healPct: 0.03 }),
   secondWind: Object.freeze({ count: 2, delay: 2, healthPct: 0.5, immune: 1.5 }),
   score: Object.freeze({ downPenalty: 150 }),
@@ -82,8 +82,8 @@ export const TUNING = Object.freeze({
     maxSharedProjectiles: 40,
   }),
 
-  // Enemies alive at once. Thinned from 60 and 30 after the first playtest ("too hard"): see docs/decisions-sim.md, 1.
-  crowd: Object.freeze({ base: 36, perExtraHero: 18 }),
+  // Enemies alive at once. Thinned twice after playtests ("too hard"), from 60 and 30, then 36 and 18: see docs/decisions-sim.md, 1.
+  crowd: Object.freeze({ base: 20, perExtraHero: 10 }),
 
   director: Object.freeze({
     build: 25,
@@ -95,7 +95,7 @@ export const TUNING = Object.freeze({
     tollMax: 14,
     tollClearShare: 0.25, // the Toll ends once this share of its wave, or less, is still alive
     tollPerExtraHero: 0.5,
-    trickleEvery: 1.5, // during a Build, one enemy from off-screen this often
+    trickleEvery: 2.5, // during a Build, one enemy from off-screen this often
     viewMargin: 60, // "just outside the view" is this far past the screen edge
     spawnTime: SPAWN_TIME, // climbing out of the ground: the contract's number, shared with the renderer
     foodSpread: 160, // Breather food lands within this distance of the heroes
@@ -111,7 +111,7 @@ export const TUNING = Object.freeze({
   }),
   slay: Object.freeze({
     fromEnd: 160, // the champion appears this far short of the zone's gate
-    escort: 10, // enemies from the zone mix that come with it (crowd cap allowing)
+    escort: 5, // enemies from the zone mix that come with it (crowd cap allowing)
     escortSpread: 140,
     scale: 1.4, // the champion is this much bigger than its kind: body, target box and all
   }),
