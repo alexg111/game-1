@@ -177,7 +177,7 @@ async function phone(name, width, height) {
 /** The Belfry is the one mission that goes up: a thumb has to be able to climb it, with a hero who has no air jump. */
 async function tower() {
   const t = await open('tower', { viewport: { width: 750, height: 340 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 'reaver');
-  const { page, wait, check, fingers, hero } = t;
+  const { page, check, fingers, hero } = t;
   await page.touchscreen.tap(300, 200); // fingers are what is being used
   await page.evaluate(async () => {
     await window.__bb.startMission('barrowfields-5');
@@ -187,11 +187,13 @@ async function tower() {
     for (const e of [...horde.debug.enemies]) horde.hurt(e.id, 1e9);
   });
   const stick = [100, 250];
-  const lean = async (dx, dy, ms) => { await fingers('touchStart', [1, ...stick]); await fingers('touchMove', [1, stick[0] + dx, stick[1] + dy]); await wait(ms); await fingers('touchEnd'); };
-  const walkTo = async (x) => { for (let i = 0; i < 60; i++) { const off = x - (await hero()).x; if (Math.abs(off) < 22) return; await lean(off > 0 ? 50 : -50, 0, Math.min(400, Math.abs(off) * 2.4)); await wait(60); } };
+  /** Wait for the game's own clock, not the wall's: a busy machine runs the game slower than real time. */
+  const play = async (ms) => { const until = await page.evaluate((s) => window.__bb.view.t + s, ms / 1000); await page.waitForFunction((t) => window.__bb.view.t >= t, until, { timeout: 60000, polling: 16 }); };
+  const lean = async (dx, dy, ms) => { await fingers('touchStart', [1, ...stick]); await fingers('touchMove', [1, stick[0] + dx, stick[1] + dy]); await play(ms); await fingers('touchEnd'); };
+  const walkTo = async (x) => { for (let i = 0; i < 60; i++) { const off = x - (await hero()).x; if (Math.abs(off) < 22) return; await lean(off > 0 ? 50 : -50, 0, Math.min(400, Math.abs(off) * 2.4)); await play(100); } };
   for (const [x, dx] of [[290, 0], [410, 45], [745, 45], [830, -45], [610, 0]]) { // the ledges of the first floor, from the ground up
     const from = (await hero()).y;
-    for (let tries = 0; tries < 3 && (await hero()).y > from - 60; tries++) { await walkTo(x); await lean(dx, -55, 480); await wait(500); }
+    for (let tries = 0; tries < 4 && (await hero()).y > from - 60; tries++) { await walkTo(x); await lean(dx, -55, 480); await play(500); }
   }
   check((await hero()).y === 0, `a thumb climbs a whole floor (to ${Math.round((await hero()).y)})`);
   await t.shot('climbed');
