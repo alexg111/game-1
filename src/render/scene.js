@@ -4,9 +4,9 @@
 
 import { createAreas } from './areas.js';
 import { createEnemies } from './enemies.js';
-import { drawHero } from './heroes.js';
+import { drawHero, warmHero } from './heroes.js';
 import { drawPickups } from './pickups.js';
-import { drawProjectiles, drawShots } from './projectiles.js';
+import { drawProjectiles, drawShots, warmProjectiles } from './projectiles.js';
 import { drawSpawner } from './spawners.js';
 import { list, num } from './util.js';
 
@@ -19,7 +19,10 @@ export function createScene(options) {
 
   return {
     /** Small jobs that bake what these layers will draw, for the renderer's prepare(). */
-    warm: (g, mission) => (enemies.warm ? enemies.warm(g, mission) : []),
+    warm: (g, mission, hero) => [
+      ...enemies.warm(g, mission),
+      ...(hero ? [...warmHero(g, hero), ...warmProjectiles(g, hero.look && hero.look.primary, hero.element)] : []),
+    ],
 
     /**
      * @param g Gfx, with the world origin set
@@ -40,9 +43,9 @@ export function createScene(options) {
       for (const h of list(view.heroes)) {
         if (!h || typeof h !== 'object') continue;
         if (h.id === view.me) { me = h; continue; }
-        if (h.x > left && h.x < right) drawHero(g, h, fx ? fx.heroInfo(h.id, info) : calm, false);
+        if (h.x > left && h.x < right) drawHero(g, h, fx ? fx.heroInfo(h.id, info) : calm, false, mission);
       }
-      if (me) drawHero(g, me, fx ? fx.heroInfo(me.id, info) : calm, true); // the player's own hero goes on top
+      if (me) drawHero(g, me, fx ? fx.heroInfo(me.id, info) : calm, true, mission); // the player's own hero goes on top
       areas.over(g, view.areas, left, right);
     },
   };

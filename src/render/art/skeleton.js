@@ -504,6 +504,7 @@ export function bonePile(ctx, K, o = {}, f = 0) {
  */
 export const POSES = {
   stand: { lean: 3, head: 0, jaw: 4, legN: [6, -4], legF: [-8, -10], armN: [12, 38], armF: [-10, 16], tool: -30 },
+  lurch: { lean: 14, head: -6, jaw: 16, legN: [34, 6], legF: [-26, -52], armN: [128, 150], armF: [44, 96], tool: -18 },
   swing: { lean: 20, head: 4, jaw: 22, legN: [40, 14], legF: [-30, -38], armN: [62, 96], armF: [70, 118], tool: 24 },
   wind: { lean: -4, head: -10, jaw: 12, legN: [16, -8], legF: [-18, -30], armN: [164, 206], armF: [20, 70], tool: -50 },
   climb: { lean: 16, head: -14, jaw: 10, legN: [10, 0], legF: [0, 0], armN: [118, 96], armF: [100, 84], tool: 0 },

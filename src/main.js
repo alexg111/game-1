@@ -54,10 +54,10 @@ async function startMission(missionId) {
   const mine = ++starting;
   run = null;
   ui.showLoading(mission);
-  await renderer.prepare(mission, ui.loadingProgress);
-  if (mine !== starting) return;
   const character = activeCharacter(save);
   const stats = computeHeroStats(character, save);
+  await renderer.prepare(mission, ui.loadingProgress, { classId: stats.classId, look: stats.look, element: stats.primary.element });
+  if (mine !== starting) return;
   const seed = fixedSeed ?? ((Date.now() ^ (Math.random() * 0x100000000)) >>> 0);
   const session = createSession({
     mission,

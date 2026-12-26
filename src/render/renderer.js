@@ -2,7 +2,7 @@
 //
 //   const r = createRenderer(canvas);
 //   r.resize();                       // after the canvas element changes size (the canvas must be sized by CSS)
-//   await r.prepare(mission, onProgress); // optional: bakes what the mission will draw, a slice at a time
+//   await r.prepare(mission, onProgress, hero); // optional: bakes what the mission will draw, a slice at a time
 //   r.draw(view, dtSeconds);          // one frame; also advances the renderer's own effects
 //   r.camera                          // { x, y, scale }: world position of the view's top-left corner, CSS px per world px
 //   r.screenToWorld(clientX, clientY) // -> { x, y } in world pixels, for mouse aiming
@@ -16,7 +16,7 @@
 // whole picture) / HUD.
 //
 // Everything in the world is painted once, under the light the mission asks for (mission.decor.light), into sprites
-// kept in g.cache. A layer may offer warm(g, mission): a list of small functions that each bake a sprite or two.
+// kept in g.cache. A layer may offer warm(g, mission, hero): a list of small functions that each bake a sprite or two.
 
 import { FX, VIEW_H, VIEW_W } from '../shared/contracts.js';
 import { drawAir } from './art/air.js';
@@ -86,12 +86,13 @@ export function createRenderer(canvas) {
    * Bake what a mission will draw before it starts, so that nothing stalls once it has. Safe to skip: whatever has not
    * been baked is baked when it is first drawn.
    * @param {(share:number) => void} [onProgress] told how far along it is, 0..1
+   * @param {{classId:string, look:object, element:string|null}} [hero] who is going: the class, HeroStats.look and the primary's element
    */
-  async function prepare(mission, onProgress) {
+  async function prepare(mission, onProgress, hero) {
     g.light(lightOf(mission));
     const kit = g.kit;
     const jobs = [...warmTextures()];
-    for (const layer of [backdrop, world, scene, fx, hud]) if (layer.warm) jobs.push(...layer.warm(g, mission));
+    for (const layer of [backdrop, world, scene, fx, hud]) if (layer.warm) jobs.push(...layer.warm(g, mission, hero));
     for (let i = 0; i < jobs.length && g.kit === kit;) {
       const until = performance.now() + SLICE_MS;
       do jobs[i++](); while (i < jobs.length && performance.now() < until);
