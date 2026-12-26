@@ -355,3 +355,14 @@ test('drops: each star\'s item is rarer than the last one\'s floor', () => {
   assert.deepEqual(least, [0, 1, 2], 'first star: anything; second: fine or better; third: rare or better');
   assert.deepEqual(most, [3, 3, 3]);
 });
+
+test('chest: a boss beaten for the first time adds one item, epic or better, and changes nothing else in the chest', () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const usual = rollMissionChest({ stars: seed % 4, ilvl: 8, classId: 'fletcher', seed });
+    const first = rollMissionChest({ stars: seed % 4, ilvl: 8, classId: 'fletcher', seed, firstBoss: true });
+    assert.deepEqual(first.slice(1), usual);
+    assert.ok(first[0].rarity >= 3, `rarity ${first[0].rarity}`);
+    assert.equal(first[0].ilvl, 8);
+    assert.equal(new Set(first.map((item) => item.uid)).size, first.length);
+  }
+});

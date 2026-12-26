@@ -36,3 +36,5 @@ The screens are in `src/ui`; the harness is `tools/camp.html`; the check is `tes
 31. **The harness freezes every save it hands to the screens,** so a screen that writes to a save throws and the check fails. `?class=hexer` is the one seeded state made by hand, because no game action leads there.
 32. **Gold is for the main action.** Tabs and switches sit in a dark trough with a pale rim, so a screen has one gold button. Alternative: a gold tab.
 33. **The loading card shows a mission's name, one dry line and a thin gold bar** while its art is painted. The lines are in `src/ui/words.js`.
+34. **The missions are stops on a road along the top of the tab,** and one card below shows the one that is picked: the furthest open one to begin with. Shut ones can be picked and read, and say what opens them. Alternative: a card for each in a list, which on a phone showed one at a time.
+35. **On a phone held sideways the camp is drawn at four fifths of the size,** and the missions tab leaves out who is going, so that all five missions, the card and its button are on screen at once. Alternative: scrolling.

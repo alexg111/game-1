@@ -7,7 +7,7 @@
 
 import { ENEMY, MISSION_STATE, PICKUP } from '../shared/contracts.js';
 import { hash32 } from '../shared/rng.js';
-import { ENEMIES, SPAWNER } from '../data/enemies.js';
+import { ENEMIES, SPAWNER, bodyHeight } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
 import { segmentBoxEntry } from './level.js';
 
@@ -80,31 +80,39 @@ function standingOn(mission, me) {
 }
 
 /**
- * The way up: where to be, and whether to jump, to take the next step from what the hero stands on (or is above) to a
- * surface at height `y` that reaches x = `x`. Null when there is no way, or it is already there.
+ * The way up to a surface at height `y` that reaches x = `x`: which way to go now, and whether to jump. Null when there
+ * is no way, or it is already there.
  */
-function climbTo(mission, me, x, y) {
+function climbTo(mission, me, onGround, x, y) {
   const surfaces = [{ x: 0, y: mission.groundY, w: mission.width, oneWay: false }, ...mission.platforms];
-  const spans = (s, at) => at > s.x - 14 && at < s.x + s.w + 14;
-  let here = null;
-  for (const s of surfaces) if (spans(s, me.x) && s.y >= me.y - 2 && (!here || s.y < here.y)) here = s;
-  const goal = surfaces.find((s) => s.y === y && spans(s, x));
-  if (!goal || !here) return null;
-  // walked back from the goal, so that the first surface met that can be stepped to from here is on a shortest way
-  const seen = new Set([goal]);
-  const queue = [goal];
-  for (const to of queue) {
-    for (const from of surfaces) {
-      const gap = Math.max(0, to.x - (from.x + from.w), from.x - (to.x + to.w));
-      if (seen.has(from) || from.y - to.y > STEP_UP || to.y - from.y > 0 || gap > STEP_ACROSS) continue;
-      if (from !== here) { seen.add(from); queue.push(from); continue; }
-      const under = Math.min(to.x + to.w - 24, Math.max(to.x + 24, me.x)); // the nearest spot below it (or on it)
-      const edge = to.oneWay ? under : Math.min(here.x + here.w - 20, Math.max(here.x + 20, under)); // beside a block, then over its edge
-      const off = under - me.x;
-      return { dir: Math.abs(off) < 10 ? 0 : Math.sign(off), jump: Math.abs(off) < 40 || Math.abs(edge - me.x) < 30 || gap > 0 && Math.abs(edge - me.x) < 60 };
-    }
+  const gapTo = (s, from, to) => Math.max(0, s.x - to, from - (s.x + s.w));
+  const goal = surfaces.find((s) => s.y === y && gapTo(s, x, x) < 14);
+  if (!goal) return null;
+  // how many jumps each surface is from the goal, worked out from the goal down
+  const jumps = new Map([[goal, 0]]);
+  for (const [to, n] of jumps) {
+    for (const from of surfaces) if (!jumps.has(from) && from.y >= to.y && from.y - to.y <= STEP_UP && gapTo(to, from.x, from.x + from.w) <= STEP_ACROSS) jumps.set(from, n + 1);
   }
-  return null;
+  const nearer = (a, b) => !b || jumps.get(a) < jumps.get(b) || (jumps.get(a) === jumps.get(b) && gapTo(a, me.x, me.x) < gapTo(b, me.x, me.x)) ? a : b;
+  const inside = (s, at) => Math.min(s.x + s.w - 24, Math.max(s.x + 24, at));
+  const steer = (at) => (Math.abs(at - me.x) < 10 ? 0 : Math.sign(at - me.x));
+
+  if (!onGround) { // in the air: make for the best thing there is still a chance of landing on
+    const apex = me.y - (me.vy < 0 ? (me.vy * me.vy) / (2 * TUNING.gravity) : 0);
+    let best = null;
+    for (const s of jumps.keys()) if (s.y >= apex && gapTo(s, me.x, me.x) < STEP_ACROSS) best = nearer(s, best);
+    return best && { dir: steer(inside(best, me.x)), jump: false };
+  }
+  let here = null;
+  for (const s of surfaces) if (gapTo(s, me.x, me.x) < 14 && Math.abs(s.y - me.y) < 3) here = s;
+  if (!jumps.has(here) || here === goal) return null;
+  let next = null;
+  for (const s of jumps.keys()) if (jumps.get(s) === jumps.get(here) - 1 && here.y >= s.y && here.y - s.y <= STEP_UP && gapTo(s, here.x, here.x + here.w) <= STEP_ACROSS) next = nearer(s, next);
+  const over = inside(next, me.x);
+  // straight up through a ledge; from the edge onto a block, or across a gap
+  const from = next.oneWay && gapTo(next, here.x, here.x + here.w) === 0 ? over : inside(here, over);
+  const ready = Math.abs(from - me.x) < 30;
+  return { dir: steer(ready ? over : from), jump: ready };
 }
 
 /**
@@ -137,9 +145,10 @@ export function botInput(view, stats) {
   const objective = hud.objective;
   const zone = mission.zones[objective.zone];
   const health = me.hp / me.maxHp;
+  const floor = zone.floor === undefined ? mission.groundY : zone.floor;
   const onGround = me.anim !== 'jump' && me.anim !== 'fall' && me.anim !== 'glide' && me.anim !== 'slam';
   const gate = view.gates.find((g) => !g.open) || null;
-  const wallRight = gate ? gate.x - 30 : mission.width - 20;
+  const wallRight = gate && zone.floor === undefined ? gate.x - 30 : mission.width - 20;
   const wallLeft = 20;
   const standLine = gate ? zone.x0 - 400 : 0; // it does not back off further than this: the fight is in the zone
 
@@ -175,7 +184,7 @@ export function botInput(view, stats) {
   for (const e of view.enemies) {
     const def = ENEMIES[e.type];
     const dx = e.x - me.x;
-    const cy = e.y - (def.h * e.scale) / 2;
+    const cy = e.y - (bodyHeight(e.type, e.state) * e.scale) / 2;
     const d = Math.hypot(dx, cy - eyeY);
     const adx = Math.abs(dx);
     const level = Math.abs(e.y - me.y) < 100;
@@ -198,6 +207,7 @@ export function botInput(view, stats) {
     }
     if (e.type === ENEMY.FLYER && e.state === 'attack' && d < 170) runFrom(dx, 1);
     if (e.champion) champion = e;
+    if (e.type === ENEMY.SEXTON && level && (e.state === 'fuse' ? adx < def.blastRadius + 50 : (e.state === 'windup' || e.state === 'attack') && adx < def.reach + 60)) runFrom(dx, 3);
 
     // a shield shrugs off anything from the front: shove it, do not shoot it
     const shielded = e.shield && dx * e.facing < 0;
@@ -289,7 +299,7 @@ export function botInput(view, stats) {
   // ---- where to stand
   const roomLeft = me.x - wallLeft;
   const roomRight = wallRight - me.x;
-  const food = health < 0.6 ? view.pickups.find((p) => p.kind === PICKUP.FOOD && Math.abs(p.x - me.x) < 900) : null;
+  const food = health < 0.6 ? view.pickups.find((p) => p.kind === PICKUP.FOOD && Math.abs(p.x - me.x) < 900 && (zone.floor === undefined || Math.abs(p.y - me.y) < 300)) : null;
   const band = (x, lo, hi) => { // keep between lo and hi px away from x
     const d = Math.abs(x - me.x);
     if (d > hi) return x > me.x ? 1 : -1;
@@ -301,12 +311,17 @@ export function botInput(view, stats) {
   // what the bot would like to do if nobody were in the way
   let wish = 0;
   let climb = null;
-  if (objective.lock === 'graves' && goalSpawner && me.y - goalSpawner.y > tooHigh) climb = climbTo(mission, me, goalSpawner.x, goalSpawner.y);
+  if (floor < me.y - 1 && zone.floor !== undefined) climb = climbTo(mission, me, onGround, me.x, floor); // the fight is upstairs
+  else if (objective.lock === 'graves' && goalSpawner && me.y - goalSpawner.y > tooHigh) climb = climbTo(mission, me, onGround, goalSpawner.x, goalSpawner.y);
+  else if (objective.lock === 'bell' && goalSpawner && me.y - goalSpawner.y > tooHigh) { // the ledge beside it will do
+    const perch = mission.platforms.find((p) => p.y < floor && p.y > goalSpawner.y - 40 && Math.abs(p.x + p.w / 2 - goalSpawner.x) < 400);
+    if (perch) climb = climbTo(mission, me, onGround, perch.x + perch.w / 2, perch.y);
+  }
   if (climb) {
     wish = climb.dir;
   } else if (food) {
     wish = Math.abs(food.x - me.x) < 12 ? 0 : food.x > me.x ? 1 : -1;
-  } else if (objective.lock === 'graves' && goalSpawner) {
+  } else if ((objective.lock === 'graves' || objective.lock === 'bell') && goalSpawner) {
     wish = band(goalSpawner.x, standOff - 90, standOff + 90);
   } else if (objective.lock === 'holdout' && !objective.gateOpen) {
     const post = zone.x0 + Math.min(1100, (zone.x1 - zone.x0) / 2); // hold a spot well inside the zone
@@ -348,11 +363,11 @@ export function botInput(view, stats) {
 
   // gold is the score: pick it up when nothing is pressing
   let seek = food;
-  if (away === 0 && !food && nearest > 220) {
+  if (away === 0 && !food && !climb && nearest > 220) {
     for (const p of view.pickups) {
       if (p.kind === PICKUP.FOOD || p.kind === PICKUP.MOTE) continue;
       const d = Math.abs(p.x - me.x);
-      if (d < 380 && p.y > mission.groundY - 140 && (!seek || d < Math.abs(seek.x - me.x))) seek = p; // only what lies on the ground or a low block
+      if (d < 380 && p.y > floor - 140 && p.y < floor + 20 && (!seek || d < Math.abs(seek.x - me.x))) seek = p; // only what lies on the ground or a low block
     }
     if (seek && Math.abs(seek.x - me.x) > 10) move = seek.x > me.x ? 1 : -1;
   }

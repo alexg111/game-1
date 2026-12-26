@@ -28,12 +28,13 @@ export function createScene(options) {
      * @param g Gfx, with the world origin set
      * @param view ViewState (any part may be missing)
      * @param {number} left,right world x range to draw
+     * @param {number} [gy] the ground, or in a tower the floor the player's hero is on
      * @param [fx] the effects layer: it remembers each hero's last shot, landing and hurt, and is told when a shield breaks
      */
-    draw(g, view, left, right, fx) {
+    draw(g, view, left, right, fx, gy = num(view.mission && view.mission.groundY, 600)) {
       const mission = view.mission || null;
-      const gy = num(mission && mission.groundY, 600);
-      for (const sp of list(view.spawners)) if (sp && sp.x > left && sp.x < right) drawSpawner(g, sp, mission);
+      for (const sp of list(view.spawners)) if (sp && !sp.bell && sp.x > left && sp.x < right && !(sp.y > gy + 4)) // (not the graves under the floor: only their tops would show)
+        drawSpawner(g, sp, mission);
       areas.under(g, view.areas, left, right, gy);
       enemies.draw(g, view.enemies, gy, left, right, fx);
       drawPickups(g, view.pickups, left, right);

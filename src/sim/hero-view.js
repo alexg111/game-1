@@ -129,7 +129,7 @@ export function buildView(ctx) {
   for (const s of seen.spawners) {
     spawners.push({
       id: s.id, x: s.x, y: s.y, zone: s.zone, hp: s.max > 0 ? Math.max(0, s.hp / s.max) : 0,
-      stage: s.stage, dead: s.dead, flash: s.hurtAt < 0 ? NEVER : t - s.hurtAt,
+      stage: s.stage, dead: s.dead, bell: s.bell, flash: s.hurtAt < 0 ? NEVER : t - s.hurtAt,
     });
   }
 

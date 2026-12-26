@@ -4,7 +4,7 @@
 // settings (a state every tick) the newest state is shown as it is, and over a slower link things glide.
 
 import { HORDE_PEER } from '../shared/contracts.js';
-import { ENEMIES, SPAWNER } from '../data/enemies.js';
+import { BELL, ENEMIES, SPAWNER, bodyHeight } from '../data/enemies.js';
 
 const MAX_GAP = 0.25; // never stretch a blend longer than this
 
@@ -95,9 +95,10 @@ export function receiveHorde(seen, peers, t, dt, onNewEnemy) {
     rec.champion = wire.champion === true;
     rec.aim = typeof wire.aim === 'number' ? wire.aim : null;
     rec.scale = wire.scale || 1;
-    if (rec.scale !== 1) {
+    if (rec.scale !== 1 || rec.def.lowH) {
+      const low = bodyHeight(rec.type, rec.state) !== rec.def.h; // dug in: only the hat shows
       rec.w = targetW(rec.def) * rec.scale;
-      rec.h = targetH(rec.def) * rec.scale;
+      rec.h = (low ? rec.def.lowH : targetH(rec.def)) * rec.scale;
     }
     byId.set(wire.id, rec);
     list.push(rec);
@@ -111,7 +112,7 @@ export function receiveHorde(seen, peers, t, dt, onNewEnemy) {
     let rec = seen.spawnerById.get(wire.id);
     if (!rec) {
       rec = {
-        id: wire.id, type: 'spawner', spawner: true, elite: null, w: SPAWNER.w, h: SPAWNER.h,
+        id: wire.id, type: 'spawner', spawner: true, elite: null, bell: wire.bell === true, w: wire.bell ? BELL.w : SPAWNER.w, h: wire.bell ? BELL.h : SPAWNER.h,
         x: wire.x, y: wire.y, zone: wire.zone, hp: wire.hp, max: wire.max, stage: wire.stage, dead: wire.dead, hurtAt: -99,
       };
       seen.spawnerById.set(wire.id, rec);

@@ -109,6 +109,10 @@ export const TUNING = Object.freeze({
     tollMin: 3,
     tollMax: 6,
   }),
+  tower: Object.freeze({
+    hatch: 24, // how thick a closed hatch is
+    forget: 560, // an enemy this far below the lowest hero is out of the fight: it would only take up room in the crowd
+  }),
   slay: Object.freeze({
     fromEnd: 160, // the champion appears this far short of the zone's gate
     escort: 5, // enemies from the zone mix that come with it (crowd cap allowing)

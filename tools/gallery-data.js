@@ -9,10 +9,12 @@
 //   fx        one of each effect, labelled, retriggered every 1.5 seconds (three pages)
 //   hud       HUD states, 2.5 seconds each: one per lock type, low health, gate open, mission complete and failed
 //   sparse    deliberately broken and half-empty views: the renderer must shrug them off
+//   belfry    the inside of the bell tower: the ringing chamber, the Sexton, and his bell half broken (three pages)
 //   portraits the camp's hero portraits (src/render/portrait.js); drawn by the gallery page itself, not from a view
 
 import { CLASS, ELEMENT, ELITE_MOD, ENEMY, FX, MISSION_STATE, PICKUP, SPAWN_TIME } from '../src/shared/contracts.js';
 import { createRng } from '../src/shared/rng.js';
+import BELFRY from '../src/data/missions/barrowfields-5.js';
 
 export const DT = 1 / 60;
 const TAU = Math.PI * 2;
@@ -928,6 +930,13 @@ export const CLOSEUPS = [
     ],
   },
   {
+    title: 'The Sexton',
+    rows: [
+      [['walking', 1.2, 0, (t) => ({ ...walk(t, 95), hp: 0.8 })], ['leaning on the spade', 0, 0, () => ({})], ['winding up', 0, 0, (t) => ({ state: 'windup', stateT: t % 0.7 })], ['the sweep', 0, 46, () => ({ state: 'attack', stateT: 0.05 })], ['following through', 0, 46, () => ({ state: 'attack', stateT: 0.3 })], ['facing right', 0, -20, () => ({ facing: 1, state: 'windup', stateT: 0.6 })]],
+      [['throw: dig', 0, 20, () => ({ state: 'throw', stateT: 0.1 })], ['throw: lift', 0, 30, () => ({ state: 'throw', stateT: 0.4 })], ['throw: away it goes', 0, 30, () => ({ state: 'throw', stateT: 0.6 })], ['ringing', 0, 0, (t) => ({ state: 'ring', stateT: t % 1.2 })], ['digging himself in', 0, 0, () => ({ state: 'under', stateT: 0.35 })], ['under the floor', 0, 0, () => ({ state: 'under', stateT: 1 })], ['about to come up', 0, 0, () => ({ state: 'fuse', stateT: 0.4 })], ['winded', 0, 10, () => ({ state: 'stun', stateT: 0.4 })]],
+    ].map((row) => row.map(([label, , dx, make]) => ({ label, zoom: 1.35, dx, make: (t) => one(E(ENEMY.SEXTON, { champion: true, hp: 0.6, ...make(t) })) }))),
+  },
+  {
     title: 'Champions, sizes, shields and a shooter\'s aim',
     rows: [
       [
@@ -969,8 +978,31 @@ export const CLOSEUPS = [
   },
 ];
 
+// ---- the top of the tower ------------------------------------------------------------------------------------------
+
+/** The real Belfry with nobody playing it: pages 0 to 2 are the ringing chamber, the Sexton at work, and his bell with a piece out of it. */
+function belfry(frame, page) {
+  const t = frame * DT;
+  const top = BELFRY.zones.at(-1).floor;
+  const gates = BELFRY.zones.map((z, i) => ({ id: i, x: z.x1, zone: i, open: page > 0 }));
+  const at = [[760, BELFRY.zones[1].floor], [560, top], [560, top]][page];
+  const spawners = [
+    [spawnerOf(1, 300, 0.9, 0, { y: at[1], zone: 1 })],
+    [spawnerOf(2, 240, 1, 0, { y: top, zone: 4 }), spawnerOf(3, 1380, 0.3, 2, { y: top, zone: 4 })],
+    [{ ...spawnerOf(4, 800, 0.2, 2, { y: top - 200, zone: 5 }), bell: true }],
+  ][page];
+  const boss = E(ENEMY.SEXTON, { x: 940, y: top, champion: true, hp: 0.5, state: 'throw', stateT: 0.6 }, 9);
+  return {
+    t, me: 'h1', mission: BELFRY, gates, spawners, pickups: [], areas: [], events: [], projectiles: [],
+    heroes: [hero('h1', CLASS.FLETCHER, at[0], at[1], { aim: -0.2, firing: true })],
+    enemies: page === 1 ? [boss, E(ENEMY.RUSHER, { x: 420, y: top, facing: 1 }, 2)] : [],
+    shots: page === 1 ? [0, 1, 2].map((i) => ({ id: 20 + i, kind: 'clod', x: 860 - i * 12, y: top - 160 + i * 42, vx: -390, vy: -60 + i * 60, deflected: false })).concat([-1, 1].map((d) => ({ id: 30 + d, kind: 'ripple', x: 940 + d * 230, y: top - 18, vx: d * 400, vy: 0, deflected: false }))) : [],
+    hud: hudOf({ level: 8 }, { zone: [1, 4, 5][page], zones: 6, lock: ['holdout', 'slay', 'bell'][page], timeLeft: page ? null : 48, target: page === 1 ? ENEMY.SEXTON : null, targetHp: page === 1 ? 0.5 : null, spawnersLeft: 1, spawnersTotal: 1 }),
+  };
+}
+
 // ---- the list -----------------------------------------------------------------------------------------------------
 
 /** Scenes drawn through createRenderer: name -> (frame, page) => ViewState. `closeups` and `portraits` are drawn by the gallery itself. */
-export const SCENES = { crowd, mockup, hud: hudScene, fx: fxScene, sparse };
-export const SCENE_NAMES = ['crowd', 'mockup', 'closeups', 'fx', 'hud', 'sparse', 'portraits'];
+export const SCENES = { crowd, mockup, hud: hudScene, fx: fxScene, sparse, belfry };
+export const SCENE_NAMES = ['crowd', 'mockup', 'closeups', 'fx', 'hud', 'sparse', 'portraits', 'belfry'];

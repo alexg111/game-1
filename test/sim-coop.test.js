@@ -1,11 +1,12 @@
 // Co-op readiness, proven before any network exists: two heroes over a slow, late, lossy link.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DT } from '../src/shared/contracts.js';
+import { DT, ENEMY } from '../src/shared/contracts.js';
 import { TUNING } from '../src/data/tuning.js';
 import { MISSIONS } from '../src/data/missions/index.js';
 import { createSession, testHeroStats } from '../src/sim/session.js';
 import { botInput } from '../src/sim/bot.js';
+import { defaultHeroStats } from '../src/game/stats.js';
 
 test('two heroes over a 15 Hz link with 150 ms delay and 5% loss both finish, and every side counts the same deaths', (t) => {
   const mission = MISSIONS['barrowfields-1'];
@@ -40,4 +41,38 @@ test('two heroes over a 15 Hz link with 150 ms delay and 5% loss both finish, an
   assert.ok(peak > solo + 1 && peak <= duo + 1, `two heroes raise the crowd cap from ${solo} to ${duo} (plus the champion): peak ${peak}`);
   assert.ok(results[0].kills + results[1].kills > 200);
   assert.notEqual(results[0].gold, results[1].gold, 'loot is rolled separately for each hero');
+});
+
+test('two heroes over the same poor link climb the Belfry, beat the Sexton in all three phases and break his bell', (t) => {
+  const mission = MISSIONS['barrowfields-5'];
+  const top = mission.zones.findIndex((z) => z.lock.enemy === ENEMY.SEXTON);
+  const kit = (id) => defaultHeroStats(id, 9);
+  const heroes = [{ id: 'h1', stats: kit('fletcher') }, { id: 'h2', stats: kit('reaver') }];
+  const session = createSession({ mission, heroes, link: { rateHz: 15, delayMs: 150, loss: 0.05 }, seed: 4 });
+  const sides = heroes.map((h) => session.hero(h.id));
+  const views = sides.map((s) => s.view());
+  const seen = sides.map(() => ({ states: new Set(), graves: new Set(), highest: 600, hp: 2 }));
+  let ticks = 0;
+  while (sides.some((s) => !s.result()) && ticks < 16 * 3600) {
+    session.step({ h1: botInput(views[0], heroes[0].stats), h2: botInput(views[1], heroes[1].stats) }, DT);
+    ticks++;
+    sides.forEach((side, i) => {
+      const v = views[i] = side.view();
+      seen[i].highest = Math.min(seen[i].highest, v.heroes[0].y);
+      for (const e of v.enemies) if (e.type === ENEMY.SEXTON) { seen[i].states.add(e.state); assert.ok(e.hp <= seen[i].hp + 1e-9, 'his health only goes one way'); seen[i].hp = e.hp; }
+      for (const s of v.spawners) if (s.zone === top) seen[i].graves.add(s.id);
+    });
+  }
+  for (let i = 0; i < 180; i++) session.step({}, DT);
+  const results = sides.map((s) => s.result());
+  const { counters } = session.horde.debug;
+  t.diagnostic(`Belfry, two heroes: ${results.map((r) => r && `${r.state} in ${(r.time / 60).toFixed(1)} min, ${r.kills} kills, ${r.downs} downs`).join('; ')}`);
+  assert.ok(results.every((r) => r && r.state === 'complete'));
+  for (let i = 0; i < 2; i++) {
+    assert.ok(seen[i].highest <= mission.zones[top].floor, 'both reached the top');
+    for (const state of ['throw', 'under', 'fuse', 'ring']) assert.ok(seen[i].states.has(state), `hero ${i + 1} saw him ${state}: ${[...seen[i].states].join(' ')}`);
+    assert.equal(seen[i].graves.size, 4, 'and all four of his graves open');
+    assert.equal(sides[i].debug.totals.deathsSeen, counters.deaths, 'and every death');
+  }
+  assert.equal(counters.reports, sides[0].debug.reports.seq + sides[1].debug.reports.seq, 'every damage report was applied exactly once');
 });

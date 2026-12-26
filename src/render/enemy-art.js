@@ -8,6 +8,7 @@
 import { burster } from './art/burster.js';
 import { crow } from './art/crow.js';
 import { knight } from './art/knight.js';
+import { sexton, sextonUnder } from './art/sexton.js';
 import { bonePile, skeleton } from './art/skeleton.js';
 
 const TAU = Math.PI * 2;
@@ -215,6 +216,49 @@ function drawBrute(ctx, f, kit) {
   knight(ctx, kit.KBIG, f < BRUTE.WALK_N ? bruteWalk(f) : f >= BRUTE.CHARGE && f < BRUTE.SLAM ? bruteCharge(f - BRUTE.CHARGE) : BRUTE_POSE[f]);
 }
 
+// ---- the Sexton (art/sexton.js): one of him, and he does everything himself ----------------------------------------
+
+export const SEXTON = { WALK: 0, WALK_N: 8, IDLE: 8, WIND: 10, WIND_N: 3, SWEEP: 13, SWEEP_N: 2, THROW: 15, THROW_N: 4, RING: 19, RING_N: 3, STUN: 22, UNDER: 23, UNDER_N: 2, FUSE: 25, FUSE_N: 2 };
+const SEXTON_STEP = 14;
+export const SEXTON_STRIDE = 4 * SEXTON_STEP;
+
+/** A shuffle, the spade over his shoulder: slippers do not care to be lifted. */
+function sextonWalk(f) {
+  const ph = (f / SEXTON.WALK_N) * TAU;
+  const s = Math.sin(ph);
+  return {
+    bob: 1 + 1.3 * Math.cos(ph * 2), lean: 13 + 1.5 * s, footN: tread(ph, -5, SEXTON_STEP, 5), footF: tread(ph + Math.PI, 6, SEXTON_STEP, 5),
+    hand: [-17 + 1.5 * s, -110 + 1.2 * Math.cos(ph * 2)], spade: -132 + 3 * Math.sin(ph - 0.5), both: false, armF: [-4 - 20 * s, 22 - 18 * s],
+    head: [9 + 2 * Math.sin(ph * 2 + 1), 0.6 * Math.cos(ph * 2)], sway: 5 - 3 * s, tape: 3 * Math.sin(ph - 0.8),
+  };
+}
+const SEXTON_POSE = {
+  [SEXTON.IDLE]: {},
+  [SEXTON.IDLE + 1]: { head: [15, 1.5], bob: 1 }, // the time it takes some people to lie down
+  // back it goes, low, and he goes with it
+  [SEXTON.WIND]: { lean: 4, hand: [-6, -72], spade: -30, footN: [-16, 0], footF: [16, 0], sway: -2, head: [3, 0] },
+  [SEXTON.WIND + 1]: { x: 3, lean: -3, hand: [10, -72], spade: -58, footN: [-19, 0], footF: [19, 0], sway: -7, head: [0, 0], tape: -4 },
+  [SEXTON.WIND + 2]: { x: 6, bob: 4, lean: -6, hand: [18, -74], spade: -72, footN: [-22, 0], footF: [22, 0], sway: -11, head: [-2, 0], tape: -7 },
+  // and round, at the height of an ankle
+  [SEXTON.SWEEP]: { x: -4, bob: 9, lean: 28, hand: [-34, -44], spade: 62, footN: [-26, 0], footF: [24, 0], sway: 10, head: [14, 0], tape: 9 },
+  [SEXTON.SWEEP + 1]: { x: -6, bob: 8, lean: 24, hand: [-44, -56], spade: 96, footN: [-27, 0], footF: [22, 0], sway: 15, head: [10, 0], tape: 13 },
+  // dig, lift, and somebody else's problem
+  [SEXTON.THROW]: { x: -3, bob: 5, lean: 26, hand: [-36, -62], spade: 36, footN: [-22, 0], footF: [16, 0], sway: 4, head: [16, 0], earth: false },
+  [SEXTON.THROW + 1]: { x: 2, bob: 5, lean: 16, hand: [-26, -66], spade: 58, footN: [-22, 0], footF: [18, 0], sway: -2, head: [10, 0], earth: true },
+  [SEXTON.THROW + 2]: { x: -2, lean: 9, hand: [-32, -98], spade: 112, footN: [-22, 0], footF: [18, 0], sway: 8, head: [-4, 0], tape: 6 },
+  [SEXTON.THROW + 3]: { x: -3, lean: 6, hand: [-26, -118], spade: 142, footN: [-20, 0], footF: [17, 0], sway: 10, head: [-8, 0], tape: 8 },
+  // a small bell, for its size
+  [SEXTON.RING]: { lean: 0, hand: [-20, -168], spade: null, bell: 128, both: false, armF: [-14, 6], sway: -3, head: [-10, 0] },
+  [SEXTON.RING + 1]: { bob: 3, lean: 14, hand: [-54, -112], spade: null, bell: 58, both: false, armF: [-30, -8], sway: 7, head: [12, 0], tape: 6 },
+  [SEXTON.RING + 2]: { bob: 1, lean: 6, hand: [-44, -150], spade: null, bell: 100, both: false, armF: [-22, 0], sway: 2, head: [0, 0], tape: -4 },
+  // up again, and not as young as he was
+  [SEXTON.STUN]: { x: 3, bob: 12, lean: 34, hand: [-34, -80], spade: 0, footN: [-17, 0], footF: [17, 0], head: [24, 2], sway: -4, tape: 5 },
+};
+function drawSexton(ctx, f, kit) {
+  if (f >= SEXTON.UNDER) sextonUnder(ctx, kit.KF, f, f >= SEXTON.FUSE);
+  else sexton(ctx, kit.KF, f < SEXTON.WALK_N ? sextonWalk(f) : SEXTON_POSE[f]);
+}
+
 // ---- pile: what is left of a rusher, for now. Four frames for each of the four looks, so it gets up as it went down --
 
 export const PILE = { SLEEP: 0, SLEEP_N: 2, RATTLE: 2, RATTLE_N: 2, FRAMES: 4 };
@@ -233,7 +277,8 @@ export const ENEMY_ART = [
   rusher('rusher-colander', 2, 68),
   rusher('rusher-arm', 3, 61),
   flyer('flyer-helm', true, 28),
+  { name: 'sexton', box: [-150, -245, 110, 14], h: 180, w: 40, foot: 26, frames: 27, draw: (c, f, aim, kit) => drawSexton(c, f, kit) },
 ];
-export const ART = { RUSHER: 0, RUSHER_POT: 1, SHOOTER: 2, FLYER: 3, BURSTER: 4, BRUTE: 5, PILE: 6, RUSHER_COLANDER: 7, RUSHER_ARM: 8, FLYER_HELM: 9 };
+export const ART = { RUSHER: 0, RUSHER_POT: 1, SHOOTER: 2, FLYER: 3, BURSTER: 4, BRUTE: 5, PILE: 6, RUSHER_COLANDER: 7, RUSHER_ARM: 8, FLYER_HELM: 9, SEXTON: 10 };
 /** The four looks of the bone rabble, by art index. */
 export const RUSHER_ARTS = [0, 1, 7, 8];

@@ -1,5 +1,5 @@
 // Browser check of the whole game in headless Chromium: title, camp, a mission played by the bot, results,
-// the save, pause and leaving early.
+// the save, pause and leaving early; then every other mission, played through from a save that has got that far.
 // Usage: node test/e2e/play.mjs [--speed 8] [--port 8123] [--class fletcher]   the full check
 //        node test/e2e/play.mjs --perf                                         frame times at real speed
 // Not a node:test file on purpose, so `npm test` stays browser-free.
@@ -8,6 +8,10 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { createRequire } from 'node:module';
+import { MISSIONS, MISSION_ORDER } from '../../src/data/missions/index.js';
+import { generateItem } from '../../src/game/items.js';
+import { applyMissionResult, equip, newSave, switchClass } from '../../src/game/save.js';
+import { createRng } from '../../src/shared/rng.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -25,6 +29,20 @@ const outDir = resolve(root, 'test/e2e/out-play');
 mkdirSync(outDir, { recursive: true });
 const url = (query = '') => `http://localhost:${port}/${query}`;
 const SAVE_KEY = 'bellbreakers.save';
+
+/** A save as a player has it on arriving at mission `id`: everything before it done, and wearing what that brings. */
+function savedAt(id) {
+  const before = MISSION_ORDER.slice(0, MISSION_ORDER.indexOf(id));
+  const rng = createRng(41);
+  let save = switchClass(newSave({ seed: 5 }), classId).save;
+  for (const done of before) {
+    const { level: ilvl } = MISSIONS[done];
+    const items = ['primary', 'heavy', 'helm', 'armor', 'boots', 'cloak', 'trinket'].map((slot) => generateItem({ ilvl: ilvl + 1, classId, rng, slot, rarity: 1 }));
+    save = applyMissionResult(save, { missionId: done, state: 'complete', time: 400, kills: 300, gold: 2000, xp: 3400, downs: 1, score: 2000, stars: 2, items, fervorPeak: 4 }, []).save;
+    for (const item of save.stash.slice(-items.length)) { const worn = equip(save, item.uid); if (worn.ok) save = worn.save; }
+  }
+  return save;
+}
 
 const server = spawn(process.execPath, ['tools/serve.js', String(port)], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok) => server.stdout.once('data', ok));
@@ -126,6 +144,23 @@ try {
       check(await page.evaluate(() => window.__bb.save.gold) === save.gold, 'the save survives a reload');
     }
     await page.close();
+
+    // 4. The rest of the realm, side by side.
+    await Promise.all(MISSION_ORDER.slice(1).map(async (id) => {
+      const other = await newPage();
+      await other.addInitScript(([key, save]) => localStorage.setItem(key, save), [SAVE_KEY, JSON.stringify(savedAt(id))]);
+      await other.goto(url(`?bot=1&speed=${speed}&seed=2&class=${classId}&mission=${id}`));
+      const { type } = MISSIONS[id];
+      let ended = false;
+      for (let s = 0; s < 240 && !ended; s += 2) { await other.waitForTimeout(2000); ended = await screen(other) === 'results'; }
+      await shot(other, `realm-${id}`);
+      const end = await other.evaluate(() => ({ result: window.__bb.result, stars: Object.keys(window.__bb.save.missions).length, words: document.body.textContent }));
+      check(ended && end.result.state === 'complete', `${id}: the bot completed it (${end.result ? `${end.result.state}, ${(end.result.time / 60).toFixed(1)} min` : 'still going'})`);
+      check(end.stars === MISSION_ORDER.indexOf(id) + 1, `${id}: it went into the save`);
+      if (type === 'vigil') check(/Sun up/.test(end.words), `${id}: the sun came up`);
+      if (type === 'belfry') check(/clapper is yours/.test(end.words) && /epic/i.test(end.words), `${id}: it yielded the clapper and an epic item`);
+      await other.close();
+    }));
   }
   if (errors.length) { console.log('PAGE ERRORS:\n' + errors.slice(0, 20).join('\n')); failures.push('page errors'); }
 } finally {

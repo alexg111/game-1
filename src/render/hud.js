@@ -41,14 +41,28 @@ const GATE_LINES = table({
   holdout: ['The gate gives up.', 'You are still here. It did not expect that.'],
   slay: ['The gate gives up.', 'Its champion is down. It has reconsidered.'],
 });
+/** The same in a tower, where the way on is up. The last champion there keeps no gate, only a bell. */
+const HATCH_LINES = table({
+  graves: ['The hatch gives up.', 'Every grave closed. Mind your head.'],
+  holdout: ['The hatch gives up.', 'It was only ever stuck.'],
+  slay: ['The hatch gives up.', 'One fewer on the stairs.'],
+  boss: ['That is the Sexton seen to.', 'Now the bell. It has had a good run.'],
+});
+/** What is said when a boss has lost a third of his health, and then another. */
+const BOSS_LINES = table({
+  sexton: [['He rings for help.', 'Two graves open. He dug them himself, he is quite proud of them.'], ['He rings again.', 'Two more. He has run out of patience, not graves.']],
+});
 /** What held the gate that has just opened. The objective may already be the next encounter's, so the gate's place says which it was. */
 function lockOf(ev, view) {
+  const won = view.mission && list(view.mission.zones)[ev.zone];
+  if (won) return won.lock ? won.lock.type : 'graves';
   const zone = list(view.mission && view.mission.zones).find((z) => z && z.x1 === ev.x);
   if (zone) return zone.lock ? zone.lock.type : 'graves';
   return view.hud && view.hud.objective && view.hud.objective.lock;
 }
 const COMPLETE_LINES = table({
   march: ['CRACK! That is the bell done.', 'It will not be missed.'],
+  belfry: ['CRACK! That was the bell.', 'The quiet takes some getting used to.'],
   vigil: ['Good morning.', 'They have all gone back to bed. You may not.'],
 });
 const completeLines = (view) => COMPLETE_LINES[view.mission && view.mission.type] || COMPLETE_LINES.march;
@@ -60,6 +74,8 @@ const WATCH_LINES = [
 ];
 const FAILED_LINES = ['And down you go.', 'The bell, meanwhile, is fine.'];
 const CHAMPION_LINES = ['Here it comes.', 'It does not look reasonable.'];
+/** A boss is introduced in his own words. */
+const ARRIVAL_LINES = table({ sexton: ['The Sexton is in.', 'He would like to know who is responsible for the noise.'] });
 
 function clock(seconds) {
   const s = Math.max(0, Math.ceil(num(seconds)));
@@ -133,6 +149,7 @@ export function createHud() {
   let tolls = 0;
   let lastState = MISSION_STATE.PLAYING;
   let watch = 0; // how many watches of a Vigil have been announced
+  let phase = 0; // how many of a boss's thirds have been remarked on
   let championHere = false; // the slay target has appeared (its health is known)
   let lastMission = null;
   let lastT = 0;
@@ -146,7 +163,12 @@ export function createHud() {
   function on(ev, view) {
     if (!ev) return;
     if (ev.type === FX.TOLL) show('toll', TOLL_LINES[tolls++ % TOLL_LINES.length]);
-    else if (ev.type === FX.GATE_OPEN) show('gate', GATE_LINES[lockOf(ev, view)] || GATE_LINES.graves);
+    else if (ev.type === FX.GATE_OPEN) {
+      const zone = view.mission && list(view.mission.zones)[ev.zone];
+      const lock = lockOf(ev, view);
+      if (!zone || zone.floor === undefined) show('gate', GATE_LINES[lock] || GATE_LINES.graves);
+      else if (lock !== 'bell') show('gate', HATCH_LINES[zone.hatch === undefined ? 'boss' : lock]);
+    }
     else if (ev.type === FX.MISSION_END) {
       if (ev.kind === MISSION_STATE.FAILED) show('failed', FAILED_LINES, Infinity);
       else show('complete', completeLines(view), Infinity);
@@ -196,16 +218,16 @@ export function createHud() {
 
   /**
    * Draw the HUD. Call with the origin at the view's top-left corner.
-   * @param {number} [camX] world x of the view's left edge, to point at a champion that is out of sight
+   * @param {number} [camX] world x of the view's left edge, to point at a champion that is out of sight; camY its top
    */
-  function draw(g, view, dt, camX) {
+  function draw(g, view, dt, camX, camY = 0) {
     const ctx = g.ctx;
     const hud = view.hud && typeof view.hud === 'object' ? view.hud : null;
     const mission = view.mission || {};
     const vt = num(view.t, lastT);
     if (view.mission !== lastMission || vt < lastT - 0.25) { // a new mission, or the same one started again: start clean
       lastMission = view.mission; banner = null; tolls = 0; lastStep = -1; shownHp = -1; lastGold = -1; windsMax = 0;
-      lastObjective = ''; championHere = false; watch = 0; lastState = MISSION_STATE.PLAYING;
+      lastObjective = ''; championHere = false; watch = 0; phase = 0; lastState = MISSION_STATE.PLAYING;
     }
     lastT = vt;
     if (banner) { banner.age += dt; if (banner.age > banner.hold + 0.25) banner = null; }
@@ -288,11 +310,14 @@ export function createHud() {
 
     // ---- top centre: what opens the gate, and when the bell rings next ------------------------------------------
     const o = hud.objective && typeof hud.objective === 'object' ? hud.objective : {};
-    const lock = o.lock === 'holdout' || o.lock === 'slay' ? o.lock : 'graves';
+    const lock = o.lock === 'holdout' || o.lock === 'slay' || o.lock === 'bell' ? o.lock : 'graves';
+    const storey = list(mission.zones)[o.zone];
     let text;
     let urgent = false;
     let here = false; // a slay target that is up and has to come down
     if (o.gateOpen) text = 'Gate open. Onward.';
+    else if (me && storey && storey.floor !== undefined && num(me.y) > storey.floor + 60) text = 'Hatch open. Up you go.';
+    else if (lock === 'bell') text = 'Break the bell';
     else if (lock === 'holdout') {
       const left = num(o.timeLeft, 0);
       const vigil = mission.type === 'vigil';
@@ -340,8 +365,14 @@ export function createHud() {
     }
 
     const champion = here;
-    if (here && !championHere) show('champion', [CHAMPION_LINES[0], `${capital(championName(mission, o))}. ${CHAMPION_LINES[1]}`]);
+    if (here && !championHere) show('champion', ARRIVAL_LINES[o.target] || [CHAMPION_LINES[0], `${capital(championName(mission, o))}. ${CHAMPION_LINES[1]}`]);
     championHere = here;
+    const remarks = here && BOSS_LINES[o.target];
+    if (remarks && storey && storey.phases) {
+      const begun = storey.phases.filter((p) => num(o.targetHp) <= p.below).length;
+      if (begun > phase && begun <= remarks.length) show('boss', remarks[begun - 1]);
+      phase = begun;
+    }
     if (champion) { // a wide health bar for the one that matters
       liveBar(g, MID - 210, 62, 420, 17, clamp01(num(o.targetHp)));
       g.blit(crownOf(g), MID - 214, 79); // his crown, at the head of it
@@ -349,7 +380,7 @@ export function createHud() {
         for (const e of list(view.enemies)) {
           if (!e || e.champion !== true) continue;
           const sx = num(e.x) - num(camX);
-          if (sx < 20 || sx > VIEW_W - 20) pointer(g, sx < 20 ? -1 : 1, clamp(num(e.y) - num(mission.groundY, 600) + 530, 190, 540));
+          if (sx < 20 || sx > VIEW_W - 20) pointer(g, sx < 20 ? -1 : 1, clamp(num(e.y) - camY - 70, 190, 540));
           break;
         }
       }

@@ -1,5 +1,6 @@
 // Which missions a save may play. Missions open in order, each when the one before it has been finished, and a mission
-// with `needsStars` (a realm's Belfry) also wants that many stars from the other missions of its realm.
+// with `needsStars` (a realm's Belfry) also wants that many stars from the other missions of its realm. Nothing here is
+// stored: it all follows from the missions a save has finished, so an old save needs no new fields.
 
 import { MISSIONS, MISSION_ORDER } from '../data/missions/index.js';
 
@@ -10,6 +11,12 @@ export function realmStars(save, id, missions = MISSIONS) {
   const others = Object.values(missions).filter((m) => m.realm === missions[id].realm && m.id !== id);
   return { have: others.reduce((sum, m) => sum + (recordOf(save, m.id)?.stars || 0), 0), of: 3 * others.length };
 }
+
+/** Is finishing this mission the first time its realm's bell is broken? That is what pays for a boss, and yields the clapper. */
+export const firstBell = (save, id, missions = MISSIONS) => missions[id]?.type === 'belfry' && !recordOf(save, id);
+
+/** The realms whose clapper this save holds: those whose Belfry it has finished. Each will open the next realm. */
+export const clappers = (save, missions = MISSIONS) => Object.values(missions).filter((m) => m.type === 'belfry' && recordOf(save, m.id)).map((m) => m.realm);
 
 /**
  * What keeps mission `id` shut, or null when it can be played.

@@ -60,7 +60,7 @@ function blockX(body, x, rect) {
 
 /**
  * Move a body one step with its current velocity, stopping at the ground, solid platforms, level edges,
- * one-way platforms (from above only) and any extra `walls` (closed gates, for heroes).
+ * one-way platforms (from above only) and any extra `walls` (closed gates and hatches, for heroes).
  * Gravity is the caller's business.
  * @param {Level} level
  * @param {Body} body
@@ -116,6 +116,13 @@ export function moveBody(level, body, dt, walls = NO_WALLS) {
     for (let i = 0; i < solids.length; i++) {
       const s = solids[i];
       if (x + half > s.x0 && x - half < s.x1 && prevTop >= s.y1 - EPS && y - body.h < s.y1) {
+        y = s.y1 + body.h;
+        body.vy = 0;
+      }
+    }
+    for (let i = 0; i < walls.length; i++) { // a shut hatch overhead; the walls of a gate have no underside to meet
+      const s = walls[i];
+      if (prevTop >= s.y1 - EPS && y - body.h < s.y1) {
         y = s.y1 + body.h;
         body.vy = 0;
       }

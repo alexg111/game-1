@@ -6,7 +6,7 @@ import { talentPoints } from '../../game/progression.js';
 import { activeCharacter } from '../../game/save.js';
 import { findItem } from '../../game/stash.js';
 import { computeHeroStats } from '../../game/stats.js';
-import { missionBlocker } from '../../game/unlocks.js';
+import { clappers, missionBlocker } from '../../game/unlocks.js';
 import { missionPicture } from '../backdrop.js';
 import { h, fill } from '../dom.js';
 import { count, sentenceList, titleCase, whole } from '../format.js';
@@ -14,7 +14,7 @@ import { icon } from '../icons.js';
 import { missionLocks, sheetSections } from '../model.js';
 import { portrait } from '../portrait.js';
 import { button, stars } from '../widgets.js';
-import { className, encounterLine, factionLine, missionShut, refusal } from '../words.js';
+import { CLAPPER, className, encounterLine, factionLine, missionShut, refusal } from '../words.js';
 
 export function missionsTab(camp) {
   const { host, ctx } = camp;
@@ -81,7 +81,7 @@ export function missionsTab(camp) {
           stars(record ? record.stars : 0),
           h('div', { class: 'bb-record-text' },
             h('span', { class: 'bb-record-best', text: record ? `Best score ${whole(record.bestScore)}` : 'Not finished yet' }),
-            h('span', { class: 'bb-muted', text: record ? `${titleCase(count(record.stars, 'star'))} so far.` : blocker ? missionShut(blocker, host.missions) : mission.type === 'vigil' ? 'Bring a cushion.' : 'The bell is still up there.' }))),
+            h('span', { class: 'bb-muted', text: record ? `${titleCase(count(record.stars, 'star'))} so far.${mission.type === 'belfry' && clappers(save, host.missions).includes(mission.realm) ? ` ${CLAPPER.held}` : ''}` : blocker ? missionShut(blocker, host.missions) : mission.type === 'vigil' ? 'Bring a cushion.' : 'The bell is still up there.' }))),
         h('div', null,
           button('Let\'s go!', { action: 'start-mission', kind: 'main', size: 'big', off: !ready, data: { mission: id }, onClick: (event) => start(id, event.currentTarget) }))));
   }

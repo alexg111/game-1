@@ -477,9 +477,10 @@ export function createBackdrop() {
      * @param mission MissionDef (for the seed)
      * @param lbx,lby device position of the view's top-left corner
      * @param shx,shy screen shake in device pixels (far layers take less of it)
+     * @param {number} [rise] how far the view has climbed above the ground, in world pixels: the land sinks away under it
      * @param {number} [day] under a light that has a night: how much of it is over, 0..1
      */
-    draw(g, camX, mission, dt, lbx, lby, shx, shy, day = 1) {
+    draw(g, camX, mission, dt, lbx, lby, shx, shy, rise = 0, day = 1) {
       const seed = seedOf(mission);
       wake = Math.max(0, wake - dt);
       const { ctx, S } = g;
@@ -501,7 +502,7 @@ export function createBackdrop() {
 
       LAYERS.forEach((L, li) => {
         const k = 0.15 + li * 0.12;
-        g.origin(lbx + shx * k, lby + shy * k);
+        g.origin(lbx + shx * k, lby + shy * k + rise * (0.03 + 0.035 * li) * S);
         const off = camX * L.par;
         const top = topOf(L);
         for (let i = Math.floor((off - 20) / TILE); i * TILE < off + VIEW_W + 20; i++) {

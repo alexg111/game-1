@@ -29,6 +29,8 @@ export const GEAR_CHANCE = Object.freeze({ common: 1 / 40, spawner: 1 / 3, elite
 export const ELITE_RARITY_FLOOR = 1;
 /** A champion's item is at least this rarity (rare). */
 export const CHAMPION_RARITY_FLOOR = 2;
+/** What a boss leaves in the chest the first time it is beaten is at least this rarity (epic). */
+export const BOSS_RARITY_FLOOR = 3;
 /** The mission chest holds one item per star; the item for star n is at least rarity n - 1. */
 export const CHEST_MAX_ITEMS = 3;
 
@@ -108,15 +110,20 @@ export function createDropRoller({ missionLevel = 1, classId } = {}) {
  * @param {number} options.ilvl     the mission's level
  * @param {string} options.classId
  * @param {number} options.seed
+ * @param {boolean} [options.firstBoss]  a boss has been beaten for the first time: one more item, epic or better, on top
  * @returns {import('../shared/contracts.js').Item[]}
  */
-export function rollMissionChest({ stars, ilvl, classId, seed }) {
+export function rollMissionChest({ stars, ilvl, classId, seed, firstBoss = false }) {
   const count = Math.min(CHEST_MAX_ITEMS, Math.max(0, Math.floor(Number(stars)) || 0));
   const chestSeed = Number.isFinite(seed) ? seed >>> 0 : 0;
   const rng = createRng(hash32('chest', chestSeed));
   const items = [];
   for (let star = 0; star < count; star++) {
     items.push(generateItem({ ilvl, classId, rng, rarity: rollRarity(rng, star), uid: `c${chestSeed.toString(36)}-${star + 1}` }));
+  }
+  if (firstBoss) {
+    const own = createRng(hash32('boss', chestSeed)); // so that it does not change what the stars would have brought
+    items.unshift(generateItem({ ilvl, classId, rng: own, rarity: rollRarity(own, BOSS_RARITY_FLOOR), uid: `c${chestSeed.toString(36)}-0` }));
   }
   return items;
 }

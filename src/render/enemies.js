@@ -12,7 +12,7 @@
 import { ENEMIES } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMY, SPAWN_TIME } from '../shared/contracts.js';
-import { ART, BRUTE, BRUTE_STRIDE, BURSTER, ENEMY_ART, FLYER, PILE, RUSHER, RUSHER_ARTS, SHOOTER } from './enemy-art.js';
+import { ART, BRUTE, BRUTE_STRIDE, BURSTER, ENEMY_ART, FLYER, PILE, RUSHER, RUSHER_ARTS, SEXTON, SEXTON_STRIDE, SHOOTER } from './enemy-art.js';
 import { aura, barCrown, barFill, barFrame, dress, earth, eliteStud, ice, mote, shaft, veil, wasp } from './art/marks.js';
 import { bang, bubble, flame, smallStar, snow, zap } from './bits.js';
 import { bake, makeCanvas } from './sprites.js';
@@ -21,6 +21,7 @@ import { clamp, clamp01, easeOut, easeOutBack, frac, hash2, idNum, list, num, ta
 const FLASH_TIME = 0.09;
 const FUSE_TIME = ENEMIES[ENEMY.BURSTER].fuse;
 const DIVE_TIME = ENEMIES[ENEMY.FLYER].diveTime;
+const BOSS = ENEMIES[ENEMY.SEXTON];
 
 // What a figure is dressed as (3 bits in a set's key): nothing, an elite of some kind, or a shielded one with no shield.
 const SKIN = table({ shielded: 1, molten: 2, splitting: 3, hasted: 4, leeching: 5 });
@@ -134,13 +135,14 @@ function artOf(e, id) {
     case ENEMY.BURSTER: return ART.BURSTER;
     case ENEMY.BRUTE: return ART.BRUTE;
     case ENEMY.PILE: return ART.PILE;
+    case ENEMY.SEXTON: return ART.SEXTON;
     default: return RUSHER_ARTS[lookOf(id)]; // rushers, and anything not drawn yet
   }
 }
 // the arts each kind needs, for baking ahead: a rusher may leave a pile
 const ARTS_OF = table({
   [ENEMY.RUSHER]: [...RUSHER_ARTS, ART.PILE], [ENEMY.SHOOTER]: [ART.SHOOTER], [ENEMY.FLYER]: [ART.FLYER, ART.FLYER_HELM],
-  [ENEMY.BURSTER]: [ART.BURSTER], [ENEMY.BRUTE]: [ART.BRUTE], [ENEMY.PILE]: [ART.PILE],
+  [ENEMY.BURSTER]: [ART.BURSTER], [ENEMY.BRUTE]: [ART.BRUTE], [ENEMY.PILE]: [ART.PILE], [ENEMY.SEXTON]: [ART.SEXTON],
 });
 
 /** Walk cycle driven by distance, so feet do not slide; `id` de-synchronises the crowd. A bigger body takes longer strides. */
@@ -176,6 +178,15 @@ function frameOf(g, k, e, id, sc) {
       if (st === 'attack') return BRUTE.SLAM + (stT < 0.1 ? 0 : 1);
       if (st === 'stun') return BRUTE.STUN;
       return still || st === 'spawn' ? BRUTE.IDLE : BRUTE.WALK + stride(e, id, BRUTE_STRIDE * sc, BRUTE.WALK_N);
+    case ART.SEXTON:
+      if (st === 'windup') return SEXTON.WIND + clamp(Math.floor((stT / BOSS.windup) * SEXTON.WIND_N * 1.4), 0, SEXTON.WIND_N - 1);
+      if (st === 'attack') return SEXTON.SWEEP + (stT < 0.12 ? 0 : 1);
+      if (st === 'throw') return SEXTON.THROW + (stT < BOSS.throwAt * 0.45 ? 0 : stT < BOSS.throwAt * 0.92 ? 1 : stT < BOSS.throwAt + 0.14 ? 2 : 3);
+      if (st === 'ring') return SEXTON.RING + [0, 2, 1, 2][Math.floor(stT * 9) % 4];
+      if (st === 'under') return stT < BOSS.sink ? SEXTON.THROW + (Math.floor(stT * 9) & 1) : SEXTON.UNDER + (Math.floor(g.t * 9) & 1);
+      if (st === 'fuse') return SEXTON.FUSE + (Math.floor(g.t * 18) & 1);
+      if (st === 'stun') return SEXTON.STUN;
+      return still || st === 'spawn' ? idle(g, st, id, SEXTON) : SEXTON.WALK + stride(e, id, SEXTON_STRIDE * sc, SEXTON.WALK_N);
     case ART.PILE: // breathes; rattles before it gets back up
       return lookOf(id) * PILE.FRAMES + (stT > 1.4 ? PILE.RATTLE + (Math.floor(g.t * 11 + id) & 1) : frac(g.t * 0.6 + id * 0.37) < 0.45 ? 1 : 0);
     default:
@@ -391,6 +402,12 @@ export function createEnemies(options = {}) {
       }
       return;
     }
+    if (k === ART.SEXTON && st === 'under' && stT < BOSS.sink) { // he goes down into the hole he is digging
+      const p = stT / BOSS.sink;
+      g.blitRise(s, x, y, 1 - p * p, up);
+      g.blitK(g.sprite('ov|earth2.0', -60, -24, 60, 16, (c) => { c.scale(2, 2); earth(c, g.kit.K); }), x, y + 1, 0.5 + 0.5 * p);
+      return;
+    }
     let beat = 0;
     if (k === ART.BURSTER) {
       const ctx = g.ctx;
@@ -457,9 +474,9 @@ export function createEnemies(options = {}) {
   function overlay(g, o) {
     const { e, id, k, art, sc, x, y, skin } = o;
     const champion = e.champion === true;
-    const h = art.h * sc;
-    const w = art.w * sc;
     const st = e.state;
+    const h = (k === ART.SEXTON && (st === 'under' || st === 'fuse') ? 56 : art.h) * sc;
+    const w = art.w * sc;
     const t = g.t;
     if (st === 'spawn' && num(e.stateT) < SPAWN_TIME * 0.7) return;
     const ahead = o.right ? 1 : -1;
@@ -533,8 +550,8 @@ export function createEnemies(options = {}) {
       if (champion) g.blit(barCrown(g), x - bw / 2 - 12, top + bh / 2);
       if (skin) g.blit(eliteStud(g, SKIN_NAME[skin], skin === SPENT), champion ? x + bw / 2 + 11 : x - bw / 2 - 7, top + bh / 2);
     }
-    if (st === 'windup' && (k === ART.SHOOTER || k === ART.BRUTE || art.flies)) {
-      const big = k === ART.BRUTE ? 1.5 : 1;
+    if (st === 'windup' && (k === ART.SHOOTER || k === ART.BRUTE || k === ART.SEXTON || art.flies)) {
+      const big = k === ART.BRUTE || k === ART.SEXTON ? 1.5 : 1;
       g.blitK(bang(g), x, top - 14 * big, big * (1 + 0.14 * Math.sin(t * 26)));
     }
   }
@@ -548,7 +565,7 @@ export function createEnemies(options = {}) {
       for (const { lock } of zones) {
         if (!lock || lock.type !== 'slay') continue;
         const scale = lock.scale || TUNING.slay.scale;
-        if (scale <= TUNING.slay.scale) for (const k of ARTS_OF[lock.enemy] || []) setFor(g, SIZE_ONE, 0).lent.set(k, setFor(g, stepOf(scale), 0)); // (a much larger one is no saving: a crowd would be shrunk from it every frame)
+        if (scale !== 1 && scale <= TUNING.slay.scale) for (const k of ARTS_OF[lock.enemy] || []) setFor(g, SIZE_ONE, 0).lent.set(k, setFor(g, stepOf(scale), 0)); // (a much larger one is no saving: a crowd would be shrunk from it every frame)
         out.push(...jobs(g, lock.enemy, scale));
       }
       for (const { mix } of zones) for (const type in mix) if (mix[type] > 0) out.push(...jobs(g, type, 1));
@@ -575,7 +592,7 @@ export function createEnemies(options = {}) {
         if (!(x > left && x < right)) continue;
         if (e.champion === true) champions.push(e);
         if (e.type === ENEMY.FLYER) rows[4].push(e);
-        else if (e.type === ENEMY.BRUTE) rows[0].push(e);
+        else if (e.type === ENEMY.BRUTE || e.type === ENEMY.SEXTON) rows[0].push(e);
         else rows[1 + (e.type === ENEMY.BURSTER ? 2 : (((idNum(e.id) * 7) % 3) + 3) % 3)].push(e);
       }
       for (const e of champions) spotlight(g, e);

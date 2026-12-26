@@ -38,6 +38,8 @@ const LOOKS = {
   pot: { box: [-19, -32, 19, 12], spin: 5, grow: 9, draw: (c, K, col) => W.firepot(c, K, col) },
   keg: { box: [-13, -28, 19, 14], draw: (c, K) => W.keg(c, K) },
   orb: { box: [-15, -15, 28, 15], turn: true, tip: 0, grow: 8, draw: (c, K, col) => W.orb(c, K, col) },
+  clod: { box: [-12, -11, 12, 11], spin: 7, draw: (c, K) => W.clod(c, K) },
+  ripple: { box: [-24, -30, 40, 22], flip: true, draw: (c, K) => W.ripple(c, K) },
   wave: { box: [-30, -30, 40, 28], flip: true, grow: 22, draw: (c, K) => W.crest(c, K) },
 };
 
@@ -245,6 +247,7 @@ export function warmProjectiles(g, kind, element = null) {
   };
   headings(mine, element, null, mine.streak ? [true, false] : [false]);
   headings(LOOKS.bone, null, HOT, [true]);
+  headings(LOOKS.clod, null, HOT, [false]); // (the Sexton's; a few small sprites, so every mission has them)
   return jobs;
 }
 

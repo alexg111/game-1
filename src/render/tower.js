@@ -1,0 +1,128 @@
+// The inside of a bell tower, for missions whose decor.theme is 'belfry': the same job world.js does for a road. Storeys
+// of wall one above the other, boards between them, ledges on brackets, the light that hangs under a shut hatch, and at the
+// top the great bell, which is a spawner in the simulation and cracks like one. The pictures are in art/belfry.js.
+
+import { VIEW_H, VIEW_W } from '../shared/contracts.js';
+import { BAY, BELL_TOP, CANDLE, bay, bellFrame, bellRope, boards, bracket, greatBell, hatchWard } from './art/belfry.js';
+import { LAMP, lampGlow, lantern } from './art/yard.js';
+import { floorsOf } from './camera.js';
+import { warmGraves } from './spawners.js';
+import { list, num } from './util.js';
+import { drawGround, warmGround } from './world.js';
+
+const WARD_FADE = 0.7; // seconds the light under a hatch takes to go once it is open
+const BRACKET_IN = 34; // how far in from its ends a ledge's brackets are
+// what the bays of a storey have in them, from the foot of the tower up; the last is the open belfry
+const STOREYS = [['times', 'slit', 'plain', 'slit'], ['window', 'plain', 'plain', 'window'], ['slit', 'window', 'window', 'slit'], ['plain', 'window', 'shelf', 'window']];
+const BELFRY = ['arch', 'arch', 'arch', 'arch'];
+
+export function createTower() {
+  const wards = new Map(); // zone -> how much of the light under its hatch is left, 1 to 0
+  let lastMission = null;
+  let bellT = 99; // seconds since it last rang
+  let down = -1; // seconds since it was broken off
+
+  const bayOf = (g, kind) => g.sprite(`@tower|bay|${kind}`, 0, -BAY.h, BAY.w, 0, (c) => bay(c, g.kit.K, kind));
+  const boardsOf = (g, w, v) => g.sprite(`tower|boards|${w}|${v}`, -5, -10, w + 5, 30, (c) => boards(c, g.kit.K, w, v));
+  const bracketOf = (g, dir) => g.sprite(`tower|bracket|${dir}`, dir < 0 ? -48 : -10, -2, dir > 0 ? 48 : 10, 56, (c) => bracket(c, g.kit.KF, dir));
+  const bellOf = (g, stage) => g.sprite(`@tower|bell|${stage}`, -84, -BELL_TOP - 14, 84, 24, (c) => greatBell(c, g.kit.KBIG, stage));
+  const frameOf = (g, w) => g.sprite(`tower|frame|${w}`, -8, -18, w + 8, 18, (c) => bellFrame(c, g.kit.K, w));
+  const ropeOf = (g, len) => g.sprite(`tower|rope|${len}`, -8, -2, 8, len + 2, (c) => bellRope(c, g.kit.K, len));
+  const wardOf = (g, w) => g.sprite(`tower|ward|${w}`, 0, 0, w, 90, (c) => hatchWard(c, g.kit.K, w));
+  const lampOf = (g, v) => g.sprite(`tower|lamp|${v}`, -8, -104, 32, 6, (c) => lantern(c, g.kit.KF, v + 1));
+  const glowOf = (g) => g.sprite('lampglow', -92, -92, 92, 92, lampGlow);
+
+  const bellOfMission = (mission) => { for (const z of list(mission && mission.zones)) for (const s of list(z.spawners)) if (s.bell) return { x: s.x, y: s.y, floor: z.floor }; return null; };
+  const ledgesOf = (mission) => list(mission.platforms).filter((p) => p.w < mission.width);
+  const baysAt = (n, floors) => (n === floors.length - 1 ? BELFRY : STOREYS[n % STOREYS.length]);
+
+  /** The bell on its beam: swinging when it has rung, jolting when it is hit, and once it is broken off, on its way down. */
+  function drawBell(g, view, mission, dt) {
+    const at = bellOfMission(mission);
+    if (!at) return;
+    const s = list(view.spawners).find((sp) => sp && sp.bell);
+    const beam = at.y - BELL_TOP - 26;
+    g.blit(frameOf(g, mission.width), 0, beam);
+    if (s && s.dead) down = down < 0 ? 0 : down + dt;
+    const flash = s ? num(s.flash, 99) : 99;
+    const swing = 0.09 * Math.exp(-bellT * 0.9) * Math.sin(bellT * 5) + (flash < 0.3 ? 0.03 * Math.sin(flash * 60) * (1 - flash / 0.3) : 0) + 0.006 * Math.sin(g.t * 1.1);
+    const rope = Math.round(at.floor - 78 - beam);
+    g.blitRot(ropeOf(g, rope), at.x + 112, beam, swing * 0.4);
+    if (down >= 0) {
+      const drop = Math.min(at.floor - at.y - 4, 1200 * down * down); // half of gravity's 2,400
+      const landed = drop >= at.floor - at.y - 4;
+      g.blitRot(bellOf(g, 2), at.x, at.y + drop, landed ? 0.13 : 0.13 * Math.min(1, down * 2.4));
+      return;
+    }
+    const a = swing;
+    g.blitRot(bellOf(g, s ? Math.min(2, num(s.stage) | 0) : 0), at.x - Math.sin(a) * BELL_TOP, at.y - BELL_TOP * (1 - Math.cos(a)), a); // it turns about its headstock, not its rim
+    if (flash < 0.09) { g.ctx.globalCompositeOperation = 'lighter'; g.ctx.globalAlpha = 0.5; g.blitRot(bellOf(g, 0), at.x, at.y, a); g.ctx.globalAlpha = 1; g.ctx.globalCompositeOperation = 'source-over'; }
+  }
+
+  return {
+    toll() { bellT = 0; },
+    bellPosition(mission) { const at = bellOfMission(mission); return at ? { x: at.x, y: at.y - 70 } : { x: 0, y: 0 }; },
+
+    warm(g, mission) {
+      const floors = floorsOf(mission);
+      const jobs = [...warmGround(g)];
+      for (const kind of new Set(floors.flatMap((f, n) => baysAt(n, floors)))) jobs.push(() => bayOf(g, kind));
+      jobs.push(() => boardsOf(g, mission.width, 0), () => boardsOf(g, mission.width, 1));
+      for (const w of new Set(ledgesOf(mission).map((p) => p.w))) jobs.push(() => boardsOf(g, w, 0));
+      jobs.push(() => { bracketOf(g, -1); bracketOf(g, 1); });
+      for (let stage = 0; stage < 3; stage++) jobs.push(() => bellOf(g, stage));
+      jobs.push(() => { frameOf(g, mission.width); wardOf(g, mission.width); glowOf(g); lampOf(g, 0); lampOf(g, 1); });
+      return [...jobs, ...warmGraves(g, mission)];
+    },
+
+    /** Everything behind the characters. */
+    draw(g, view, cam, dt) {
+      const { ctx } = g;
+      const mission = view.mission;
+      if (mission !== lastMission) { lastMission = mission; wards.clear(); bellT = 99; down = -1; }
+      bellT += dt;
+      const floors = floorsOf(mission);
+      const seen = (top, bottom) => bottom > cam.y - 20 && top < cam.y + VIEW_H + 20;
+      const flicker = (n) => 0.86 + 0.09 * Math.sin(g.t * 7.3 + n) + 0.05 * Math.sin(g.t * 17.1 + n * 2);
+
+      floors.forEach((floor, n) => {
+        if (!seen(floor - BAY.h, floor)) return;
+        baysAt(n, floors).forEach((kind, i) => {
+          const x = i * BAY.w;
+          if (x > cam.x + VIEW_W + 20 || x + BAY.w < cam.x - 20) return;
+          g.blit(bayOf(g, kind), x, floor);
+          if (kind === 'shelf') { ctx.globalAlpha = flicker(n); g.blitK(glowOf(g), x + CANDLE[0], floor + CANDLE[1], 1.3); ctx.globalAlpha = 1; }
+        });
+      });
+      const bell = bellOfMission(mission);
+      if (bell && seen(bell.floor - BAY.h, bell.floor)) drawBell(g, view, mission, dt);
+
+      for (const p of ledgesOf(mission)) {
+        if (!seen(p.y, p.y + 70)) continue;
+        g.blit(bracketOf(g, 1), p.x + BRACKET_IN, p.y + 12);
+        g.blit(bracketOf(g, -1), p.x + p.w - BRACKET_IN, p.y + 12);
+        g.blit(boardsOf(g, p.w, 0), p.x, p.y);
+      }
+      floors.forEach((floor, n) => {
+        if (!seen(floor - 110, floor + 40)) return;
+        for (const [i, x] of [40, mission.width - 70].entries()) { // a lantern at each end
+          g.blit(lampOf(g, i), x, floor + 1);
+          ctx.globalAlpha = flicker(n * 3 + i); g.blitK(glowOf(g), x + LAMP[0], floor + 1 + LAMP[1], 1.5); ctx.globalAlpha = 1;
+        }
+        if (n) g.blit(boardsOf(g, mission.width, n % 2), 0, floor);
+        else drawGround(g, cam.x, floor, num(mission.decor && mission.decor.seed, 1) | 0);
+      });
+
+      for (const gate of list(view.gates)) {
+        const zone = mission.zones[gate.zone];
+        if (!zone || zone.hatch === undefined) continue;
+        const left = gate.open ? Math.max(0, (wards.get(gate.zone) ?? 0) - dt / WARD_FADE) : 1;
+        wards.set(gate.zone, left);
+        if (left <= 0 || !seen(zone.hatch, zone.hatch + 110)) continue;
+        ctx.globalAlpha = left * (0.8 + 0.2 * Math.sin(g.t * 1.9));
+        g.blit(wardOf(g, mission.width), 0, zone.hatch + 14);
+        ctx.globalAlpha = 1;
+      }
+    },
+  };
+}

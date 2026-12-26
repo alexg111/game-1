@@ -13,7 +13,7 @@ import { createDropRoller, rollMissionChest } from '../src/game/drops.js';
 import { itemPower } from '../src/game/items.js';
 import { activeCharacter, applyMissionResult, equip, newSave, rankUpTalent, switchClass } from '../src/game/save.js';
 import { computeHeroStats } from '../src/game/stats.js';
-import { missionBlocker } from '../src/game/unlocks.js';
+import { firstBell, missionBlocker } from '../src/game/unlocks.js';
 import { botInput } from '../src/sim/bot.js';
 import { createSession } from '../src/sim/session.js';
 import { handicapBot } from '../src/sim/testkit.js';
@@ -62,7 +62,7 @@ function play(save, id, seed, bot) {
     while (zones.length < open) zones.push(+(view.t / 60).toFixed(2));
   }
   const result = side.result() || side.abandon();
-  const chest = result.state === 'complete' ? rollMissionChest({ stars: result.stars, ilvl: mission.level, classId: character.classId, seed }) : [];
+  const chest = result.state === 'complete' ? rollMissionChest({ stars: result.stars, ilvl: mission.level, classId: character.classId, seed, firstBoss: firstBell(save, id) }) : [];
   const { hurtBy } = side.debug.totals;
   return { result, row: { id, level: character.level, hp: Math.round(stats.maxHealth), weapon: stats.primary.id, state: result.state, min: result.time / 60, downs: result.downs, kills: result.kills, score: result.score, gold: result.gold, xp: result.xp, stars: result.stars, zones, hurtBy }, save: dress(applyMissionResult(save, result, chest).save) };
 }

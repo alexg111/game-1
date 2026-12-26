@@ -82,6 +82,28 @@ test('the Vigil: one arena between two walls, six to eight minutes of it, more g
   for (let n = 0; n <= z.phases.length; n++) assert.ok(z.spawners.some((s) => (s.phase || 0) === n), `watch ${n + 1} opens a grave`);
 });
 
+test('the Belfry: five floors one above the other, hatches between them, the Sexton at the top and his bell after him', () => {
+  const towers = all.filter((m) => m.type === 'belfry');
+  assert.equal(towers.length, 1);
+  const [m] = towers;
+  assert.equal(m, all.at(-1), 'it comes last');
+  assert.equal(m.needsStars, 8);
+  assert.equal(m.end, undefined);
+  assert.equal(new Set(m.zones.map((z) => z.floor)).size, 5);
+  m.zones.forEach((z, i) => {
+    const next = m.zones[i + 1];
+    if (next) assert.equal(z.hatch, next.floor === z.floor ? undefined : next.floor, `the hatch over encounter ${i + 1} is the floor of the next`);
+    if (i) assert.ok(m.platforms.some((p) => p.oneWay && p.x === 0 && p.w === m.width && p.y === z.floor), 'every floor runs from wall to wall');
+    for (const s of z.spawners.filter((g) => !g.bell)) assert.ok(s.y === z.floor || m.platforms.some((p) => p.y === s.y && s.x - 42 >= p.x && s.x + 42 <= p.x + p.w), `the grave at ${s.x},${s.y} rests on something`);
+  });
+  const boss = m.zones.at(-2);
+  assert.equal(boss.lock.enemy, ENEMY.SEXTON);
+  assert.equal(boss.phases.length, 2, 'three phases, the first being the zone as it stands');
+  for (const n of [1, 2]) assert.ok(boss.spawners.some((s) => s.phase === n), `graves join in phase ${n + 1}`);
+  assert.equal(m.zones.at(-1).lock.type, 'bell');
+  assert.equal(m.zones.at(-1).spawners.filter((s) => s.bell).length, 1);
+});
+
 test('missions: every ledge can be reached by a hero who jumps once at a time', () => {
   const JUMP = 150; // px: a level-1 hero clears 161
   const ACROSS = 190;

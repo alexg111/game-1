@@ -111,6 +111,10 @@ const LOCK_WORDS = {
 /** "Three encounters: close the graves, hold out for 75 seconds and bring down a champion." */
 export function encounterLine(locks, type) {
   if (locks.length === 0) return '';
+  if (type === 'belfry') {
+    const boss = locks.filter((lock) => lock.type === 'slay').at(-1);
+    return `${titleCase(spoken(locks.length - 1))} fights on the way up, the last of them with ${boss.name}. Then the bell.`;
+  }
   if (type === 'vigil') return `One arena, held until dawn. The night is ${clock(locks[0].seconds)} long.`;
   const parts = locks.map((lock) => (LOCK_WORDS[lock.type] || (() => 'get through'))(lock));
   const n = locks.length;
@@ -141,6 +145,12 @@ export function outcome(view, type) {
   ];
   return { title: type === 'vigil' ? 'Sun up. Everyone back to bed.' : 'Bell broken. Everyone back to bed.', line: lines[view.stars] || lines[0] };
 }
+
+/** The clapper of a broken bell: what it is worth, said when it is won and afterwards. */
+export const CLAPPER = Object.freeze({
+  won: 'The clapper is yours. It will open the next realm, as soon as anybody finds one.',
+  held: 'You have its clapper.',
+});
 
 /** "Level 7. You are now slightly harder to kill." */
 export function levelUpLine(up) {

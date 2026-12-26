@@ -17,7 +17,7 @@ export const FACTIONS = Object.freeze({
     spawner: 'Open grave',
     skins: Object.freeze({
       rusher: 'Bone rabble', shooter: 'Grave archer', flyer: 'Carrion crow',
-      burster: 'Bog lantern', brute: 'Barrow knight', pile: 'Bone pile',
+      burster: 'Bog lantern', brute: 'Barrow knight', pile: 'Bone pile', sexton: 'The Sexton',
     }),
   }),
 });
@@ -62,12 +62,32 @@ export const ENEMIES = Object.freeze({
     damage: 30, swingWindow: 0.95, heroKnock: 620, pad: 10,
     gold: 20, xp: 20, killPoints: 10, flies: false,
   }),
+  // The boss of the Barrowfields: what he does with these numbers is in sim/sexton.js. A tower's lock says how much
+  // of this health he has.
+  [ENEMY.SEXTON]: Object.freeze({
+    w: 46, h: 120, hitW: 74, hitH: 172, lowH: 44, health: 1000, toughness: 0.2, noFreeze: true, speedMin: 95, speedMax: 140, accel: 900,
+    rest: Object.freeze([1.5, 1.25, 1]), // seconds between one thing and the next, by phase
+    damage: 22, reach: 128, reachUp: 46, reachDown: 30, front: true, windup: 0.7, attackTime: 0.4, swingWindow: 0.16, heroKnock: 560,
+    clods: 5, clodFan: 0.62, clodSpeed: 400, clodDamage: 8, clodLife: 2.6, clodSize: 9, throwAt: 0.55, throwTime: 0.95,
+    sink: 0.6, digSpeed: 420, digTime: 2.4, fuse: 0.85, blastRadius: 115, blastHero: 22, recover: 1.3,
+    ringAt: 0.75, ringTime: 1.2, rippleSpeed: 400, rippleDamage: 12, rippleLife: 3.6, rippleSize: 18,
+    gold: 60, xp: 60, killPoints: 30, flies: false,
+  }),
   // What a fallen rusher sometimes leaves. Gets back up after `reassemble` seconds unless it is hit first.
   [ENEMY.PILE]: Object.freeze({
     w: 30, h: 16, health: 1, reassemble: 2.5,
     gold: 0, xp: 0, killPoints: 0, flies: false,
   }),
 });
+
+/** How tall an enemy's body is just now: hardly anything shows of one that is digging. */
+export const bodyHeight = (type, state) => {
+  const def = ENEMIES[type];
+  return def.lowH && (state === 'under' || state === 'fuse') ? def.lowH : def.h;
+};
+
+/** The bell at the top of a tower: what shots are tested against. Everything else about it is a spawner's. */
+export const BELL = Object.freeze({ w: 150, h: 130 });
 
 /** The structure that pours out enemies. About 40 primary hits, in three stages by thirds of its health. */
 export const SPAWNER = Object.freeze({

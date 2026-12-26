@@ -1,7 +1,7 @@
 // Which missions a save may play: they open in order, and a realm's Belfry also wants stars from the others.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { missionBlocker, realmStars } from '../src/game/unlocks.js';
+import { clappers, firstBell, missionBlocker, realmStars } from '../src/game/unlocks.js';
 import { MISSIONS, MISSION_ORDER } from '../src/data/missions/index.js';
 import { newSave, sanitizeSave } from '../src/game/save.js';
 
@@ -40,4 +40,14 @@ test('unlocks: the Barrowfields open in order, from a new save and from one made
   assert.deepEqual(old.missions['barrowfields-1'], { stars: 2, bestScore: 1400 }, 'its stars are still there');
   assert.equal(missionBlocker(old, 'barrowfields-2'), null);
   assert.deepEqual(realmStars(old, 'barrowfields-2'), { have: 2, of: 3 * (Object.values(MISSIONS).filter((m) => m.realm === 'barrowfields').length - 1) });
+});
+
+test('unlocks: the first broken bell is told apart from the rest, and yields the clapper of its realm', () => {
+  const before = withStars({ a: 3, b: 3 });
+  assert.equal(firstBell(before, 'c', table), true);
+  assert.equal(firstBell(before, 'a', table), false, 'a March has no boss');
+  assert.deepEqual(clappers(before, table), []);
+  const after = withStars({ a: 3, b: 3, c: 0 });
+  assert.equal(firstBell(after, 'c', table), false);
+  assert.deepEqual(clappers(after, table), ['r']);
 });

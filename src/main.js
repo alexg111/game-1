@@ -12,6 +12,7 @@ import { createUi } from './ui/ui.js';
 import { activeCharacter, applyMissionResult, loadSave, storeSave, switchClass } from './game/save.js';
 import { computeHeroStats } from './game/stats.js';
 import { createDropRoller, rollMissionChest } from './game/drops.js';
+import { firstBell } from './game/unlocks.js';
 
 const HERO = 'hero-1';
 const END_PAUSE = 2.2; // seconds between the mission ending and the results, so the moment lands
@@ -83,12 +84,13 @@ function finish(result) {
   run.result = result;
   paused = false;
   const classId = run.stats.classId;
+  const boss = result.state === MISSION_STATE.COMPLETE && firstBell(save, run.mission.id);
   const chest = result.state === MISSION_STATE.COMPLETE
-    ? rollMissionChest({ stars: result.stars, ilvl: run.mission.level, classId, seed: run.seed })
+    ? rollMissionChest({ stars: result.stars, ilvl: run.mission.level, classId, seed: run.seed, firstBoss: boss })
     : [];
   const banked = applyMissionResult(save, result, chest);
   if (banked.ok) { save = banked.save; persist(); }
-  ui.showResults({ mission: run.mission, result, chest, banked });
+  ui.showResults({ mission: run.mission, result, chest, banked, clapper: boss });
 }
 
 function resume() {

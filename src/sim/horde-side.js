@@ -110,6 +110,13 @@ function leavePile(H, e) {
   pile.offset = H.rng.range(-24, 24);
 }
 
+/** One fewer of its grave's own, and of the wave it came with. */
+function leaveCount(H, e) {
+  const s = H.spawnerById.get(e.spawnerId);
+  if (s) s.alive -= 1;
+  if (e.wave) H.director.waveAlive -= 1;
+}
+
 function killEnemy(H, e, killerId, cause, element = null, power = 0) {
   if (e.dead) return;
   e.dead = true;
@@ -124,11 +131,7 @@ function killEnemy(H, e, killerId, cause, element = null, power = 0) {
   const burning = e.burnT > 0;
   if (burning) spreadFire(H, e);
   if (e.elite) onEliteDeath(H, e);
-  if (e.spawnerId) {
-    const s = H.spawnerById.get(e.spawnerId);
-    if (s) s.alive -= 1;
-  }
-  if (e.wave) H.director.waveAlive -= 1;
+  leaveCount(H, e);
   if (e.champion && H.zones[e.zone]) H.zones[e.zone].slain = true;
   // the Risen twist: some rushers leave a pile that gets back up, unless they were burned, blasted or shattered
   if (e.type === ENEMY.RUSHER && e.canPile && cause !== 'fire' && cause !== 'blast' && !burning && e.frozenT <= 0 && H.rng.next() < e.def.pileChance) {
@@ -253,6 +256,19 @@ function layToRest(H) {
   sweep(H);
 }
 
+/** In a tower: whoever is a storey or more below every hero has lost them for good, and stops taking up room in the crowd. */
+function forgetBelow(H) {
+  if (H.living.length === 0) return;
+  let lowest = -Infinity;
+  for (const s of H.living) lowest = Math.max(lowest, s.y);
+  for (const e of H.enemies) {
+    if (e.dead || e.champion || e.y < lowest + T.tower.forget) continue;
+    e.dead = true;
+    H.anyDead = true;
+    leaveCount(H, e);
+  }
+}
+
 function stepMission(H) {
   if (H.zone >= H.mission.zones.length) {
     if (!H.mission.end) { // nowhere to walk to: a Vigil is over when its night is
@@ -340,8 +356,8 @@ function publish(H) {
 
 function addSpawner(H, zone, at) {
   const maxHp = SPAWNER.health * H.healthScale;
-  const s = { id: H.nextId++, x: at.x, y: at.y, zone, hp: maxHp, maxHp, stage: 0, dead: false, dormant: false, timer: SPAWNER.intervals[0], alive: 0, garrison: 0, net: null };
-  s.net = { id: s.id, x: s.x, y: s.y, zone, hp: maxHp, max: maxHp, stage: 0, dead: false };
+  const s = { id: H.nextId++, x: at.x, y: at.y, zone, hp: maxHp, maxHp, stage: 0, dead: false, dormant: false, timer: SPAWNER.intervals[0], alive: 0, garrison: 0, bell: at.bell === true, net: null };
+  s.net = { id: s.id, x: s.x, y: s.y, zone, hp: maxHp, max: maxHp, stage: 0, dead: false, bell: s.bell };
   H.spawners.push(s);
   H.spawnerById.set(s.id, s);
   return s;
@@ -398,7 +414,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
       for (const at of mission.zones[zone].spawners) {
         if (at.phase !== n) continue;
         const s = addSpawner(H, zone, at);
-        s.garrison = SPAWNER.garrison;
+        if (!s.bell) s.garrison = SPAWNER.garrison;
         H.pub.spawners.push(s.net);
       }
     },
@@ -450,6 +466,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
       const enemies = H.enemies;
       for (let i = 0; i < enemies.length; i++) if (!enemies[i].dead) stepEnemy(H, enemies[i]);
       if (H.hazards.length > 0) stepHazards(H);
+      if (mission.zones[0].floor !== undefined) forgetBelow(H);
       sweep(H);
       stepMission(H);
     }

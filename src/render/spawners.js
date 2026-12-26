@@ -125,7 +125,7 @@ const shadeOf = (g, s) => s.shade || (s.shade = castShadow(s, g.S, g.kit.K));
 const flashOf = (s) => s.flash || (s.flash = silhouetteHalf(s, '#ffffff'));
 
 /** The graves of a mission in order: which one a grave is decides its epitaph, and whether it gets a sign. */
-const gravesIn = (mission) => list(mission && mission.zones).flatMap((z) => list(z && z.spawners)).filter((s) => s);
+const gravesIn = (mission) => list(mission && mission.zones).flatMap((z) => list(z && z.spawners)).filter((s) => s && !s.bell);
 let known = null; // the mission `places` was read from
 let places = [];
 function graveNo(mission, x, id) {

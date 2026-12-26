@@ -1,0 +1,105 @@
+// Barrowfields, mission 5: the Belfry. Five floors, one above the other, each shut off from the next by a hatch.
+//   1. graves:  five, at the foot of the tower.
+//   2. holdout: 110 seconds in the ringing chamber.
+//   3. slay:    the Verger, a barrow knight who carries the candles and does not mind where he puts them.
+//   4. graves:  six more. The parish ran out of ground before it ran out of parish.
+//   5. slay:    the Sexton, under his bell. He opens two graves at two thirds of his health and two more at one third.
+//   6. bell:    the bell itself.
+// Breaking it ends the mission where the hero stands. Quiet spots kept free for later: the first ledge of every floor.
+
+import { LIGHT } from '../../shared/contracts.js';
+import { GROUND, ledge } from './terrain.js';
+
+const WIDTH = 1600;
+const STOREY = 600;
+const FLOOR = [0, 1, 2, 3, 4].map((n) => GROUND - n * STOREY);
+/** The ledges of storey `n`, each [x, height above its floor, width]. */
+const on = (n, ledges) => ledges.map(([x, up, w]) => ledge(x, FLOOR[n] - up, w));
+
+/** @type {import('../../shared/contracts.js').MissionDef} */
+export default {
+  id: 'barrowfields-5',
+  name: 'Kindly Stop Ringing',
+  intro: 'The Sexton digs the graves and rings the bell that empties them. He has not noticed the problem. Go up and point it out.',
+  type: 'belfry',
+  realm: 'barrowfields',
+  faction: 'risen',
+  level: 8,
+  width: WIDTH,
+  groundY: GROUND,
+  platforms: [
+    ...on(0, [[160, 120, 260], [880, 120, 240], [520, 240, 240], [1180, 240, 260], [820, 360, 260], [480, 480, 260]]),
+    ...on(1, [[0, 0, WIDTH], [120, 120, 240], [1240, 120, 240], [440, 240, 260], [900, 240, 260], [670, 360, 260], [1000, 480, 240]]),
+    ...on(2, [[0, 0, WIDTH], [230, 120, 260], [1110, 120, 260], [560, 240, 480], [400, 360, 240], [960, 360, 240], [680, 480, 240]]),
+    ...on(3, [[0, 0, WIDTH], [320, 120, 260], [1020, 120, 260], [80, 240, 220], [1300, 240, 220], [620, 240, 360], [360, 360, 240], [980, 360, 240], [660, 480, 280]]),
+    ...on(4, [[0, 0, WIDTH], [130, 120, 200], [470, 120, 200], [930, 120, 200], [1270, 120, 200]]),
+  ],
+  zones: [
+    {
+      x0: 0,
+      x1: WIDTH,
+      floor: FLOOR[0],
+      hatch: FLOOR[1],
+      lock: { type: 'graves' },
+      spawners: [{ x: 760, y: FLOOR[0] }, { x: 1310, y: FLOOR[0] - 240 }, { x: 1120, y: FLOOR[0] }, { x: 940, y: FLOOR[0] - 360 }, { x: 610, y: FLOOR[0] - 480 }],
+      mix: { rusher: 62, shooter: 14, flyer: 10, burster: 9, brute: 5 },
+      tollSize: 9,
+    },
+    {
+      x0: 0,
+      x1: WIDTH,
+      floor: FLOOR[1],
+      hatch: FLOOR[2],
+      lock: { type: 'holdout', seconds: 110 },
+      spawners: [{ x: 300, y: FLOOR[1] }, { x: 1320, y: FLOOR[1] }],
+      mix: { rusher: 60, shooter: 13, flyer: 14, burster: 8, brute: 5 },
+      tollSize: 10,
+    },
+    {
+      x0: 0,
+      x1: WIDTH,
+      floor: FLOOR[2],
+      hatch: FLOOR[3],
+      lock: { type: 'slay', enemy: 'brute', elite: 'molten', healthMult: 15, name: 'the Verger' },
+      spawners: [{ x: 340, y: FLOOR[2] }, { x: 1080, y: FLOOR[2] - 360 }],
+      mix: { rusher: 64, shooter: 13, flyer: 11, burster: 9, brute: 3 },
+      tollSize: 10,
+    },
+    {
+      x0: 0,
+      x1: WIDTH,
+      floor: FLOOR[3],
+      hatch: FLOOR[4],
+      lock: { type: 'graves' },
+      spawners: [{ x: 480, y: FLOOR[3] }, { x: 1120, y: FLOOR[3] }, { x: 190, y: FLOOR[3] - 240 }, { x: 1410, y: FLOOR[3] - 240 }, { x: 720, y: FLOOR[3] - 240 }, { x: 800, y: FLOOR[3] - 480 }],
+      mix: { rusher: 59, shooter: 14, flyer: 10, burster: 10, brute: 7 },
+      tollSize: 10,
+    },
+    {
+      x0: 0,
+      x1: WIDTH,
+      floor: FLOOR[4],
+      lock: { type: 'slay', enemy: 'sexton', elite: null, healthMult: 6, scale: 1, name: 'the Sexton' },
+      spawners: [
+        { x: 240, y: FLOOR[4], phase: 1 }, { x: 1380, y: FLOOR[4], phase: 1 },
+        { x: 570, y: FLOOR[4] - 120, phase: 2 }, { x: 1030, y: FLOOR[4] - 120, phase: 2 },
+      ],
+      mix: { rusher: 74, shooter: 8, flyer: 10, burster: 8 },
+      tollSize: 6,
+      phases: [{ below: 2 / 3 }, { below: 1 / 3 }],
+    },
+    {
+      x0: 0,
+      x1: WIDTH,
+      floor: FLOOR[4],
+      lock: { type: 'bell' },
+      spawners: [{ x: 800, y: FLOOR[4] - 200, bell: true, phase: 1 }],
+      mix: { rusher: 80, flyer: 20 },
+      tollSize: 6,
+    },
+  ],
+  start: { x: 200 },
+  needsStars: 8,
+  stars: [2600, 5200, 8400], // of the 8,000 gold a bot collects (median); a person's stand-in collects 7,000
+  decor: { theme: 'belfry', seed: 58, light: LIGHT.BLUE_HOUR },
+};

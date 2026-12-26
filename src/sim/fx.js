@@ -8,7 +8,7 @@ import { TUNING } from '../data/tuning.js';
  * @param {string} type   FX value
  * @param {number} x
  * @param {number} y
- * @param {Object} [more] optional FxEvent fields: value, kind, element, r, hero
+ * @param {Object} [more] optional FxEvent fields: value, kind, element, r, hero, zone
  */
 export function emit(ctx, type, x, y, more) {
   const events = ctx.events;
@@ -20,6 +20,7 @@ export function emit(ctx, type, x, y, more) {
     if (more.element !== undefined) event.element = more.element;
     if (more.r !== undefined) event.r = more.r;
     if (more.hero !== undefined) event.hero = more.hero;
+    if (more.zone !== undefined) event.zone = more.zone;
   }
   events.push(event);
 }

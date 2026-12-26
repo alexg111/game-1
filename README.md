@@ -4,7 +4,7 @@ A side-scrolling horde shooter for the browser, painted like an illustration and
 worse. Somebody rang a bell over the Barrowfields and the residents took it personally. Run, jump and shoot through
 the crowd, open each gate its own way, and take whatever they drop back to camp.
 
-**Status:** a single-player slice. One mission, two classes (Fletcher and Reaver), loot, talents, a merchant,
+**Status:** a single-player slice. One realm of five missions, two classes (Fletcher and Reaver), loot, talents, a merchant,
 and saves that stay in your browser with a code to move them. Online co-op and more content come later.
 
 ## Play

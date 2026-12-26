@@ -9,8 +9,8 @@ preview, the design canvas) are not in this repository: they are in the plan doc
 
 A single-player slice, playable from title to camp and back, all of it in the look the owner chose:
 
-- one mission, `barrowfields-1`, with three encounters (close the graves, hold out 90 seconds, bring down the
-  Barrow Giant);
+- the Barrowfields: three Marches, a Vigil held until dawn, and a bell tower to climb with the Sexton at the top. They
+  open in order, and the tower wants 8 stars from the others;
 - two classes (Fletcher, Reaver) with talents; Hexer and Warden stand in the camp, painted, marked "Later";
 - loot (30 item bases, each with its own painting, and 25 bonuses), a merchant, a camp with loadout, talents,
   merchant and save tabs;
@@ -42,7 +42,9 @@ plan doc's Build briefs tab.
    are the logical view, and the HUD is laid out in the same units, so a zoom belongs in `src/render/camera.js` and
    `renderer.js`, not in those constants.
 2. Sound effects (Brief 3).
-3. Content to v1 (Brief 4), starting with the rest of the Barrowfields.
+3. Content to v1 (Brief 4). Its first batch, the rest of the Barrowfields, is built; the owner has not played it yet.
+   `docs/DECISIONS.md`, 34 to 42, lists what was decided. Batch 4 adds chests and shrines to these missions: each file in
+   `src/data/missions` says at the top which spots were kept free for them.
 4. After v1: the co-op connection decision, then online co-op (Brief 5).
 
 ## Known rough edges in the art

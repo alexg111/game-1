@@ -213,3 +213,25 @@ export function boneArrow(ctx, K) {
   const head = poly([[-34.5, 0], [-24.4, -4.1], [-26, -1.4], [-22.6, 0], [-26, 1.4], [-24.4, 4.1]]);
   paint(ctx, K, head, { col: '#2a2430', box: [-34.5, -4.2, -22.6, 4.2], kind: 'cyl', axis: 'x', tex: MAT.iron, ao: 0.3, gloss: 0.8 });
 }
+
+/** A lump of somebody else's grave, on its way over. */
+export function clod(ctx, K) {
+  const C = K.pal;
+  paint(ctx, K, spline([[-9, 1], [-7, -7], [1, -9], [8, -5], [10, 2], [5, 8], [-4, 8]], true, 0.65), {
+    col: mix(C.soil, C.soilDark, 0.25), box: [-9, -9, 10, 8], kind: 'ball', tex: MAT.earth, texUnit: 0.45, ao: 0.5,
+    detail: (c) => { c.fillStyle = rgba(lighten(C.soil, 0.25), 0.8); for (const [x, y, r] of [[-4, -3, 1.6], [3, -5, 1.2], [4, 3, 1.8], [-3, 4, 1.1]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } },
+  });
+  ctx.lineCap = 'round'; ctx.strokeStyle = C.grass; ctx.lineWidth = 1;
+  for (const [x, y] of [[-6, -7], [-3, -9], [0, -10]]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 2, y - 3.4); ctx.stroke(); }
+}
+
+/** The sound of the bell, running along the floor: three crests of it, the first the tallest. */
+export function ripple(ctx, K) {
+  const night = K.level.air.glow > 0;
+  for (const [x, h, w, a] of [[22, 24, 3, 0.35], [6, 34, 4.4, 0.6], [-12, 46, 6.4, 1]]) {
+    const g = ctx.createLinearGradient(0, 20 - h, 0, 20);
+    g.addColorStop(0, rgba('#ffe9a8', 0)); g.addColorStop(0.35, rgba('#ffdf8a', a * 0.75)); g.addColorStop(1, rgba(night ? '#fff6d2' : '#fffbe6', a));
+    ctx.strokeStyle = g; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x + 8, 20 - h); ctx.quadraticCurveTo(x - 9, 20 - h * 0.45, x + 5, 20); ctx.stroke();
+  }
+}

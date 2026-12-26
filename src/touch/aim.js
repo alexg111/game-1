@@ -1,7 +1,7 @@
 // Aiming for a thumb: picks the aim point from what the hero sees. No DOM.
 // No drag: the nearest enemy. Dragging: the enemy nearest the drag's
 // direction, or the bare direction when nobody is there.
-import { ENEMIES, SPAWNER } from '../data/enemies.js';
+import { SPAWNER, bodyHeight } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMY } from '../shared/contracts.js';
 import { segmentBoxEntry } from '../sim/level.js';
@@ -35,7 +35,7 @@ export function createThumbAim() {
       }
       if (!best || cost < best.cost) best = { id, x: x + vx * Math.min(0.5, d / weapon.speed), y, cost };
     };
-    for (const e of view.enemies) if (e.type !== ENEMY.PILE) consider(e.id, e.x, e.y - (ENEMIES[e.type].h * e.scale) / 2, e.vx);
+    for (const e of view.enemies) if (e.type !== ENEMY.PILE) consider(e.id, e.x, e.y - (bodyHeight(e.type, e.state) * e.scale) / 2, e.vx);
     for (const s of view.spawners) if (!s.dead) consider(`grave${s.id}`, s.x, s.y - SPAWNER.h / 2, 0);
 
     current = best ? best.id : null;

@@ -8,7 +8,7 @@ import { backdrop } from '../backdrop.js';
 import { icon } from '../icons.js';
 import { resultsView } from '../model.js';
 import { button, itemCard, itemTile, stars } from '../widgets.js';
-import { levelUpLine, outcome } from '../words.js';
+import { CLAPPER, levelUpLine, outcome } from '../words.js';
 
 export function mountResults(ctx, { summary }) {
   const { host, state } = ctx;
@@ -36,14 +36,17 @@ export function mountResults(ctx, { summary }) {
     cell('spark', 'XP', whole(view.xp)),
     cell('flame', 'Peak Fervor', view.fervorPeak > 0 ? `+${view.fervorPeak * 25}%` : 'None'),
     cell('broken', 'Downed', view.downs === 1 ? 'Once' : view.downs > 0 ? `${whole(view.downs)} times` : 'Never'));
-  const levelUps = view.levelUps.length > 0
-    ? h('div', { class: 'bb-levelups' }, view.levelUps.map((up) => h('div', { class: 'bb-levelup', 'data-levelup': up.to }, icon('star'), h('span', { text: levelUpLine(up) }))))
+  const clapper = Boolean(summary && summary.clapper);
+  const levelUps = view.levelUps.length > 0 || clapper
+    ? h('div', { class: 'bb-levelups' },
+      clapper ? h('div', { class: 'bb-levelup', 'data-clapper': mission.realm }, icon('bell'), h('span', { text: CLAPPER.won })) : null,
+      view.levelUps.map((up) => h('div', { class: 'bb-levelup', 'data-levelup': up.to }, icon('star'), h('span', { text: levelUpLine(up) }))))
     : null;
 
   const chest = view.won ? h('section', { class: 'bb-card bb-loot', 'data-loot': 'chest' },
     h('div', { class: 'bb-loot-head' },
       h('h2', { class: 'bb-card-title', text: 'The mission chest' }),
-      h('span', { class: 'bb-muted', text: 'One item for every star.' })),
+      h('span', { class: 'bb-muted', text: clapper ? 'One item for every star, and one the keeper no longer needs.' : 'One item for every star.' })),
     h('div', { class: 'bb-loot-body bb-scroll' },
       view.chest.length > 0
         ? h('div', { class: 'bb-chest' }, view.chest.map((entry) => h('div', { class: `bb-chest-card${entry.sold ? ' bb-is-sold' : ''}` },

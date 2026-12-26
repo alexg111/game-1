@@ -13,6 +13,7 @@ export const CLASS = Object.freeze({ FLETCHER: 'fletcher', REAVER: 'reaver', HEX
 export const ENEMY = Object.freeze({
   RUSHER: 'rusher', SHOOTER: 'shooter', FLYER: 'flyer', BURSTER: 'burster', BRUTE: 'brute',
   PILE: 'pile', // a fallen Risen that may reassemble
+  SEXTON: 'sexton', // the keeper of the Barrowfields' bell
 });
 export const ELEMENT = Object.freeze({ FIRE: 'fire', FROST: 'frost', STORM: 'storm', BLIGHT: 'blight', RADIANT: 'radiant' });
 export const ELITE_MOD = Object.freeze({ SHIELDED: 'shielded', MOLTEN: 'molten', SPLITTING: 'splitting', HASTED: 'hasted', LEECHING: 'leeching' });
@@ -226,8 +227,9 @@ export const FX = Object.freeze({
  * What opens a zone's gate. Spawners are the goal only when the lock says so; otherwise closing them just slows the flood.
  *   graves:  every spawner in the zone is destroyed (the default when a zone has no lock)
  *   holdout: the heroes survive this many seconds after entering the zone
- *   slay:    the heroes kill the champion, which appears near the zone's gate when one of them passes the middle of the zone; `name` is what the HUD calls it ("the Barrow Giant"), `scale` how much larger than its kind it is (TUNING.slay.scale when left out)
- * @typedef {{type:'graves'} | {type:'holdout', seconds:number} | {type:'slay', enemy:string, elite:string|null, healthMult:number, scale?:number, name?:string}} ZoneLock
+ *   bell:    the bell itself is broken: the zone's spawner marked `bell`, which appears when the zone's turn comes
+ *   slay:    the heroes kill the champion, which appears near the zone's gate when one of them passes the middle of the zone (in a tower: sets foot on its floor); `name` is what the HUD calls it ("the Barrow Giant"), `scale` how much larger than its kind it is (TUNING.slay.scale when left out)
+ * @typedef {{type:'graves'} | {type:'bell'} | {type:'holdout', seconds:number} | {type:'slay', enemy:string, elite:string|null, healthMult:number, scale?:number, name?:string}} ZoneLock
  */
 
 /**
@@ -235,6 +237,7 @@ export const FX = Object.freeze({
  * and whatever a phase does not mention stays as the zone has it.
  * @typedef {Object} ZonePhase
  * @property {number} [from]      holdout: seconds into it at which the phase begins
+ * @property {number} [below]     slay: the share of the champion's health at which it begins
  * @property {Object<string,number>} [mix]
  * @property {number} [tollSize]
  * @property {number} [build]
@@ -253,7 +256,7 @@ export const FX = Object.freeze({
  * @property {number} width       px
  * @property {number} groundY     y of the ground surface; solid everywhere below it
  * @property {{x:number,y:number,w:number,h:number,oneWay:boolean}[]} platforms  (x, y) is the top-left corner
- * @property {{x0:number, x1:number, spawners:{x:number, y:number, phase?:number}[], mix:Object<string,number>, tollSize:number, build?:number, breather?:number, lock?:ZoneLock, phases?:ZonePhase[]}[]} zones  a gate stands at each zone's x1 until the zone's lock is met. A spawner with a phase opens when the zone reaches it. build and breather: seconds, in place of the usual beats
+ * @property {{x0:number, x1:number, spawners:{x:number, y:number, phase?:number, bell?:boolean}[], mix:Object<string,number>, tollSize:number, build?:number, breather?:number, lock?:ZoneLock, phases?:ZonePhase[], floor?:number, hatch?:number}[]} zones  a gate stands at each zone's x1 until the zone's lock is met. In a tower every zone has a `floor`, the y of the ledge it is fought on, and in place of the gate a ceiling at `hatch`, the y of the floor above, which is shut until the lock is met; two zones on one floor have no hatch between them. A spawner with a phase opens when the zone reaches it. build and breather: seconds, in place of the usual beats
  * @property {{x:number}} start
  * @property {{x:number}} [end]   reaching it after the last gate completes the mission; without one the mission is complete as soon as that gate opens
  * @property {number[]} stars     score needed for 1, 2 and 3 stars
@@ -287,7 +290,7 @@ export const FX = Object.freeze({
  * @property {EnemyView[]} enemies
  * @property {SpawnerView[]} spawners
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
- * @property {{id:number, kind:string, x:number, y:number, vx:number, vy:number, deflected:boolean}[]} shots  hostile projectiles; kind names the look ('bonearrow')
+ * @property {{id:number, kind:string, x:number, y:number, vx:number, vy:number, deflected:boolean}[]} shots  hostile projectiles; kind names the look ('bonearrow', or the Sexton's 'clod' and 'ripple')
  * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), the ability id ('volley'), or 'wave' for the shockwave perk
  * @property {{id:number, kind:string, x:number, y:number, amount:number, rarity:number, ttl:number}[]} pickups  this hero's own pickups; (x, y) is the centre of a 12 px box, so 6 px above what it rests on
  * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null}[]} areas  lingering areas. 'telegraph' (a blast about to happen) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'volley': the middle of the strip at ground height, r is half its length
@@ -326,7 +329,7 @@ export const FX = Object.freeze({
  * @property {number} vx
  * @property {number} facing    1 or -1
  * @property {number} hp        0..1
- * @property {'spawn'|'move'|'windup'|'attack'|'charge'|'fuse'|'stun'|'frozen'} state  'fuse' with hp 0 is a burster that has been killed and is about to go off
+ * @property {'spawn'|'move'|'windup'|'attack'|'charge'|'fuse'|'stun'|'frozen'|'throw'|'under'|'ring'} state  'fuse' with hp 0 is a burster that has been killed and is about to go off. The last three are the Sexton's: a spadeful of earth, digging along with only his hat above the floor, and pulling the bell rope; his 'fuse' is the spot he is about to come up in
  * @property {number} stateT    seconds in the current state (for a pile: since it fell)
  * @property {string|null} elite
  * @property {number} burn      0..1 status intensities
@@ -350,12 +353,13 @@ export const FX = Object.freeze({
  * @property {number} stage     0, 1 or 2
  * @property {boolean} dead
  * @property {number} flash
+ * @property {boolean} bell     true for the bell of a 'bell' zone: (x, y) is then the middle of its lower rim
  */
 
 /**
  * Where (x, y) is, by type: the middle of the body for hit, crit, explode, deflect, heroHurt and ability; chest
  * height in front of the hero for shove; the top of the hero for heal, fervorUp and fervorDown; the feet for kill,
- * spawn, dodge, jump, land, revive, heroDown, spawnerStage and spawnerDead; the foot of the gate for gateOpen; the
+ * spawn, dodge, jump, land, revive, heroDown, spawnerStage and spawnerDead; the foot of the gate (in a tower, the hatch above the hero) for gateOpen; the
  * hero for toll, beat and missionEnd.
  * @typedef {Object} FxEvent
  * @property {string} type      FX value
@@ -366,6 +370,7 @@ export const FX = Object.freeze({
  * @property {string|null} [element]
  * @property {number} [r]       radius for explosions; for 'heavy', how far the weapon reaches (a bolt's length, otherwise its blast radius)
  * @property {string} [hero]    hero id involved
+ * @property {number} [zone]    for 'gateOpen': the encounter that has been won
  */
 
 /**

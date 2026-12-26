@@ -2,6 +2,8 @@
 //   graves  (the default): every spawner in the zone is destroyed
 //   holdout: the heroes last `seconds` once one of them is well inside the zone
 //   slay:    the heroes kill the champion that appears when one of them passes the middle of the zone
+//   bell:    the bell, which appears when its zone's turn comes, is broken
+// In a tower a holdout and a champion wait for a hero to set foot on their floor instead.
 // An encounter can change as it goes on: see `phases` on a zone in shared/contracts.js.
 // With holdout and slay the zone's spawners are optional: closing them only slows the flood, and any still
 // standing when the lock is met go dormant at once, for no reward.
@@ -9,8 +11,7 @@
 import { BEAT } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMIES } from '../data/enemies.js';
-import { standY } from './level.js';
-import { crowdCap, resetDirector, startToll } from './director.js';
+import { arrivalY, crowdCap, resetDirector, startToll } from './director.js';
 
 const T = TUNING;
 
@@ -23,11 +24,15 @@ export function createZoneStates(mission) {
   });
 }
 
+/** Has hero `s` got to where a zone's encounter starts: past `x`, or in a tower onto its floor? */
+const arrived = (zone, s, x) => (zone.floor === undefined ? s.x >= x : s.y <= zone.floor + 1);
+
 /** Move an encounter on to its next phase if that one's time has come. */
 function stepPhase(H, index) {
   const z = H.zones[index];
   const next = z.phases[z.phase + 1];
-  if (!next || z.lock.seconds - z.timeLeft < next.from) return;
+  if (!next) return;
+  if (z.champion ? z.champion.hp > z.champion.maxHp * next.below : z.lock.seconds - z.timeLeft < next.from) return;
   z.phase += 1;
   H.openGraves(index, z.phase);
 }
@@ -52,7 +57,7 @@ function spawnChampion(H, index) {
   const lock = z.lock;
   const x = Math.max(zone.x0 + 60, zone.x1 - T.slay.fromEnd);
   const def = ENEMIES[lock.enemy];
-  const ground = standY(H.level, x);
+  const ground = arrivalY(H, zone, x);
   const champion = H.spawn(lock.enemy, x, def.flies ? ground - def.hoverMin : ground, {
     state: 'spawn', from: 'champion', zone: index, healthMult: lock.healthMult, elite: lock.elite || null, pile: false,
   });
@@ -66,7 +71,7 @@ function spawnChampion(H, index) {
   for (let i = 0; i < T.slay.escort && H.enemies.length < cap + 1; i++) {
     const ex = Math.min(zone.x1 - 20, Math.max(zone.x0 + 20, x + H.rng.range(-T.slay.escortSpread, T.slay.escortSpread)));
     const type = H.rng.weighted(zone.mix);
-    const eg = standY(H.level, ex);
+    const eg = arrivalY(H, zone, ex);
     H.spawn(type, ex, ENEMIES[type].flies ? eg - ENEMIES[type].hoverMin : eg, { state: 'spawn', from: 'escort', zone: index });
   }
 }
@@ -80,7 +85,12 @@ export function stepLocks(H) {
     const z = H.zones[i];
     if (z.met) continue;
     const type = z.lock.type;
-    if (type === 'graves') {
+    if (type === 'bell' && !z.started) {
+      if (i !== active) continue;
+      z.started = true;
+      H.openGraves(i, 1);
+    }
+    if (type === 'graves' || type === 'bell') {
       let standing = 0;
       for (const s of H.spawners) if (s.zone === i && !s.dead) standing++;
       if (standing === 0) meetLock(H, i);
@@ -88,7 +98,7 @@ export function stepLocks(H) {
       if (type === 'holdout') {
         if (!z.started) {
           const line = zones[i].x0 + T.holdout.enter;
-          for (const s of H.living) if (s.x >= line) z.started = true;
+          for (const s of H.living) if (arrived(zones[i], s, line)) z.started = true;
           if (z.started && H.spawning && H.director.zone === i && H.director.beat !== BEAT.TOLL) startToll(H);
         } else {
           z.timeLeft -= H.dt;
@@ -101,10 +111,12 @@ export function stepLocks(H) {
       } else if (type === 'slay') {
         if (!z.started) {
           const middle = (zones[i].x0 + zones[i].x1) / 2;
-          for (const s of H.living) if (s.x >= middle) z.started = true;
+          for (const s of H.living) if (arrived(zones[i], s, middle)) z.started = true;
           if (z.started) spawnChampion(H, i);
         } else if (z.slain) {
           meetLock(H, i);
+        } else {
+          stepPhase(H, i);
         }
       }
     }

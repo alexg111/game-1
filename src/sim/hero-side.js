@@ -24,6 +24,11 @@ import { buildView } from './hero-view.js';
 
 const T = TUNING;
 const GATE_HALF = 30; // half the thickness of a closed gate: as wide as the gate is drawn
+/** What the closed gate of a zone puts in a hero's way: a wall with no top or, in a tower, a ceiling. Null for nothing. */
+function barrier(zone) {
+  if (zone.floor === undefined) return { x0: zone.x1 - GATE_HALF, x1: zone.x1 + GATE_HALF, y0: -100000, y1: 100000 };
+  return zone.hatch === undefined ? null : { x0: -100000, x1: 100000, y0: zone.hatch, y1: zone.hatch + T.tower.hatch };
+}
 const SHARED_PROJECTILES = T.link.maxSharedProjectiles;
 const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 0, fire: false, heavy: false, dodge: false, shove: false, ability: false, interact: false });
 
@@ -91,13 +96,17 @@ function onHordeState(ctx, state, was) {
   // closed gates stop heroes
   ctx.walls.length = 0;
   for (const g of state.gates) {
-    if (!g.open) ctx.walls.push({ x0: g.x - GATE_HALF, x1: g.x + GATE_HALF, y0: -100000, y1: 100000 });
+    const wall = g.open ? null : barrier(ctx.mission.zones[g.zone]);
+    if (wall) ctx.walls.push(wall);
   }
   if (!was) return;
   const h = ctx.hero;
   for (let i = 0; i < state.gates.length; i++) {
     const g = state.gates[i];
-    if (g.open && was.gates[i] && !was.gates[i].open) emit(ctx, FX.GATE_OPEN, g.x, ctx.mission.groundY, {});
+    if (!g.open || !was.gates[i] || was.gates[i].open) continue;
+    const { floor, hatch } = ctx.mission.zones[g.zone];
+    if (floor === undefined) emit(ctx, FX.GATE_OPEN, g.x, ctx.mission.groundY, { zone: g.zone });
+    else emit(ctx, FX.GATE_OPEN, h.x, hatch === undefined ? floor : hatch, { zone: g.zone });
   }
   for (let i = 0; i < state.spawners.length; i++) {
     const s = state.spawners[i];
@@ -200,7 +209,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     prevInput: { ...IDLE }, // a copy of last tick's input: press edges are found against it
     aimX: 0,
     aimY: 0,
-    walls: mission.zones.map((z) => ({ x0: z.x1 - GATE_HALF, x1: z.x1 + GATE_HALF, y0: -100000, y1: 100000 })),
+    walls: mission.zones.map(barrier).filter(Boolean),
     seen: createSeen(),
     readers: { deaths: createRollingReader(), shots: createRollingReader(), explosions: createRollingReader(), boons: createRollingReader() },
     reports: createRollingList(T.link.rollWindow),

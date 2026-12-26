@@ -62,7 +62,7 @@ export function applyStatus(H, e, element, power, dealt, by) {
       e.chill += E.chillPerHit * power;
       if (e.chill >= 1) {
         e.chill = 1;
-        e.frozenT = E.freezeTime;
+        if (!e.def.noFreeze) e.frozenT = E.freezeTime;
       }
     }
   } else if (element === ELEMENT.STORM) {

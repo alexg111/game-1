@@ -83,7 +83,7 @@ export function stepSwings(ctx) {
     let hit;
     if (def.reach) {
       const far = Math.max(1, e.scale); // a champion's arms are longer; a split copy keeps the usual reach
-      hit = Math.abs(h.x - e.x) <= def.reach * far && h.y - e.y <= def.reachDown && e.y - h.y <= def.reachUp * far;
+      hit = Math.abs(h.x - e.x) <= def.reach * far && (!def.front || (h.x - e.x) * e.facing > -20) && h.y - e.y <= def.reachDown && e.y - h.y <= def.reachUp * far;
     } else {
       if (e.state !== 'attack' && e.state !== 'charge') continue; // a dive or a charge only hurts while it is under way
       hit = feetBoxOverlap(h.x, h.y, h.w, h.h, e.x, e.y, (def.w + 2 * def.pad) * e.scale, (def.h + def.pad) * e.scale); // its body, not its taller target box

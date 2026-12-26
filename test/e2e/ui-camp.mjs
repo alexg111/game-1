@@ -957,6 +957,19 @@ try {
       await page.close();
     });
 
+    flow('results: the first time the bell is broken pays one more item, epic or better, and the clapper; the second time does not', async () => {
+      const page = await open('state=new&screen=results&mission=barrowfields-5&stars=2');
+      assert.equal(await page.locator('.bb-chest-card').count(), 3, 'two stars, and the boss');
+      assert.match(await page.locator('.bb-chest-card').first().textContent(), /Epic/i);
+      assert.match(await page.locator('[data-clapper]').textContent(), /clapper is yours/);
+      await page.click('[data-action="back-to-camp"]');
+      await page.click('[data-tab="missions"]');
+      await page.click('[data-action="pick-mission"][data-mission="barrowfields-5"]');
+      assert.match(await page.locator('.bb-mission').textContent(), /You have its clapper/);
+      assert.equal(await page.evaluate(async () => { const { firstBell } = await import('/src/game/unlocks.js'); return firstBell(window.__host.save, 'barrowfields-5'); }), false);
+      await page.close();
+    });
+
     flow('results: a lost mission has no chest; a full stash says what was sold; Again starts the mission', async () => {
       let page = await open('state=rich&screen=results&outcome=failed');
       assert.equal(await page.locator('.bb-results').getAttribute('data-outcome'), 'failed');
@@ -1134,6 +1147,7 @@ try {
           const random = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
           const ui = document.getElementById('ui');
           const kinds = {};
+          let last = '';
           for (let i = 0; i < steps; i++) {
             const dialog = ui.querySelector('.bb-dialog');
             const scope = dialog || ui;
@@ -1146,11 +1160,16 @@ try {
             }
             const select = scope.querySelector('select');
             if (select && random() < 0.05) { select.selectedIndex = Math.floor(random() * select.options.length); select.dispatchEvent(new Event('change', { bubbles: true })); }
-            const buttons = [...scope.querySelectorAll('button')].filter((node) => node.getClientRects().length > 0 && !node.closest('[inert]'));
+            const buttons = [...scope.querySelectorAll('button')].filter((node) => node.getClientRects().length > 0 && !node.closest('[inert]')
+              && (node.dataset.action !== 'start-over' || i > steps * 0.75)); // starting over leaves nothing to equip or sell: only toward the end
             if (buttons.length === 0) break;
-            const node = buttons[Math.floor(random() * buttons.length)];
+            // whoever picks an item usually does something with it: half the time the next press is one of its own buttons
+            const acts = last === 'item' && random() < 0.5 ? buttons.filter((button) => button.closest('.bb-actions')) : [];
+            const choice = acts.length > 0 ? acts : buttons;
+            const node = choice[Math.floor(random() * choice.length)];
             const kind = node.dataset.action || (node.dataset.tab ? 'tab' : node.dataset.uid ? 'item' : node.dataset.slot ? 'slot' : node.dataset.class ? 'class' : node.dataset.filter ? 'filter' : 'other');
             kinds[kind] = (kinds[kind] || 0) + 1;
+            last = kind;
             node.click();
             if (random() < 0.08) node.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
             await new Promise((done) => { setTimeout(done, 0); });

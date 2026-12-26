@@ -75,6 +75,14 @@ function scenerySprite(g, d) {
 // ---- sprites of the rest ------------------------------------------------------------------------------------------
 
 const tileSprite = (g, v) => g.sprite(`ground|${v}`, -TILE.seam, -TILE.up, TILE.step, TILE.down, (c) => groundTile(c, g.kit.K, v));
+/** The ground under the view: its pieces from left to right, each over the end of the last. */
+export function drawGround(g, camX, gy, seed) {
+  for (let i = Math.floor((camX - 60) / TILE.step); i * TILE.step - TILE.seam < camX + VIEW_W + 40; i++) {
+    const v = (i & 1) * 2 + (hash2(i, seed + 77) & 1); // never the same piece twice running
+    g.blit(tileSprite(g, v), i * TILE.step, gy);
+  }
+}
+export const warmGround = (g) => Array.from({ length: TILE.kinds }, (_, v) => () => { tileSprite(g, v); });
 const curioSprite = (g, i) => g.sprite(`@curio|${i}`, -40, -30, 40, 30, (c) => curio(c, g.kit.K, CURIOS[i]));
 const growthSprite = (g, kind, v) => g.sprite(`front|${kind}|${v}`, -17, -24, 18, 6, (c) => growth(c, g.kit.K, kind, v));
 const lampSprite = (g) => g.sprite('lampglow', -92, -92, 92, 92, lampGlow);
@@ -306,9 +314,8 @@ export function createWorld() {
     /** Small jobs that bake everything a mission's scenery is made of, for the renderer's prepare(). */
     warm(g, mission) {
       const lay = layoutFor(mission);
-      const jobs = [];
+      const jobs = warmGround(g);
       const gy = num(mission && mission.groundY, 600);
-      for (let v = 0; v < TILE.kinds; v++) jobs.push(() => tileSprite(g, v));
       for (let i = 0; i < CURIOS.length; i++) jobs.push(() => curioSprite(g, i));
       for (const kind of Object.keys(FRONT_WEIGHTS)) for (let v = 0; v < 3; v++) jobs.push(() => growthSprite(g, kind, v));
       const met = new Set();
@@ -390,11 +397,7 @@ export function createWorld() {
         if (Math.abs(p.y + h - gy) < 3) shades.push([shadeOf(g, s), p.x]);
       }
 
-      // the ground: its pieces from left to right, each over the end of the last
-      for (let i = Math.floor((cam.x - 60) / TILE.step); i * TILE.step - TILE.seam < cam.x + VIEW_W + 40; i++) {
-        const v = (i & 1) * 2 + (hash2(i, lay.seed + 77) & 1); // never the same piece twice running
-        g.blit(tileSprite(g, v), i * TILE.step, gy);
-      }
+      drawGround(g, cam.x, gy, lay.seed);
       ctx.globalAlpha = lit ? 0.5 : 0.8; // softer than the shadows of whatever moves
       for (const [s, x] of shades) g.blitK(s, x, gy + 2, s.up);
       ctx.globalAlpha = 1;

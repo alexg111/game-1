@@ -47,6 +47,9 @@ export function resetDirector(H, zone) {
   }
 }
 
+/** Where something that arrives at `x` stands: on its encounter's own floor in a tower, elsewhere on the ground. */
+export const arrivalY = (H, zone, x) => (zone.floor === undefined ? standY(H.level, x) : zone.floor);
+
 /** How many enemies may be alive at once: TUNING.crowd.base for one hero, perExtraHero more for each extra hero still in the fight. */
 export function crowdCap(H) {
   let heroes = 0;
@@ -88,7 +91,7 @@ function spawnArrival(H, zone, side, from) {
   let onScreen = false;
   for (const s of living) if (Math.abs(s.x - x) < VIEW_W / 2 + 10) onScreen = true;
   const type = H.rng.weighted(zone.mix);
-  const ground = standY(H.level, x);
+  const ground = arrivalY(H, zone, x);
   const flying = ENEMIES[type].flies && !onScreen;
   return H.spawn(type, x, flying ? ground - H.rng.range(180, 260) : ground, { state: onScreen ? 'spawn' : 'move', from, zone: H.director.zone });
 }
@@ -97,13 +100,13 @@ function stepSpawners(H, zone, cap) {
   const spawners = H.spawners;
   for (let i = 0; i < spawners.length; i++) {
     const s = spawners[i];
-    if (s.dead || s.zone !== H.director.zone) continue;
+    if (s.dead || s.bell || s.zone !== H.director.zone) continue;
     if (s.garrison > 0 && s.alive < SPAWNER.maxAlive && H.enemies.length < cap) {
       // its guard climbs out of the ground around it, one a tick, as far as the crowd cap allows
       s.garrison -= 1;
       const gx = clamp(s.x + H.rng.range(-SPAWNER.garrisonSpread, SPAWNER.garrisonSpread), zone.x0 + 20, zone.x1 - 20);
       const kind = H.rng.weighted(zone.mix);
-      const ground = standY(H.level, gx);
+      const ground = arrivalY(H, zone, gx);
       const guard = H.spawn(kind, gx, ENEMIES[kind].flies ? ground - ENEMIES[kind].hoverMin : ground, { state: 'spawn', from: 'garrison', spawnerId: s.id, zone: s.zone });
       guard.guard = s; // it stands by its grave until woken (see enemy-ai.js)
       s.alive += 1;
@@ -149,7 +152,7 @@ function startBreather(H, zone) {
   for (const s of living) mid += s.x;
   mid /= living.length;
   const x = clamp(mid + H.rng.range(-D.foodSpread, D.foodSpread), zone.x0 + 40, zone.x1 - 40);
-  H.boons.push({ kind: PICKUP.FOOD, x, y: standY(H.level, x) - 24 }, H.t);
+  H.boons.push({ kind: PICKUP.FOOD, x, y: arrivalY(H, zone, x) - 24 }, H.t);
 }
 
 /** Advance the beats of the active zone one tick. */

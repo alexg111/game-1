@@ -46,6 +46,7 @@ import { CLASSES } from '../src/data/classes.js';
 import { BASES, ITEM_SLOTS } from '../src/data/items.js';
 import { TALENT_TREES } from '../src/data/talents.js';
 import { missions, MISSION_ORDER } from '../src/data/missions/index.js';
+import { firstBell } from '../src/game/unlocks.js';
 import { rollMissionChest } from '../src/game/drops.js';
 import { generateItem } from '../src/game/items.js';
 import { LEVEL_CAP, xpToNext } from '../src/game/progression.js';
@@ -72,7 +73,7 @@ window.addEventListener('unhandledrejection', (event) => { window.__error = Stri
 
 // ---- seeded saves, made the way a player would make them ----------------------------------------------------------
 
-const MISSION = missions[MISSION_ORDER[0]];
+const MISSION = missions[params.get('mission')] || missions[MISSION_ORDER[0]]; // the one the results and the loading card are about
 const must = (result, step) => {
   if (!result.ok) throw new Error(`harness: ${step} was refused (${result.error})`);
   return result.save;
@@ -164,10 +165,11 @@ function seedResults(save) {
     state: won ? 'complete' : 'failed', time: won ? 549 : 201, kills: won ? 812 : 248, gold, xp: won ? 4980 : 960, downs, score, stars: earned,
     items: won ? found : found.slice(0, 5), fervorPeak: won ? 5 : 2,
   });
-  const chest = won ? rollMissionChest({ stars: earned, ilvl: MISSION.level, classId: hero.classId, seed: 99 }) : [];
+  const clapper = won && firstBell(save, MISSION.id);
+  const chest = won ? rollMissionChest({ stars: earned, ilvl: MISSION.level, classId: hero.classId, seed: 99, firstBoss: clapper }) : [];
   const banked = applyMissionResult(save, result, chest);
   if (!banked.ok) throw new Error(`harness: banking the mission was refused (${banked.error})`);
-  return { mission: MISSION, result, chest, banked };
+  return { mission: MISSION, result, chest, banked, clapper };
 }
 
 const deepFreeze = (value) => {

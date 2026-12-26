@@ -80,6 +80,24 @@ createSession({ mission, heroes: [{ id, stats }], link: { rateHz, delayMs, jitte
 `createSession` is what `main.js` and the tests drive. Solo play is a session with one hero and the default link.
 A default `dropRoller` (gold, XP and food only) lives in `src/sim` so the simulation runs without `src/game`.
 
+### Missions as data
+
+A mission is one file in `src/data/missions`, built from the pieces in `terrain.js`, and listed in `index.js` in the
+order it opens. `src/game/unlocks.js` works out what is open from the missions a save has finished, so nothing about
+unlocking, or about the clapper a broken bell yields, is stored in the save. The typedefs are `MissionDef`, `ZoneLock`
+and `ZonePhase` in `src/shared/contracts.js`. What the types of mission use:
+
+- **March**: zones from left to right, a gate at the end of each, a bell to walk to (`end`).
+- **Vigil**: one zone with a `holdout` lock, and no `end`: it is complete when the lock is met, and whatever is still up
+  lies down. `phases` change the mix, the Tolls and the beats at set seconds, and a grave with a `phase` opens with it.
+- **Belfry**: zones stacked upward. Each has a `floor` (the y it is fought on) and a `hatch` (the y of the floor above),
+  which is a ceiling to heroes until the lock is met. Encounters start when a hero sets foot on the floor. An enemy a
+  storey below every hero is forgotten, so that it does not take up room in the crowd. The last champion's `phases` go
+  by the share of health left (`below`), and the last lock is `bell`: a spawner that hangs, sends nobody out and cracks.
+
+The Sexton is an enemy like the others (`src/data/enemies.js`) with his behaviour in `src/sim/sexton.js`. He is sent over
+the link like any enemy; his phase is not, because both sides can read it off his health.
+
 ### How the page fits together (`src/main.js`)
 
 `main.js` owns the save and the flow: title, camp, mission, results, camp.
@@ -130,6 +148,7 @@ node test/e2e/play.mjs            # the whole game in headless Chromium, played 
 node test/e2e/render-gallery.mjs  # every piece of art and the HUD, as screenshots, with a draw-time check
 node test/e2e/ui-camp.mjs         # the camp screens: screenshots and click-through checks
 node test/e2e/touch.mjs           # the touch controls on two sizes of phone, and handing over to keyboard and mouse
+node tools/measure-campaign.mjs   # the realm played in order by a stand-in for a person: completion, length, downs, scores
 node tools/serve.js 8080          # static server for the browser build and Playwright
 ```
 

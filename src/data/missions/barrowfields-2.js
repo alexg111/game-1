@@ -91,6 +91,6 @@ export default {
   ],
   start: { x: 150 },
   end: { x: 10950 },
-  stars: [1100, 2200, 3600], // of the 3,500 gold a bot collects (median); a person's stand-in collects 2,900
+  stars: [1100, 2300, 3700], // of the 3,500 gold a bot collects (median); a person's stand-in collects 3,000
   decor: { theme: 'barrowfields', seed: 24, light: LIGHT.BLUE_HOUR },
 };

@@ -22,13 +22,14 @@ import { FX, LIGHT, VIEW_H, VIEW_W } from '../shared/contracts.js';
 import { drawAir } from './art/air.js';
 import { warmTextures } from './art/tex.js';
 import { createBackdrop } from './backdrop.js';
-import { createCamera } from './camera.js';
+import { createCamera, floorUnder } from './camera.js';
 import { createFx } from './fx.js';
 import { createGfx } from './gfx.js';
 import { createHud } from './hud.js';
 import { INK } from './palette.js';
 import { createScene } from './scene.js';
 import { clamp, list, num } from './util.js';
+import { createTower } from './tower.js';
 import { createWorld } from './world.js';
 
 /** Most device pixels drawn per world pixel: the backing store never exceeds 2560 x 1440. */
@@ -51,7 +52,9 @@ export function createRenderer(canvas) {
   const g = createGfx(ctx);
   const camera = createCamera();
   const backdrop = createBackdrop();
-  const world = createWorld();
+  const road = createWorld();
+  const tower = createTower();
+  const worldOf = (mission) => (mission && mission.decor && mission.decor.theme === 'belfry' ? tower : road);
   const scene = createScene({ prewarm: true });
   const fx = createFx();
   const hud = createHud();
@@ -99,7 +102,7 @@ export function createRenderer(canvas) {
     g.light(lightOf(mission));
     const kit = g.kit;
     const jobs = [...warmTextures()];
-    for (const layer of [backdrop, world, scene, fx, hud]) if (layer.warm) jobs.push(...layer.warm(g, mission, hero));
+    for (const layer of [backdrop, worldOf(mission), scene, fx, hud]) if (layer.warm) jobs.push(...layer.warm(g, mission, hero));
     for (let i = 0; i < jobs.length && g.kit === kit;) {
       const until = performance.now() + SLICE_MS;
       do jobs[i++](); while (i < jobs.length && performance.now() < until);
@@ -119,6 +122,8 @@ export function createRenderer(canvas) {
     let me = null;
     for (const h of list(v.heroes)) if (h && h.id === v.me) me = h;
     camera.follow(me, mission, dt);
+    const world = worldOf(mission);
+    const floor = world === tower && me ? floorUnder(mission, num(me.y)) : num(mission.groundY, 600);
 
     // Events first, so a shake or a banner they start is already in this frame. A view drawn again (the game is
     // paused and redraws the frame it has) must not replay its events.
@@ -135,7 +140,7 @@ export function createRenderer(canvas) {
         hud.on(ev, v);
       }
     }
-    fx.update(dt, num(mission.groundY, 600) - 4);
+    fx.update(dt, floor - 4);
 
     const S = g.S;
     const shx = Math.round(fx.shakeX(g.t) * S);
@@ -145,17 +150,17 @@ export function createRenderer(canvas) {
 
     const day = dayOf(mission, v.hud);
 
-    backdrop.draw(g, camera.x, mission, dt, lbx, lby, shx, shy, day);
+    backdrop.draw(g, camera.x, mission, dt, lbx, lby, shx, shy, num(mission.groundY, 600) - 600 - camera.y, day);
     g.origin(lbx - Math.round(camera.x * S) + shx, lby - Math.round(camera.y * S) + shy);
     world.draw(g, v, camera, dt);
-    scene.draw(g, v, left, right, fx);
+    scene.draw(g, v, left, right, fx, floor);
     fx.draw(g, left, right, camera.y + VIEW_H / 2);
 
     g.origin(lbx, lby);
     drawAir(g, day);
     const hp = v.hud && num(v.hud.maxHp) > 0 ? num(v.hud.hp) / v.hud.maxHp : 1;
     fx.drawScreen(g, hp > 0 && hp <= 0.25);
-    hud.draw(g, v, dt, camera.x);
+    hud.draw(g, v, dt, camera.x, camera.y);
 
     if (lbx > 0 || lby > 0) { // letterbox bars, over anything that spilled past the view
       g.dev();

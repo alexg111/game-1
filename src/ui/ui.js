@@ -83,6 +83,7 @@ function paperGrain() {
  * @property {import('../shared/contracts.js').MissionDef} mission
  * @property {import('../shared/contracts.js').MissionResult} result
  * @property {import('../shared/contracts.js').Item[]} chest   what rollMissionChest made (empty for a lost mission)
+ * @property {boolean} [clapper]  this was the first time the realm's bell was broken
  * @property {Object} banked   what applyMissionResult returned: { ok, save, gained, levelUps, added, autoSold, newStars }
  */
 

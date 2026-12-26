@@ -65,6 +65,12 @@ export function createFx() {
       emit('crown', x, y - 160, jitter() * 160, -460, 1.3, 1.2, DEBRIS, 900, 9);
       emit('club', x - 40, y - 90, -180, -320, 1.1, 2.6, DEBRIS, 900, 11);
       shake(0.4);
+    } else if (kind === ENEMY.SEXTON) { // he goes the way everybody he buried went, and leaves his hat
+      spray('dust', x, y - 70, some(12), 210, 0.9, 2.6, PUFF);
+      spray('clod', x, y - 40, some(10), 320, 1, 1.4, DEBRIS, 900, 0.9);
+      spray('bone', x, y - 70, some(6), 320, 1, 1.4, DEBRIS, 900, 0.8, 14);
+      pieces([['skull', 160, 1], ['rag', 120, 1], ['rag', 90, 1], ['scrap', 60, 1], ['boot', 10, 1], ['boot', 10, 1]], x, y, 1.1);
+      shake(0.6);
     } else if (kind === ENEMY.PILE) {
       spray('bone', x, y - 8, some(3), 180, 0.6, 0.9, DEBRIS, 900, 0.8, 14);
       spray('dust', x, y - 8, 1, 40, 0.3, 0.8, PUFF);
@@ -80,6 +86,14 @@ export function createFx() {
 
   function exploded(ev, x, y, floor) {
     const r = clamp(num(ev.r, 80), 16, 420);
+    if (ev.kind === ENEMY.SEXTON) { // no powder in it: a great deal of floor, all at once
+      spray('earth', x, y + 30, some(12), r * 2.6, 0.8, 2.4, PUFF);
+      spray('clod', x, y + 40, some(16), r * 5, 0.9, 1.5, DEBRIS, 900, 0.9, 12);
+      spray('chip', x, y + 40, some(6), r * 4, 0.8, 1.1, DEBRIS, 900, 0.8, 12);
+      ring(x, y + 20, r * 0.3, r, 0.34, '#d9b98a', 10);
+      shake(0.5);
+      return;
+    }
     const el = burnOf(ev.element);
     fx.blast(x, y, r, el);
     ring(x, y, r * 0.35, r * 1.05, 0.36, elementColor(el)[1], Math.min(12, 4 + r / 24));

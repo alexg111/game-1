@@ -9,6 +9,7 @@ import { ENEMIES, SPAWNER } from '../data/enemies.js';
 import { moveBody } from './level.js';
 import { tickStatuses } from './statuses.js';
 import { stepElite } from './elites.js';
+import { sexton } from './sexton.js';
 
 const T = TUNING;
 const KNOCK_FRICTION = 600; // px/s^2 while an enemy is reeling from a knockback
@@ -35,7 +36,7 @@ function nearestLiving(H, e) {
 }
 
 /** Walk toward `dir` (-1, 0, 1) at `speed`, unless reeling from a knockback. */
-function walk(H, e, dir, speed) {
+export function walk(H, e, dir, speed) {
   if (e.knockT > 0) e.vx = approach(e.vx, 0, KNOCK_FRICTION * H.dt);
   else e.vx = approach(e.vx, dir * speed * e.slow * e.haste, e.def.accel * H.dt);
 }
@@ -176,7 +177,7 @@ function brute(H, e, target) {
   if (e.cd <= 0 && Math.abs(dx) <= def.chargeRange && Math.abs(dy) <= def.chargeLevel) setState(e, 'windup');
 }
 
-const GROUND_AI = { [ENEMY.RUSHER]: rusher, [ENEMY.SHOOTER]: shooter, [ENEMY.BURSTER]: burster, [ENEMY.BRUTE]: brute };
+const GROUND_AI = { [ENEMY.RUSHER]: rusher, [ENEMY.SHOOTER]: shooter, [ENEMY.BURSTER]: burster, [ENEMY.BRUTE]: brute, [ENEMY.SEXTON]: sexton };
 
 /** Flyers ignore the level entirely: they cruise above their target and swoop through it in an arc. */
 function stepFlyer(H, e, target) {
@@ -318,7 +319,7 @@ export function stepEnemy(H, e) {
     GROUND_AI[e.type](H, e, target);
   } else {
     if (e.aim !== null && e.state !== 'windup' && e.state !== 'attack') e.aim = null;
-    if (acting && (e.state === 'windup' || e.state === 'attack' || e.state === 'fuse' || e.state === 'charge')) setState(e, 'move');
+    if (acting && e.state !== 'move') setState(e, 'move');
     e.vx = approach(e.vx, 0, (e.knockT > 0 ? KNOCK_FRICTION : IDLE_FRICTION) * dt);
   }
   if (e.dead) return; // blew itself up
