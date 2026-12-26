@@ -110,7 +110,7 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Volley | 2 s of falling arrows over 600 px ahead, 100 kill points to charge |
 | Fervor | steps at 0, 8, 20, 36, 56, 80 chained kills; drains after 3 s without a kill; a hit drops one step; +25% gold and XP and +20% ability charge per step |
 | Rusher | 10 health, 150 to 190 px/s, 8 contact damage |
-| Shooter | 20 health, holds 350 to 500 px away, shot every 2.2 s after a 0.4 s tell, 380 px/s, 10 damage |
+| Shooter | 20 health, holds 350 to 500 px away, shot every 3.2 s after a 0.4 s tell, 380 px/s, 10 damage; archers take turns, 1.2 s apart at each hero |
 | Flyer | 10 health, sine swoops, 6 contact damage |
 | Burster | 20 health, 220 px/s, 0.5 s fuse, 120 px blast, 25 to heroes and 30 to enemies |
 | Brute | 200 health, 70 px/s, 0.8 s wind-up then a 520 px/s charge, 30 damage and knockback |

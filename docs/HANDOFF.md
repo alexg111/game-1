@@ -24,7 +24,8 @@ or the blue hour).
 1. "it's too hard as-is. Turn the number of enemies down", then "too hard especially for level 1. Reduce number of
    enemies to make it easier". Done twice: about 40% fewer, then about 45% fewer again, no weaker
    (`docs/DECISIONS.md`, 21 and 31). The owner played the second: "Difficulty better". If it is ever too hard again,
-   lower the champion's health or soften hits before thinning further.
+   lower the champion's health or soften hits before thinning further. Then: "The arrow / ranger enemies shoot too
+   frequently. Especially when they pile up". Done: they shoot less often and take turns (32).
 2. The art must be "Not cartoony but more realistic", keeping the humour: **"Mixed: keep the cleaner interface,
    grittier edges and wear. Light can be dependent on mission"**. Done, in the game and the camp.
 3. Art stays drawn by code. Painted part images, 3D rendered to sprites and live 3D were explained and not chosen.

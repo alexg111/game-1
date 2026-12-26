@@ -117,6 +117,11 @@ function shooter(H, e, target) {
   walk(H, e, dir, e.speed);
   if (e.onGround && e.hitWall !== 0 && e.hitWall === dir && e.jumpCd <= 0) hop(H, e);
   if (e.timer <= 0 && e.knockT <= 0 && d <= def.sightX && Math.abs(dy) <= def.sightY) {
+    if (H.t < (H.nextShot.get(target.id) || 0)) { // another archer has just had this turn: try again in a moment, not all at once
+      e.timer = H.rng.range(0, def.shotGap);
+      return;
+    }
+    H.nextShot.set(target.id, H.t + def.shotGap);
     setState(e, 'windup');
     e.aim = lineOfFire(e, dx, dy);
     e.timer = def.shotEvery * H.rng.range(0.92, 1.12);

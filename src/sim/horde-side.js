@@ -351,6 +351,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
     zone: 0,
     heroes: [], // hero states delivered by the link
     living: [], // those not down
+    nextShot: new Map(), // hero id -> when a shooter may next draw on that hero
     readers: new Map(), // hero id -> reader of that hero's damage reports
     deaths: createRollingList(T.link.rollWindow),
     shots: createRollingList(T.link.rollWindow),

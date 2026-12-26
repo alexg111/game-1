@@ -32,11 +32,12 @@ export const ENEMIES = Object.freeze({
     gold: 1.5, xp: 2, killPoints: 1, flies: false,
   }),
   // Keeps its distance and fires slow, visible shots that a shove can bat away. Two hits.
+  // Archers take turns: however many there are, one hero is shot at no more than once every `shotGap` seconds.
   [ENEMY.SHOOTER]: Object.freeze({
     w: 26, h: 50, health: 20, speedMin: 100, speedMax: 120, accel: 1000, jumpSpeed: 820,
     hitH: 60,
     holdMin: 350, holdMax: 500, sightX: 760, sightY: 420,
-    shotEvery: 2.2, tell: 0.4, shotSpeed: 380, shotDamage: 10, shotLife: 3.2, shotSize: 7, attackTime: 0.25,
+    shotEvery: 3.2, shotGap: 1.2, tell: 0.4, shotSpeed: 380, shotDamage: 10, shotLife: 3.2, shotSize: 7, attackTime: 0.25,
     gold: 3, xp: 3, killPoints: 2, flies: false,
   }),
   // Swoops in arcs and ignores platforms. One hit.

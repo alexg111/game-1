@@ -84,24 +84,24 @@ test('shooter: holds 350 to 500 px away', () => {
   assert.ok(dNear >= 345 && dNear <= 505, `backed off to ${dNear} px`);
 });
 
-test('shooter: fires a slow, visible shot about every 2.2 s after a 0.4 s tell, for 10 damage', () => {
+test('shooter: fires a slow, visible shot about every 3.2 s after a 0.4 s tell, for 10 damage', () => {
   const rig = createRig({ stats: stats() });
   const id = rig.spawn(ENEMY.SHOOTER, rig.h.x + 420, GROUND);
   const def = ENEMIES[ENEMY.SHOOTER];
   let speed = 0;
   let windup = 0;
   const firedAt = [];
-  until(rig, 12, () => {
+  until(rig, 16, () => {
     const e = rig.view && rig.view.enemies.find((x) => x.id === id);
     if (e && e.state === 'windup') windup++;
     if (rig.view && rig.view.shots.length && !speed) speed = Math.hypot(rig.view.shots[0].vx, rig.view.shots[0].vy);
     if (rig.fx(FX.SHOT).length > firedAt.length) firedAt.push(rig.ticks / 60);
     return firedAt.length === 4;
   });
-  assert.equal(firedAt.length, 4, 'four shots inside 12 s');
+  assert.equal(firedAt.length, 4, 'four shots inside 16 s');
   for (let i = 1; i < 4; i++) {
     const gap = firedAt[i] - firedAt[i - 1];
-    assert.ok(gap > 1.8 && gap < 2.7, `about 2.2 s between shots, got ${gap}`);
+    assert.ok(gap > 2.8 && gap < 3.7, `about 3.2 s between shots, got ${gap}`);
   }
   assert.ok(Math.abs(windup / 4 - def.tell * 60) <= 2, `each shot follows a 0.4 s tell: ${windup} ticks for 4 shots`);
   assert.ok(Math.abs(speed - def.shotSpeed) < 1, `shot speed ${speed}`);
@@ -109,6 +109,38 @@ test('shooter: fires a slow, visible shot about every 2.2 s after a 0.4 s tell, 
   assert.ok(hurt.length >= 2, 'a hero who stands still gets hit');
   assert.equal(hurt[0].value, 10);
   assert.equal(rig.h.hp, 100 - 10 * hurt.length);
+});
+
+test('shooter: a crowd of them takes turns, so more archers do not mean more arrows', () => {
+  const rig = createRig({ stats: stats({ maxHealth: 1e6 }) });
+  for (let i = 0; i < 6; i++) rig.spawn(ENEMY.SHOOTER, 850 + i * 20, GROUND);
+  const def = ENEMIES[ENEMY.SHOOTER];
+  const firedAt = [];
+  const archers = new Set();
+  rig.run(40, () => {
+    rig.place(400);
+    while (firedAt.length < rig.fx(FX.SHOT).length) firedAt.push(rig.ticks / 60);
+    for (const e of rig.H.enemies) if (e.state === 'attack') archers.add(e.id);
+    return null;
+  });
+  for (let i = 1; i < firedAt.length; i++) {
+    const gap = firedAt[i] - firedAt[i - 1];
+    assert.ok(gap > def.shotGap - 0.05, `never two arrows closer than ${def.shotGap} s, got ${gap}`);
+  }
+  assert.ok(firedAt.length > 40 / def.shotGap * 0.6, `but the crowd keeps shooting: ${firedAt.length} arrows in 40 s`);
+  assert.equal(archers.size, 6, 'and every one of them gets a turn');
+});
+
+test('shooter: each hero has archers of their own to worry about', () => {
+  const rig = createRig({ heroes: [{ id: 'h1', stats: stats({ maxHealth: 1e6 }) }, { id: 'h2', stats: stats({ maxHealth: 1e6 }) }] });
+  const other = rig.session.hero('h2').debug.hero;
+  for (let i = 0; i < 4; i++) { rig.spawn(ENEMY.SHOOTER, 850 + i * 20, GROUND); rig.spawn(ENEMY.SHOOTER, 2850 + i * 20, GROUND); }
+  const at = { h1: 0, h2: 0 };
+  const fire = rig.H.fireShot;
+  rig.H.fireShot = (e, target) => { at[target.id]++; return fire(e, target); };
+  rig.run(20, () => { rig.place(400); other.x = 2400; return null; });
+  const least = 20 / ENEMIES[ENEMY.SHOOTER].shotGap * 0.6;
+  assert.ok(at.h1 > least && at.h2 > least, `arrows at one hero do not use up the other's: ${at.h1} and ${at.h2}`);
 });
 
 test('flyer: stays in the air, ignores platforms, and swoops down to hurt on contact', () => {
