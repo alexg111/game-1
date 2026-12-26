@@ -610,7 +610,7 @@ export function coin(ctx, K, k = 0) {
   paint(ctx, K, edge, { col: darken(C.gold, 0.4), box: [-7, -6, 8, 9], kind: 'ball', ao: 0.3 });
   const face = ellipse(0, 0, 7, 7);
   paint(ctx, K, face, {
-    col: C.gold, box: [-7, -7, 7, 7], kind: 'ball', tex: MAT.tin, gloss: 1, ao: 0.5, shade: 0.8, light: 1.5,
+    col: '#f4c247', box: [-7, -7, 7, 7], kind: 'ball', tex: MAT.tin, texK: 0.7, gloss: 1, ao: 0.4, shade: 0.6, light: 1.4,
     detail: (c) => {
       c.strokeStyle = rgba(darken(C.gold, 0.5), 0.75); c.lineWidth = 0.7; c.beginPath(); c.arc(0, 0, 5.3, 0, Math.PI * 2); c.stroke();
       c.strokeStyle = rgba('#fff6c8', 0.7); c.lineWidth = 0.5; c.beginPath(); c.arc(-0.4, -0.4, 5.3, 2.6, 4.6); c.stroke();
@@ -623,20 +623,20 @@ export function coin(ctx, K, k = 0) {
   });
 }
 
-/** A cut gem standing on its point at (0, 0): 26 wide, 28 tall, lit from within. */
-export function gem(ctx, K) {
-  const C = K.pal;
+/** A cut gem about its middle, 26 wide and 28 tall, lit from within by `col`. */
+export function gem(ctx, K, col = K.pal.gem) {
+  const deep = darken(col, 0.66);
   const P = poly([[0, -14], [9, -7], [13, 0], [0, 14], [-13, 0], [-9, -7]]);
-  glow(ctx, 0, 0, 30, C.gem, 0.5, 'screen');
+  glow(ctx, 0, 0, 30, col, 0.5, 'screen');
   paint(ctx, K, P, {
-    col: C.gem, box: [-13, -14, 13, 14], kind: 'soft', shade: 0.9, light: 1.6, ao: 0.2, gloss: 0.6,
+    col, box: [-13, -14, 13, 14], kind: 'soft', shade: 0.9, light: 1.6, ao: 0.2, gloss: 0.6,
     detail: (c) => {
       const fac = (pts, tone, a) => { c.fillStyle = rgba(tone, a); c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill(); };
       fac([[0, -14], [9, -7], [0, -5], [-9, -7]], '#ffffff', 0.5); // table
       fac([[-9, -7], [0, -5], [0, 14], [-13, 0]], '#ffffff', 0.18);
-      fac([[9, -7], [13, 0], [0, 14], [0, -5]], '#0a2a60', 0.4);
-      fac([[-13, 0], [-5, 1], [0, 14]], '#0a2a60', 0.22);
-      c.strokeStyle = rgba('#e8f6ff', 0.75); c.lineWidth = 0.6;
+      fac([[9, -7], [13, 0], [0, 14], [0, -5]], deep, 0.4);
+      fac([[-13, 0], [-5, 1], [0, 14]], deep, 0.22);
+      c.strokeStyle = rgba(lighten(col, 0.86), 0.75); c.lineWidth = 0.6;
       c.beginPath(); c.moveTo(-9, -7); c.lineTo(0, -5); c.lineTo(9, -7); c.moveTo(0, -5); c.lineTo(0, 14); c.moveTo(-13, 0); c.lineTo(-5, 1); c.lineTo(0, -5); c.moveTo(13, 0); c.lineTo(5, 1); c.lineTo(0, -5); c.moveTo(-5, 1); c.lineTo(0, 14); c.lineTo(5, 1); c.stroke();
     },
   });
@@ -646,17 +646,16 @@ export function gem(ctx, K) {
   ctx.restore();
 }
 
-/** The column of light that marks a rare drop: from (x, y) up `h`. */
-export function beam(ctx, K, x, y, h, w = 24) {
-  const C = K.pal;
+/** The shaft of light over a gem, standing on (x, y): h tall, w wide at most. */
+export function beam(ctx, K, x, y, h, w = 24, col = K.pal.gem) {
   ctx.save();
-  ctx.globalCompositeOperation = 'screen';
   const g = ctx.createLinearGradient(0, y - h, 0, y);
-  g.addColorStop(0, rgba(C.gem, 0)); g.addColorStop(0.6, rgba(lighten(C.gem, 0.4), 0.34)); g.addColorStop(1, rgba(lighten(C.gem, 0.6), 0.75));
+  g.addColorStop(0, rgba(col, 0)); g.addColorStop(0.55, rgba(lighten(col, 0.35), 0.4)); g.addColorStop(1, rgba(lighten(col, 0.6), 0.9));
   ctx.fillStyle = g;
-  for (let i = 0; i < 3; i++) { const ww = w * (1 - i * 0.3); ctx.globalAlpha = 0.5; ctx.fillRect(x - ww / 2, y - h, ww, h); }
+  ctx.globalAlpha = 0.2;
+  for (let i = 0; i < 6; i++) { const ww = w * (1 - i * 0.15); ctx.fillRect(x - ww / 2, y - h, ww, h); } // layer on layer, so it has no hard side
   ctx.restore();
-  glow(ctx, x, y - 4, 34, lighten(C.gem, 0.3), 0.4, 'screen', 0.5);
+  glow(ctx, x, y - 4, 34, lighten(col, 0.3), 0.5, 'source-over', 0.5);
 }
 
 /**

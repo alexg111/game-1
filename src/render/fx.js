@@ -1,6 +1,6 @@
-// What each event looks like. The renderer feeds ViewState.events through `on`, and this module answers with
-// hit stars, bone puffs, explosions, the Toll's shockwave, damage numbers, sparkles, heal plus signs, dodge
-// streaks, screen shake and screen flashes. The moving parts themselves live in particles.js.
+// What each event looks like. The renderer feeds ViewState.events through `on`, and this module answers with flashes,
+// grave dust and chips of bone, skeletons coming apart into their pieces, explosions, the Toll's waves, damage numbers,
+// glints, streaks of air, screen shake and screen flashes. The moving parts themselves live in particles.js.
 //
 // Event positions follow what the simulation sends today (see docs/requests-render.md): hits, explosions and
 // hero hurts at the middle of the body; kills, spawns and footwork at the feet; heals at the top of the head.
@@ -9,8 +9,11 @@ import { ENEMY, FX, VIEW_H, VIEW_W } from '../shared/contracts.js';
 import { createRng } from '../shared/rng.js';
 import { TUNING } from '../data/tuning.js';
 import { familyOf } from './names.js';
-import { BONE, GOLD, WHITE, ELITE_COLOR, RARITY_COLOR, elementColor } from './palette.js';
-import { DEBRIS, NUMBER, POP, PUFF, createParticles } from './particles.js';
+import { warmAreas } from './areas.js';
+import { rgba } from './art/color.js';
+import { GOLD, RARITY_COLOR, WHITE, elementColor } from './palette.js';
+import { DEBRIS, NUMBER, POP, PUFF, burnOf, createParticles } from './particles.js';
+import { warmPickups } from './pickups.js';
 import { clamp, list, num } from './util.js';
 
 const MAX_SHAKE = 13; // px at full trauma
@@ -25,6 +28,7 @@ export function createFx() {
   let trauma = 0; // screen shake, 0..1; the offset goes with its square
   let flash = 0; // pale screen flash, 0..1
   let hurt = 0; // red edge flash, 0..1
+  let ground = Infinity; // where the ground is, for debris to land on and light to fall on
 
   const shake = (amount) => { trauma = Math.min(1, trauma + amount); };
   const jitter = () => rng.next() - 0.5;
@@ -39,41 +43,52 @@ export function createFx() {
   };
   const heroOf = (view, id) => { for (const h of list(view.heroes)) if (h && h.id === id) return h; return null; };
 
-  function killed(kind, x, y) {
-    if (kind === ENEMY.FLYER) {
-      spray('feather', x, y - 10, some(5), 150, 0.8, 1, DEBRIS, 260, 0.4, 8);
-      spray('puff', x, y - 10, 2, 60, 0.35, 0.9, PUFF);
-    } else if (kind === ENEMY.BURSTER) {
-      spray('goo', x, y - 26, some(6), 190, 0.5, 1.1, PUFF, 300);
-      spray('bone', x, y - 26, some(3), 220, 0.8, 1, DEBRIS, 900, 0.7, 14);
-    } else if (kind === ENEMY.BRUTE) { // the big lad goes to pieces, and loses the crown
-      spray('puff', x, y - 60, some(9), 190, 0.6, 2, PUFF);
-      spray('bone', x, y - 60, some(9), 330, 1, 1.3, DEBRIS, 900, 0.8, 14);
-      emit('crown', x, y - 150, jitter() * 160, -460, 1.3, 1.2, DEBRIS, 900, 9);
-      emit('club', x - 40, y - 90, -180, -320, 1.1, 2.4, DEBRIS, 900, 11);
-      shake(0.4);
-    } else if (kind === ENEMY.PILE) {
-      spray('bone', x, y - 8, some(3), 180, 0.6, 0.9, DEBRIS, 900, 0.8, 14);
-      spray('puff', x, y - 8, 1, 40, 0.3, 0.8, PUFF);
-    } else if (kind !== 'spawner') { // (a spawner's end has its own event, SPAWNER_DEAD)
-      // rushers, shooters and anything unknown: a puff of bone dust, some bits, sometimes the pot or the club
-      const ty = y - 28;
-      spray('puff', x, ty, some(2), 70, 0.36, 1.1, PUFF);
-      spray('bone', x, ty, some(3), 240, 0.75, 1, DEBRIS, 900, 0.75, 14);
-      if (!busy()) emit('skull', x, ty - 12, jitter() * 220, -330 - rng.next() * 120, 0.85, 1, DEBRIS, 900, 10);
-      if (kind !== ENEMY.SHOOTER && rng.next() < 0.33) emit('pot', x, ty - 24, jitter() * 200, -380, 0.9, 1, DEBRIS, 900, 9);
-      else if (rng.next() < 0.5) emit('club', x, ty, jitter() * 260, -300, 0.8, 1.2, DEBRIS, 900, 12);
+  /** Something with bones in it comes apart: `n` long bones, and whatever else it had on it, each at its own height. */
+  function pieces(list, x, y, spread = 1) {
+    for (const [name, dy, chance] of list) {
+      if (chance < 1 && rng.next() > chance) continue;
+      emit(name, x + jitter() * 10, y - dy, jitter() * 300 * spread, (-170 - rng.next() * 200) * spread, 0.75 + rng.next() * 0.35, 1.05, DEBRIS, 900, (jitter() < 0 ? -1 : 1) * (5 + rng.next() * 7));
     }
   }
 
-  function exploded(ev, x, y) {
+  function killed(kind, x, y) {
+    if (kind === ENEMY.FLYER) {
+      spray('feather', x, y - 10, some(6), 170, 1.1, 1, DEBRIS, 240, 0.4, 8);
+      spray('dust', x, y - 10, 2, 60, 0.35, 0.8, PUFF);
+    } else if (kind === ENEMY.BURSTER) {
+      spray('gas', x, y - 26, some(6), 190, 0.6, 1.3, PUFF, -40);
+      pieces([['skull', 44, 1], ['scrap', 34, 1], ['scrap', 26, 1], ['button', 34, 1], ['button', 26, 1], ['bone', 16, 1]], x, y);
+    } else if (kind === ENEMY.BRUTE) { // the big lad's armour falls off him, and there turns out to be mostly dust in it
+      spray('dust', x, y - 60, some(9), 190, 0.7, 2.4, PUFF);
+      spray('bone', x, y - 60, some(5), 330, 1, 1.5, DEBRIS, 900, 0.8, 14);
+      pieces([['helm', 150, 1], ['plate', 110, 1], ['plate', 100, 1], ['boot', 12, 1], ['boot', 12, 1], ['rag', 40, 1]], x, y, 1.15);
+      emit('crown', x, y - 160, jitter() * 160, -460, 1.3, 1.2, DEBRIS, 900, 9);
+      emit('club', x - 40, y - 90, -180, -320, 1.1, 2.6, DEBRIS, 900, 11);
+      shake(0.4);
+    } else if (kind === ENEMY.PILE) {
+      spray('bone', x, y - 8, some(3), 180, 0.6, 0.9, DEBRIS, 900, 0.8, 14);
+      spray('dust', x, y - 8, 1, 40, 0.3, 0.8, PUFF);
+    } else if (kind !== 'spawner') { // (a spawner's end has its own event, SPAWNER_DEAD)
+      // rushers, shooters and anything unknown: a skeleton goes to pieces, each from about where it was
+      spray('dust', x, y - 28, some(2), 70, 0.42, 1.1, PUFF);
+      spray('bone', x, y - 26, some(3), 240, 0.8, 1, DEBRIS, 900, 0.75, 14);
+      if (busy()) return;
+      const archer = kind === ENEMY.SHOOTER;
+      pieces([['skull', 52, 1], ['ribs', 34, 0.8], [archer ? 'cap' : 'pan', 58, archer ? 0.7 : 0.33], [archer ? 'rag' : 'club', 30, 0.45]], x, y);
+    }
+  }
+
+  function exploded(ev, x, y, floor) {
     const r = clamp(num(ev.r, 80), 16, 420);
-    const col = elementColor(ev.element) || elementColor('fire');
-    const sparks = ev.element && ev.element !== 'fire' ? 'sparkWhite' : 'ember';
-    fx.blast(x, y, r, col[0], col[1]);
-    ring(x, y, r * 0.35, r * 1.08, 0.36, col[1], Math.min(10, 4 + r / 30));
-    spray('smoke', x, y, some(Math.round(3 + r / 28)), r * 2.4, 0.7, 1 + r / 110, PUFF, -60, 0.15);
-    spray(sparks, x, y, some(Math.round(4 + r / 22)), r * 4.4, 0.5, 1.1, DEBRIS, 500, 0.3);
+    const el = burnOf(ev.element);
+    fx.blast(x, y, r, el);
+    ring(x, y, r * 0.35, r * 1.05, 0.36, elementColor(el)[1], Math.min(12, 4 + r / 24));
+    spray(`fume|${el}`, x, y - r * 0.1, some(Math.round(3 + r / 34)), r * 2, 0.85, 0.8 + r / 70, PUFF, -90, 0.2);
+    spray(`ember|${el}`, x, y, some(Math.round(3 + r / 30)), r * 3.4, 0.6, 0.9, DEBRIS, 420, 0.4);
+    spray(el === 'fire' || el === 'radiant' ? 'spark' : 'sparkWhite', x, y, some(Math.round(3 + r / 30)), r * 5, 0.3, 1.2, DEBRIS, 200, 0.2);
+    if (el === 'frost') spray('shard', x, y, some(4), r * 3.4, 0.6, 0.6, DEBRIS, 800, 0.5);
+    else if (el === 'storm') spray('zap', x, y, some(4), r * 1.6, 0.2, 1.1, POP);
+    else if (floor - y < r) spray('clod', x, Math.min(y, floor), some(Math.round(2 + r / 40)), r * 3.6, 0.7, 1, DEBRIS, 900, 0.9, 12); // it digs
     shake(clamp(0.16 + r / 380, 0, 0.6));
     flash = Math.max(flash, clamp(r / 900, 0, 0.16));
   }
@@ -90,73 +105,79 @@ export function createFx() {
     const mine = ev.hero === view.me || ev.hero == null;
     switch (ev.type) {
       case FX.HIT:
-        emit('star', x, y, 0, 0, 0.2, 0.62 + rng.next() * 0.2, POP);
-        if (!busy()) spray(elementColor(ev.element) ? 'sparkWhite' : 'spark', x, y, 2, 210, 0.26, 0.8, DEBRIS, 0, 0.2);
+        emit('hit', x, y, 0, 0, 0.17, 0.72 + rng.next() * 0.25, POP);
+        if (!busy()) {
+          emit('dust', x + jitter() * 8, y, jitter() * 60, -20, 0.3, 0.55, PUFF);
+          spray(elementColor(ev.element) ? 'sparkWhite' : 'sliver', x, y, 2, 230, 0.34, 0.9, DEBRIS, 500, 0.4, 20);
+        }
         if (value > 0) number(NUMBER.HIT, `${Math.round(value)}!`, x, y - 14);
         break;
       case FX.CRIT:
-        emit('star', x, y, 0, 0, 0.3, 1.25, POP);
-        emit('starWhite', x, y, 0, 0, 0.22, 0.62, POP);
-        spray('spark', x, y, some(5), 330, 0.34, 1, DEBRIS, 0, 0.2);
+        emit('crit', x, y, 0, 0, 0.24, 1, POP);
+        spray('spark', x, y, some(5), 380, 0.3, 1.1, DEBRIS, 200, 0.2);
+        spray('sliver', x, y, some(3), 300, 0.5, 1.2, DEBRIS, 700, 0.5, 20);
+        spray('dust', x, y, 1, 60, 0.36, 0.8, PUFF);
         if (value > 0) number(NUMBER.CRIT, `${Math.round(value)}!!`, x, y - 20);
         shake(0.07);
         break;
       case FX.KILL: killed(ev.kind, x, y); break;
-      case FX.EXPLODE: exploded(ev, x, y); break;
+      case FX.EXPLODE: exploded(ev, x, y, num(view.mission && view.mission.groundY, 600)); break;
       case FX.SHOT: // nothing to draw, but the hero's bow arm wants to know
         if (ev.hero != null) info(ev.hero).shot = now;
         break;
       case FX.DEFLECT:
-        ring(x, y, 6, 30, 0.22, WHITE, 5);
-        spray('sparkWhite', x, y, some(5), 260, 0.32, 1, DEBRIS, 0, 0.2);
-        emit('starWhite', x, y, 0, 0, 0.2, 0.7, POP);
+        ring(x, y, 6, 30, 0.22, '#e8f1ff', 6);
+        spray('spark', x, y, some(6), 330, 0.32, 1, DEBRIS, 500, 0.2);
+        emit('glint', x, y, 0, 0, 0.2, 0.9, POP);
         break;
       case FX.SHOVE: { // the event sits a little in front of the hero, at chest height
         const h = heroOf(view, ev.hero);
         fx.arc(h ? num(h.x) : x - 30, y, h && x < num(h.x) ? -1 : 1);
-        spray('dust', x, h ? num(h.y) - 4 : y + 24, 2, 90, 0.3, 0.8, PUFF);
+        spray('earth', x, h ? num(h.y) - 4 : y + 24, 2, 110, 0.34, 0.7, PUFF);
         break;
       }
       case FX.HERO_HURT:
         if (ev.hero != null) info(ev.hero).hurt = now;
-        emit('starRed', x, y, 0, 0, 0.26, 1, POP);
-        spray('spark', x, y, 3, 240, 0.3, 0.9, DEBRIS, 0, 0.2);
+        emit('hurt', x, y, 0, 0, 0.26, 1, POP);
+        spray('spark', x, y, 3, 260, 0.3, 0.9, DEBRIS, 0, 0.2);
+        spray('earth', x, y, 1, 50, 0.32, 0.7, PUFF);
         if (value > 0) number(NUMBER.HURT, `-${Math.round(value)}`, x, y - 40);
         if (mine) { shake(0.34); hurt = 1; } else shake(0.08);
         break;
       case FX.HERO_DOWN:
-        spray('puff', x, y - 20, 5, 150, 0.5, 1.3, PUFF);
-        spray('star', x, y - 40, 3, 190, 0.5, 0.6, DEBRIS, 300, 0.6);
+        spray('earth', x, y - 12, 6, 170, 0.6, 1.4, PUFF);
+        emit('hurt', x, y - 34, 0, 0, 0.32, 1.3, POP);
         shake(mine ? 0.65 : 0.2);
         break;
       case FX.REVIVE:
-        ring(x, y - 30, 10, 74, 0.5, GOLD, 8);
-        for (let i = 0; i < 6; i++) emit('plus', x + jitter() * 50, y - 10 - rng.next() * 40, 0, -80 - rng.next() * 60, 0.8, 0.9, POP);
+        ring(x, y - 30, 10, 74, 0.5, GOLD, 12);
+        for (let i = 0; i < 6; i++) emit(i % 2 ? 'heal' : 'wisp', x + jitter() * 50, y - 10 - rng.next() * 40, 0, -80 - rng.next() * 60, 0.8, 0.9, POP);
         for (let i = 0; i < 4; i++) emit('twinkle', x + jitter() * 70, y - 20 - rng.next() * 60, 0, -20, 0.5, 0.8, POP);
         break;
       case FX.HEAL: // at the top of the hero's head
-        for (let i = 0; i < 4; i++) emit('plus', x + jitter() * 36, y + 8 + rng.next() * 34, 0, -70 - rng.next() * 50, 0.7, 0.8, POP);
+        for (let i = 0; i < 4; i++) emit(i % 2 ? 'wisp' : 'heal', x + jitter() * 36, y + 8 + rng.next() * 34, 0, -70 - rng.next() * 50, 0.7, 1, POP);
         if (value > 0) number(NUMBER.HEAL, `+${Math.round(value)}`, x, y - 20);
         break;
       case FX.PICKUP:
         if (ev.kind === 'item') { // for an item the event's value is its rarity
-          ring(x, y - 16, 6, 46, 0.34, RARITY_COLOR[value] || WHITE, 6);
+          ring(x, y - 16, 6, 46, 0.34, RARITY_COLOR[value] || WHITE, 9);
           for (let i = 0; i < 5; i++) emit('twinkle', x + jitter() * 50, y - 14 - rng.next() * 40, 0, -40, 0.5, 0.9, POP);
         } else if (ev.kind === 'mote' || ev.kind === 'food') {
-          emit('plus', x, y - 20, 0, -80, 0.6, 0.9, POP);
+          emit('heal', x, y - 20, 0, -80, 0.6, 1, POP);
           emit('twinkle', x + 10, y - 26, 0, -30, 0.4, 0.7, POP);
         } else if (ev.kind === 'charge') {
           emit('twinkle', x, y - 12, 0, -30, 0.32, 0.7, POP);
-          emit('spark', x, y - 16, 0, -90, 0.4, 1.1, DEBRIS);
+          emit('mote', x, y - 16, 0, -90, 0.4, 1.1, DEBRIS);
         } else { // gold
           emit('twinkle', x, y - 12, 0, -30, 0.32, 0.7, POP);
           if (value > 0 && !busy()) number(NUMBER.GOLD, `+${Math.round(value)}`, x, y - 30);
         }
         break;
       case FX.ABILITY:
-        ring(x, y, 20, 190, 0.5, GOLD, 12);
-        ring(x, y, 10, 120, 0.4, WHITE, 7);
-        spray('spark', x, y, 8, 420, 0.45, 1.2, DEBRIS, 0, 0.1);
+        ring(x, y, 20, 190, 0.5, GOLD, 22);
+        ring(x, y, 10, 120, 0.4, '#fff6dc', 12);
+        spray('spark', x, y, 8, 460, 0.45, 1.3, DEBRIS, 0, 0.1);
+        for (const d of [-1, 1]) { emit('earth', x + d * 16, y + 22, d * 260, -10, 0.45, 1, PUFF); emit('earth', x + d * 34, y + 24, d * 380, -20, 0.5, 0.8, PUFF); }
         shake(0.5);
         flash = Math.max(flash, 0.22);
         break;
@@ -168,29 +189,34 @@ export function createFx() {
           const col = elementColor(ev.element);
           if (family === 'bolt') {
             const reach = clamp(num(ev.r, 600), 0, 3000);
-            fx.bolt(x, y, Math.cos(aim) * reach, Math.sin(aim) * reach, col ? col[1] : BONE);
-          } else fx.cone(x, y, aim, CONE_HALF, clamp(num(ev.r, 260), 0, 1500));
+            fx.bolt(x, y, Math.cos(aim) * reach, Math.sin(aim) * reach, col ? col[1] : undefined);
+          } else {
+            const reach = clamp(num(ev.r, 260), 0, 1500);
+            fx.cone(x, y, aim, CONE_HALF, reach);
+            for (let i = 1; i < 4; i++) emit('earth', x + Math.cos(aim) * reach * i * 0.2, num(h.y) - 5, Math.cos(aim) * 320, -20, 0.5, 0.7 + 0.2 * i, PUFF); // it lifts the dust
+          }
           shake(0.14);
         }
-        spray('smoke', x, y, 3, 110, 0.4, 0.9, PUFF);
-        spray('ember', x, y, 4, 260, 0.3, 1, DEBRIS, 300);
+        emit('hit', x, y, 0, 0, 0.12, 1.1, POP);
+        spray('smoke', x, y, 3, 110, 0.45, 0.7, PUFF, -60);
+        spray('spark', x, y, 4, 300, 0.26, 0.9, DEBRIS, 300);
         shake(0.16);
         break;
       }
-      case FX.DODGE: { // the mockup's motion lines, trailing behind the hero
+      case FX.DODGE: { // streaks of air trailing behind the hero, and the dust his heels kick up
         const h = heroOf(view, ev.hero);
         const dir = h ? (num(h.vx) < 0 ? -1 : num(h.vx) > 0 ? 1 : (num(h.facing, 1) < 0 ? -1 : 1)) : 1;
         for (let i = 0; i < 4; i++) fx.line(x - dir * 6, y - 10 - i * 15, -dir * (34 + rng.next() * 30), 0, 0.2 + rng.next() * 0.08);
-        spray('dust', x, y - 3, 2, 70, 0.34, 0.9, PUFF);
+        for (let i = 0; i < 3; i++) emit('earth', x - dir * i * 9, y - 4, -dir * (60 + rng.next() * 120), -14 - rng.next() * 30, 0.42, 0.55 + 0.2 * i, PUFF);
         break;
       }
       case FX.LAND:
         if (ev.hero != null) info(ev.hero).land = now;
-        emit('dust', x - 10, y - 3, -90, -20, 0.3, 0.8, PUFF);
-        emit('dust', x + 10, y - 3, 90, -20, 0.3, 0.8, PUFF);
+        emit('earth', x - 10, y - 3, -110, -16, 0.36, 0.7, PUFF);
+        emit('earth', x + 10, y - 3, 110, -16, 0.36, 0.7, PUFF);
         break;
       case FX.JUMP:
-        emit('dust', x, y - 3, 0, 10, 0.26, 0.7, PUFF);
+        emit('earth', x, y - 3, 0, 10, 0.3, 0.65, PUFF);
         break;
       case FX.TOLL: { // the event is at the hero; the waves start from the bell
         const bell = hooks && hooks.bell ? hooks.bell : { x, y };
@@ -200,22 +226,23 @@ export function createFx() {
         break;
       }
       case FX.GATE_OPEN:
-        spray('dust', x, y - 6, 6, 170, 0.6, 1.5, PUFF);
+        spray('earth', x, y - 6, 6, 170, 0.6, 1.5, PUFF);
         emit('lock', x, y - 92, jitter() * 120, -360, 1, 1, DEBRIS, 900, 8);
         for (let i = 0; i < 5; i++) emit('twinkle', x + jitter() * 80, y - 40 - rng.next() * 140, 0, -30, 0.6, 0.9, POP);
         shake(0.3);
         break;
       case FX.SPAWNER_STAGE: // the headstone, which stands to the right of the hole, takes the damage
         spray('chip', x + 50, y - 46, some(6), 250, 0.8, 1.1, DEBRIS, 900, 0.7, 12);
-        spray('dust', x + 30, y - 20, some(4), 120, 0.5, 1.4, PUFF);
-        ring(x + 50, y - 40, 10, 58, 0.3, BONE, 6);
+        spray('dust', x + 40, y - 34, some(4), 120, 0.5, 1.2, PUFF);
+        emit('hit', x + 50, y - 40, 0, 0, 0.16, 1.3, POP);
         shake(0.3);
         break;
       case FX.SPAWNER_DEAD:
-        spray('dust', x, y - 10, some(12), 240, 0.75, 2.1, PUFF);
+        spray('earth', x, y - 10, some(8), 240, 0.8, 2, PUFF);
+        spray('dust', x + 30, y - 30, some(4), 160, 0.8, 2, PUFF);
         spray('chip', x + 50, y - 40, some(8), 300, 0.9, 1.2, DEBRIS, 900, 0.8, 12);
         spray('clod', x, y - 6, some(8), 280, 0.8, 1.2, DEBRIS, 900, 0.9);
-        ring(x, y - 10, 20, 130, 0.45, BONE, 9);
+        emit('hit', x + 40, y - 40, 0, 0, 0.18, 1.8, POP);
         shake(0.55);
         break;
       case FX.SPAWN:
@@ -225,8 +252,8 @@ export function createFx() {
         const h = heroOf(view, ev.hero) || heroOf(view, view.me);
         const hx = h ? num(h.x) : x;
         const hy = h ? num(h.y) : y + 56;
-        ring(hx, hy - 34, 14, 66, 0.36, GOLD, 7);
-        for (let i = 0; i < 4; i++) emit('spark', hx + jitter() * 44, hy - 20 - rng.next() * 40, 0, -150 - rng.next() * 80, 0.42, 1, DEBRIS);
+        ring(hx, hy - 34, 14, 66, 0.36, GOLD, 11);
+        for (let i = 0; i < 4; i++) emit(i % 2 ? 'spark' : 'mote', hx + jitter() * 44, hy - 20 - rng.next() * 40, 0, -150 - rng.next() * 80, 0.42, 1, DEBRIS);
         break;
       }
       case FX.FERVOR_DOWN: {
@@ -239,7 +266,7 @@ export function createFx() {
           const cx = num(hooks && hooks.camX);
           const cy = num(hooks && hooks.camY);
           for (let i = 0; i < 46; i++) {
-            const name = ['confettiGold', 'confettiRed', 'confettiBone'][i % 3];
+            const name = ['paperGold', 'paperRed', 'paperCream'][i % 3];
             emit(name, cx + rng.next() * VIEW_W, cy - 20 - rng.next() * 160, jitter() * 70, 150 + rng.next() * 130, 3.2, 1.2, DEBRIS, 30, 9);
           }
         }
@@ -253,6 +280,7 @@ export function createFx() {
     /** Advance everything by dt seconds. Falling debris lands on `floor` (the mission's ground line). */
     update(dt, floor) {
       now += dt;
+      ground = floor;
       trauma = Math.max(0, trauma - dt * 1.7);
       flash = Math.max(0, flash - dt * 1.4);
       hurt = Math.max(0, hurt - dt * 2.2);
@@ -260,35 +288,38 @@ export function createFx() {
     },
     /** A shielded elite's shield has just broken at (x, y): it goes in pieces. */
     shieldBreak(x, y) {
-      ring(x, y, 8, 46, 0.3, ELITE_COLOR.shielded, 7);
-      spray('shieldChip', x, y, some(6), 250, 0.6, 1.1, DEBRIS, 900, 0.6, 12);
-      emit('starWhite', x, y, 0, 0, 0.24, 0.9, POP);
+      emit('glint', x, y, 0, 0, 0.24, 1.3, POP);
+      spray('board', x, y, some(4), 260, 0.75, 1, DEBRIS, 900, 0.6, 14);
+      emit('hoop', x, y, jitter() * 260, -260, 0.8, 1, DEBRIS, 900, 11);
+      emit('boss', x, y, jitter() * 200, -320, 0.9, 1, DEBRIS, 900, 9);
+      spray('sparkWhite', x, y, 3, 260, 0.26, 1, DEBRIS, 300, 0.3);
       shake(0.12);
     },
     /** Everything in world space; call with the world origin set. */
-    draw: fx.draw,
+    draw(g, left, right, viewY) { fx.draw(g, left, right, viewY, ground); },
+    /** Small jobs that bake what a fight throws about, lies about in and leaves behind, for the renderer's prepare(). */
+    warm: (g) => [...fx.warm(g), ...warmAreas(g), ...warmPickups(g)],
     /** Screen-space flashes; call with the origin at the view's top-left corner. */
     drawScreen(g, lowHealth) {
       const ctx = g.ctx;
       if (flash > 0.01) {
         g.world();
         ctx.globalAlpha = Math.min(0.6, flash);
-        ctx.fillStyle = BONE; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+        ctx.fillStyle = '#fff4da'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
         ctx.globalAlpha = 1;
       }
-      const edge = Math.max(hurt * 0.7, lowHealth ? 0.22 + 0.12 * Math.sin(g.t * 5) : 0);
+      const edge = Math.max(hurt * 0.62, lowHealth ? 0.22 + 0.12 * Math.sin(g.t * 5) : 0);
       if (edge <= 0.01) return;
       // red creeping in from the edges: four copies of one small gradient strip, stretched
       const strip = g.sprite('fx|edge', 0, 0, 1, 72, (c) => {
         const grad = c.createLinearGradient(0, 0, 0, 72);
-        grad.addColorStop(0, 'rgba(228, 87, 46, 0.95)');
-        grad.addColorStop(1, 'rgba(228, 87, 46, 0)');
+        for (const [at, a] of [[0, 0.95], [0.25, 0.62], [0.5, 0.3], [0.75, 0.09], [1, 0]]) grad.addColorStop(at, rgba('#9c1410', a));
         c.fillStyle = grad;
         c.fillRect(-2, -2, 6, 78);
       });
       const w = VIEW_W * g.S;
       const h = VIEW_H * g.S;
-      const d = 80 * g.S;
+      const d = 116 * g.S;
       const sh = strip.h - 6;
       ctx.globalAlpha = edge;
       ctx.setTransform(1, 0, 0, 1, g.ox, g.oy); ctx.drawImage(strip.img, 2, 3, 1, sh, 0, 0, w, d); // top
