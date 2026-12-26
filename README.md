@@ -42,6 +42,9 @@ Screen, and start it from there.
 
 Keyboard and mouse come first: press a key or move the mouse and the touch controls step aside.
 
+Mute and volume are in the camp, beside the tabs, and on the pause screen. An iPhone switched to silent may keep the game
+silent too.
+
 ## Develop
 
 Node 22 or newer. Nothing to install for the game or its unit tests.
@@ -51,12 +54,14 @@ npm test                   # unit tests for the simulation and the game logic
 node test/e2e/play.mjs     # the whole game in headless Chromium, played by a bot (needs Playwright)
 node test/e2e/ui-camp.mjs  # every camp screen: layout and click-through checks
 node test/e2e/touch.mjs    # the touch controls, on two sizes of phone
+node test/e2e/sound.mjs    # every sound and a whole mission, judged by numbers, and mute and volume
 node test/e2e/render-gallery.mjs  # every piece of art, as pictures, with a draw-time check
 ```
 
 - Plain JavaScript modules, no build step, no dependencies, Canvas 2D.
 - Every picture is painted by code when the game starts: there are no image files. `docs/art/README.md` has the look.
+- Every sound is made by code too, from the recipes in `src/audio/sounds.js`: there are no audio files.
 - `docs/ARCHITECTURE.md` explains the structure. `src/shared/contracts.js` defines the shapes the modules share.
 - `docs/DECISIONS.md` and the `docs/decisions-*.md` files list judgment calls made along the way.
 
-Everything in the game is original: names, characters, art, levels and text.
+Everything in the game is original: names, characters, art, sounds, levels and text.

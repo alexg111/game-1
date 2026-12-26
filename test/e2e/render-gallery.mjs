@@ -16,6 +16,7 @@ import { createServer } from 'node:net';
 import os from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ZOOM } from '../../src/render/camera.js';
 
 // Should the test runner ever be pointed at this file (`node --test` with no file list runs everything under test/),
 // it steps aside: it is a browser check, not a unit test.
@@ -153,7 +154,7 @@ try {
     });
     await page.close();
     const near = (a, b) => Math.abs(a - b) < 0.01;
-    const ok = near(got.cam.scale, 1000 / 1280) && near(got.centre.x, got.cam.x + 640) && near(got.centre.y, got.cam.y + 360)
+    const ok = near(got.cam.scale, (1000 / 1280) * ZOOM) && near(got.centre.x, got.cam.x + 640 / ZOOM) && near(got.centre.y, got.cam.y + 360 / ZOOM)
       && near(got.corner.x, got.cam.x) && near(got.corner.y, got.cam.y) && got.w === 2000 && got.h === 1520;
     if (ok) console.log('  mockup-letterboxed-2x.png (1000 x 760 at 2x: letterboxed, screenToWorld agrees with the camera)');
     else fail(`letterbox check: ${JSON.stringify(got)}`);

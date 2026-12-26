@@ -1161,6 +1161,7 @@ try {
             const select = scope.querySelector('select');
             if (select && random() < 0.05) { select.selectedIndex = Math.floor(random() * select.options.length); select.dispatchEvent(new Event('change', { bubbles: true })); }
             const buttons = [...scope.querySelectorAll('button')].filter((node) => node.getClientRects().length > 0 && !node.closest('[inert]')
+              && node.dataset.action !== 'mute' // (mute: sound.mjs)
               && (node.dataset.action !== 'start-over' || i > steps * 0.75)); // starting over leaves nothing to equip or sell: only toward the end
             if (buttons.length === 0) break;
             // whoever picks an item usually does something with it: half the time the next press is one of its own buttons

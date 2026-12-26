@@ -8,7 +8,7 @@
 // then a plain copy; on a denser one they are stretched a little, which suits what is far away.
 
 import { VIEW_W } from '../shared/contracts.js';
-import { GROUND_SCREEN_Y } from './camera.js';
+import { GROUND_SCREEN_Y, isTower, ZOOM } from './camera.js';
 import { enlarge, makeCanvas } from './sprites.js';
 import { TAU } from './shapes.js';
 import { num } from './util.js';
@@ -473,14 +473,16 @@ export function createBackdrop() {
 
     /**
      * @param g Gfx
-     * @param camX camera x in world pixels
+     * @param camera the camera: the hills scroll with its x, and stay behind the ground when it rises; up a tower they sink away slowly
      * @param mission MissionDef (for the seed)
      * @param lbx,lby device position of the view's top-left corner
      * @param shx,shy screen shake in device pixels (far layers take less of it)
-     * @param {number} [rise] how far the view has climbed above the ground, in world pixels: the land sinks away under it
      * @param {number} [day] under a light that has a night: how much of it is over, 0..1
      */
-    draw(g, camX, mission, dt, lbx, lby, shx, shy, rise = 0, day = 1) {
+    draw(g, camera, mission, dt, lbx, lby, shx, shy, day = 1) {
+      const camX = camera.x;
+      const tower = isTower(mission);
+      const sink = (li) => camera.rise * ZOOM * (tower ? 0.03 + 0.035 * li : 1); // how far a layer goes down as the view goes up
       const seed = seedOf(mission);
       wake = Math.max(0, wake - dt);
       const { ctx, S } = g;
@@ -490,19 +492,20 @@ export function createBackdrop() {
       ctx.fillStyle = sky.low; // under everything, in case a shake lifts the ground off it
       ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       g.origin(lbx, lby);
-      ctx.drawImage(skyPicture(g), lbx, lby, Math.round(VIEW_W * S), Math.round(HORIZON * S));
+      const skyH = Math.round((HORIZON + sink(0)) * S); // down to the hills, wherever they are
+      ctx.drawImage(skyPicture(g), lbx, lby, Math.round(VIEW_W * S), skyH);
       if (day < 1) {
         ctx.globalAlpha = 1 - day;
-        ctx.drawImage(nightPicture(g), lbx, lby, Math.round(VIEW_W * S), Math.round(HORIZON * S));
+        ctx.drawImage(nightPicture(g), lbx, lby, Math.round(VIEW_W * S), skyH);
         ctx.globalAlpha = 1;
       }
-      if (sky.disc) g.blit(sunSprite(g), SUN_X - camX * MOON_PARALLAX, SUN_Y + SUN_RISE * (1 - day));
+      if (sky.disc) g.blit(sunSprite(g), SUN_X - camX * MOON_PARALLAX, SUN_Y + SUN_RISE * (1 - day) + sink(0));
       g.blit(moonSprite(g, wake > 0 ? 1 : 0), MOON_X - camX * MOON_PARALLAX, MOON_Y);
       strip(g, cloudPicture(g), camX * CLOUD_PARALLAX + g.t * CLOUD_DRIFT, 0, CLOUD_W, HORIZON);
 
       LAYERS.forEach((L, li) => {
         const k = 0.15 + li * 0.12;
-        g.origin(lbx + shx * k, lby + shy * k + rise * (0.03 + 0.035 * li) * S);
+        g.origin(lbx + shx * k, lby + shy * k + sink(li) * S);
         const off = camX * L.par;
         const top = topOf(L);
         for (let i = Math.floor((off - 20) / TILE); i * TILE < off + VIEW_W + 20; i++) {

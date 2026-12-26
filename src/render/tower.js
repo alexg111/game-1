@@ -2,10 +2,10 @@
 // of wall one above the other, boards between them, ledges on brackets, the light that hangs under a shut hatch, and at the
 // top the great bell, which is a spawner in the simulation and cracks like one. The pictures are in art/belfry.js.
 
-import { VIEW_H, VIEW_W } from '../shared/contracts.js';
+import { VIEW_H } from '../shared/contracts.js';
 import { BAY, BELL_TOP, CANDLE, bay, bellFrame, bellRope, boards, bracket, greatBell, hatchWard } from './art/belfry.js';
 import { LAMP, lampGlow, lantern } from './art/yard.js';
-import { floorsOf } from './camera.js';
+import { floorsOf, SEEN_W, ZOOM } from './camera.js';
 import { warmGraves } from './spawners.js';
 import { list, num } from './util.js';
 import { drawGround, warmGround } from './world.js';
@@ -82,14 +82,14 @@ export function createTower() {
       if (mission !== lastMission) { lastMission = mission; wards.clear(); bellT = 99; down = -1; }
       bellT += dt;
       const floors = floorsOf(mission);
-      const seen = (top, bottom) => bottom > cam.y - 20 && top < cam.y + VIEW_H + 20;
+      const seen = (top, bottom) => bottom > cam.y - 20 && top < cam.y + VIEW_H / ZOOM + 20;
       const flicker = (n) => 0.86 + 0.09 * Math.sin(g.t * 7.3 + n) + 0.05 * Math.sin(g.t * 17.1 + n * 2);
 
       floors.forEach((floor, n) => {
         if (!seen(floor - BAY.h, floor)) return;
         baysAt(n, floors).forEach((kind, i) => {
           const x = i * BAY.w;
-          if (x > cam.x + VIEW_W + 20 || x + BAY.w < cam.x - 20) return;
+          if (x > cam.x + SEEN_W + 20 || x + BAY.w < cam.x - 20) return;
           g.blit(bayOf(g, kind), x, floor);
           if (kind === 'shelf') { ctx.globalAlpha = flicker(n); g.blitK(glowOf(g), x + CANDLE[0], floor + CANDLE[1], 1.3); ctx.globalAlpha = 1; }
         });

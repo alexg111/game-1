@@ -185,10 +185,14 @@ async function tower() {
     horde.setSpawning(false);
     for (const s of horde.debug.spawners) if (s.zone === 0) horde.hurt(s.id, 1e9);
     for (const e of [...horde.debug.enemies]) horde.hurt(e.id, 1e9);
+    const { session } = window.__bb.run; // from here on the game only moves while a gesture is being played
+    const step = session.step.bind(session);
+    window.__left = 0;
+    session.step = (inputs, dt) => { if (window.__left > 0) { window.__left--; step(inputs, dt); } };
   });
   const stick = [100, 250];
-  /** Wait for the game's own clock, not the wall's: a busy machine runs the game slower than real time. */
-  const play = async (ms) => { const until = await page.evaluate((s) => window.__bb.view.t + s, ms / 1000); await page.waitForFunction((t) => window.__bb.view.t >= t, until, { timeout: 60000, polling: 16 }); };
+  /** So much of the game's own time, and no more: a scripted finger is slow to react, the more so on a busy machine. */
+  const play = async (ms) => { await page.evaluate((n) => { window.__left = n; }, Math.ceil(ms * 0.06)); await page.waitForFunction(() => window.__left === 0, null, { timeout: 60000, polling: 16 }); };
   const lean = async (dx, dy, ms) => { await fingers('touchStart', [1, ...stick]); await fingers('touchMove', [1, stick[0] + dx, stick[1] + dy]); await play(ms); await fingers('touchEnd'); };
   const walkTo = async (x) => { for (let i = 0; i < 60; i++) { const off = x - (await hero()).x; if (Math.abs(off) < 22) return; await lean(off > 0 ? 50 : -50, 0, Math.min(400, Math.abs(off) * 2.4)); await play(100); } };
   for (const [x, dx] of [[290, 0], [410, 45], [745, 45], [830, -45], [610, 0]]) { // the ledges of the first floor, from the ground up

@@ -11,6 +11,7 @@ import { glow, paint, spline } from './art/paint.js';
 import { BELL_AT, POST, belfryOpening, bell, deck, headstone, hour, post, tower } from './art/props.js';
 import { MAT } from './art/tex.js';
 import { GATE, LAMP, VEIL, bareTree, block, bush, fence, gateLeaf, lampGlow, lantern, padlock, pillars, veil } from './art/yard.js';
+import { SEEN_W } from './camera.js';
 import { warmGraves } from './spawners.js';
 import { castShadow } from './sprites.js';
 import { easeOutBack, hash2, list, num, rand2 } from './util.js';
@@ -77,7 +78,7 @@ function scenerySprite(g, d) {
 const tileSprite = (g, v) => g.sprite(`ground|${v}`, -TILE.seam, -TILE.up, TILE.step, TILE.down, (c) => groundTile(c, g.kit.K, v));
 /** The ground under the view: its pieces from left to right, each over the end of the last. */
 export function drawGround(g, camX, gy, seed) {
-  for (let i = Math.floor((camX - 60) / TILE.step); i * TILE.step - TILE.seam < camX + VIEW_W + 40; i++) {
+  for (let i = Math.floor((camX - 60) / TILE.step); i * TILE.step - TILE.seam < camX + SEEN_W + 40; i++) {
     const v = (i & 1) * 2 + (hash2(i, seed + 77) & 1); // never the same piece twice running
     g.blit(tileSprite(g, v), i * TILE.step, gy);
   }
@@ -339,7 +340,7 @@ export function createWorld() {
       const lay = layoutFor(view.mission);
       const gy = num(mission.groundY, 600);
       const left = cam.x - MARGIN;
-      const right = cam.x + VIEW_W + MARGIN;
+      const right = cam.x + SEEN_W + MARGIN;
       bellT += dt;
       const shades = []; // [shadow sprite, x]: what stands here throws them on the turf, once the turf is there
 

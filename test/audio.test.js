@@ -1,0 +1,236 @@
+// Sound: which event plays what, how many at once, mute, and what an iPhone does to it. A stand-in takes the place of
+// the browser's audio, so no browser is needed; test/e2e/sound.mjs listens to the real one.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FX } from '../src/shared/contracts.js';
+import { createSound } from '../src/audio/player.js';
+import { SOUNDS, soundFor } from '../src/audio/sounds.js';
+import { RATE, render } from '../src/audio/synth.js';
+
+/** Remembers what was started on it. `end()` lets everything playing finish. */
+function fakeContext(state = 'running') {
+  const ctx = {
+    state, currentTime: 0, destination: {}, started: [], resumes: 0, closed: false,
+    createGain: () => ({ gain: { value: 1 }, connect() {} }),
+    createDynamicsCompressor: () => ({ threshold: {}, knee: {}, ratio: {}, attack: {}, release: {}, connect() {} }),
+    createStereoPanner: () => ({ pan: { value: 0 }, connect() {} }),
+    createBuffer: (channels, length, rate) => ({ length, duration: length / rate, samples: null, copyToChannel(samples) { this.samples = samples; } }),
+    createBufferSource: () => {
+      const source = { playbackRate: { value: 1 }, connect(to) { this.to = to; }, start(at) { this.at = at; ctx.started.push(source); } };
+      return source;
+    },
+    end() { for (const source of ctx.started.splice(0)) source.onended(); },
+    resume: async () => { ctx.resumes++; },
+    suspend: async () => { ctx.state = 'suspended'; },
+    close: async () => { ctx.closed = true; },
+  };
+  return ctx;
+}
+/** A player that has been tapped awake, and the context it plays on. */
+function awake({ volume = 1, muted = false } = {}) {
+  const ctx = fakeContext();
+  const sound = createSound(() => ctx);
+  sound.set({ volume, muted });
+  sound.tap();
+  return { ctx, sound };
+}
+const mine = { x: 0, y: 0, hero: 'hero-1' };
+
+// Every event that is meant to be heard, as the simulation sends it.
+const HEARD = [
+  ['bow', { type: FX.SHOT, kind: 'shortbow', ...mine }],
+  ['bow', { type: FX.SHOT, kind: 'clatterbow', ...mine }],
+  ['axe', { type: FX.SHOT, kind: 'handaxe', ...mine }],
+  ['axe', { type: FX.SHOT, kind: 'orchardfeller', ...mine }],
+  ['archer', { type: FX.SHOT, kind: 'bonearrow', x: 0, y: 0 }],
+  ['hit', { type: FX.HIT, kind: 'rusher', value: 10, ...mine }],
+  ['crit', { type: FX.CRIT, kind: 'rusher', value: 20, ...mine }],
+  ['kill', { type: FX.KILL, kind: 'rusher', ...mine }],
+  ['boom', { type: FX.KILL, kind: 'spawner', ...mine }],
+  ['boom', { type: FX.EXPLODE, kind: 'firepot', r: 110, ...mine }],
+  ['boom', { type: FX.EXPLODE, kind: 'burster', r: 120, x: 0, y: 0 }],
+  ['jump', { type: FX.JUMP, ...mine }],
+  ['dodge', { type: FX.DODGE, kind: 'dash', ...mine }],
+  ['shove', { type: FX.SHOVE, ...mine }],
+  ['coin', { type: FX.PICKUP, kind: 'gold', value: 3, ...mine }],
+  ['pocket', { type: FX.PICKUP, kind: 'item', value: 1, ...mine }],
+  ['pocket', { type: FX.PICKUP, kind: 'food', value: 1, ...mine }],
+  ['hurt', { type: FX.HERO_HURT, value: 8, ...mine }],
+  ['toll', { type: FX.TOLL, x: 0, y: 0 }],
+];
+
+test('each chosen event plays its own sound, and every sound has an event', () => {
+  for (const [name, event] of HEARD) {
+    const { ctx, sound } = awake();
+    sound.react([event]);
+    assert.equal(ctx.started.length, 1, `${event.type} ${event.kind || ''}`);
+    assert.deepEqual(ctx.started[0].buffer.samples, render(SOUNDS[name]), `${event.type} ${event.kind || ''} plays ${name}`);
+  }
+  assert.deepEqual([...new Set(HEARD.map(([name]) => name))].sort(), Object.keys(SOUNDS).sort());
+});
+
+test('mute silences all of them, and so does no volume; unmuting brings them back', () => {
+  for (const quiet of [{ volume: 1, muted: true }, { volume: 0, muted: false }]) {
+    const { ctx, sound } = awake(quiet);
+    for (const [, event] of HEARD) sound.react([event]);
+    assert.equal(ctx.started.length, 0);
+    sound.set({ volume: 1, muted: false });
+    ctx.end();
+    sound.react([HEARD[0][1]]);
+    assert.equal(ctx.started.length, 1);
+  }
+});
+
+test('an event nobody chose, an unknown one and a broken one are silent', () => {
+  const { ctx, sound } = awake();
+  sound.react([{ type: FX.LAND }, { type: FX.SPAWN, kind: 'rusher' }, { type: 'yodel' }, {}]);
+  sound.react([{ type: FX.SHOT, kind: 'clod', x: 0, y: 0 }, { type: FX.SHOT, kind: 'ripple', x: 0, y: 0 }]); // the Sexton's: no bow
+  sound.react(undefined);
+  assert.equal(ctx.started.length, 0);
+});
+
+test('the same frame drawn again, as while paused, is not heard again', () => {
+  const { ctx, sound } = awake();
+  const events = [HEARD[0][1]];
+  sound.react(events);
+  sound.react(events);
+  assert.equal(ctx.started.length, 1);
+  sound.react([HEARD[0][1]]);
+  assert.equal(ctx.started.length, 2);
+});
+
+test('a crowd is held to a few of each sound, and never crowds out the bell or the hero being hurt', () => {
+  const { ctx, sound } = awake();
+  const of = (type, n) => Array.from({ length: n }, () => ({ type, ...mine }));
+  sound.react([...of(FX.KILL, 60), ...of(FX.HIT, 60), ...of(FX.EXPLODE, 20), { type: FX.HERO_HURT, ...mine }, { type: FX.TOLL }]);
+  const playing = (name) => ctx.started.filter((s) => s.buffer.length === render(SOUNDS[name]).length).length;
+  assert.deepEqual(['kill', 'hit', 'boom', 'hurt', 'toll'].map(playing), [SOUNDS.kill.max, SOUNDS.hit.max, SOUNDS.boom.max, 1, 1]);
+  assert.ok(new Set(ctx.started.filter((s) => s.buffer.length === render(SOUNDS.kill).length).map((s) => s.at)).size === SOUNDS.kill.max, 'and they land one after another');
+  ctx.end();
+  sound.react(of(FX.KILL, 1));
+  assert.equal(ctx.started.length, 1, 'once they have finished there is room again');
+  assert.ok(Object.values(SOUNDS).reduce((sum, s) => sum + s.max, 0) <= 24, 'and all together there is a ceiling');
+});
+
+test("an archer is heard from its own side, even off the screen, and never in one ear alone", () => {
+  const { ctx, sound } = awake();
+  const across = (x) => x / 500; // -1 to 1 is what the screen shows
+  for (const x of [-900, 0, 250, 5000]) {
+    sound.react([{ type: FX.SHOT, kind: 'bonearrow', x, y: 0 }], across);
+    ctx.started.at(-1).onended();
+  }
+  assert.deepEqual(ctx.started.map((s) => s.to.pan.value), [-0.8, 0, 0.5, 0.8]);
+  sound.react([{ type: FX.SHOT, kind: 'shortbow', hero: 'hero-1', x: 400, y: 0 }], across);
+  assert.equal(ctx.started.at(-1).to.pan, undefined, 'everything else is in the middle');
+});
+
+test('changing the volume plays one sound at the new volume, so it can be judged', () => {
+  const { ctx, sound } = awake({ volume: 0.5 });
+  assert.equal(ctx.started.length, 0, 'not on starting up');
+  sound.set({ volume: 0.5, muted: false });
+  assert.equal(ctx.started.length, 0, 'nor when nothing changed');
+  sound.set({ volume: 0.8, muted: false });
+  assert.equal(ctx.started.length, 1);
+  sound.set({ volume: 0.8, muted: true });
+  assert.equal(ctx.started.length, 1);
+});
+
+test('nothing is asked of the browser before the first tap, and nothing piles up while it is not running', () => {
+  let opened = 0;
+  const ctx = fakeContext('suspended');
+  const sound = createSound(() => { opened++; return ctx; });
+  sound.set({ volume: 1, muted: false });
+  sound.away(true);
+  sound.away(false);
+  sound.react([HEARD[0][1]]);
+  assert.equal(opened, 0);
+  sound.tap();
+  assert.deepEqual([opened, ctx.resumes], [1, 1]);
+  sound.react([HEARD[0][1]]);
+  assert.equal(ctx.started.length, 0);
+  ctx.state = 'running';
+  sound.react([HEARD[0][1]]);
+  assert.equal(ctx.started.length, 1);
+});
+
+test('sound stops when the page goes away and starts again when it is back', () => {
+  const { ctx, sound } = awake();
+  sound.away(true);
+  assert.equal(ctx.state, 'suspended');
+  sound.away(false);
+  assert.equal(ctx.resumes, 1);
+});
+
+test('a phone that will not carry on with the old audio gets a new one, but only after a second of asking', (t) => {
+  let now = 5000;
+  t.mock.method(performance, 'now', () => now);
+  const opened = [];
+  const sound = createSound(() => { const ctx = fakeContext('running'); opened.push(ctx); return ctx; });
+  sound.set({ volume: 1, muted: false });
+  sound.tap();
+  opened[0].state = 'interrupted'; // what an iPhone says after a call, and sometimes for ever after
+  sound.tap();
+  now += 300;
+  sound.tap();
+  assert.deepEqual([opened.length, opened[0].resumes], [1, 2]);
+  now += 900;
+  sound.tap();
+  assert.equal(opened.length, 2);
+  assert.ok(opened[0].closed);
+  sound.react([HEARD[0][1]]);
+  assert.equal(opened[1].started.length, 1);
+});
+
+// ---- the sounds themselves, by numbers: nobody listens to a test ----
+
+const db = (x) => 20 * Math.log10(x);
+/** What a phone's little speaker lets through: everything below 300 Hz fades away. */
+function phone(samples) {
+  const w = (2 * Math.PI * 300) / RATE;
+  const [cos, alpha] = [Math.cos(w), Math.sin(w) / Math.SQRT2];
+  let [x1, x2, y1, y2] = [0, 0, 0, 0];
+  return samples.map((x) => {
+    const y = (((1 + cos) / 2) * (x - 2 * x1 + x2) + 2 * cos * y1 - (1 - alpha) * y2) / (1 + alpha);
+    [x2, x1, y2, y1] = [x1, x, y1, y];
+    return y;
+  });
+}
+/** The loudest tenth of a second, in decibels: about what an ear makes of a short sound. */
+function loudness(samples) {
+  const span = RATE / 10;
+  let sum = 0;
+  let most = 0;
+  for (let i = 0; i < samples.length; i++) {
+    sum += samples[i] ** 2 - (i >= span ? samples[i - span] ** 2 : 0);
+    most = Math.max(most, sum);
+  }
+  return db(Math.sqrt(most / span));
+}
+const peak = (samples) => samples.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
+
+test('every sound is short, whole and starts and ends without a click', () => {
+  for (const [name, sound] of Object.entries(SOUNDS)) {
+    const samples = render(sound);
+    const seconds = samples.length / RATE;
+    assert.ok(seconds > 0.05 && seconds < (name === 'toll' ? 5 : 1.5), `${name} lasts ${seconds.toFixed(2)} s`);
+    assert.ok(samples.every(Number.isFinite), `${name} is all numbers`);
+    assert.ok(Math.abs(peak(samples) - sound.level) < 1e-6 && sound.level < 1, `${name} peaks at its level`);
+    assert.ok(Math.abs(samples[0]) < 0.05 && Math.abs(samples.at(-1)) < 0.002, `${name} starts and ends near silence`);
+    assert.ok(Math.abs(samples.reduce((a, b) => a + b, 0) / samples.length) < 0.01, `${name} is centred`);
+    assert.deepEqual(render(sound), samples, `${name} is the same every time`);
+  }
+});
+
+test('the sounds are balanced: what is heard most is quietest, and all of it carries on a phone', () => {
+  const loud = Object.fromEntries(Object.entries(SOUNDS).map(([name, sound]) => [name, loudness(phone(render(sound)))]));
+  const range = (names, least, most) => { for (const n of names) assert.ok(loud[n] >= least && loud[n] <= most, `${n} is ${loud[n].toFixed(1)} dB, wanted ${least} to ${most}`); };
+  range(['bow', 'archer', 'axe', 'hit', 'jump', 'dodge', 'coin', 'pocket'], -36, -27);
+  range(['crit', 'kill', 'shove'], -28, -24);
+  range(['hurt', 'boom', 'toll'], -24, -16);
+});
+
+test('a weapon or enemy the sounds have not met still makes the ordinary noise', () => {
+  assert.equal(soundFor({ type: FX.SHOT, kind: 'wand', hero: 'a' }), 'bow');
+  assert.equal(soundFor({ type: FX.SHOT, kind: 'spanner' }), 'archer');
+  assert.equal(soundFor({ type: FX.KILL, kind: 'pitboss' }), 'kill');
+});

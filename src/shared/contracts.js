@@ -220,7 +220,7 @@ export const FX = Object.freeze({
  * @property {Object<string, {stars:number, bestScore:number}>} missions  by mission id
  * @property {{items:Item[], seed:number}} merchant
  * @property {number} nextUid
- * @property {Object} settings
+ * @property {{sound?:{volume:number, muted:boolean}}} settings  read with soundOf in game/save.js
  */
 
 /**

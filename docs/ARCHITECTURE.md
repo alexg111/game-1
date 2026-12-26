@@ -6,7 +6,7 @@ Shapes and constants live in `src/shared/contracts.js`. Read both before writing
 ## Hard rules
 
 1. **Plain stack.** JavaScript ES modules, no build step, no dependencies, no game engine. Canvas 2D for drawing.
-2. **Headless core.** `src/shared`, `src/sim`, `src/link`, `src/data`, `src/game` use no browser APIs and run in Node 22. Only `src/render`, `src/ui`, `src/touch/touch.js`, `src/input.js` and `src/main.js` touch the DOM.
+2. **Headless core.** `src/shared`, `src/sim`, `src/link`, `src/data`, `src/game` use no browser APIs and run in Node 22. Only `src/render`, `src/ui`, `src/touch/touch.js`, `src/input.js` and `src/main.js` touch the DOM, and only `src/audio/player.js` the browser's audio.
 3. **Deterministic.** No `Math.random`, `Date.now` or timers in the headless core. Use `src/shared/rng.js` and the tick clock. The same seed and inputs give the same run on one JavaScript engine. Engines differ in the last digit of some maths functions (`Math.atan2` in Node 22 and Chromium 159, for one), so a run in Node and the same run in a browser can drift apart: never build on them matching.
 4. **Co-op-ready.** Heroes are a list, never one global player. The hero side and the horde side exchange data only through the link (below). Neither side reads the other's objects.
 5. **Content is data.** Classes, talents, items, bonuses, enemies and missions are tables in `src/data`.
@@ -27,6 +27,7 @@ Shapes and constants live in `src/shared/contracts.js`. Read both before writing
 | `src/render` | Canvas 2D renderer, art, effects, HUD, camera | render |
 | `src/ui` | camp screens (DOM), styles | ui |
 | `src/touch` | the phone's controls: `touch.js` and `touch.css` (fingers, buttons), `aim.js`, `jump.js`, `shoot.js` (what a thumb means; no DOM) | lead |
+| `src/audio` | sound effects: `sounds.js` (every sound and the event that plays it, as data), `synth.js` (recipe to samples; no browser), `player.js` (Web Audio: how many at once, volume, starting and stopping) | lead |
 | `src/main.js`, `index.html` | boot, loop, input, scene switching | lead |
 | `test` | `sim-*.test.js`, `game-*.test.js`, `e2e/*` | each task its own files |
 
@@ -109,10 +110,15 @@ createDropRoller({ missionLevel, classId })              // src/game/drops.js: p
 applyMissionResult(save, result, rollMissionChest(...))  // banks gold, XP, items and stars; restocks the merchant
 createUi(root, host)                                     // src/ui/ui.js: showTitle, showCamp, showLoading, showResults, showPause, hide
 renderer.prepare(mission, onProgress, hero)              // src/render/renderer.js: paints the mission's art behind the loading card
+createSound()                                            // src/audio/player.js: .react(view.events, across) every frame, .set(soundOf(save)), .tap() on every tap and key, .away(hidden)
 ```
 
 The camp never changes the save itself: it calls the pure actions in `src/game/save.js` and hands the new save
 to `host.setSave`, which stores it.
+
+Mute and volume live in the save's settings (`soundOf` and `setSound` in `src/game/save.js`), so they travel with a save
+code. Audio does not exist until the first tap, because a browser would refuse to start it, and is stopped while the
+page is out of sight.
 
 ## Starting values
 
@@ -148,6 +154,7 @@ node test/e2e/play.mjs            # the whole game in headless Chromium, played 
 node test/e2e/render-gallery.mjs  # every piece of art and the HUD, as screenshots, with a draw-time check
 node test/e2e/ui-camp.mjs         # the camp screens: screenshots and click-through checks
 node test/e2e/touch.mjs           # the touch controls on two sizes of phone, and handing over to keyboard and mouse
+node test/e2e/sound.mjs           # sound: every effect and a whole mission by numbers, mute, volume, going out of sight
 node tools/measure-campaign.mjs   # the realm played in order by a stand-in for a person: completion, length, downs, scores
 node tools/serve.js 8080          # static server for the browser build and Playwright
 ```
