@@ -23,8 +23,8 @@ or the blue hour).
 
 1. "it's too hard as-is. Turn the number of enemies down", then "too hard especially for level 1. Reduce number of
    enemies to make it easier". Done twice: about 40% fewer, then about 45% fewer again, no weaker
-   (`docs/DECISIONS.md`, 21 and 31). The owner has not yet played the second. If it is still hard, lower the
-   champion's health or soften hits before thinning further.
+   (`docs/DECISIONS.md`, 21 and 31). The owner played the second: "Difficulty better". If it is ever too hard again,
+   lower the champion's health or soften hits before thinning further.
 2. The art must be "Not cartoony but more realistic", keeping the humour: **"Mixed: keep the cleaner interface,
    grittier edges and wear. Light can be dependent on mission"**. Done, in the game and the camp.
 3. Art stays drawn by code. Painted part images, 3D rendered to sprites and live 3D were explained and not chosen.
@@ -32,7 +32,7 @@ or the blue hour).
 
 ## Next steps, in order
 
-1. The owner plays again: difficulty after the second thinning, and the new look in motion.
+1. The owner's view of the new look in motion. The difficulty is settled for now.
 2. The owner chooses how close the camera sits. Realistic figures are slimmer than the cartoon ones and read smaller.
    Moving closer changes how far a player sees, so it was not changed. If it is: `VIEW_W` and `VIEW_H` in
    `src/shared/contracts.js` are the logical view, and the HUD is laid out in the same units, so a zoom belongs in
