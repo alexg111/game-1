@@ -2,8 +2,10 @@
 // The painters work in whatever space suits the thing; here each is centred and scaled to fill the same box.
 
 import { kettleHelm } from './props.js';
+import * as arms from './items-arms.js';
 import * as hexers from './items-hexer.js';
 import * as wardens from './items-warden.js';
+import * as wardrobe from './items-wardrobe.js';
 import * as weapons from './items-weapons.js';
 import * as worn from './items-worn.js';
 import * as trinkets from './items-trinkets.js';
@@ -24,12 +26,20 @@ const PLACED = {
   quiltedcoat: [-0.2, 3.5, 0.99], ringmail: [-0.2, 1.2, 0.99], dentedplate: [-0.2, 0.9, 0.97],
   courierboots: [0.7, 4.6, 1.16], greasedclogs: [0.7, 8.6, 0.98], millstoneboots: [2, 2.7, 1.12],
   grasshoppercape: [-0.4, 4.1, 0.99], bedsheetcloak: [-0.2, 2.4, 0.95], swallowtailcloak: [-0.6, 4.7, 0.95],
+  tollgatebow: [-4.4, -2.2, 0.85], peppermill: [-2.8, -0.6, 0.84], tentmallet: [6.6, -1.3, 0.93], anvilonastick: [1.6, 2.7, 0.98],
+  jarofjanuary: [0.3, 3.1, 1.1], lightningrod: [5.2, 0.3, 0.91], smithsbellows: [3, 1.3, 0.85], beehive: [0.6, 0, 0.93],
+  duellistshat: [0.6, -2.8, 0.95], papercrown: [0.5, 0.8, 1.1], beekeepersveil: [-0.2, 3, 0.95],
+  pincushionvest: [-0.3, 1.9, 0.98], undertakerscoat: [-0.2, 2.2, 1], herringbarrel: [0.3, -4.8, 0.86],
+  debtorsshoes: [-2.2, 3.4, 0.92], absentslippers: [2.7, -6.3, 0.92], hobnailboots: [0.9, -0.8, 0.94],
+  goosedownmantle: [1.6, 3.4, 0.96], sweepscloak: [0.3, -1.3, 0.82], gannetcape: [-0.3, 1.9, 0.79],
+  jewellersloupe: [2.5, -1.4, 0.9], bagofnails: [2.3, -3.1, 0.88], froginabox: [1.4, -3.1, 0.84],
+  eggtimer: [-1.1, -0.2, 1.05], laststraw: [1.4, 0.2, 0.93], shortruler: [-0.8, -0.9, 0.91],
   sixthbutton: [0, -0.4, 1.12], marrowcharm: [-1.8, -0.6, 1], bramblebrooch: [-0.9, 0.6, 1.08],
   magpiering: [0.2, 5.8, 0.98], drummersthimble: [0.4, -0.2, 1.04], larderkey: [1.8, 3.7, 1],
 };
 
 const place = (id, painter) => (c, kit) => {
-  const [x, y, k] = PLACED[id] || [0, 0, 1];
+  const [x, y, k] = PLACED[id];
   c.scale(k, k);
   c.translate(-x, -y);
   painter(c, kit);
@@ -37,5 +47,7 @@ const place = (id, painter) => (c, kit) => {
 
 /** Painters of (ctx, kit) by item base id. The kit is a figure's (KF): the parts of a thing shadow each other. */
 export const ITEM_ART = Object.freeze(Object.fromEntries(
-  Object.entries({ ...weapons, ...hexers, ...wardens, ...worn, ...trinkets, kettlehelm: kettleHelm }).map(([id, painter]) => [id, place(id, painter)]),
+  Object.entries({ ...weapons, ...arms, ...hexers, ...wardens, ...worn, ...wardrobe, ...trinkets, kettlehelm: kettleHelm })
+    .filter(([id]) => PLACED[id]) // the rest are parts these files share
+    .map(([id, painter]) => [id, place(id, painter)]),
 ));

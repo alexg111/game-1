@@ -13,7 +13,7 @@ import { emit } from './fx.js';
 import { createHero, healHero, stepBody } from './hero-body.js';
 import { createFervor, fervorKill, stepFervor } from './fervor.js';
 import { bannerOf, createHelp, stepAllies } from './allies.js';
-import { createWeapon, fireRing, sendWave, slamPower, stepPrimary, stepShield, stepShove } from './hero-attacks.js';
+import { createWeapon, fireRing, sendWave, slamPower, stepMoves, stepPrimary, stepShield, stepShove } from './hero-attacks.js';
 import { chargeAbility, createAbility, createHeavy, stepAbility, stepHeavy } from './hero-specials.js';
 import { stepProjectiles } from './projectiles.js';
 import { stepPools } from './pools.js';
@@ -246,6 +246,8 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     result: null,
     landed: false,
     slamLanded: false,
+    dived: false,
+    updraft: false,
     dodged: false,
     pub: null,
   };
@@ -270,6 +272,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     stepAllies(ctx);
     stepBody(ctx, inp);
     if (ctx.slamLanded) slamLanding(ctx);
+    stepMoves(ctx);
     if (ctx.dodged) {
       ctx.dodged = false;
       if (stats.perks.dodgeBurst > 0 && !ctx.over) fireRing(ctx, stats.perks.dodgeBurst);

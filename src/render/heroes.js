@@ -49,7 +49,7 @@ function axeArm(a) {
   if (a.whirl) return { whirl: true, loaded: true, swing: 0, reach: 1, follow: 0 };
   const still = { swing: 122, reach: 0.3, loaded: true, follow: 0 };
   if (!a.firing && a.since > 0.4) return still;
-  const beat = a.family === 'greataxe' ? 1.7 : 1; // a great axe takes its time
+  const beat = a.family === 'greataxe' ? 1.7 : a.family === 'hammer' ? 1.4 : 1; // the heavy ones take their time
   const s = (a.since < 5 ? a.since : frac(a.clock / 0.36) * 0.36) / beat;
   if (s < 0.05) return { swing: 14 - (s / 0.05) * 50, reach: 1, loaded: false, follow: 1 };
   if (s < 0.12) return { swing: -36 - ((s - 0.05) / 0.07) * 120, reach: 0.8, loaded: false, follow: 1 - (s - 0.05) / 0.07 };

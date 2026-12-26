@@ -59,9 +59,9 @@ function pickBase(rng, slot, classId) {
   return rng.pick(rng.chance(OWN_CLASS_SHARE) ? own : others);
 }
 
-/** `count` different bonuses allowed on `slot`, never two elements. */
-function pickAffixes(rng, slot, count) {
-  let pool = AFFIXES.filter((affix) => affix.slots.includes(slot));
+/** `count` different bonuses allowed on `base`, never two of the element group. */
+function pickAffixes(rng, base, count) {
+  let pool = AFFIXES.filter((affix) => affix.slots.includes(base.slot) && !(affix.not && base.weapon[affix.not]));
   const picked = [];
   while (picked.length < count && pool.length > 0) {
     const weights = {};
@@ -111,7 +111,7 @@ export function generateItem({ ilvl, classId, rng, slot, rarity, base, uid }) {
   }
   const level = clampLevel(ilvl);
   const rolledRarity = rarity === undefined ? rollRarity(rng) : clampRarity(rarity);
-  const affixes = pickAffixes(rng, chosen.slot, AFFIX_COUNT[rolledRarity]);
+  const affixes = pickAffixes(rng, chosen, AFFIX_COUNT[rolledRarity]);
   const rolled = affixes.map((affix) => ({ id: affix.id, value: rollAffixValue(affix, level, rng.next()) }));
   const name = itemName(chosen, affixes, affixes.length === 1 ? rng.chance(0.5) : true);
   return {
@@ -149,7 +149,8 @@ function weaponLines(w, replaced) {
   } else {
     lines.push(`${plainNumber(1 / w.interval)} shots a second`);
   }
-  if (w.path !== 'straight') lines.push('Thrown in an arc');
+  if (w.path === 'lob') lines.push('Lobbed, and bursts where it lands');
+  else if (w.path !== 'straight') lines.push('Thrown in an arc');
   if (w.element && !replaced) lines.push(`Deals ${w.element} damage`);
   if (w.blastRadius > 0) lines.push(`Splashes ${w.blastRadius} px around`);
   if (w.pull > 0) lines.push('Pulls in what it does not kill');
@@ -172,9 +173,11 @@ function heavyLines(h) {
   return lines;
 }
 
+/** Does this bonus put an element on the weapon? (The others of the element group strengthen whatever is there.) */
+const setsElement = (affix) => affix.mods[0].stat === 'primary.element';
 /** One line per rolled bonus; an element and its power share a line. */
 function affixLines(affix, value, slot) {
-  if (affix.group === 'element') return [`Primary deals ${affix.id} damage, power ${plainNumber(value, 2)}`];
+  if (setsElement(affix)) return [`Primary deals ${affix.id} damage, power ${plainNumber(value, 2)}`];
   return affixMods(affix, value, slot).map(describeMod).filter(Boolean);
 }
 
@@ -193,7 +196,7 @@ export function describeItem(item) {
   const ilvl = clampLevel(item.ilvl);
   const lines = [];
   const known = knownAffixes(item, base);
-  if (base.weapon) lines.push(...weaponLines(weaponAt(base, ilvl), known.some(([affix]) => affix.group === 'element')));
+  if (base.weapon) lines.push(...weaponLines(weaponAt(base, ilvl), known.some(([affix]) => setsElement(affix))));
   if (base.heavy) lines.push(...heavyLines(heavyAt(base, ilvl)));
   for (const mod of baseMods(base, ilvl)) {
     const line = describeMod(mod);

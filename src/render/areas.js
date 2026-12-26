@@ -4,14 +4,14 @@
 // Bulwark) and 'whirl' (the Reaver's spin). Ground marks are drawn under the characters; warning rings, hostile flames and
 // the whirl are drawn over them, so a crowd can never hide a warning.
 //
-// Three things can look like fire on the ground, and each has its own language: a friendly pool is low and golden, on
+// A pool of no element is bees. Three things can look like fire on the ground, and each has its own language: a friendly pool is low and golden, on
 // singed turf; a hazard is tall and crimson, smoking, on ground burnt black and split by glowing cracks; a blast about
 // to happen is a sphere of red light with a burning rim and a "!" over it, filling from the middle as its time runs out.
 
 import { BANNER_BOX, BANNER_FRAMES, banner } from './art/banner.js';
 import { rgb, rgba } from './art/color.js';
 import { clamp as within, fbm, smooth } from './art/rand.js';
-import { badFlame, bang, billow, bubble, flame, haze, pixels, ramp, shard, snow, softSprite, twinkle, zap } from './bits.js';
+import { badFlame, bang, beeAt, billow, bubble, flame, haze, pixels, ramp, shard, snow, softSprite, twinkle, zap } from './bits.js';
 import { elementColor } from './palette.js';
 import { projectileSprite } from './projectiles.js';
 import { TAU } from './shapes.js';
@@ -160,6 +160,30 @@ function pool(g, a, id) {
   }
   if (el === 'fire') rising(g, x, y, r, 4, id, mote(g, '#ff9a34', '#fff0b8'), k);
   else if (el === 'frost') rising(g, x, y, r, 4, id, snow(g), k * 0.8);
+}
+
+/** What a beehive leaves behind: nothing on the ground, and a good deal in the air. */
+function swarm(g, a, id) {
+  const { ctx } = g;
+  const k = clamp01(num(a.ttl, 9) / FADE);
+  const r = radius(a, 60);
+  const x = num(a.x);
+  const y = num(a.y);
+  const s = smoke(g);
+  ctx.globalAlpha = 0.16 * k; // the thick of it
+  for (let i = 0; i < 4; i++) g.blitXY(s, x + Math.sin(g.t * 1.3 + i * 1.7) * r * 0.5, y - 34 + Math.cos(g.t * 1.7 + i) * 12, (r / 34) * s.up, 2.2 * s.up);
+  ctx.globalAlpha = k;
+  const n = clamp(Math.round(r / 6), 6, 26);
+  for (let i = 0; i < n; i++) { // each on a loop of its own, facing the way it goes
+    const w = 2.6 + 3 * rand2(i, id);
+    const at = g.t * w + i * 2.4;
+    const wide = r * (0.35 + 0.6 * rand2(i, id + 5));
+    const high = 14 + 24 * rand2(i, id + 9);
+    const b = beeAt(g, Math.floor(g.t * 30 + i) % 2);
+    const heading = Math.atan2(2 * high * Math.cos(at * 2), wide * Math.cos(at));
+    g.blitRot(b, x + Math.sin(at) * wide, y - 40 + Math.sin(at * 2) * high, heading);
+  }
+  ctx.globalAlpha = 1;
 }
 
 /** A few small lights rising out of a stretch of ground and going out. */
@@ -420,7 +444,7 @@ export function createAreas() {
         const r = num(a.r, 60);
         if (!(a.x + r > left && a.x - r < right)) continue;
         const id = idNum(a.id);
-        if (a.kind === 'pool') pool(g, a, id);
+        if (a.kind === 'pool') { if (a.element) pool(g, a, id); }
         else if (a.kind === 'hazard') scorch(g, a, id);
         else if (a.kind === 'telegraph') aboveGround(g, groundY, () => telegraphFill(g, a, progressOf(a)));
         else if (a.kind === 'volley') volleyMark(g, a, id);
@@ -439,6 +463,7 @@ export function createAreas() {
         if (a.kind === 'telegraph') aboveGround(g, groundY, () => telegraphRing(g, a));
         else if (a.kind === 'hazard') hazardFlames(g, a, idNum(a.id));
         else if (a.kind === 'whirl') whirl(g, a, idNum(a.id), true);
+        else if (a.kind === 'pool' && !a.element) swarm(g, a, idNum(a.id));
       }
     },
   };

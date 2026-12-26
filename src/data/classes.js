@@ -49,6 +49,7 @@ export const HERO_BASE = deepFreeze({
   dmgAirborne: 1,
   dmgFullHealth: 1,
   dmgHighFervor: 1,
+  dmgLowHealth: 1,
   dmgVsAiling: 1,
 });
 
@@ -93,7 +94,7 @@ export const CLASSES = deepFreeze(Object.assign(Object.create(null), {
     ability: { id: 'whirl', name: 'Whirl', text: 'Spin for 3 seconds, hitting everything close and knocking shots away.', power: 1.2, duration: 3, chargeNeeded: 100 },
     starterPrimary: 'handaxe',
     starterGear: ['handaxe', 'powderkeg'],
-    families: ['handaxe', 'greataxe'],
+    families: ['handaxe', 'greataxe', 'hammer'],
   },
   [CLASS.HEXER]: {
     id: CLASS.HEXER,

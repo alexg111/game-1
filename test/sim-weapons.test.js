@@ -156,6 +156,42 @@ test('weapon ricochet: bounces off the ground that many times', () => {
   assert.equal(run(1), true, 'with one ricochet it skips up into the enemy behind');
 });
 
+test('weapon ricochet: off the ground it makes for the nearest enemy in reach, wherever that is', () => {
+  const rig = createRig({ stats: stats({ ricochet: 1 }) });
+  const above = rig.spawn('flyer', rig.h.x + 330, GROUND - 190, { inert: true });
+  const further = dummy(rig, 'rusher', 560);
+  rig.run(0.1);
+  rig.step(makeInput({ fire: true, aimX: rig.h.x + 200, aimY: GROUND }), 1);
+  rig.run(0.6, () => rig.aim());
+  assert.equal(rig.enemy(above), null, 'up and to the right, not on along the ground');
+  assert.notEqual(rig.enemy(further), null);
+});
+
+test('a hammer: lobbed, it lands where it is aimed and bursts there, or on whoever is in the way', () => {
+  const hammer = { path: 'lob', gravity: 1500, speed: 860, life: 2, blastRadius: 70, damage: 20 };
+  const rig = createRig({ stats: stats(hammer) });
+  const [behind, beside] = [dummy(rig, 'shooter', 400), dummy(rig, 'shooter', 440)];
+  for (const id of [behind, beside]) rig.enemy(id).hp = rig.enemy(id).maxHp = 100;
+  rig.run(0.1);
+  rig.step(makeInput({ fire: true, aimX: rig.h.x + 400, aimY: GROUND - 25 }), 1);
+  rig.run(1, () => rig.aim());
+  assert.deepEqual([behind, beside].map((id) => rig.enemy(id).hp), [80, 80], 'both, once');
+  assert.equal(rig.fx(FX.EXPLODE).length, 1);
+});
+
+test('a hammer that comes back has burst already: it hits once more on the way, and does not burst again', () => {
+  const back = { ...stats({ path: 'lob', gravity: 1500, speed: 860, life: 2, blastRadius: 70, damage: 20 }), perks: { ...stats().perks, returning: true } };
+  const rig = createRig({ stats: back });
+  const [near, far] = [dummy(rig, 'shooter', 150), dummy(rig, 'shooter', 400)];
+  for (const id of [near, far]) rig.enemy(id).hp = rig.enemy(id).maxHp = 100;
+  rig.run(0.1);
+  rig.step(makeInput({ fire: true, aimX: rig.h.x + 400, aimY: GROUND - 25 }), 1);
+  rig.run(3, () => rig.aim());
+  assert.deepEqual([near, far].map((id) => rig.enemy(id).hp), [80, 80], 'out over the near one, back through it');
+  assert.equal(rig.fx(FX.EXPLODE).length, 1);
+  assert.equal(rig.ctx.projectiles.length, 0, 'and it is in hand again');
+});
+
 test('weapon blast radius: explodes on impact for full damage to everything in the radius', () => {
   const rig = createRig({ stats: stats({ blastRadius: 80 }) });
   const near = [300, 330, 360].map((dx) => dummy(rig, 'rusher', dx));

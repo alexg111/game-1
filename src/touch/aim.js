@@ -5,6 +5,7 @@
 import { SPAWNER, bodyHeight } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMY } from '../shared/contracts.js';
+import { weaponReach } from '../shared/math.js';
 import { segmentBoxEntry } from '../sim/level.js';
 
 const STICKY = 0.75; // the current target counts as this much nearer, so that two alike do not swap
@@ -42,8 +43,8 @@ export function createThumbAim() {
     const eyeY = me.y - TUNING.hero.muzzleY;
     const turn = resting && stats.shield ? incoming(view.shots, me.x, eyeY) : null;
     if (turn) return turn;
-    const drop = weapon.path === 'arc' ? weapon.gravity : 0;
-    const range = Math.min(MAX_RANGE, weapon.speed * weapon.life * (drop > 0 ? 0.75 : 0.92));
+    const drop = weapon.path === 'arc' ? weapon.gravity : 0; // (something lobbed is aimed at where it is to land, and the simulation does the rest)
+    const range = Math.min(MAX_RANGE, weaponReach(weapon) * (drop > 0 ? 0.75 : 0.92));
 
     let best = null;
     const consider = (id, x, y, vx) => {

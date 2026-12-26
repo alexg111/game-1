@@ -83,7 +83,7 @@ async function measure({ classId, sound }) {
   }
   const heard = {
     bow: { type: FX.SHOT, kind: 'shortbow', hero: 'h' }, archer: { type: FX.SHOT, kind: 'bonearrow' }, axe: { type: FX.SHOT, kind: 'handaxe', hero: 'h' },
-    wand: { type: FX.SHOT, kind: 'hazelwand', hero: 'h' }, staff: { type: FX.SHOT, kind: 'weathervane', hero: 'h' }, censer: { type: FX.SHOT, kind: 'chapelcenser', hero: 'h' },
+    hammer: { type: FX.SHOT, kind: 'tentmallet', hero: 'h' }, wand: { type: FX.SHOT, kind: 'hazelwand', hero: 'h' }, staff: { type: FX.SHOT, kind: 'weathervane', hero: 'h' }, censer: { type: FX.SHOT, kind: 'chapelcenser', hero: 'h' },
     javelin: { type: FX.SHOT, kind: 'javelin', hero: 'h' }, dart: { type: FX.SHOT, kind: 'wardarts', hero: 'h' }, harpoon: { type: FX.SHOT, kind: 'harpoon', hero: 'h' },
     hit: { type: FX.HIT, kind: 'rusher' }, crit: { type: FX.CRIT, kind: 'rusher' }, kill: { type: FX.KILL, kind: 'rusher' }, boom: { type: FX.EXPLODE, kind: 'firepot' },
     jump: { type: FX.JUMP }, dodge: { type: FX.DODGE, kind: 'dash' }, shove: { type: FX.SHOVE }, coin: { type: FX.PICKUP, kind: 'gold' },

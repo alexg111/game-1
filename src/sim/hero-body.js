@@ -1,5 +1,5 @@
 // One hero's body: running, jumping, the ground and air moves, health, going down and second winds.
-// Everything works on the hero-side context `ctx` (see hero-side.js).
+// Everything works on the hero-side context `ctx` (see hero-side.js). What a move does to enemies is in hero-attacks.js.
 
 import { FX } from '../shared/contracts.js';
 import { approach, clamp } from '../shared/math.js';
@@ -23,8 +23,9 @@ export function createHero(stats, mission, level) {
     facing: 1, aim: 0,
     hp: stats.maxHealth, maxHp: stats.maxHealth,
     coyoteT: 0, jumpBufT: 0, airJumpsLeft: stats.airJumps, cutOk: false, airT: 0,
-    move: null, // a dash, slide or air dash in progress: { kind, t, time, dir, speed }
+    move: null, // a dash, slide, air dash or dive in progress: { kind, t, time, dir, speed }
     dodgeCd: 0, airDashUsed: false, slamming: false, gliding: false,
+    sprintT: 0, hoverT: 0, updraftAt: 0, fromY: 0,
     invulnT: 0, down: false, downT: 0, out: false, secondWinds: T.secondWind.count,
     anim: 'idle', animT: 0,
   };
@@ -35,36 +36,65 @@ export function hitHeight(hero) {
   return hero.move && hero.move.kind === 'slide' ? T.hero.lowH : hero.h;
 }
 
-/** True while a dash, slide or air dash is under way. */
+/** True while a dash, slide, air dash or dive is under way. */
 export function isDodging(hero) {
   return hero.move !== null;
+}
+
+/** Blink: the furthest place in reach where there is room to stand. Blocks do not stop it; a closed gate and the edge of the world do. */
+function blink(ctx, dir) {
+  const h = ctx.hero;
+  const half = h.w / 2;
+  const { solids, width } = ctx.level;
+  const inBody = (r, x0, x1) => x1 + half > r.x0 && x0 - half < r.x1 && h.y > r.y0 && h.y - h.h < r.y1;
+  for (let d = T.blink.distance; d > 0; d -= T.blink.step) {
+    const x = h.x + dir * d;
+    if (x < half || x > width - half || solids.some((s) => inBody(s, x, x))) continue;
+    if (ctx.walls.some((w) => inBody(w, Math.min(h.x, x), Math.max(h.x, x)))) continue;
+    h.x = x;
+    return;
+  }
 }
 
 function startDodge(ctx, input) {
   const h = ctx.hero;
   const stats = ctx.stats;
   const dir = input.moveX > 0.2 ? 1 : input.moveX < -0.2 ? -1 : h.facing;
+  let rest = stats.dodgeCooldown;
+  let kind = stats.groundMove;
+  const from = h.x;
   if (h.onGround) {
-    if (stats.groundMove === 'slide') {
-      h.move = { kind: 'slide', t: 0, time: T.slide.time, dir, speed: T.slide.distance / T.slide.time };
+    if (kind === 'slide') {
+      h.move = { kind, t: 0, time: T.slide.time, dir, speed: T.slide.distance / T.slide.time };
+    } else if (kind === 'sprint') {
+      h.sprintT = T.sprint.time;
+      h.invulnT = Math.max(h.invulnT, T.dodge.immune);
+      rest += T.sprint.time;
+    } else if (kind === 'blink') {
+      blink(ctx, dir);
+      h.invulnT = Math.max(h.invulnT, T.dodge.immune);
     } else {
+      kind = 'dash';
       h.move = { kind: 'dash', t: 0, time: T.dodge.time, dir, speed: T.dodge.distance / T.dodge.time };
       h.invulnT = Math.max(h.invulnT, T.dodge.immune);
     }
-  } else if (stats.airMove === 'airDash' && !h.airDashUsed) {
-    h.move = { kind: 'airDash', t: 0, time: T.dodge.time, dir, speed: T.dodge.distance / T.dodge.time };
+  } else if ((stats.airMove === 'airDash' || stats.airMove === 'dive') && !h.airDashUsed) {
+    kind = stats.airMove;
+    h.move = kind === 'dive' ? { kind, t: 0, time: T.dive.time, dir, speed: T.dive.speedX }
+      : { kind, t: 0, time: T.dodge.time, dir, speed: T.dodge.distance / T.dodge.time };
     h.airDashUsed = true;
     h.invulnT = Math.max(h.invulnT, T.dodge.immune);
   } else {
     return;
   }
   h.slamming = false;
-  h.dodgeCd = stats.dodgeCooldown;
+  h.dodgeCd = rest;
   ctx.dodged = true; // read by the weapons step (dodge burst), cleared there
-  emit(ctx, FX.DODGE, h.x, h.y, { kind: h.move.kind, hero: ctx.heroId });
+  emit(ctx, FX.DODGE, from, h.y, { kind, hero: ctx.heroId });
 }
 
-function jump(ctx, speed) {
+/** @param {string} [kind] for the event: 'updraft', or nothing for an ordinary jump */
+function jump(ctx, speed, kind) {
   const h = ctx.hero;
   h.vy = -speed;
   h.jumpBufT = 0;
@@ -74,13 +104,23 @@ function jump(ctx, speed) {
     h.vx = clamp(h.vx, -ctx.stats.moveSpeed * 1.25, ctx.stats.moveSpeed * 1.25);
     h.move = null;
   }
-  emit(ctx, FX.JUMP, h.x, h.y, { hero: ctx.heroId });
+  emit(ctx, FX.JUMP, h.x, h.y, { kind, hero: ctx.heroId });
+}
+
+/** Back in the air off something other than the ground: every air move is to be had again. */
+export function bounce(ctx, speed) {
+  const h = ctx.hero;
+  h.vy = -speed;
+  h.cutOk = false;
+  h.airJumpsLeft = ctx.stats.airJumps;
+  h.airDashUsed = false;
+  h.hoverT = 0;
 }
 
 function setAnim(h, dt) {
   let anim;
   if (h.down) anim = 'down';
-  else if (h.slamming) anim = 'slam';
+  else if (h.slamming || (h.move && h.move.kind === 'dive')) anim = 'slam';
   else if (h.move) anim = h.move.kind === 'slide' ? 'slide' : 'dodge';
   else if (h.gliding) anim = 'glide';
   else if (!h.onGround) anim = h.vy < 0 ? 'jump' : 'fall';
@@ -107,7 +147,7 @@ function stepDown(ctx) {
 }
 
 /**
- * Advance the hero's body one tick from its input. Sets ctx.landed and ctx.slamLanded for the attack step.
+ * Advance the hero's body one tick from its input. Sets ctx.landed, ctx.slamLanded, ctx.dived and ctx.updraft for the attack step.
  * @param {Object} ctx hero-side context
  * @param {import('../shared/contracts.js').HeroInput} input
  */
@@ -118,10 +158,13 @@ export function stepBody(ctx, input) {
   const prev = ctx.prevInput;
   ctx.landed = false;
   ctx.slamLanded = false;
+  ctx.dived = false;
+  ctx.updraft = false;
 
   h.invulnT = Math.max(0, h.invulnT - dt);
   h.dodgeCd = Math.max(0, h.dodgeCd - dt);
   h.dropT = Math.max(0, h.dropT - dt);
+  h.sprintT = Math.max(0, h.sprintT - dt);
 
   if (h.down) {
     stepDown(ctx);
@@ -151,7 +194,8 @@ export function stepBody(ctx, input) {
     const m = h.move;
     m.t += dt;
     h.vx = m.dir * m.speed;
-    if (m.kind !== 'slide') h.vy = 0; // a dash travels level
+    if (m.kind === 'dive') h.vy = T.dive.speedY;
+    else if (m.kind !== 'slide') h.vy = 0; // a dash travels level
     if (m.t >= m.time) {
       h.move = null;
       h.vx = m.dir * Math.min(m.speed, stats.moveSpeed);
@@ -159,7 +203,7 @@ export function stepBody(ctx, input) {
   } else if (h.slamming) {
     h.vx = approach(h.vx, 0, T.hero.accelAir * dt);
   } else {
-    const want = clamp(input.moveX, -1, 1) * stats.moveSpeed;
+    const want = clamp(input.moveX, -1, 1) * stats.moveSpeed * (h.sprintT > 0 ? T.sprint.speed : 1);
     h.vx = approach(h.vx, want, (h.onGround ? T.hero.accelGround : T.hero.accelAir) * dt);
   }
 
@@ -176,6 +220,11 @@ export function stepBody(ctx, input) {
     } else if (h.airJumpsLeft > 0 && !h.onGround) {
       h.airJumpsLeft -= 1;
       jump(ctx, stats.jumpSpeed * T.hero.airJumpMult);
+    } else if (stats.airMove === 'updraft' && !h.onGround && ctx.t >= h.updraftAt) {
+      h.updraftAt = ctx.t + T.updraft.rest;
+      jump(ctx, stats.jumpSpeed * T.updraft.speedMult, 'updraft');
+      h.cutOk = false; // a tap goes all the way up
+      ctx.updraft = true;
     }
   }
   if (h.cutOk && !input.jump && h.vy < 0) {
@@ -193,12 +242,17 @@ export function stepBody(ctx, input) {
     if (stats.airMove === 'glide' && input.jump && !h.onGround && h.vy > T.glide.fallSpeed) {
       h.vy = T.glide.fallSpeed;
       h.gliding = true;
+    } else if (stats.airMove === 'hover' && input.jump && !h.onGround && h.vy >= 0 && h.hoverT < T.hover.time) {
+      h.vy = 0;
+      h.hoverT += dt;
+      h.gliding = true;
     }
     if (h.vy > T.hero.maxFall) h.vy = T.hero.maxFall;
   }
 
   const wasOnGround = h.onGround;
   const wasSlamming = h.slamming;
+  h.fromY = h.y; // for the stomp: which heads it has come down past
   moveBody(ctx.level, h, dt, ctx.walls);
   if (h.onGround) {
     if (!wasOnGround && h.airT > 0.05) {
@@ -207,8 +261,13 @@ export function stepBody(ctx, input) {
     }
     if (wasSlamming) ctx.slamLanded = true;
     h.slamming = false;
+    if (h.move && h.move.kind === 'dive') {
+      ctx.dived = true;
+      h.move = null;
+    }
     h.airJumpsLeft = stats.airJumps;
     h.airDashUsed = false;
+    h.hoverT = 0;
     h.airT = 0;
   } else {
     h.airT += dt;

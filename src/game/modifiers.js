@@ -13,6 +13,7 @@
 //          'perk' a HeroPerks behaviour is switched on, or merged with the one already there
 
 import { MAX_LEVEL, itemScale } from '../shared/scaling.js';
+import { TUNING } from '../data/tuning.js';
 
 /** Percentages on gear grow by this share of their level-1 size per item level: x1.58 at level 30. */
 export const PCT_GROWTH = 0.02;
@@ -197,6 +198,22 @@ const signedPercent = (value) => `${value < 0 ? '-' : '+'}${percent(value)}`;
 const plural = (n, one, many) => (n === 1 ? one : many);
 const ORDINALS = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
 
+/** Each move, and how it is done: the button is the same on a keyboard and on a phone. */
+const MOVES = {
+  dash: ['dash', 'Dodge to dash, untouched'],
+  slide: ['slide', 'Dodge to slide under shots'],
+  slam: ['slam', 'Down in the air to hit the ground hard'],
+  sprint: ['sprint', `Dodge to run ${percent(TUNING.sprint.speed - 1)} faster for ${TUNING.sprint.time} s`],
+  blink: ['blink', `Dodge to be ${TUNING.blink.distance} px further on at once`],
+  stomp: ['stomp', 'Land on a head to hurt it and bounce back up'],
+  glide: ['glide', 'Hold jump to fall slowly'],
+  airDash: ['air dash', 'Dodge in the air to dash'],
+  hover: ['hover', `Hold jump to stay up for ${TUNING.hover.time} s`],
+  updraft: ['updraft', `Jump in the air to go up higher still, every ${TUNING.updraft.rest} s`],
+  dive: ['dive', 'Dodge in the air to dive at the ground and burst there'],
+};
+const move = (label) => (v) => (MOVES[v] ? `${label}: ${MOVES[v][0]}. ${MOVES[v][1]}` : `${label}: ${v}`);
+
 const share = (label) => (v) => `${signedPercent(v)} ${label}`;
 
 /** Wording for each stat and operation the data tables use. null: a detail of the line next to it. */
@@ -205,6 +222,7 @@ const WORDING = {
   'primary.count|add': (v) => `+${v} ${plural(v, 'projectile', 'projectiles')} per shot`,
   'primary.spread|add': null,
   'primary.pierce|add': (v) => `Pierces ${v} more ${plural(v, 'enemy', 'enemies')}`,
+  'primary.ricochet|add': (v) => `Bounces ${v === 1 ? 'once' : `${v} times`} off the ground, towards the nearest enemy`,
   'primary.size|pct': share('projectile size'),
   'primary.knockback|pct': share('knockback'),
   'primary.life|pct': share('range'),
@@ -213,6 +231,7 @@ const WORDING = {
   'primary.element|set': (v) => `Primary deals ${v} damage`,
   'primary.elementPower|set': (v) => `Element power ${plainNumber(v, 2)}`,
   'primary.elementPower|pct': share('element power'),
+  'heavy.elementPower|pct': null,
   'primary.blastRadius|pct': share('splash and cloud size'),
   'primary.grow|pct': null,
   'primary.pin|add': (v) => `Hits hold their target still for ${plainNumber(v, 2)} s, once every 2 s`,
@@ -230,8 +249,8 @@ const WORDING = {
   'moveSpeed|pct': share('move speed'),
   'jumpSpeed|pct': share('jump speed'),
   'airJumps|add': (v) => `+${v} air ${plural(v, 'jump', 'jumps')}`,
-  'groundMove|set': (v) => `Ground move: ${v}`,
-  'airMove|set': (v) => `Air move: ${v === 'airDash' ? 'air dash' : v}`,
+  'groundMove|set': move('Ground move'),
+  'airMove|set': move('Air move'),
   'dodgeCooldown|rate': share('dodge recovery speed'),
   'critChance|add': share('critical chance'),
   'critMult|add': share('critical damage'),
@@ -257,6 +276,8 @@ const WORDING = {
   'dmgAirborne|add': share('damage while airborne'),
   'dmgFullHealth|add': share('damage at full health'),
   'dmgHighFervor|add': share('damage at high Fervor'),
+  'dmgLowHealth|add': share(`damage below ${percent(TUNING.lowHealth)} health`),
+  'closeRangeBonus|add': share('damage within arm\'s reach'),
   'dmgVsAiling|add': share('damage to anything burning, chilled, shocked or blighted'),
   'elementLast|add': (v) => `Elemental effects last ${percent(v)} longer`,
   'perks.nthShotBlast|perk': (v) => `Every ${ORDINALS[v.n] || `${v.n}th`} shot explodes for ${percent(v.mult)} damage`,

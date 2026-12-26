@@ -1,4 +1,4 @@
-// The 25 rolled bonuses, five in each of the plan's groups. A fine item rolls one, a rare two, an epic three.
+// The 40 rolled bonuses, eight in each of the plan's groups. A fine item rolls one, a rare two, an epic three.
 //
 // min and max are the roll range at item level 1. `scale` says how the range grows with item level:
 //   'item'  like weapon damage, by itemScale(ilvl): flat health, thorns and healing
@@ -45,6 +45,7 @@ const element = (id, prefix, suffix) => ({
  * @property {string} suffix      "... of Mild Peril"
  * @property {{stat:string, op:string, value?:*}[]} mods
  * @property {{stat:string, op:string, value?:*}[]} [heavyMods]  used instead of mods when the item is a heavy
+ * @property {string} [not]       a WeaponSpec field: the bonus does not come up on a weapon that has any of it
  */
 
 /** @type {Affix[]} */
@@ -64,13 +65,27 @@ export const AFFIXES = deepFreeze([
   { id: 'pierce', group: 'offense', slots: ['primary'], min: 1, max: 1, scale: 'step', step: 1, weight: 1,
     prefix: 'Thorough', suffix: 'of Following Through',
     mods: [{ stat: 'primary.pierce', op: 'add' }] },
+  pct('critMult', 'offense', ['primary', 'helm', 'trinket'], 0.12, 0.24, 'Cutting', 'of Old Grudges',
+    [{ stat: 'critMult', op: 'add' }]),
+  { id: 'ricochet', group: 'offense', slots: ['primary'], min: 1, max: 1, scale: 'step', step: 1, weight: 1, not: 'blastRadius',
+    prefix: 'Bouncing', suffix: 'of Second Chances',
+    mods: [{ stat: 'primary.ricochet', op: 'add' }] },
+  pct('projectileSpeed', 'offense', ['primary'], 0.08, 0.16, 'Punctual', 'of Prompt Delivery',
+    [{ stat: 'primary.speed', op: 'pct' }]),
 
-  // ---------------------------------------------------------------- element: one at most on an item
+  // ---------------------------------------------------------------- element: one at most on an item. The first five are the elements
+  // themselves, for a weapon; the rest strengthen whatever element there is, from somewhere else
   element(ELEMENT.FIRE, 'Smouldering', 'of Singed Eyebrows'),
   element(ELEMENT.FROST, 'Frostbitten', 'of Cold Mornings'),
   element(ELEMENT.STORM, 'Crackling', 'of Bad Weather'),
   element(ELEMENT.BLIGHT, 'Mouldy', 'of Creeping Damp'),
   element(ELEMENT.RADIANT, 'Gleaming', 'of Polite Radiance'),
+  pct('elementPower', 'element', ['helm', 'cloak', 'trinket'], 0.12, 0.24, 'Potent', 'of Strong Opinions',
+    [{ stat: 'primary.elementPower', op: 'pct' }, { stat: 'heavy.elementPower', op: 'pct' }]),
+  pct('elementLast', 'element', ['armor', 'cloak', 'trinket'], 0.1, 0.2, 'Lingering', 'of Long Goodbyes',
+    [{ stat: 'elementLast', op: 'add' }]),
+  pct('chill', 'element', ['boots', 'cloak', 'trinket'], 0.06, 0.12, 'Draughty', 'of Open Windows',
+    [{ stat: 'primary.chill', op: 'add' }]),
 
   // ---------------------------------------------------------------- defense
   { id: 'maxHealth', group: 'defense', slots: ['helm', 'armor', 'boots', 'cloak', 'trinket'], min: 6, max: 12, scale: 'item', step: 1, weight: 1,
@@ -86,6 +101,12 @@ export const AFFIXES = deepFreeze([
     mods: [{ stat: 'thorns', op: 'add' }] },
   pct('dodgeCooldown', 'defense', ['boots', 'cloak', 'trinket'], 0.06, 0.12, 'Slippery', 'of Not Being There',
     [{ stat: 'dodgeCooldown', op: 'rate' }]),
+  pct('foodFind', 'defense', ['helm', 'armor', 'trinket'], 0.12, 0.24, 'Peckish', 'of Packed Lunches',
+    [{ stat: 'foodFind', op: 'add' }]),
+  pct('shove', 'defense', ['armor', 'boots'], 0.3, 0.6, 'Burly', 'of Elbow Room',
+    [{ stat: 'shoveDamage', op: 'pct' }, { stat: 'shoveKnockback', op: 'pct', value: 0.15 }]),
+  pct('maxHealthShare', 'defense', ['armor', 'trinket'], 0.04, 0.08, 'Hearty', 'of Early Nights',
+    [{ stat: 'maxHealth', op: 'pct' }]),
 
   // ---------------------------------------------------------------- utility
   pct('moveSpeed', 'utility', ['armor', 'boots', 'cloak'], 0.03, 0.06, 'Brisk', 'of Urgent Errands',
@@ -99,6 +120,12 @@ export const AFFIXES = deepFreeze([
   { id: 'heavyCharge', group: 'utility', slots: ['heavy', 'armor'], min: 1, max: 1, scale: 'fixed', step: 1, weight: 1,
     prefix: 'Well-Stocked', suffix: 'of Spares',
     mods: [{ stat: 'heavy.charges', op: 'add' }] },
+  pct('jumpHeight', 'utility', ['boots', 'cloak'], 0.03, 0.06, 'Springy', 'of High Shelves',
+    [{ stat: 'jumpSpeed', op: 'pct' }]),
+  pct('abilityGain', 'utility', ['helm', 'cloak', 'trinket'], 0.06, 0.12, 'Eager', 'of Short Waits',
+    [{ stat: 'abilityGain', op: 'add' }]),
+  pct('fervorGain', 'utility', ['helm', 'boots', 'trinket'], 0.08, 0.15, 'Excitable', 'of High Spirits',
+    [{ stat: 'fervorGain', op: 'add' }]),
 
   // ---------------------------------------------------------------- conditional
   pct('dmgVsSpawner', 'conditional', ['primary', 'heavy', 'trinket'], 0.1, 0.2, 'Wrecking', 'of Property Damage',
@@ -111,6 +138,12 @@ export const AFFIXES = deepFreeze([
     [{ stat: 'dmgFullHealth', op: 'add' }]),
   pct('dmgHighFervor', 'conditional', ['primary', 'helm', 'trinket'], 0.08, 0.16, 'Rowdy', 'of Getting Carried Away',
     [{ stat: 'dmgHighFervor', op: 'add' }]),
+  pct('dmgVsAiling', 'conditional', ['primary', 'helm', 'trinket'], 0.08, 0.16, 'Unkind', 'of Bad Bedside Manner',
+    [{ stat: 'dmgVsAiling', op: 'add' }]),
+  pct('closeRange', 'conditional', ['primary', 'armor', 'trinket'], 0.08, 0.16, 'Clingy', 'of Personal Space',
+    [{ stat: 'closeRangeBonus', op: 'add' }]),
+  pct('dmgLowHealth', 'conditional', ['primary', 'armor', 'trinket'], 0.12, 0.24, 'Desperate', 'of Nothing to Lose',
+    [{ stat: 'dmgLowHealth', op: 'add' }]),
 ]);
 
 /**

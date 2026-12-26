@@ -7,6 +7,7 @@ import { ATTRIBUTE_EFFECTS, CLASSES, CLASS_IDS, HERO_BASE, attributesAt } from '
 import { BASES, BASE_BY_ID, ITEM_SLOTS } from '../src/data/items.js';
 import { AFFIXES, AFFIX_BY_ID, AFFIX_GROUPS } from '../src/data/affixes.js';
 import { TALENT_BY_ID, TALENT_TREES } from '../src/data/talents.js';
+import { weaponReach } from '../src/shared/math.js';
 import { weaponDps } from '../src/game/modifiers.js';
 
 const contractSrc = readFileSync(new URL('../src/shared/contracts.js', import.meta.url), 'utf8');
@@ -157,13 +158,13 @@ test('classes: a new character starts with a primary and a heavy, so every butto
 
 // ------------------------------------------------------------------------------------------------ bases
 
-test('bases: 42 of them, split as the plan says', () => {
-  assert.equal(BASES.length, 42);
-  assert.equal(new Set(BASES.map((b) => b.id)).size, 42, 'ids are unique');
-  assert.equal(new Set(BASES.map((b) => b.name)).size, 42, 'names are unique');
+test('bases: 68 of them, split as the plan says', () => {
+  assert.equal(BASES.length, 68);
+  assert.equal(new Set(BASES.map((b) => b.id)).size, 68, 'ids are unique');
+  assert.equal(new Set(BASES.map((b) => b.name)).size, 68, 'names are unique');
   assert.deepEqual([...ITEM_SLOTS], ['primary', 'heavy', 'helm', 'armor', 'boots', 'cloak', 'trinket']);
   const per = Object.fromEntries(ITEM_SLOTS.map((slot) => [slot, count(BASES, (b) => b.slot === slot)]));
-  assert.deepEqual(per, { primary: 20, heavy: 4, helm: 3, armor: 3, boots: 3, cloak: 3, trinket: 6 });
+  assert.deepEqual(per, { primary: 24, heavy: 8, helm: 6, armor: 6, boots: 6, cloak: 6, trinket: 12 });
   for (const base of BASES) {
     assert.equal(BASE_BY_ID[base.id], base);
     assert.ok(/^[a-z]+$/.test(base.id), `${base.id}: ids are plain lower-case words`);
@@ -191,21 +192,22 @@ test('bases: the basic shortbow is exactly the architecture\'s starting weapon',
 test('bases: the primaries are in the right families, each a complete weapon', () => {
   const primaries = BASES.filter((b) => b.slot === 'primary');
   const of = (classId, family) => primaries.filter((b) => b.classId === classId && b.family === family);
-  assert.equal(count(primaries, (b) => b.classId === 'fletcher'), 4);
-  assert.equal(count(primaries, (b) => b.classId === 'reaver'), 4);
+  for (const classId of CLASS_IDS) {
+    assert.equal(CLASSES[classId].families.length, 3, `${classId}: three families`);
+    for (const family of CLASSES[classId].families) assert.equal(of(classId, family).length, 2, `two bases of ${family}`);
+  }
 
   const shortbows = of('fletcher', 'shortbow');
   assert.equal(shortbows.length, 2);
   for (const b of shortbows) assert.deepEqual([b.weapon.mode, b.weapon.path], ['auto', 'straight']);
-  const [longbow] = of('fletcher', 'longbow');
-  assert.equal(of('fletcher', 'longbow').length, 1);
-  assert.equal(longbow.weapon.mode, 'charge');
-  assert.ok(longbow.weapon.chargeTime > 0 && longbow.weapon.chargeMult > 1);
-  const [crossbow] = of('fletcher', 'crossbow');
-  assert.equal(of('fletcher', 'crossbow').length, 1);
-  assert.equal(crossbow.weapon.mode, 'burst');
-  assert.equal(crossbow.weapon.burstCount, 3);
-  assert.ok(crossbow.weapon.burstGap > 0);
+  for (const { weapon: w } of of('fletcher', 'longbow')) {
+    assert.equal(w.mode, 'charge');
+    assert.ok(w.chargeTime > 0 && w.chargeMult > 1);
+  }
+  for (const { weapon: w } of of('fletcher', 'crossbow')) {
+    assert.deepEqual([w.mode, w.burstCount], ['burst', 3]);
+    assert.ok(w.burstGap > 0);
+  }
 
   const handaxes = of('reaver', 'handaxe');
   const greataxes = of('reaver', 'greataxe');
@@ -219,6 +221,11 @@ test('bases: the primaries are in the right families, each a complete weapon', (
       assert.ok(b.weapon.size > hand.weapon.size, 'and bigger');
       assert.ok(b.weapon.damage > hand.weapon.damage, 'and hit harder');
     }
+  }
+
+  for (const { weapon: w } of of('reaver', 'hammer')) {
+    assert.deepEqual([w.mode, w.path], ['auto', 'lob']);
+    assert.ok(w.blastRadius > 0 && weaponReach(w) >= 380 && weaponReach(w) < 600, `${w.id}: lobbed ${weaponReach(w)} px, and bursts on landing`);
   }
 
   const hexer = (family) => of('hexer', family).map((b) => b.weapon);
@@ -267,10 +274,10 @@ test('bases: every primary is balanced around the shortbow\'s damage per second'
   }
 });
 
-test('bases: four heavies, one of each kind', () => {
+test('bases: eight heavies, two of each kind', () => {
   const heavies = BASES.filter((b) => b.slot === 'heavy');
-  const byKind = Object.fromEntries(heavies.map((b) => [b.heavy.kind, b.heavy]));
-  assert.deepEqual(Object.keys(byKind).sort(), ['bolt', 'cone', 'lob', 'placed']);
+  assert.deepEqual(heavies.map((b) => b.heavy.kind).sort(), ['bolt', 'bolt', 'cone', 'cone', 'lob', 'lob', 'placed', 'placed']);
+  const byKind = Object.fromEntries(['firepot', 'ballistabolt', 'thunderhorn', 'powderkeg'].map((id) => [BASE_BY_ID[id].heavy.kind, BASE_BY_ID[id].heavy]));
   for (const base of heavies) {
     const h = base.heavy;
     assert.deepEqual(Object.keys(h).sort(), [...HEAVY_FIELDS].sort(), `${base.id} fills every HeavySpec field`);
@@ -286,13 +293,22 @@ test('bases: four heavies, one of each kind', () => {
   }
   assert.ok(byKind.placed.blastRadius > byKind.lob.blastRadius);
   for (const kind of ['bolt', 'cone', 'placed']) assert.equal(byKind[kind].pool, null);
+  for (const [id, element] of [['jarofjanuary', ELEMENT.FROST], ['lightningrod', ELEMENT.STORM], ['smithsbellows', ELEMENT.FIRE], ['beehive', null]]) {
+    assert.equal(BASE_BY_ID[id].heavy.element, element, `${id}: the second of its kind does something else`);
+  }
+  // a second heavy is no better than the first: over all its charges, against one target
+  const worth = (h) => h.charges * (h.damage + (h.pool ? h.pool.dps * h.pool.duration : 0));
+  for (const kind of Object.keys(byKind)) {
+    const [first, second] = heavies.filter((b) => b.heavy.kind === kind).map((b) => worth(b.heavy));
+    assert.ok(second < first * 2.6 && second > first * 0.6, `${kind}: ${second} against ${first}`);
+  }
 });
 
-test('bases: boots carry the three ground moves and cloaks the three air moves', () => {
+test('bases: boots carry the six ground moves and cloaks the six air moves', () => {
   const setOf = (slot, stat) => BASES.filter((b) => b.slot === slot)
     .map((b) => b.mods.find((m) => m.stat === stat && m.op === 'set')?.value).filter(Boolean).sort();
-  assert.deepEqual(setOf('boots', 'groundMove'), ['dash', 'slam', 'slide']);
-  assert.deepEqual(setOf('cloak', 'airMove'), ['airDash', 'glide']);
+  assert.deepEqual(setOf('boots', 'groundMove'), ['blink', 'dash', 'slam', 'slide', 'sprint', 'stomp']);
+  assert.deepEqual(setOf('cloak', 'airMove'), ['airDash', 'dive', 'glide', 'hover', 'updraft']);
   const jumpers = BASES.filter((b) => b.slot === 'cloak' && b.mods.some((m) => m.stat === 'airJumps' && m.op === 'add' && m.value === 1));
   assert.equal(jumpers.length, 1, 'one cloak is a double jump: +1 air jump');
   for (const boots of BASES.filter((b) => b.slot === 'boots')) {
@@ -304,7 +320,7 @@ test('bases: each trinket has exactly one passive', () => {
   const trinkets = BASES.filter((b) => b.slot === 'trinket');
   for (const base of trinkets) assert.equal(base.mods.length, 1, `${base.id} has one passive`);
   const stats = trinkets.map((b) => b.mods[0].stat);
-  assert.equal(new Set(stats).size, 6, 'six different passives');
+  assert.equal(new Set(stats).size, 12, 'twelve different passives');
   for (const wanted of ['perks.nthShotBlast', 'healOnKill', 'thorns', 'goldFind']) {
     assert.ok(stats.includes(wanted), `a trinket gives ${wanted}`);
   }
@@ -312,11 +328,11 @@ test('bases: each trinket has exactly one passive', () => {
 
 // ---------------------------------------------------------------------------------------------- bonuses
 
-test('bonuses: 25 of them, five in each of the plan\'s five groups', () => {
-  assert.equal(AFFIXES.length, 25);
-  assert.equal(new Set(AFFIXES.map((a) => a.id)).size, 25);
+test('bonuses: 40 of them, eight in each of the plan\'s five groups', () => {
+  assert.equal(AFFIXES.length, 40);
+  assert.equal(new Set(AFFIXES.map((a) => a.id)).size, 40);
   assert.deepEqual([...AFFIX_GROUPS], ['offense', 'element', 'defense', 'utility', 'conditional']);
-  for (const group of AFFIX_GROUPS) assert.equal(count(AFFIXES, (a) => a.group === group), 5, `five ${group} bonuses`);
+  for (const group of AFFIX_GROUPS) assert.equal(count(AFFIXES, (a) => a.group === group), 8, `eight ${group} bonuses`);
   for (const affix of AFFIXES) assert.equal(AFFIX_BY_ID[affix.id], affix);
 });
 
@@ -339,7 +355,7 @@ test('bonuses: each has slots, a level-1 range, name fragments and an effect', (
     assert.equal(Boolean(affix.heavyMods), affix.slots.includes('heavy') && affix.mods.some((m) => m.stat.startsWith('primary.') || m.stat === 'attackSpeed'),
       `${affix.id}: a weapon bonus on a heavy changes the heavy, not the primary`);
   }
-  assert.equal(fragments.size, 50, 'no two bonuses share a name fragment');
+  assert.equal(fragments.size, 80, 'no two bonuses share a name fragment');
 });
 
 test('bonuses: the plan\'s examples are all there', () => {
@@ -348,13 +364,14 @@ test('bonuses: the plan\'s examples are all there', () => {
     'fire', 'frost', 'storm', 'blight', 'radiant',
     'maxHealth', 'damageReduction', 'healOnKill', 'thorns', 'dodgeCooldown',
     'moveSpeed', 'pickupRadius', 'goldFind', 'xpGain', 'heavyCharge',
-    'dmgVsSpawner', 'dmgVsElite', 'dmgAirborne', 'dmgFullHealth', 'dmgHighFervor']) {
+    'dmgVsSpawner', 'dmgVsElite', 'dmgAirborne', 'dmgFullHealth', 'dmgHighFervor',
+    'ricochet', 'jumpHeight', 'elementPower', 'elementLast', 'chill']) {
     assert.ok(ids.includes(id), `${id} exists`);
   }
 });
 
 test('bonuses: element bonuses set the primary\'s element and its power', () => {
-  const elements = AFFIXES.filter((a) => a.group === 'element');
+  const elements = AFFIXES.filter((a) => a.group === 'element' && a.slots.includes('primary'));
   assert.deepEqual(elements.map((a) => a.id).sort(), Object.values(ELEMENT).sort());
   for (const affix of elements) {
     assert.deepEqual(affix.slots, ['primary']);

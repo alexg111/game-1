@@ -106,6 +106,20 @@ test('items: bonuses respect their slot rules and roll inside their range', () =
   }
 });
 
+test('items: a weapon that bursts on what it hits is never told to bounce', () => {
+  const rng = createRng(77);
+  const bounces = (base) => Array.from({ length: 400 }, () => generateItem({ ilvl: 5, classId: 'reaver', rng, base, rarity: 3 })).filter((item) => item.affixes.some((a) => a.id === 'ricochet')).length;
+  for (const base of ['tentmallet', 'anvilonastick', 'hazelwand', 'weathervane']) assert.equal(bounces(base), 0, base);
+  for (const base of ['shortbow', 'handaxe', 'chapelcenser', 'harpoon']) assert.ok(bounces(base) > 0, base);
+});
+
+test('items: boots and cloaks say which button their move is on', () => {
+  for (const base of BASES.filter((b) => b.slot === 'boots' || b.slot === 'cloak')) {
+    const lines = describeItem(generateItem({ ilvl: 1, classId: 'fletcher', rng: createRng(1), base: base.id, rarity: 0 })).lines;
+    if (base.id !== 'grasshoppercape') assert.match(lines[0], /^(Ground|Air) move: [a-z ]+\. .*(Dodge|Down|jump|Jump|Land)/, `${base.id}: ${lines[0]}`);
+  }
+});
+
 test('items: bonus ranges scale with item level', () => {
   for (const affix of AFFIXES) {
     const low = affixRange(affix, 1);
@@ -251,6 +265,8 @@ test('items: descriptions are plain, complete and in the item\'s own words', () 
   assert.ok(describeItem(keen).lines.includes('+10% primary damage'), describeItem(keen).lines.join(' | '));
   const fiery = { ...shortbow, rarity: 1, affixes: [{ id: 'fire', value: 1.1 }] };
   assert.ok(describeItem(fiery).lines.some((line) => /fire/i.test(line)));
+  const potent = { ...shortbow, base: 'magpiering', slot: 'trinket', classId: null, rarity: 1, affixes: [{ id: 'elementPower', value: 0.2 }] };
+  assert.ok(describeItem(potent).lines.includes('+20% element power'), describeItem(potent).lines.join(' | '));
 });
 
 test('items: describing something unknown does not throw', () => {
@@ -291,7 +307,7 @@ test('items: sale value grows with level and rarity', () => {
 });
 
 test('items: every modifier in the data tables can be put into plain words', () => {
-  const hidden = new Set(['primary.spread|add', 'heavy.pool.dps|pct', 'primary.grow|pct']); // details of the line next to them
+  const hidden = new Set(['primary.spread|add', 'heavy.pool.dps|pct', 'primary.grow|pct', 'heavy.elementPower|pct']); // details of the line next to them
   const check = (mod, value, where) => {
     const text = describeMod({ ...mod, value });
     if (hidden.has(`${mod.stat}|${mod.op}`)) return assert.equal(text, null, `${where}: ${mod.stat} is folded into its neighbour`);

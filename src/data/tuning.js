@@ -28,7 +28,13 @@ export const TUNING = Object.freeze({
   dodge: Object.freeze({ distance: 220, time: 0.18, immune: 0.25 }),
   slide: Object.freeze({ distance: 340, time: 0.4 }),
   slam: Object.freeze({ speed: 1700, minHeight: 30, radius: 120, damageMult: 3, knockback: 520 }),
+  sprint: Object.freeze({ time: 1.5, speed: 1.6 }),
+  blink: Object.freeze({ distance: 240, step: 12 }),
+  stomp: Object.freeze({ damageMult: 2.5, bounce: 0.85, pin: 0.5, immune: 0.2 }), // bounce: a share of a jump
   glide: Object.freeze({ fallSpeed: 110 }),
+  hover: Object.freeze({ time: 1.6 }), // in all, until the ground is touched again
+  updraft: Object.freeze({ speedMult: 1.25, rest: 4, radius: 150, knockback: 420 }),
+  dive: Object.freeze({ speedX: 620, speedY: 900, time: 0.8, radius: 95, damageMult: 1.5, knockback: 320 }),
 
   shove: Object.freeze({
     reach: 70,
@@ -71,6 +77,8 @@ export const TUNING = Object.freeze({
   }),
 
   closeRange: 120, // closeRangeBonus applies inside this distance
+  lowHealth: 0.4, // dmgLowHealth applies below this share of health
+  ricochet: 420, // a shot that bounces makes for the nearest enemy within this distance
   food: Object.freeze({ healPct: 0.25, dropChance: 0.045 }),
   mote: Object.freeze({ healPct: 0.03 }),
   secondWind: Object.freeze({ count: 2, delay: 2, healthPct: 0.5, immune: 1.5 }),

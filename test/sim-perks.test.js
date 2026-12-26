@@ -215,6 +215,16 @@ test('stats: damage multipliers while airborne, at full health, at high Fervor a
   shoot(full, 1);
   assert.equal(lost(full, f), 23, 'only at full health');
 
+  const hurt = createRig({ stats: stats({ dmgLowHealth: 1.5 }) });
+  const w = post(hurt, 300);
+  hurt.run(0.1);
+  hurt.h.hp = 40;
+  shoot(hurt, 1);
+  assert.equal(lost(hurt, w), 10, 'not yet');
+  hurt.h.hp = 39;
+  shoot(hurt, 1);
+  assert.equal(lost(hurt, w), 25, 'x1.5 below 40% health');
+
   const fervor = createRig({ stats: stats({ dmgHighFervor: 1.4 }) });
   const v = post(fervor, 300);
   fervor.run(0.1);

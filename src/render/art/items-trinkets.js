@@ -3,8 +3,8 @@
 import { rng } from './rand.js';
 import { rgba, mix, darken, lighten } from './color.js';
 import { MAT, pattern } from './tex.js';
-import { paint, poly, ellipse, rrect, spline, glow } from './paint.js';
-import { grime, leaf, rust, thread, tube, wound } from './items-parts.js';
+import { paint, poly, ellipse, rrect, spline, fold, glow } from './paint.js';
+import { FONT, grime, leaf, rust, thread, tube, wound } from './items-parts.js';
 
 const TAU = Math.PI * 2;
 
@@ -204,4 +204,150 @@ export function larderkey(c, K) {
   // the rind, and a bite with small teeth in it
   c.fillStyle = 'rgba(152,52,34,0.95)'; c.beginPath(); c.moveTo(13.4, 2.6); c.lineTo(15, 2); c.lineTo(15, 11.4); c.lineTo(13.4, 11.6); c.closePath(); c.fill(); c.beginPath(); c.moveTo(5.4, -9); c.lineTo(6.8, -9.4); c.lineTo(15, 2); c.lineTo(13.4, 2.6); c.closePath(); c.fill();
   c.restore();
+}
+
+/** For finding faults with. The fault is in there somewhere, waving. */
+export function jewellersloupe(c, K) {
+  const C = K.pal;
+  const brass = mix(C.brass, C.gold, 0.25);
+  c.rotate(-0.2);
+  // the case it swings out of
+  const wing = spline([[6, 8], [16, 7], [27, 16], [29, 26], [21, 30], [10, 24], [2, 15]], true, 0.6);
+  paint(c, K, wing, { col: C.leatherDark, box: [2, 7, 29, 30], kind: 'ball', tex: MAT.leather, gloss: 0.7, ao: 0.6, light: 1.3, detail: (g) => grime(g, [1, 6, 30, 31], 0.6, 0.2, 3), over: (g) => { g.strokeStyle = rgba(brass, 0.9); g.lineWidth = 1.2; g.stroke(wing); } });
+  // the glass: a tooth, very much enlarged, with a crack in it
+  paint(c, K, ellipse(-6, -6, 23, 23), { col: darken(brass, 0.1), box: [-29, -29, 17, 17], kind: 'ball', tex: MAT.tin, gloss: 1, ao: 0.5, light: 1.3, detail: (g) => { g.globalAlpha = 0.6; g.fillStyle = pattern(g, 'lichen', 0.13, 4, 2); g.fillRect(-30, -30, 48, 48); g.globalAlpha = 1; for (let i = 0; i < 44; i++) { const a = (i / 44) * TAU; g.strokeStyle = 'rgba(52,34,16,0.7)'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(-6 + Math.cos(a) * 21, -6 + Math.sin(a) * 21); g.lineTo(-6 + Math.cos(a) * 23.4, -6 + Math.sin(a) * 23.4); g.stroke(); } } });
+  const lens = ellipse(-6, -6, 18.6, 18.6);
+  c.save(); c.fillStyle = '#8fb6c4'; c.fill(lens); c.clip(lens);
+  const deep = c.createRadialGradient(-10, -10, 2, -6, -6, 20); deep.addColorStop(0, '#dcecec'); deep.addColorStop(0.6, '#9cc0c8'); deep.addColorStop(1, '#3f6472'); c.fillStyle = deep; c.fillRect(-26, -26, 42, 42);
+  paint(c, K, spline([[-17, -13, 0.4], [-9, -17.6], [-5.4, -14.6], [-1, -17.8], [6.4, -12, 0.4], [7.4, 0], [4.4, 12], [0.6, 11], [-2.6, 1.6], [-7, 1.4], [-10.4, 11.4], [-14.6, 11], [-18, 0]], true, 0.6), { col: C.bone, box: [-18, -17.8, 7.4, 12], kind: 'ball', tex: MAT.bone, gloss: 0.6, ao: 0.6, light: 1.2 });
+  c.strokeStyle = '#3a2a1c'; c.lineCap = 'round'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(2, -16); c.lineTo(-1.6, -10.6); c.lineTo(1.6, -6.4); c.lineTo(-2, -1); c.stroke(); c.lineWidth = 0.7; c.beginPath(); c.moveTo(1.6, -6.4); c.lineTo(5, -4.6); c.moveTo(-1.6, -10.6); c.lineTo(-5, -9.4); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,0.55)'; c.beginPath(); c.moveTo(-23, -8); c.quadraticCurveTo(-20, -21, -7, -23.4); c.quadraticCurveTo(-16, -17, -18, -5); c.closePath(); c.fill();
+  c.restore();
+  c.strokeStyle = 'rgba(38,24,12,0.8)'; c.lineWidth = 0.9; c.stroke(lens);
+  paint(c, K, ellipse(12, 13, 4.2, 4.2), { col: brass, box: [7.8, 8.8, 16.2, 17.2], kind: 'ball', tex: MAT.tin, gloss: 1, ao: 0.6, light: 1.4 }); c.strokeStyle = 'rgba(52,32,14,0.85)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(9.8, 15); c.lineTo(14.2, 11); c.stroke();
+  thread(c, K, [[26, 27], [31, 20], [28, 9], [32, 0]], '#7a3a32', 1.6, true);
+}
+
+const nail = (c, K, x, y, rot, l = 13) => {
+  c.save(); c.translate(x, y); c.rotate(rot);
+  paint(c, K, poly([[0, -0.9], [l - 3, -0.7], [l, 0], [l - 3, 0.7], [0, 0.9]]), { col: K.pal.iron, box: [0, -0.9, l, 0.9], kind: 'cyl', axis: 'x', tex: MAT.iron, gloss: 0.9, ao: 0.4, light: 1.4, detail: (g) => rust(g, [0, -1, l, 1], 0.8, 0.13, l + x) });
+  paint(c, K, ellipse(-0.4, 0, 1.1, 2.5), { col: K.pal.ironDark, box: [-1.5, -2.5, 0.7, 2.5], kind: 'cyl', axis: 'y', tex: MAT.iron, gloss: 0.8, ao: 0.4, light: 1.4 });
+  c.restore();
+};
+/** A bag of nails, and a hole, and the consequences. */
+export function bagofnails(c, K) {
+  const C = K.pal;
+  const sack = '#b79a6a';
+  for (const [x, y, a, l] of [[-5, -20, -1.9, 13], [1, -21, -1.4, 14], [6, -19, -1.05, 12]]) nail(c, K, x + Math.cos(a) * l, y + Math.sin(a) * l, a + Math.PI, l);
+  const bag = spline([[-7, -14, 0.3], [-14, -6], [-19.4, 8], [-17, 22], [-6, 26.6], [9, 26], [18.4, 20], [19, 7], [13, -7], [7, -14, 0.3]], true, 0.6);
+  paint(c, K, bag, {
+    col: sack, box: [-19.4, -14, 19, 26.6], kind: 'ball', tex: MAT.linen, ao: 0.7, light: 1.2,
+    detail: (g) => {
+      g.strokeStyle = 'rgba(82,58,28,0.35)'; g.lineWidth = 0.45; g.beginPath(); for (let i = -22; i < 24; i += 1.7) { g.moveTo(i, -16); g.lineTo(i + 1, 28); g.moveTo(-22, i + 4); g.lineTo(22, i + 4.6); } g.stroke();
+      fold(g, K, [[-4, -13], [-9, -2], [-11, 12]], 1, 0.6); fold(g, K, [[3, -13], [6, 0], [4, 14]], 1, 0.6); fold(g, K, [[-14, 18], [-4, 21], [8, 20]], 0.8, 0.5);
+      grime(g, [-20, -15, 20, 27], 0.7, 0.2, 6);
+    },
+  });
+  paint(c, K, spline([[-7.4, -13], [-11, -18.6], [-5, -17], [-1, -20.4], [4, -17], [10.6, -19.4], [7.4, -13]], true, 0.6), { col: lighten(sack, 0.06), box: [-11, -20.4, 10.6, -13], kind: 'soft', tex: MAT.linen, ao: 0.6 });
+  tube(c, K, [[-8, -13], [0, -11.2], [8, -13]], () => 2.4, C.leather, { tex: MAT.leather }); tube(c, K, [[5, -12.4], [11, -8], [10, -1]], () => 1.7, C.leather, { tex: MAT.leather });
+  // the hole
+  const hole = spline([[4, 9.6], [9, 7], [14.6, 10], [15, 16], [9.6, 19], [4.6, 15.6]], true, 0.6);
+  c.fillStyle = '#1b1311'; c.fill(hole);
+  c.strokeStyle = 'rgba(222,196,142,0.9)'; c.lineWidth = 0.6; const r = rng(3); for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; c.beginPath(); c.moveTo(9.6 + Math.cos(a) * 5.6, 13 + Math.sin(a) * 5.6); c.lineTo(9.6 + Math.cos(a) * (3.4 - r() * 1.6), 13 + Math.sin(a) * (3.4 - r() * 1.6)); c.stroke(); }
+  for (const [x, y, a, l] of [[8, 14, 0.5, 14], [11, 11, -0.24, 13], [27, 22, 2.5, 12], [18, 28, 0.1, 11], [-24, 26, -0.4, 11], [28, 4, 1.3, 10]]) nail(c, K, x, y, a, l);
+}
+
+/** The frog has not agreed to any of this. */
+export function froginabox(c, K) {
+  const C = K.pal;
+  const green = '#6f9a3c';
+  const skin = (P, box, o = {}) => paint(c, K, P, { col: green, box, kind: 'ball', ao: 0.6, light: 1.3, gloss: 0.6, tex: [['mottle', 0.16, 'overlay', 0.7], ['blotch', 0.08, 'multiply', 0.5]], ...o });
+  // the lid, thrown back
+  c.save(); c.translate(-3, -5); c.rotate(-0.5); paint(c, K, poly([[-22, -24], [20, -22], [20, -4], [-22, -5]]), { col: C.wood, box: [-22, -24, 20, -4], kind: 'flat', face: [-0.5, -0.4], tex: MAT.woodAcross, ao: 0.5, detail: (g) => { grime(g, [-23, -25, 21, -3], 0.6, 0.2, 2); g.fillStyle = '#231712'; for (const x of [-15, -5, 5, 14]) { g.beginPath(); g.arc(x, -14, 1.9, 0, TAU); g.fill(); } } }); c.restore();
+  c.fillStyle = '#1d1411'; c.fill(poly([[-22, -4], [22, -4], [18, -11], [-18, -11]]));
+  // the frog: a back, two eyes and a mouth that says so
+  skin(spline([[-15, 6], [-15, -6], [-9, -14], [0, -15.4], [9, -14], [15, -6], [15, 6]], true, 0.6), [-15, -15.4, 15, 6]);
+  paint(c, K, spline([[-13, 6], [-12, -1.6], [0, 1.4], [12, -1.6], [13, 6]], true, 0.5), { col: '#dfe0a4', box: [-13, -1.6, 13, 6], kind: 'soft', ao: 0.4, tex: [['mottle', 0.2, 'overlay', 0.4]] });
+  c.strokeStyle = '#2b3416'; c.lineWidth = 1.3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-12.4, -3.4); c.quadraticCurveTo(0, 1.6, 12.4, -3.4); c.stroke();
+  for (const s of [-1, 1]) {
+    skin(ellipse(s * 8.4, -16.4, 5.6, 5.4), [s * 8.4 - 5.6, -21.8, s * 8.4 + 5.6, -11]);
+    paint(c, K, ellipse(s * 8.6, -17, 4, 4), { col: '#e8b83a', box: [s * 8.6 - 4, -21, s * 8.6 + 4, -13], kind: 'ball', gloss: 1, ao: 0.5, light: 1.3 });
+    c.fillStyle = '#141014'; c.beginPath(); c.ellipse(s * 8.6, -17.6, 3, 1.4, 0, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,0.9)'; c.beginPath(); c.arc(s * 8.6 - 1.6, -18.8, 0.9, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(38,48,18,0.8)'; c.beginPath(); c.arc(s * 1.8, -8.4, 0.6, 0, TAU); c.fill();
+  }
+  // the box
+  paint(c, K, rrect(-23, 2, 46, 25, 1), {
+    col: lighten(C.wood, 0.05), box: [-23, 2, 23, 27], kind: 'flat', face: [-0.3, -0.5], tex: MAT.woodAcross, ao: 0.5, light: 1.1,
+    detail: (g) => { g.fillStyle = rgba(C.woodDark, 0.8); g.fillRect(-24, 13.6, 48, 1); g.fillStyle = '#231712'; for (const x of [-14, -5, 5, 14]) { g.beginPath(); g.arc(x, 8, 1.9, 0, TAU); g.fill(); } grime(g, [-24, 1, 24, 28], 0.7, 0.2, 5); g.font = `900 7px ${FONT}`; g.textAlign = 'center'; g.fillStyle = 'rgba(48,28,16,0.8)'; g.fillText('THIS WAY UP', 0, 22.6, 34); },
+  });
+  for (const x of [-23, 19]) paint(c, K, rrect(x, 1, 4, 27, 0.8), { col: C.woodDark, box: [x, 1, x + 4, 28], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.4 });
+  // fingers over the edge, and one long leg already leaving
+  for (const s of [-1, 1]) for (const k of [-1, 0, 1]) { tube(c, K, [[s * 11 + k * 2.4, 0], [s * 11 + k * 3, 6]], () => 2, green, { tex: [['mottle', 0.2, 'overlay', 0.5]] }); skin(ellipse(s * 11 + k * 3.1, 7, 1.7, 1.6), [s * 11 + k * 3.1 - 1.7, 5.4, s * 11 + k * 3.1 + 1.7, 8.6]); }
+  tube(c, K, [[19, 1], [28, -9], [27, 5], [31, 17]], (t) => 6.4 - 3.4 * t, green, { tex: [['mottle', 0.2, 'overlay', 0.6]] });
+  for (const a of [-0.2, 0.5, 1.2]) tube(c, K, [[31, 16], [31 + Math.cos(a) * 6, 17 + Math.sin(a) * 6]], () => 1.8, green, { tex: [['mottle', 0.2, 'overlay', 0.5]] });
+}
+
+/** Three minutes, near enough. */
+export function eggtimer(c, K) {
+  const C = K.pal;
+  // the egg, which is what this has all been about
+  c.save(); c.translate(15.4, 13); c.rotate(0.16);
+  paint(c, K, spline([[-9, 3], [-6, -9], [0, -14.4], [6, -9], [9, 3], [6, 11.4], [0, 13.4], [-6, 11.4]], true, 0.75), { col: '#d9a878', box: [-9, -14.4, 9, 13.4], kind: 'ball', ao: 0.7, light: 1.4, gloss: 0.3, tex: [['mottle', 0.1, 'overlay', 0.4]], detail: (g) => { const r = rng(7); g.fillStyle = 'rgba(122,72,38,0.5)'; for (let i = 0; i < 34; i++) { g.beginPath(); g.arc(-8 + r() * 16, -12 + r() * 24, 0.3 + r() * 0.4, 0, TAU); g.fill(); } } });
+  c.restore();
+  c.save(); c.translate(-6, 0); c.rotate(-0.06);
+  // the glass
+  const bulb = new Path2D(); bulb.moveTo(-11.4, -21); bulb.bezierCurveTo(-12.4, -8, -2.6, -5.4, -1.5, 0); bulb.bezierCurveTo(-2.6, 5.4, -12.4, 8, -11.4, 21); bulb.lineTo(11.4, 21); bulb.bezierCurveTo(12.4, 8, 2.6, 5.4, 1.5, 0); bulb.bezierCurveTo(2.6, -5.4, 12.4, -8, 11.4, -21); bulb.closePath();
+  c.save(); c.fillStyle = 'rgba(176,208,214,0.6)'; c.fill(bulb); c.clip(bulb);
+  const sand = '#d98f4c';
+  c.fillStyle = sand; c.beginPath(); c.moveTo(-13, -12); c.quadraticCurveTo(0, -8.6, 13, -12); c.lineTo(3, -2); c.lineTo(1, 1); c.lineTo(-1, 1); c.lineTo(-3, -2); c.fill(); c.fillRect(-0.5, 0, 1, 14); c.beginPath(); c.moveTo(-13, 21); c.quadraticCurveTo(-5, 18, 0, 10.6); c.quadraticCurveTo(5, 18, 13, 21); c.fill();
+  c.globalAlpha = 0.6; c.fillStyle = pattern(c, 'grain', 0.1, 2, 2); c.globalCompositeOperation = 'overlay'; c.fillRect(-13, -22, 26, 44); c.globalAlpha = 1; c.globalCompositeOperation = 'multiply';
+  const sh = c.createLinearGradient(-12, 0, 12, 0); sh.addColorStop(0.4, 'rgba(68,58,88,0)'); sh.addColorStop(1, 'rgba(68,58,88,0.65)'); c.fillStyle = sh; c.fillRect(-13, -22, 26, 44); c.globalCompositeOperation = 'source-over';
+  c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 1.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(-8.6, -18.4); c.quadraticCurveTo(-8.6, -11, -5, -7); c.moveTo(-8.6, 18.4); c.quadraticCurveTo(-9, 12, -5.6, 7.6); c.stroke();
+  c.restore(); c.strokeStyle = 'rgba(28,40,50,0.55)'; c.lineWidth = 0.7; c.stroke(bulb);
+  // the frame: turned posts, two boards
+  for (const x of [-14, 14]) tube(c, K, [[x, -21], [x, -10], [x, 0], [x, 10], [x, 21]], (t) => 3 + 1.4 * Math.abs(Math.sin(t * Math.PI * 4)), '#8a4a34', { gloss: 0.4 });
+  for (const y of [-27, 21]) { paint(c, K, rrect(-18.6, y, 37.2, 6, 2.4), { col: '#8a4a34', box: [-18.6, y, 18.6, y + 6], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, gloss: 0.6, ao: 0.5, light: 1.3, detail: (g) => grime(g, [-19, y, 19, y + 6], 0.5, 0.2, y + 30) }); }
+  c.restore();
+}
+
+/** It was the last one, so somebody kept it. In velvet. */
+export function laststraw(c, K) {
+  const C = K.pal;
+  c.rotate(-0.12);
+  const wood = '#6a3f2c';
+  const panel = (P, box, face, lined) => { paint(c, K, P, { col: wood, box, kind: 'flat', face, tex: MAT.woodAcross, gloss: 0.4, ao: 0.5, light: 1.2, detail: (g) => grime(g, box, 0.5, 0.2, box[1] + 40) }); paint(c, K, lined, { col: '#3f4f7e', box, kind: 'soft', tex: MAT.wool, ao: 0.8, light: 1.1 }); };
+  panel(poly([[-27, -27], [27, -27], [29, -4], [-29, -4]]), [-29, -27, 29, -4], [0, -0.2], poly([[-23.4, -24], [23.4, -24], [25, -6], [-25, -6]]));
+  c.save(); c.font = `800 6.4px ${FONT}`; c.textAlign = 'center'; c.fillStyle = 'rgba(232,206,140,0.9)'; c.fillText('THE LAST', 0, -12.6); c.restore();
+  panel(poly([[-29, -4], [29, -4], [31, 20], [-31, 20]]), [-31, -4, 31, 20], [0, -1], poly([[-25.6, -1.4], [25.6, -1.4], [27, 16.4], [-27, 16.4]]));
+  paint(c, K, poly([[-31, 20], [31, 20], [30, 27], [-30, 27]]), { col: darken(wood, 0.1), box: [-31, 20, 31, 27], kind: 'flat', face: [-0.2, 0.3], tex: MAT.woodAcross, ao: 0.4 });
+  for (const x of [-18, 18]) paint(c, K, rrect(x - 3, -6.6, 6, 5, 0.8), { col: C.brass, box: [x - 3, -6.6, x + 3, -1.6], kind: 'cyl', axis: 'x', tex: MAT.tin, gloss: 1, ao: 0.4 });
+  // the straw, bent where the camel was
+  const line = tube(c, K, [[-23, 14], [-8, 8.4], [1, 6.6], [7, 1.4], [20, -1], [30, -6]], (t) => 2.6 - t * 0.5, '#e6c057', { tex: MAT.linen, gloss: 0.8, light: 1.4, over: (g) => { g.strokeStyle = 'rgba(120,80,24,0.75)'; g.lineWidth = 0.7; for (const [x, y] of [[-14, 10.4], [3, 5.4], [17, -0.4]]) { g.beginPath(); g.moveTo(x - 0.8, y - 2.4); g.lineTo(x + 0.6, y + 2.4); g.stroke(); } } });
+  thread(c, K, [[28, -5], [32, -9.4]], '#e6c057', 0.7); thread(c, K, [[28, -5], [33, -5.4]], '#e6c057', 0.7);
+  wound(c, K, line, 0.27, 0.34, 4.6, '#a8372a', 3);
+  for (const pts of [[[-9, 8.6], [-14, 3], [-11.4, 1], [-8.6, 7.6]], [[-9, 8.6], [-3, 1.6], [-1, 4.4], [-8.4, 8.8]], [[-9, 9], [-12, 14.6]], [[-8.4, 9], [-5, 15]]]) thread(c, K, pts, '#a8372a', 1.3, true);
+  glow(c, 4, 4, 22, '#ffe9a4', 0.3);
+}
+
+/** An arm's length, on a short arm. */
+export function shortruler(c, K) {
+  const C = K.pal;
+  c.rotate(-0.66);
+  const wood = '#d3a864';
+  const P = poly([[-28, -8], [21, -8], [17.6, -4.6], [23.4, -2.4], [18, 0.6], [25, 3], [19.4, 5], [22, 8], [-28, 8]]);
+  paint(c, K, P, {
+    col: wood, box: [-28, -8, 25, 8], kind: 'flat', face: [-0.4, -0.7], tex: MAT.woodAcross, ao: 0.4, light: 1.3, gloss: 0.3,
+    detail: (g) => {
+      g.fillStyle = 'rgba(248,224,170,0.9)'; g.beginPath(); g.moveTo(15, -8); g.lineTo(26, -8); g.lineTo(26, 8); g.lineTo(18, 8); g.lineTo(16, 2); g.closePath(); g.globalAlpha = 0.6; g.fill(); g.globalAlpha = 1; // clean wood, at the break
+      g.strokeStyle = 'rgba(38,24,14,0.9)'; for (let i = 0; i < 20; i++) { const x = -25 + i * 2.3; g.lineWidth = i % 4 === 0 ? 0.9 : 0.55; g.beginPath(); g.moveTo(x, 8); g.lineTo(x, i % 4 === 0 ? 1.4 : i % 2 ? 5 : 3.6); g.stroke(); }
+      g.font = `900 7px ${FONT}`; g.fillStyle = 'rgba(38,24,14,0.9)'; g.textAlign = 'center'; for (const [n, x] of [['1', -15.8], ['2', -6.6], ['3', 2.6], ['4', 11.8]]) g.fillText(n, x, 0.4);
+      grime(g, [-29, -9, 26, 9], 0.6, 0.2, 4);
+      g.fillStyle = 'rgba(38,44,92,0.65)'; g.beginPath(); g.ellipse(-20, -4, 4, 2.2, 0.4, 0, TAU); g.fill(); // ink
+    },
+    over: (g) => { g.fillStyle = rgba(C.brass, 0.95); g.fillRect(-29, 7, 52, 1.4); g.fillStyle = 'rgba(255,246,206,0.7)'; g.fillRect(-29, 7, 52, 0.4); },
+  });
+  c.fillStyle = '#231712'; c.beginPath(); c.arc(-24.4, 0, 1.7, 0, TAU); c.fill(); c.strokeStyle = 'rgba(255,236,190,0.7)'; c.lineWidth = 0.5; c.beginPath(); c.arc(-24.4, 0.1, 1.9, 0.3, 2.6); c.stroke();
+  thread(c, K, [[-24.4, 0], [-33, -5], [-30, -13], [-23, -10], [-24.4, 0]], '#a8372a', 1.3, true);
+  // splinters that did not come along
+  for (const [x, y, a, l] of [[29, -6, 0.2, 6], [31, 3, -0.3, 5], [27, 10, 0.6, 4.6]]) { c.save(); c.translate(x, y); c.rotate(a); paint(c, K, poly([[0, -0.9], [l, 0], [0, 0.8]]), { col: '#f0d49a', box: [0, -0.9, l, 0.9], kind: 'flat', face: [0, -1], ao: 0.2 }); c.restore(); }
 }

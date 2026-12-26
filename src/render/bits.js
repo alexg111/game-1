@@ -6,6 +6,7 @@
 
 import { darken, lighten, mix, rgb, rgba } from './art/color.js';
 import { ellipse, paint, poly, unitScale } from './art/paint.js';
+import { bee } from './art/items-parts.js';
 import { hour } from './art/props.js';
 import { clamp, fbm, smooth, vnoise } from './art/rand.js';
 import { MAT } from './art/tex.js';
@@ -162,6 +163,9 @@ export const bubble = (g) => g.sprite('bit|bubble', -8, -8, 8, 8, (c) => {
   c.fillStyle = 'rgba(255,255,240,0.95)'; c.beginPath(); c.ellipse(-1.7, -1.9, 1.3, 0.8, -0.7, 0, TAU); c.fill();
   c.strokeStyle = rgba(pale, 0.8); c.lineWidth = 0.7; c.beginPath(); c.arc(0, 0, 3.5, 0.3, 1.5); c.stroke();
 });
+
+/** A bee going about its business, to the right; v picks one of two beats of its wings. */
+export const beeAt = (g, v) => g.sprite(`bit|bee${v}`, -7, -7, 7, 7, (c) => { c.scale(1, v ? 1 : 0.8); bee(c, 0, 0, 0, 1.1); });
 
 export const snow = (g) => g.sprite('bit|snow', -8, -8, 8, 8, (c) => {
   haze(c, 0, 0, 8, '#cdeaff', 0.8);

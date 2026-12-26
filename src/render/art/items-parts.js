@@ -257,3 +257,13 @@ export function flame(c, x, y, h, lean = 0) {
   tongue(0.44, h * 0.15, [[0, '#ffe08a'], [0.6, '#fff4c8'], [1, 'rgba(255,220,120,0.8)']]);
   c.restore();
 }
+
+/** One bee, heading the way it is turned. */
+export function bee(c, x, y, rot, s = 1) {
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
+  c.fillStyle = 'rgba(236,244,250,0.8)'; for (const d of [-1, 1]) { c.beginPath(); c.ellipse(-0.4, d * 2.2, 1.3, 2.4, d * 0.5, 0, TAU); c.fill(); }
+  c.fillStyle = '#e6ac34'; c.beginPath(); c.ellipse(0, 0, 3, 1.8, 0, 0, TAU); c.fill();
+  c.fillStyle = '#2a1c14'; for (const u of [-1.6, 0]) c.fillRect(u - 0.5, -1.7, 1, 3.4);
+  c.beginPath(); c.arc(2.8, 0, 1.2, 0, TAU); c.fill();
+  c.restore();
+}

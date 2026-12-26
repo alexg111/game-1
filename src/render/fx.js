@@ -107,6 +107,22 @@ export function createFx() {
       if (family !== 'wand') shake(0.05);
       return;
     }
+    if (family === 'hammer' || ev.kind === 'dive') { // something heavy, arriving
+      if (ev.element) fx.blast(x, y, r * 0.7, el);
+      ring(x, y, r * 0.25, r, 0.26, ev.element ? elementColor(el)[1] : '#ecd9ae', 5 + r / 20);
+      emit('hit', x, y, 0, 0, 0.16, 0.8 + r / 90, POP);
+      spray('earth', x, y + 4, some(Math.round(2 + r / 24)), r * 2.2, 0.5, 1.2, PUFF);
+      spray('clod', x, y, some(Math.round(2 + r / 24)), r * 3.4, 0.6, 1, DEBRIS, 900, 0.9, 12);
+      shake(0.06 + r / 1400);
+      return;
+    }
+    if (ev.kind === 'beehive') { // straw, and then the rest of it comes out (areas.js)
+      ring(x, y, r * 0.2, r, 0.36, '#f0cf7a', 9);
+      spray('dust', x, y, some(6), r * 2, 0.5, 1.6, PUFF);
+      spray('sliver', x, y, some(14), r * 4, 0.8, 1.2, DEBRIS, 700, 0.6, 14);
+      shake(0.16);
+      return;
+    }
     if (ev.kind === 'bulwark') { // a pole driven into the ground, by somebody who meant it
       ring(x, y + 14, r * 0.2, r, 0.36, GOLD, 14);
       spray('earth', x, y + 16, some(9), r * 2, 0.6, 1.5, PUFF);
@@ -252,6 +268,20 @@ export function createFx() {
             fx.cone(x, y, aim, CONE_HALF, reach);
             for (let i = 1; i < 4; i++) emit('earth', x + Math.cos(aim) * reach * i * 0.2, num(h.y) - 5, Math.cos(aim) * 320, -20, 0.5, 0.7 + 0.2 * i, PUFF); // it lifts the dust
           }
+          if (col) { // and whatever it carries goes with it: along the line of a bolt, all over the front of a horn
+            const el = burnOf(ev.element);
+            const reach = clamp(num(ev.r, 260), 0, family === 'bolt' ? 900 : 400);
+            for (let i = 0; i < some(family === 'cone' ? 22 : 14); i++) {
+              const a = aim + (family === 'cone' ? jitter() * 2 * CONE_HALF : 0);
+              const d = reach * (family === 'cone' ? 0.06 + 0.3 * rng.next() : rng.next());
+              const v = family === 'cone' ? reach * (0.2 + 2.2 * ((i * 0.618) % 1)) : 60; // spread evenly from the mouth outwards
+              const px = x + Math.cos(a) * d;
+              const py = y + Math.sin(a) * d;
+              if (el === 'storm') emit('zap', px, py + jitter() * 16, 0, 0, 0.2 + rng.next() * 0.12, 1.1, POP);
+              else emit(i % 3 ? `ball|${el}` : `fume|${el}`, px, py, Math.cos(a) * v, Math.sin(a) * v, 0.34 + rng.next() * 0.2, 0.5 + rng.next() * 0.5, PUFF, -60);
+              if (i % 2) emit(`ember|${el}`, px, py, Math.cos(a) * v * 1.3, Math.sin(a) * v * 1.3, 0.5, 0.9, DEBRIS, 240);
+            }
+          }
           shake(0.14);
         }
         emit('hit', x, y, 0, 0, 0.12, 1.1, POP);
@@ -262,6 +292,14 @@ export function createFx() {
       }
       case FX.DODGE: { // streaks of air trailing behind the hero, and the dust his heels kick up
         const h = heroOf(view, ev.hero);
+        if (ev.kind === 'blink' && h) { // gone from here, and there already
+          for (const [bx, by] of [[x, y], [num(h.x), num(h.y)]]) {
+            ring(bx, by - 32, bx === x ? 40 : 8, bx === x ? 6 : 44, 0.26, '#e6d2ff', 7);
+            spray('dust', bx, by - 26, 3, 70, 0.4, 1.1, PUFF);
+            for (let i = 0; i < 4; i++) emit('twinkle', bx + jitter() * 34, by - 8 - rng.next() * 54, 0, -30, 0.4, 0.8, POP);
+          }
+          break;
+        }
         const dir = h ? (num(h.vx) < 0 ? -1 : num(h.vx) > 0 ? 1 : (num(h.facing, 1) < 0 ? -1 : 1)) : 1;
         for (let i = 0; i < 4; i++) fx.line(x - dir * 6, y - 10 - i * 15, -dir * (34 + rng.next() * 30), 0, 0.2 + rng.next() * 0.08);
         for (let i = 0; i < 3; i++) emit('earth', x - dir * i * 9, y - 4, -dir * (60 + rng.next() * 120), -14 - rng.next() * 30, 0.42, 0.55 + 0.2 * i, PUFF);
@@ -273,7 +311,15 @@ export function createFx() {
         emit('earth', x + 10, y - 3, 110, -16, 0.36, 0.7, PUFF);
         break;
       case FX.JUMP:
-        emit('earth', x, y - 3, 0, 10, 0.3, 0.65, PUFF);
+        if (ev.kind === 'updraft') { // a chimney's worth of air, from below
+          ring(x, y - 6, 12, 110, 0.36, '#f4ecd8', 9);
+          for (let i = 0; i < 6; i++) fx.line(x + jitter() * 46, y - 10 - rng.next() * 30, 0, -(46 + rng.next() * 50), 0.24 + rng.next() * 0.1);
+          for (const d of [-1, 1]) for (let i = 0; i < 3; i++) emit('dust', x + d * 10, y - 4, d * (120 + rng.next() * 160), 30 + rng.next() * 40, 0.45, 0.8 + 0.2 * i, PUFF);
+        } else if (ev.kind === 'stomp') {
+          emit('crit', x, y, 0, 0, 0.2, 0.8, POP);
+          for (const d of [-1, 1]) emit('dust', x, y, d * 150, 20, 0.3, 0.7, PUFF);
+          shake(0.08);
+        } else emit('earth', x, y - 3, 0, 10, 0.3, 0.65, PUFF);
         break;
       case FX.TOLL: { // the event is at the hero; the waves start from the bell
         const bell = hooks && hooks.bell ? hooks.bell : { x, y };

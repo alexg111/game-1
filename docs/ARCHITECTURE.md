@@ -130,6 +130,8 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Gravity, hero run speed, jump speed | 2400 px/s², 330 px/s, 880 px/s |
 | Hero box, level-1 health | 28 × 56 px, 100 |
 | Dodge | 220 px in 0.18 s, immune for 0.25 s, 0.9 s cooldown |
+| Ground moves | dash as above; slide 340 px, low; sprint 60% faster for 1.5 s, the cooldown after it; blink 240 px at once; slam 3 x primary damage over 120 px; stomp 2.5 x primary on a head, and a bounce |
+| Air moves | an air jump at 0.92 of a jump; glide at 110 px/s; hover for 1.6 s in all; updraft at 1.25 times a jump, every 4 s; air dash as the dodge; dive at 620 by 900 px/s, 1.5 x primary over 95 px on landing |
 | Shove | reach 70 px, 4 damage, knockback 420 px/s, 0.6 s cooldown, turns hostile shots around |
 | Shortbow (level 1) | auto, straight, 10 damage, 0.22 s interval, 1100 px/s, 0.8 s life |
 | Volley | 2 s of falling arrows over 600 px ahead, 100 kill points to charge |

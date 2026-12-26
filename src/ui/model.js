@@ -3,6 +3,7 @@
 // the action on the save (the actions are pure, so a refused or unwanted try costs nothing).
 
 import { SLOT } from '../shared/contracts.js';
+import { weaponReach } from '../shared/math.js';
 import { ATTRIBUTES, ATTRIBUTE_EFFECTS, CLASSES, attributesAt } from '../data/classes.js';
 import { BASE_BY_ID } from '../data/items.js';
 import { TALENT_TREES } from '../data/talents.js';
@@ -26,7 +27,7 @@ const perShot = (w) => w.damage * w.count * (w.mode === 'charge' ? w.chargeMult 
 /** Shots a second over the weapon's whole rhythm (game/modifiers.js weaponDps is the measure of that). */
 const shotRate = (w) => (perShot(w) > 0 ? weaponDps(w) / perShot(w) : 0);
 
-const MOVE_WORDS = { dash: 'Dash', slide: 'Slide', slam: 'Slam', none: 'None', glide: 'Glide', airDash: 'Air dash' };
+const MOVE_WORDS = { dash: 'Dash', slide: 'Slide', slam: 'Slam', none: 'None', glide: 'Glide', airDash: 'Air dash', sprint: 'Sprint', blink: 'Blink', stomp: 'Stomp', hover: 'Hover', updraft: 'Updraft', dive: 'Dive' };
 const PATH_WORDS = { straight: 'Straight', arc: 'Thrown in an arc', lob: 'Lobbed' };
 const moveWord = (value) => MOVE_WORDS[value] || titleCase(value);
 const fireWord = (w) => {
@@ -62,7 +63,7 @@ const ROWS = [
   row('primary.count', 'Projectiles per shot', (s) => s.primary.count, 'whole', 1, { rest: 1 }),
   row('primary.pierce', 'Enemies pierced', (s) => s.primary.pierce, 'whole', 1, { rest: 0 }),
   row('primary.ricochet', 'Bounces', (s) => s.primary.ricochet, 'whole', 1, { rest: 0 }),
-  row('reach', 'Reach', (s) => s.primary.speed * s.primary.life, 'whole', 1),
+  row('reach', 'Reach', (s) => weaponReach(s.primary), 'whole', 1),
   row('primary.speed', 'Projectile speed', (s) => s.primary.speed, 'whole', 1),
   row('primary.size', 'Projectile size', (s) => s.primary.size, 'dec1', 1),
   row('primary.knockback', 'Knockback', (s) => s.primary.knockback, 'whole', 1),
@@ -113,6 +114,7 @@ const ROWS = [
   row('dmgAirborne', 'Damage while airborne', (s) => s.dmgAirborne, 'bonus', 1, { rest: 1 }),
   row('dmgFullHealth', 'Damage at full health', (s) => s.dmgFullHealth, 'bonus', 1, { rest: 1 }),
   row('dmgHighFervor', 'Damage at high Fervor', (s) => s.dmgHighFervor, 'bonus', 1, { rest: 1 }),
+  row('dmgLowHealth', 'Damage at low health', (s) => s.dmgLowHealth, 'bonus', 1, { rest: 1 }),
   row('dmgVsAiling', 'Damage to the burning, chilled, shocked or blighted', (s) => s.dmgVsAiling, 'bonus', 1, { rest: 1 }),
   row('shield', 'Shield covers, above and below', (s) => (s.shield ? s.shield.arc : null), 'degrees', 1),
   row('taunt', 'Taunt', (s) => s.taunt, 'whole', 1, { rest: 0 }),
@@ -128,7 +130,7 @@ const ROWS = [
 const SPOKEN_FOR = new Set([
   'classId', 'level', 'maxHealth', 'damageReduction', 'moveSpeed', 'jumpSpeed', 'airJumps', 'groundMove', 'airMove', 'dodgeCooldown',
   'critChance', 'critMult', 'shoveDamage', 'shoveKnockback', 'slamPower', 'fervorGain', 'abilityGain', 'pickupRadius', 'goldFind',
-  'xpGain', 'foodFind', 'healOnKill', 'thorns', 'dmgVsSpawner', 'dmgVsElite', 'dmgAirborne', 'dmgFullHealth', 'dmgHighFervor',
+  'xpGain', 'foodFind', 'healOnKill', 'thorns', 'dmgVsSpawner', 'dmgVsElite', 'dmgAirborne', 'dmgFullHealth', 'dmgHighFervor', 'dmgLowHealth',
   'closeRangeBonus', 'attackWhileDodging', 'dmgVsAiling', 'elementLast', 'shield', 'shield.arc', 'taunt', 'aura', 'aura.damage', 'aura.haste', 'aura.guard',
   'primary.id', 'primary.mode', 'primary.path', 'primary.damage', 'primary.interval', 'primary.count', 'primary.spread',
   'primary.speed', 'primary.gravity', 'primary.life', 'primary.pierce', 'primary.ricochet', 'primary.size', 'primary.knockback',

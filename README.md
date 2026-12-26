@@ -41,6 +41,10 @@ Screen, and start it from there.
 | Aim yourself | Drag from Shoot |
 | Everything else | Its own button |
 
+Boots change what Dodge does, and a cloak what a hero can do in the air: the item says which button it is on. On a phone
+they are the same buttons: hold the stick up to glide or hover, tap in the air to go up again, and press Dodge in the air
+to dash or dive.
+
 The Warden's shield is up whenever nothing is being thrown. With a mouse it
 faces the side you aim at; on a phone it turns to meet an arrow by itself.
 

@@ -1,4 +1,4 @@
-// The 42 item bases. Every item is one of these plus a rarity plus rolled bonuses (data/affixes.js).
+// The 68 item bases. Every item is one of these plus a rarity plus rolled bonuses (data/affixes.js).
 // Numbers are for item level 1. game/modifiers.js scales them: weapon damage, heavy damage and pool damage by
 // itemScale(ilvl); a modifier marked scale 'item' the same way; scale 'pct' gently (2% of itself a level); the rest not at all.
 // Names and flavour lines are in the narrator's voice: dry, understated, one or two short sentences.
@@ -71,9 +71,15 @@ export const BASES = deepFreeze([
   primary('longbow', CLASS.FLETCHER, 'longbow', 'Longbow',
     'Takes a moment to draw. Whatever it hits takes longer to get over it.',
     { mode: 'charge', damage: 14, interval: 0.35, speed: 1500, life: 0.9, size: 5, knockback: 120, chargeTime: 0.65, chargeMult: 3.2 }, BOW_EDGE),
+  primary('tollgatebow', CLASS.FLETCHER, 'longbow', 'Tollgate Bow',
+    'The bar off a toll gate, with a string on it. Nobody gets past for free.',
+    { mode: 'charge', damage: 15, interval: 0.4, speed: 1400, life: 1, pierce: 2, size: 6, knockback: 200, chargeTime: 0.95, chargeMult: 4 }, BOW_EDGE),
   primary('clatterbow', CLASS.FLETCHER, 'crossbow', 'Clatterbow',
     'Three bolts in a hurry, then a short sit-down.',
     { mode: 'burst', damage: 11, interval: 0.58, speed: 1300, life: 0.7, knockback: 90, burstCount: 3, burstGap: 0.07 }, BOW_EDGE),
+  primary('peppermill', CLASS.FLETCHER, 'crossbow', 'Pepper Mill',
+    'Three turns, to taste. Nobody has ever asked for less.',
+    { mode: 'burst', damage: 10, interval: 0.5, spread: 7, speed: 1150, life: 0.6, knockback: 70, burstCount: 3, burstGap: 0.05 }, BOW_EDGE),
 
   // ------------------------------------------------------------------ Reaver primaries
   // Thrown in an arc, shorter reach, and they go through things. A little less damage a second than a bow at
@@ -90,6 +96,13 @@ export const BASES = deepFreeze([
   primary('orchardfeller', CLASS.REAVER, 'greataxe', 'Orchard Feller',
     'Retired from forestry after an incident with an orchard.',
     { path: 'arc', damage: 31, interval: 0.8, speed: 660, gravity: 1000, life: 0.9, pierce: 3, size: 20, knockback: 360 }),
+  // Hammers are lobbed at the spot aimed at, over whoever is in between, and burst where they come down.
+  primary('tentmallet', CLASS.REAVER, 'hammer', 'Tent Mallet',
+    'For tent pegs. The pegs have stopped complaining.',
+    { path: 'lob', damage: 21, interval: 0.5, speed: 880, gravity: 1600, life: 2, size: 10, knockback: 180, blastRadius: 70 }),
+  primary('anvilonastick', CLASS.REAVER, 'hammer', 'Anvil on a Stick',
+    'Somebody was asked to bring a hammer, and did their best.',
+    { path: 'lob', damage: 36, interval: 0.9, speed: 800, gravity: 1600, life: 2, size: 15, knockback: 340, blastRadius: 115 }),
 
   // ------------------------------------------------------------------ Hexer primaries
   // Each comes with an element of its own; a bonus for an element replaces it at full strength. Fire and radiance, which the
@@ -140,15 +153,29 @@ export const BASES = deepFreeze([
     'A clay pot of bad intentions. Leaves a puddle.',
     { kind: 'lob', damage: 60, blastRadius: 110, charges: 3, cooldown: 1.5, knockback: 260,
       pool: { duration: 3, dps: 15, radius: 90 }, element: ELEMENT.FIRE, elementPower: 1 }),
+  siege('jarofjanuary', 'Jar of January',
+    'Kept from last winter. Nobody remembers putting the lid on.',
+    { kind: 'lob', damage: 40, blastRadius: 140, charges: 3, cooldown: 1.5, knockback: 120,
+      pool: { duration: 4, dps: 8, radius: 120 }, element: ELEMENT.FROST, elementPower: 1.2 }),
   siege('ballistabolt', 'Ballista Bolt',
     'Meant to be fired from a ballista. You make do.',
     { kind: 'bolt', damage: 100, charges: 2, cooldown: 1.2, knockback: 520 }),
+  siege('lightningrod', 'Lightning Rod',
+    'Kept the lightning off a church for years. It has been saving it up.',
+    { kind: 'bolt', damage: 70, charges: 3, cooldown: 1, knockback: 260, element: ELEMENT.STORM, elementPower: 1 }),
   siege('thunderhorn', 'Thunder Horn',
     'It plays one note. One is enough.',
     { kind: 'cone', damage: 25, blastRadius: 260, charges: 3, cooldown: 1.5, stun: 2, knockback: 640 }),
+  siege('smithsbellows', 'Smith\'s Bellows',
+    'Borrowed from a forge. A certain amount of the forge came too.',
+    { kind: 'cone', damage: 45, blastRadius: 230, charges: 3, cooldown: 1.2, stun: 0.4, knockback: 360, element: ELEMENT.FIRE, elementPower: 1 }),
   siege('powderkeg', 'Powder Keg',
     'Put it down, then walk away. Briskly.',
     { kind: 'placed', damage: 160, blastRadius: 210, charges: 1, cooldown: 1, fuse: 1.2, stun: 0.6, knockback: 760 }),
+  siege('beehive', 'Beehive',
+    'Put it down gently. Do not hum.',
+    { kind: 'placed', damage: 60, blastRadius: 120, charges: 2, cooldown: 1, fuse: 0.7, knockback: 160,
+      pool: { duration: 5, dps: 28, radius: 130 } }),
 
   // ------------------------------------------------------------------ helms: offense and utility
   worn('kettlehelm', 'helm', 'Kettle Helm',
@@ -160,8 +187,17 @@ export const BASES = deepFreeze([
   worn('tincirclet', 'helm', 'Tin Circlet',
     'Looks like gold from a distance. Keep people at a distance.',
     [{ stat: 'goldFind', op: 'add', value: 0.1, scale: 'pct' }]),
+  worn('duellistshat', 'helm', 'Duellist\'s Hat',
+    'The previous owner never lost a duel, up to a point.',
+    [{ stat: 'critMult', op: 'add', value: 0.2, scale: 'pct' }]),
+  worn('papercrown', 'helm', 'Paper Crown',
+    'Left over from a party. So was whoever it came off.',
+    [{ stat: 'fervorGain', op: 'add', value: 0.1, scale: 'pct' }]),
+  worn('beekeepersveil', 'helm', 'Beekeeper\'s Veil',
+    'Keeps bees out. Also keeps them in.',
+    [{ stat: 'abilityGain', op: 'add', value: 0.1, scale: 'pct' }]),
 
-  // ------------------------------------------------------------------ armor: health and damage reduction
+  // ------------------------------------------------------------------ armor: health, damage reduction, and what a hit or a kill does
   worn('quiltedcoat', 'armor', 'Quilted Coat',
     'Three blankets and some optimism.',
     [{ stat: 'maxHealth', op: 'add', value: 12, scale: 'item' }, { stat: 'moveSpeed', op: 'pct', value: 0.04, scale: 'pct' }]),
@@ -172,6 +208,16 @@ export const BASES = deepFreeze([
     'Every dent is a story. Most of them are short.',
     [{ stat: 'maxHealth', op: 'add', value: 26, scale: 'item' }, { stat: 'damageReduction', op: 'add', value: 0.05, scale: 'pct' },
       { stat: 'moveSpeed', op: 'pct', value: -0.05 }]),
+  worn('pincushionvest', 'armor', 'Pincushion Vest',
+    'Worn with the points outward. There was a meeting about it.',
+    [{ stat: 'maxHealth', op: 'add', value: 20, scale: 'item' }, { stat: 'thorns', op: 'add', value: 4, scale: 'item' }]),
+  worn('undertakerscoat', 'armor', 'Undertaker\'s Coat',
+    'Cut for sad occasions. It cheers up as the day goes on.',
+    [{ stat: 'maxHealth', op: 'add', value: 18, scale: 'item' }, { stat: 'healOnKill', op: 'add', value: 0.3, scale: 'item' }]),
+  worn('herringbarrel', 'armor', 'Herring Barrel',
+    'Comes with braces. The herring have moved out, mostly.',
+    [{ stat: 'maxHealth', op: 'add', value: 22, scale: 'item' }, { stat: 'damageReduction', op: 'add', value: 0.04, scale: 'pct' },
+      { stat: 'shoveKnockback', op: 'pct', value: 0.2, scale: 'pct' }]),
 
   // ------------------------------------------------------------------ boots: each pair carries a ground move
   worn('courierboots', 'boots', 'Courier\'s Boots',
@@ -183,6 +229,15 @@ export const BASES = deepFreeze([
   worn('millstoneboots', 'boots', 'Millstone Boots',
     'Heavy enough to settle an argument from above.',
     [{ stat: 'groundMove', op: 'set', value: 'slam' }, { stat: 'maxHealth', op: 'add', value: 8, scale: 'item' }]),
+  worn('debtorsshoes', 'boots', 'Debtor\'s Shoes',
+    'Always one street ahead of somebody.',
+    [{ stat: 'groundMove', op: 'set', value: 'sprint' }, { stat: 'goldFind', op: 'add', value: 0.08, scale: 'pct' }]),
+  worn('absentslippers', 'boots', 'Absent Slippers',
+    'Here one moment. Over there the next, wondering why.',
+    [{ stat: 'groundMove', op: 'set', value: 'blink' }, { stat: 'maxHealth', op: 'add', value: 8, scale: 'item' }]),
+  worn('hobnailboots', 'boots', 'Hobnail Boots',
+    'Forty nails to a sole, and every one gets a turn.',
+    [{ stat: 'groundMove', op: 'set', value: 'stomp' }, { stat: 'jumpSpeed', op: 'pct', value: 0.03, scale: 'pct' }]),
 
   // ------------------------------------------------------------------ cloaks: each carries an air move
   worn('grasshoppercape', 'cloak', 'Grasshopper Cape',
@@ -194,6 +249,15 @@ export const BASES = deepFreeze([
   worn('swallowtailcloak', 'cloak', 'Swallowtail Cloak',
     'Changes direction in mid-air. The stomach follows later.',
     [{ stat: 'airMove', op: 'set', value: 'airDash' }]),
+  worn('goosedownmantle', 'cloak', 'Goosedown Mantle',
+    'Sixteen geese went into it. None of them has come down yet.',
+    [{ stat: 'airMove', op: 'set', value: 'hover' }]),
+  worn('sweepscloak', 'cloak', 'Sweep\'s Cloak',
+    'Goes up like smoke. Comes down like a sweep.',
+    [{ stat: 'airMove', op: 'set', value: 'updraft' }]),
+  worn('gannetcape', 'cloak', 'Gannet Cape',
+    'After a bird that goes in head first and works out the rest later.',
+    [{ stat: 'airMove', op: 'set', value: 'dive' }]),
 
   // ------------------------------------------------------------------ trinkets: one passive each
   worn('sixthbutton', 'trinket', 'Sixth Button',
@@ -214,6 +278,24 @@ export const BASES = deepFreeze([
   worn('larderkey', 'trinket', 'Larder Key',
     'Opens no larder you know of. Food turns up all the same.',
     [{ stat: 'foodFind', op: 'add', value: 0.5, scale: 'pct' }]),
+  worn('jewellersloupe', 'trinket', 'Jeweller\'s Loupe',
+    'Shows up every flaw. The dead have several.',
+    [{ stat: 'critMult', op: 'add', value: 0.4, scale: 'pct' }]),
+  worn('bagofnails', 'trinket', 'Bag of Nails',
+    'There is a hole in it. It is worst when you turn quickly.',
+    [{ stat: 'perks.dodgeBurst', op: 'perk', value: 5 }]),
+  worn('froginabox', 'trinket', 'Frog in a Box',
+    'It wants to be higher up. For now you are going the same way.',
+    [{ stat: 'airJumps', op: 'add', value: 1 }]),
+  worn('eggtimer', 'trinket', 'Egg Timer',
+    'Everything takes three minutes. With this, slightly less.',
+    [{ stat: 'abilityGain', op: 'add', value: 0.25, scale: 'pct' }]),
+  worn('laststraw', 'trinket', 'Last Straw',
+    'Somebody kept it. They said it would come in useful.',
+    [{ stat: 'perks.lowHealthFrenzy', op: 'perk', value: { below: 0.35, haste: 0.35, healPct: 0.015 } }]),
+  worn('shortruler', 'trinket', 'Short Ruler',
+    'Measures an arm\'s length. Anything inside it is your business.',
+    [{ stat: 'closeRangeBonus', op: 'add', value: 0.15, scale: 'pct' }]),
 ]);
 
 /**

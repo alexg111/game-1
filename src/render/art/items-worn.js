@@ -1,4 +1,5 @@
-// What a hero puts on: helms, coats, boots and cloaks, laid out as if on a peg. The kettle helm is in props.js.
+// What a hero puts on: helms, coats, boots and cloaks, laid out as if on a peg. The kettle helm is in props.js, and three
+// more of each kind in items-wardrobe.js, which borrows the parts from here.
 
 import { rng } from './rand.js';
 import { rgba, mix, darken, lighten } from './color.js';
@@ -9,13 +10,13 @@ import { grime, leaf, paperTag, rivet, rust, strap, thread, tube } from './items
 const TAU = Math.PI * 2;
 
 /** A row of stitches along a path. */
-function stitches(c, P, col, w = 0.6, on = 1.7, off = 1.2) {
+export function stitches(c, P, col, w = 0.6, on = 1.7, off = 1.2) {
   c.save();
   c.lineCap = 'round'; c.strokeStyle = col; c.lineWidth = w; c.setLineDash([on, off]); c.stroke(P);
   c.restore();
 }
 /** Loose threads hanging from the points of a hem. */
-function fray(c, K, pts, col, seed = 1) {
+export function fray(c, K, pts, col, seed = 1) {
   const r = rng(seed);
   c.save();
   c.lineCap = 'round'; c.lineWidth = 0.5;
@@ -114,8 +115,8 @@ const glowSpot = (g, x, y, r, col) => { const s = g.createRadialGradient(x, y, 0
 
 // ---- coats -------------------------------------------------------------------------------------------------------
 
-const SLEEVE = [[-11, -22], [-18, -20], [-24, -8], [-28.4, 6.4], [-19, 9.6], [-13.4, -4]];
-const right = (pts) => pts.map(([x, y, t]) => (t === undefined ? [-x, y] : [-x, y, t]));
+export const SLEEVE = [[-11, -22], [-18, -20], [-24, -8], [-28.4, 6.4], [-19, 9.6], [-13.4, -4]];
+export const right = (pts) => pts.map(([x, y, t]) => (t === undefined ? [-x, y] : [-x, y, t]));
 
 /** Three blankets, and they can all still be counted. */
 export function quiltedcoat(c, K) {
@@ -248,7 +249,7 @@ export function dentedplate(c, K) {
 
 /** A tall boot from the side, toe to the right, its sole on y = 0. */
 const BOOT = [[-9, -36, 0.2], [5, -37, 0.2], [5.4, -24], [6.4, -14], [13, -10.4], [20.6, -7.4], [23.4, -3], [22.6, -0.6, 0.3], [-9.6, -0.6, 0.3], [-10.6, -6], [-8.4, -16], [-8.6, -26]];
-function boot(c, K, col, o = {}) {
+export function boot(c, K, col, o = {}) {
   const C = K.pal;
   paint(c, K, spline(BOOT, true, 0.5), {
     col, box: [-10.6, -37, 23.4, 0], kind: 'soft', tex: MAT.leather, gloss: 0.35, ao: 0.6, light: 1.2, far: o.far,
@@ -348,7 +349,7 @@ export function millstoneboots(c, K) {
 // ---- cloaks ------------------------------------------------------------------------------------------------------
 
 /** A cloak hanging from its collar at (0, -24), hem points given, folds down it. */
-function cloak(c, K, col, hem, o = {}) {
+export function cloak(c, K, col, hem, o = {}) {
   const w = o.shoulder ?? 11;
   const pts = [[-7, -24.6], [0, -22.6], [7, -24.6], [w, -20], ...hem.map(([x, y, t]) => [x, y, t ?? 0.3]), [-w, -20]];
   const box = boxOf(hem);

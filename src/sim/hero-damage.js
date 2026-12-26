@@ -28,8 +28,8 @@ const HIGH_FERVOR = TUNING.fervor.highStep;
 
 /**
  * The hero's conditional damage multipliers against one target, multiplied together: whoever is near to help,
- * against spawners or elites, against whoever is burning, chilled, shocked or blighted, while airborne, at full health,
- * at high Fervor, and at close range.
+ * against spawners or elites, against whoever is burning, chilled, shocked or blighted, while airborne, at full health or
+ * at low health, at high Fervor, and at close range.
  */
 export function damageMultiplier(ctx, target) {
   const stats = ctx.stats;
@@ -40,6 +40,7 @@ export function damageMultiplier(ctx, target) {
   if (target.burn > 0 || target.frost > 0 || target.shock > 0 || target.blight > 0) m *= stats.dmgVsAiling;
   if (!h.onGround) m *= stats.dmgAirborne;
   if (h.hp >= h.maxHp) m *= stats.dmgFullHealth;
+  if (h.hp < h.maxHp * TUNING.lowHealth) m *= stats.dmgLowHealth;
   if (ctx.fervor.step >= HIGH_FERVOR) m *= stats.dmgHighFervor;
   if (stats.closeRangeBonus !== 1) {
     const dx = target.x - h.x;

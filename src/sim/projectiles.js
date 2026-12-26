@@ -85,12 +85,27 @@ function splitOff(ctx, p, target, x, y) {
   }
 }
 
+/** Off the ground, a shot makes for the nearest enemy, if there is one in reach. Otherwise it goes the way it bounced. */
+function seekFrom(ctx, p) {
+  let best = T.ricochet;
+  for (const e of ctx.seen.enemies) {
+    const dx = e.x - p.x;
+    const dy = e.y - e.h / 2 - p.y;
+    const d = Math.hypot(dx, dy);
+    if (d >= best || d < 1 || (p.hits !== null && p.hits.includes(e.id))) continue;
+    best = d;
+    p.vx = (dx / d) * p.speed;
+    p.vy = (dy / d) * p.speed;
+  }
+}
+
 /** Perk: turn a spent projectile round. After a hit it will not strike that target again; after its full range it strikes everything again. */
 function turnBack(p, afterHit) {
   p.returning = true;
   p.life = RETURN_LIFE;
   p.gravity = 0;
   p.pierce = p.pierceMax;
+  p.blastRadius = 0; // it bursts once
   if (!afterHit) p.hits = null;
 }
 
@@ -155,7 +170,10 @@ function stepOne(ctx, p) {
     const hy = y0 + (p.y - y0) * hitT;
     if (p.blastRadius > 0) {
       explode(ctx, p, hx, hy);
-      return false;
+      if (!p.returns) return false;
+      p.hits = [target.id];
+      turnBack(p, true);
+      return true;
     }
     const blocked = shieldBlocks(target, x0, p.cause);
     dealDamage(ctx, target, p.damage, {
@@ -185,7 +203,11 @@ function stepOne(ctx, p) {
       if (p.blastRadius > 0) {
         if (fromAbove) explode(ctx, p, p.x, solid.y0);
         else explode(ctx, p, x0, y0);
-        return false;
+        if (!p.returns) return false;
+        p.x = x0;
+        p.y = y0;
+        turnBack(p, false);
+        return true;
       }
       if (p.ricochet <= 0) {
         if (!p.returns) return false;
@@ -202,6 +224,7 @@ function stepOne(ctx, p) {
       p.ricochet -= 1;
       p.x = x0;
       p.y = y0;
+      seekFrom(ctx, p);
     }
   }
 

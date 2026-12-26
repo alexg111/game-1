@@ -572,12 +572,15 @@ export const FX_SPOTS_3 = [
 export const FX_SPOTS_4 = [
   ['Bulwark lands', 4080], ['the banner strikes (perk)', 4380], ['thunderclap (perk)', 4680], ['a kill goes up (perk)', 4900],
 ];
+export const FX_SPOTS_5 = [
+  ['a mallet lands', 5190], ['an anvil lands', 5320], ['dive', 5470], ['a hive is opened', 5630], ['blink', 5770], ['updraft', 5920], ['stomp', 6020], ['heavy: bellows', 6110],
+];
 /** The labels of each page of the fx scene; the camera shows one screen of the stage per page. */
-export const FX_PAGES = [FX_SPOTS, FX_SPOTS_2, FX_SPOTS_3, FX_SPOTS_4];
-const FX_HERO_X = [300, 1800, 3500, 4450]; // where the view's own hero hovers on each page: the camera follows it
+export const FX_PAGES = [FX_SPOTS, FX_SPOTS_2, FX_SPOTS_3, FX_SPOTS_4, FX_SPOTS_5];
+const FX_HERO_X = [300, 1800, 3500, 4450, 5720]; // where the view's own hero hovers on each page: the camera follows it
 
 const FX_STAGE = deepFreeze({
-  id: 'gallery-fx', name: 'Effects', intro: '', type: 'march', realm: 'barrowfields', faction: 'risen', level: 1, width: 5000, groundY: GROUND,
+  id: 'gallery-fx', name: 'Effects', intro: '', type: 'march', realm: 'barrowfields', faction: 'risen', level: 1, width: 7000, groundY: GROUND,
   platforms: [], zones: [{ x0: 0, x1: 2090, spawners: [{ x: 1680, y: GROUND }, { x: 1900, y: GROUND }], mix: {}, tollSize: 0 }],
   start: { x: 60 }, end: { x: 3690 }, stars: [1, 2, 3], decor: { theme: 'barrowfields', seed: 2 },
 });
@@ -604,6 +607,9 @@ function fxScene(frame, page = 0) {
   heroes.push(hero('h10', CLASS.REAVER, 2860, y, { aim: -0.15, look: { ...LOOKS[CLASS.REAVER], heavy: 'thunderhorn' } }));
   heroes.push(hero('h11', CLASS.REAVER, 3060, y, { aim: 0 }));
   heroes.push(hero('h12', CLASS.FLETCHER, 3420, y, { aim: Math.PI + 0.22, facing: -1, look: { ...LOOKS[CLASS.FLETCHER], heavy: 'ballistabolt' } }));
+  heroes.push(hero('h13', CLASS.HEXER, 5840, y, { aim: 0 }));
+  heroes.push(hero('h14', CLASS.REAVER, 5920, y - Math.max(0, 1100 * s - 1200 * s * s), { anim: s < 0.46 ? 'jump' : s < 0.92 ? 'fall' : 'idle', aim: 0 }));
+  heroes.push(hero('h15', CLASS.REAVER, 6100, y, { aim: 0, look: { ...LOOKS[CLASS.REAVER], heavy: 'smithsbellows' } }));
   const spawners = [
     spawnerOf(1, 1680, 0.6, round % 2 ? 2 : 1, { flash: s }),
     spawnerOf(2, 1900, 0, 2, { dead: f >= 1, flash: 99 }),
@@ -637,6 +643,11 @@ function fxScene(frame, page = 0) {
     events.push({ type: FX.SHOVE, x: 3060 + 30, y: y - 28, hero: 'h11' });
     events.push({ type: FX.HEAVY, x: 3420 - 30, y: y - 40, kind: 'ballistabolt', element: null, r: 800, hero: 'h12' }); // (1400 in the game; shortened to stay on this page)
     for (const [x, kind, r, element] of [[4080, 'bulwark', 220, null], [4380, 'rally', 200, null], [4680, 'thunderclap', 190, ELEMENT.STORM], [4900, 'pyre', 90, ELEMENT.FIRE]]) events.push({ type: FX.EXPLODE, x, y: y - 30, r, kind, element, hero: 'h1' });
+    for (const [x, kind, r] of [[5190, 'tentmallet', 70], [5320, 'anvilonastick', 115], [5470, 'dive', 95], [5630, 'beehive', 120]]) events.push({ type: FX.EXPLODE, x, y: y - 8, r, kind, element: null, hero: 'h1' });
+    events.push({ type: FX.DODGE, x: 5700, y, kind: 'blink', hero: 'h13' });
+    events.push({ type: FX.JUMP, x: 5920, y, kind: 'updraft', hero: 'h14' });
+    events.push({ type: FX.JUMP, x: 6020, y: y - 50, kind: 'stomp', hero: 'h1' });
+    events.push({ type: FX.HEAVY, x: 6100 + 30, y: y - 40, kind: 'smithsbellows', element: ELEMENT.FIRE, r: 230, hero: 'h15' });
     if (shown === 2) { events.push({ type: FX.BEAT, x: 3500, y, kind: 'toll' }); events.push({ type: FX.TOLL, x: 3500, y }); }
   }
   if (f === 30) events.push({ type: FX.LAND, x: 1520, y, hero: 'h7' });
@@ -647,8 +658,9 @@ function fxScene(frame, page = 0) {
   ];
   // the shockwave perk: a shove sends a wave along the ground (700 px/s for half a second)
   const projectiles = s < 0.5 ? [{ id: 1, owner: 'h11', kind: 'wave', x: 3060 + 700 * s, y: y - 22, vx: 700, vy: 0, size: 22, element: null }] : [];
+  const areas = [{ id: 5, kind: 'pool', x: 5630, y, r: 130, ttl: Math.max(0.01, 5 - s), element: null }];
   return viewOf(frame, FX_STAGE, {
-    heroes, enemies, spawners, gates, events, projectiles,
+    areas, heroes, enemies, spawners, gates, events, projectiles,
     hud: hudOf({ hp: 62, fervorStep: round % 2 ? 2 : 3, tollIn: null, gold: 5 * round, kills: round * 3, time: frame * DT }, { spawnersLeft: 1, spawnersTotal: 2, gateOpen: f >= 1 }),
   });
 }
@@ -858,6 +870,7 @@ export const CLOSEUPS = [
         { label: 'clatterbow', zoom: 1.1, dx: -20, make: () => H(CLASS.FLETCHER, { look: { ...LOOKS[CLASS.FLETCHER], primary: 'clatterbow' }, aim: -0.1 }) },
         { label: 'greataxe', zoom: 1.1, dx: -20, make: () => H(CLASS.REAVER, { look: { ...LOOKS[CLASS.REAVER], primary: 'greataxe' }, aim: -0.2 }) },
         { label: 'reaver: throwing', zoom: 1.1, dx: -20, make: () => H(CLASS.REAVER, { firing: true, aim: -0.3 }) },
+        { label: 'reaver: with a hammer', zoom: 1.1, dx: -20, make: () => H(CLASS.REAVER, { look: { ...LOOKS[CLASS.REAVER], primary: 'tentmallet' }, aim: -0.3 }) },
         { label: 'aim: straight up', zoom: 1.1, dx: -10, make: () => H(CLASS.FLETCHER, { aim: -Math.PI / 2 + 0.2 }) },
         { label: 'aim: down, falling', zoom: 1.1, dx: -16, lift: 30, make: (t) => H(CLASS.FLETCHER, { anim: 'fall', animT: t, aim: 1.1 }) },
         { label: 'running backwards', zoom: 1.1, dx: -20, make: (t) => H(CLASS.FLETCHER, { anim: 'run', animT: t, vx: -330, facing: -1, aim: -0.2, firing: true }) },
@@ -893,9 +906,14 @@ export const CLOSEUPS = [
       [
         { label: 'handaxe (spins)', zoom: 2, dx: 24, make: () => proj('handaxe', null, { size: 9 }) },
         { label: 'greataxe', zoom: 2, dx: 24, make: () => proj('greataxe', null, { size: 16 }) },
-        { label: 'hammer', zoom: 2, dx: 24, make: () => proj('hammer', null, { size: 10 }) },
         { label: 'firepot', zoom: 2, dx: 24, make: () => proj('firepot', ELEMENT.FIRE, { size: 9 }) },
         { label: 'powderkeg', zoom: 2, dx: 24, make: () => proj('powderkeg', null, { vx: 0 }) },
+      ],
+      [
+        { label: 'tentmallet', zoom: 2, dx: 24, make: () => proj('tentmallet', null, { size: 10 }) },
+        { label: 'anvilonastick', zoom: 2, dx: 24, make: () => proj('anvilonastick', null, { size: 15 }) },
+        { label: 'jarofjanuary', zoom: 2, dx: 24, make: () => proj('jarofjanuary', ELEMENT.FROST, { size: 9 }) },
+        { label: 'beehive', zoom: 2, dx: 24, make: () => proj('beehive', null, { vx: 0 }) },
         { label: 'wand', zoom: 2, dx: 24, make: () => proj('wand', ELEMENT.FROST) },
         { label: 'hostile: bone arrow', zoom: 2, dx: 24, make: () => ({ shots: [{ id: 1, kind: 'bonearrow', x: 0, y: -24, vx: -380, vy: 0, deflected: false }] }) },
         { label: 'hostile, deflected', zoom: 2, dx: 24, make: () => ({ shots: [{ id: 1, kind: 'bonearrow', x: 0, y: -24, vx: 532, vy: 0, deflected: true }] }) },
@@ -929,6 +947,7 @@ export const CLOSEUPS = [
         { label: 'pool: frost', zoom: 1.2, w: 1.3, make: () => ({ areas: [{ id: 2, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.FROST }] }) },
         { label: 'pool: blight', zoom: 1.2, w: 1.3, make: () => ({ areas: [{ id: 3, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.BLIGHT }] }) },
         { label: 'pool: storm', zoom: 1.2, w: 1.3, make: () => ({ areas: [{ id: 7, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.STORM }] }) },
+        { label: 'pool: bees', zoom: 1.2, w: 1.3, make: () => ({ areas: [{ id: 9, kind: 'pool', x: 0, y: 0, r: 100, ttl: 3, element: null }] }) },
         { label: 'pool: radiant', zoom: 1.2, w: 1.3, make: () => ({ areas: [{ id: 8, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.RADIANT }] }) },
       ],
     ],

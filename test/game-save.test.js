@@ -1,6 +1,7 @@
 // The save: a new one, the camp actions that change it, mission results, and keeping it between sessions.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { CLASS, SLOT } from '../src/shared/contracts.js';
 import { createRng, hash32 } from '../src/shared/rng.js';
 import { CLASSES } from '../src/data/classes.js';
@@ -836,6 +837,15 @@ test('save: items are put in order on load', () => {
   assert.deepEqual([fixedBow.slot, fixedBow.classId, fixedBow.legendary, fixedBow.name], ['primary', 'fletcher', null, 'Odd Bow']);
   assert.deepEqual(loaded.save.stash.find((item) => item.uid === 'i10').affixes, [{ id: 'goldFind', value: 0.1 }], 'a fine item keeps one bonus');
   assert.equal(loaded.save.merchant.items.length, 6, 'the shelf holds six');
+});
+
+test('save: one made when there were 42 bases and 25 bonuses loads with every item as it was, from storage and from its code', () => {
+  const old = JSON.parse(readFileSync(new URL('./fixtures/save-of-42-bases.json', import.meta.url), 'utf8'));
+  assert.equal(new Set(old.save.stash.map((item) => item.base)).size, 42);
+  const loaded = loadSave(memoryStorage({ [SAVE_KEY]: JSON.stringify(old.save) }));
+  assert.equal(loaded.status, 'loaded');
+  assert.deepEqual(loaded.save, old.save);
+  assert.deepEqual(importSave(old.code).save, old.save);
 });
 
 test('save: mission records with unusable names are dropped on load', () => {

@@ -39,7 +39,9 @@ const LOOKS = {
   greataxe: { box: [-16, -28, 16, 23], spin: 11, grow: 16, sweep: 24, draw: (c, K) => W.greatAxe(c, K) },
   hammer: { box: [-13, -21, 12, 16], spin: 9, grow: 10, sweep: 16, draw: (c, K) => W.hammer(c, K) },
   pot: { box: [-19, -32, 19, 12], spin: 5, grow: 9, draw: (c, K, col) => W.firepot(c, K, col) },
+  jar: { box: [-18, -18, 18, 18], spin: 5, grow: 9, draw: (c, K) => W.jar(c, K) },
   keg: { box: [-13, -28, 19, 14], draw: (c, K) => W.keg(c, K) },
+  hive: { box: [-19, -16, 19, 14], draw: (c, K) => W.hive(c, K) },
   orb: { box: [-15, -15, 28, 15], turn: true, tip: 0, grow: 8, draw: (c, K, col, element) => W.orb(c, K, col, element) },
   smoke: { box: [-36, -36, 36, 36], spin: 1.2, grow: 34, least: 0.3, thins: true, draw: (c, K, col) => W.smoke(c, K, col) },
   strike: { box: [-26, -26, 152, 26], turn: true, tip: 0, draw: (c, K, col, element) => W.strike(c, K, col, element) },
@@ -49,14 +51,14 @@ const LOOKS = {
 };
 
 // What each weapon family throws. The first rows are the families in src/data/items.js (a heavy's family is its kind),
-// class by class; then what the simulation sends that is not a weapon; the hammer has no base yet. An id the data does
-// not know is read as a family, then as a look, then drawn plainly.
+// class by class; then what the simulation sends that is not a weapon; then the bases that look like nothing else in
+// their family. An id the data does not know is read as a family, then as a look, then drawn plainly.
 const FAMILY_LOOK = new Map(Object.entries({
-  shortbow: 'arrow', longbow: 'arrow', crossbow: 'bolt', handaxe: 'axe', greataxe: 'greataxe',
+  shortbow: 'arrow', longbow: 'arrow', crossbow: 'bolt', handaxe: 'axe', greataxe: 'greataxe', hammer: 'hammer',
   wand: 'orb', staff: 'orb', censer: 'smoke', javelin: 'javelin', dart: 'dart', harpoon: 'harpoon',
   lob: 'pot', bolt: 'spear', placed: 'keg',
   volley: 'rain', wave: 'wave', cataclysm: 'strike', bonearrow: 'bone',
-  hammer: 'hammer',
+  jarofjanuary: 'jar', beehive: 'hive',
 }));
 const lookByKind = new Map();
 function lookOf(kind, hostile) {
@@ -65,7 +67,7 @@ function lookOf(kind, hostile) {
   let look = lookByKind.get(memo);
   if (look) return look;
   const family = familyOf(key);
-  look = LOOKS[FAMILY_LOOK.get(family)] || (Object.prototype.hasOwnProperty.call(LOOKS, family) ? LOOKS[family] : null)
+  look = LOOKS[FAMILY_LOOK.get(key) || FAMILY_LOOK.get(family)] || (Object.prototype.hasOwnProperty.call(LOOKS, family) ? LOOKS[family] : null)
     || (hostile ? LOOKS.bone : LOOKS.arrow);
   if (lookByKind.size > 256) lookByKind.clear(); // only ever a handful; a guard against a flood of made-up kinds
   lookByKind.set(memo, look);
@@ -128,7 +130,7 @@ function sprite(g, look, element, danger, step, steps, left, trail) {
     }
     if (col && look.turn && look.tip) { // its element, gathered at the point
       glow(c, -look.tip + 2, 0, 9, col[0], 0.8, 'source-over'); glow(c, -look.tip + 10, 0, 20, col[0], 0.5, 'source-over', 0.2);
-    } else if (col && look.spin && look.name !== 'pot' && look.name !== 'smoke') glow(c, 0, -look.box[3] * 0.4, 16, col[0], 0.6, 'source-over');
+    } else if (col && look.spin && look.name !== 'pot' && look.name !== 'jar' && look.name !== 'smoke') glow(c, 0, -look.box[3] * 0.4, 16, col[0], 0.6, 'source-over');
     c.save(); look.draw(c, K, col, element); c.restore();
   };
   const box = [Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1];
@@ -240,7 +242,7 @@ export function drawProjectiles(g, projectiles, left, right) {
     const look = lookOf(p.kind, false);
     const k = look.grow && p.size > 0 ? clamp(p.size / look.grow, look.least || 0.8, 2.2) : 1;
     if (look.thins) g.ctx.globalAlpha = clamp(1.25 - 0.45 * k, 0.3, 1);
-    place(g, look, p, idNum(p.id), Math.abs(k - 1) < 0.06 ? 1 : k, p.element, null, look !== LOOKS.rain && look !== LOOKS.strike && look !== LOOKS.wave && look !== LOOKS.keg);
+    place(g, look, p, idNum(p.id), Math.abs(k - 1) < 0.06 ? 1 : k, p.element, null, look !== LOOKS.rain && look !== LOOKS.strike && look !== LOOKS.wave && look !== LOOKS.keg && look !== LOOKS.hive);
     if (look.thins) g.ctx.globalAlpha = 1;
   }
 }

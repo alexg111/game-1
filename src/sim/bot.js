@@ -6,6 +6,7 @@
 // Tests drive whole missions with it; so can browser smoke tests.
 
 import { ENEMY, MISSION_STATE, PICKUP } from '../shared/contracts.js';
+import { weaponReach } from '../shared/math.js';
 import { hash32 } from '../shared/rng.js';
 import { ENEMIES, SPAWNER, bodyHeight } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
@@ -135,10 +136,11 @@ export function botInput(view, stats) {
   const weapon = stats ? stats.primary : null;
   const shotSpeed = weapon ? weapon.speed : SHOT_SPEED;
   const shotDrop = weapon && weapon.path === 'arc' ? weapon.gravity : 0; // a lobbed weapon is aimed by the simulation itself
-  const range = weapon ? Math.min(RANGE, shotSpeed * weapon.life * (shotDrop > 0 ? 0.75 : 0.92)) : RANGE;
+  const range = weapon ? Math.min(RANGE, weaponReach(weapon) * (shotDrop > 0 ? 0.75 : 0.92)) : RANGE;
   const standOff = Math.min(STAND_OFF, range * 0.6);
-  const tooHigh = shotDrop > 0 ? Math.min(TOO_HIGH, 0.35 * shotSpeed * shotSpeed / shotDrop) : TOO_HIGH;
-  const airJump = !stats || stats.airJumps > 0; // without one, a tap in the air would only spoil the next jump
+  const falls = weapon && weapon.path !== 'straight' ? weapon.gravity : 0;
+  const tooHigh = falls > 0 ? Math.min(TOO_HIGH, 0.35 * shotSpeed * shotSpeed / falls) : TOO_HIGH;
+  const airJump = !stats || stats.airJumps > 0 || stats.airMove === 'updraft'; // without one, a tap in the air would only spoil the next jump
   const tick = Math.round(view.t * 60);
   const press = tick % 4 < 2; // a held button only counts once, so buttons are tapped on this rhythm
   const eyeY = me.y - MUZZLE_Y;

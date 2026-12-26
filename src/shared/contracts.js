@@ -116,8 +116,8 @@ export const FX = Object.freeze({
  * @property {number} moveSpeed        px/s
  * @property {number} jumpSpeed        px/s
  * @property {number} airJumps
- * @property {'dash'|'slide'|'slam'} groundMove
- * @property {'none'|'glide'|'airDash'} airMove
+ * @property {'dash'|'slide'|'slam'|'sprint'|'blink'|'stomp'} groundMove  what the boots do. dash, slide, sprint, blink: the dodge button, on the ground; slam: down, in the air; stomp: by itself, on coming down on a head. With the last two the dodge button dashes
+ * @property {'none'|'glide'|'airDash'|'hover'|'updraft'|'dive'} airMove  what the cloak does. glide, hover: jump held in the air; updraft: jump pressed in the air, once there are no air jumps left; airDash, dive: the dodge button in the air
  * @property {number} dodgeCooldown    seconds
  * @property {number} critChance       0..1
  * @property {number} critMult
@@ -140,6 +140,7 @@ export const FX = Object.freeze({
  * @property {number} dmgAirborne      multiplier while the hero is off the ground
  * @property {number} dmgFullHealth    multiplier while the hero is at full health
  * @property {number} dmgHighFervor    multiplier while Fervor is at step 4 or 5
+ * @property {number} dmgLowHealth     multiplier while the hero is below 40% health
  * @property {number} closeRangeBonus  multiplier against targets within 120 px (Reaver trait)
  * @property {boolean} attackWhileDodging  (Fletcher trait)
  * @property {number} elementLast      multiplier on how long the hero's elemental effects last (Hexer trait)
@@ -382,7 +383,7 @@ export const FX = Object.freeze({
  * @property {number} x
  * @property {number} y
  * @property {number} [value]   damage, heal or gold amount; for the pickup of an item, its rarity
- * @property {string} [kind]    enemy type, pickup kind, weapon id or ability id
+ * @property {string} [kind]    enemy type, pickup kind, weapon id or ability id; for a dodge or a jump, the move (HeroStats.groundMove, airMove)
  * @property {string|null} [element]
  * @property {number} [r]       radius for explosions; for 'heavy', how far the weapon reaches (a bolt's length, otherwise its blast radius)
  * @property {string} [hero]    hero id involved

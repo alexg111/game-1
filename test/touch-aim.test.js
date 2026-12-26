@@ -66,3 +66,9 @@ test('a shield turns to the arrow that will arrive first, while the thumb is off
     'nobody with a shield': aimAt([arrow(800, 380)], BOW),
   })) assert.ok(x > 1000, `${why} changes nothing`);
 });
+
+test('a hammer is thrown at the enemy itself, and only at one it can reach', () => {
+  const hammer = { primary: { mode: 'auto', path: 'lob', speed: 880, life: 2, gravity: 1600 } }; // 484 px
+  assert.equal(createThumbAim()(view([enemy(1, 1400)]), hammer, null, 0).aimX, 1400);
+  assert.equal(createThumbAim()(view([enemy(1, 1600)]), hammer, null, 1).aimX, 1300, 'too far: straight ahead');
+});

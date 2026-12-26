@@ -1,9 +1,10 @@
 // The primary weapon, driven entirely by its WeaponSpec, and the shove.
 
-import { ELEMENT, FX } from '../shared/contracts.js';
+import { ELEMENT, ENEMY, FX } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
 import { emit } from './fx.js';
-import { blastAt, dealDamage } from './hero-damage.js';
+import { bounce } from './hero-body.js';
+import { blastAt, dealDamage, eachTargetInCircle } from './hero-damage.js';
 import { addProjectile } from './projectiles.js';
 
 const T = TUNING;
@@ -77,7 +78,7 @@ export function spawnPrimary(ctx, x, y, angle, charge = 0, blast = null) {
     pierce,
     ricochet: spec.ricochet,
     knockback: spec.knockback,
-    blastRadius: blast ? blast.radius : spec.blastRadius * wide,
+    blastRadius: Math.max(blast ? blast.radius : 0, spec.blastRadius * wide),
     pull: spec.pull,
     pin: spec.pin,
     chill: spec.chill,
@@ -118,6 +119,34 @@ export function sendWave(ctx, dir) {
     kind: 'wave', x: h.x, y: h.y - W.height / 2, vx: dir * W.speed, vy: 0, life: W.life, size: W.height / 2,
     damage: ctx.stats.primary.damage * W.damageMult * slamPower(ctx.stats), pierce: PIERCE_ALL, knockback: W.knockback, cause: 'hit',
   });
+}
+
+/** What the hero's moves did to anybody this tick: a dive that landed, an updraft's gust, heads come down on. */
+export function stepMoves(ctx) {
+  const h = ctx.hero;
+  const { stats } = ctx;
+  if (ctx.dived) {
+    blastAt(ctx, h.x, h.y - 10, T.dive.radius, stats.primary.damage * T.dive.damageMult * slamPower(stats), { knockback: T.dive.knockback, kind: 'dive' });
+  }
+  if (ctx.updraft) {
+    eachTargetInCircle(ctx, h.x, h.y, T.updraft.radius, (e) => {
+      dealDamage(ctx, e, stats.shoveDamage, { knockX: (e.x >= h.x ? 1 : -1) * T.updraft.knockback, cause: 'shove', fromX: h.x });
+    });
+  }
+  if (stats.groundMove === 'stomp' && h.vy > 0 && !h.onGround && !h.down && !ctx.over) stomp(ctx);
+}
+
+/** Come down on a head: whoever it belongs to is hurt and dazed, shield or no shield, and the hero goes back up. */
+function stomp(ctx) {
+  const h = ctx.hero;
+  const { stats } = ctx;
+  const under = ctx.seen.enemies.find((e) => e.type !== ENEMY.PILE && h.fromY <= e.y - e.h && h.y >= e.y - e.h && Math.abs(e.x - h.x) <= (e.w + h.w) / 2);
+  if (!under) return;
+  h.y = under.y - under.h;
+  h.invulnT = Math.max(h.invulnT, T.stomp.immune);
+  bounce(ctx, stats.jumpSpeed * T.stomp.bounce);
+  emit(ctx, FX.JUMP, h.x, h.y, { kind: 'stomp', hero: ctx.heroId });
+  dealDamage(ctx, under, stats.primary.damage * T.stomp.damageMult * slamPower(stats), { cause: 'shove', pin: T.stomp.pin, fromX: h.x });
 }
 
 function shoot(ctx, charge) {

@@ -33,6 +33,11 @@ export const SOUNDS = {
   bow: { level: 0.16, max: 2, layers: string(205) },
   archer: { level: 0.16, max: 1, placed: true, layers: string(140) },
   axe: { level: 0.12, max: 2, layers: [{ hz: [600, 1000], q: 1.6, decay: 0.24, attack: 0.03, strikes: 2, over: 0.16 }, { hz: [190, 120], decay: 0.1, level: 0.3 }] },
+  hammer: { level: 0.15, max: 1, layers: [ // something heavy goes up, unwillingly, turning over once on the way
+    { hz: [430, 820], q: 1, decay: 0.3, attack: 0.06, strikes: 2, over: 0.2 },
+    { hz: [1500, 800], q: 1.3, decay: 0.24, attack: 0.05, level: 0.6 },
+    { hz: 330, decay: 0.09, level: 0.5 }, { hz: 760, decay: 0.05, level: 0.3 }, // the haft leaving the hand
+  ] },
   wand: { level: 0.13, max: 2, layers: [ // a spark struck, a short bright note, and what is left of it fizzing off
     { hz: [1500, 620], decay: 0.16, level: 0.8 },
     { hz: [3010, 1240], decay: 0.1, level: 0.45 },
@@ -122,6 +127,7 @@ const HEARD = {
   [FX.SHOT]: 'bow',
   [`${FX.SHOT}:handaxe`]: 'axe',
   [`${FX.SHOT}:greataxe`]: 'axe',
+  [`${FX.SHOT}:hammer`]: 'hammer',
   [`${FX.SHOT}:wand`]: 'wand',
   [`${FX.SHOT}:staff`]: 'staff',
   [`${FX.SHOT}:censer`]: 'censer',
@@ -138,6 +144,8 @@ const HEARD = {
   [`${FX.EXPLODE}:pyre`]: null,
   [`${FX.EXPLODE}:rally`]: null,
   [`${FX.EXPLODE}:bulwark`]: 'shove', // a pole going into the ground is much the same as a plank going into somebody
+  [`${FX.EXPLODE}:hammer`]: 'shove',
+  [`${FX.EXPLODE}:dive`]: 'shove',
   [FX.JUMP]: 'jump',
   [FX.DODGE]: 'dodge',
   [FX.SHOVE]: 'shove',

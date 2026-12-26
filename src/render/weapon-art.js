@@ -5,6 +5,7 @@
 import { mix, rgba, lighten } from './art/color.js';
 import { MAT, pattern } from './art/tex.js';
 import { ellipse, fold, glow, paint, poly, rrect, spline, strand, unitScale } from './art/paint.js';
+import { bee } from './art/items-parts.js';
 import { billow, fireball, soft } from './bits.js';
 import { BURN } from './particles.js';
 import { makeCanvas } from './sprites.js';
@@ -174,6 +175,30 @@ export function firepot(ctx, K, col) {
   });
   paint(ctx, K, spline([[-3.4, -7.4], [-3.8, -10.6], [0, -12], [3.8, -10.4], [3.4, -7.4]], true, 0.5), { col: C.linen, box: [-3.9, -12, 3.9, -7.4], kind: 'ball', tex: MAT.linen, ao: 0.7, bounce: false });
   tongue(ctx, 0, -10, 12, col ? col[0] : '#ff8a2a', '#fff3c0');
+}
+
+/** A jar of last winter, centred, tied down with a scrap of cloth. */
+export function jar(ctx, K) {
+  const C = K.pal;
+  glow(ctx, 0, 1, 17, '#cfeaff', 0.45, 'source-over');
+  const P = spline([[-5.4, -7, 0.3], [-9, -2.6], [-9.2, 6], [-6.6, 10, 0.4], [6.6, 10, 0.4], [9.2, 6], [9, -2.6], [5.4, -7, 0.3]], true, 0.6);
+  paint(ctx, K, P, {
+    col: '#7fb0ce', box: [-9.4, -7, 9.4, 10], kind: 'ball', ao: 0.6, gloss: 0.8, tex: [['mottle', 0.2, 'overlay', 0.3]],
+    detail: (c) => { c.fillStyle = '#f4f9fb'; c.fill(spline([[-10, 4], [-3, 1.4], [3, 4], [10, 0.6], [10, 11, 0.2], [-10, 11, 0.2]], true, 0.5)); c.fillStyle = 'rgba(255,255,255,0.9)'; for (const [x, y] of [[-5, -3], [-1, -5], [3, -2.4], [6, -4], [-3, 0], [1, 1]]) { c.beginPath(); c.arc(x, y, 0.7, 0, Math.PI * 2); c.fill(); } },
+    over: (c) => { c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 0.9; c.lineCap = 'round'; c.beginPath(); c.moveTo(-7, -2); c.quadraticCurveTo(-8, 2, -7, 6); c.stroke(); },
+  });
+  paint(ctx, K, spline([[-7, -6.4], [-5, -10], [0, -12], [5, -10], [7, -6.2], [2, -7.4], [-2, -6.4]], true, 0.6), { col: C.woolRed, box: [-7, -12, 7, -6], kind: 'ball', tex: MAT.linen, ao: 0.6 });
+}
+
+/** A straw hive, centred, and the first of whoever lives in it. */
+export function hive(ctx, K) {
+  const straw = '#d2a550';
+  [10.6, 11, 9.8, 7.4, 4].forEach((w, i) => {
+    const y = 9 - i * 4.8;
+    paint(ctx, K, rrect(-w, y - 3, w * 2, 6, 3), { col: i % 2 ? straw : mix(straw, '#7a5420', 0.12), box: [-w, y - 3, w, y + 3], kind: 'cyl', axis: 'x', tex: MAT.linen, ao: 0.6, detail: (c) => { c.strokeStyle = 'rgba(84,54,24,0.7)'; c.lineWidth = 0.7; c.beginPath(); for (let x = -w + (i % 2) * 2; x < w; x += 4) { c.moveTo(x, y - 3); c.lineTo(x + 1.4, y + 3); } c.stroke(); } });
+  });
+  ctx.fillStyle = '#1a100c'; ctx.beginPath(); ctx.arc(0, 8, 3.2, Math.PI, 0); ctx.lineTo(3.2, 12); ctx.lineTo(-3.2, 12); ctx.fill();
+  for (const [x, y, a] of [[-14, -4, -0.6], [13, -9, 2.5], [4, 6, 0.4]]) bee(ctx, x, y, a, 0.9);
 }
 
 /** A powder keg, centred: small, tarred, hooped, and lit. */
