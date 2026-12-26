@@ -2,8 +2,10 @@
 // audio to play on. The sounds are data (sounds.js), made into samples once, at the first tap (synth.js).
 import { SOUNDS, soundFor } from './sounds.js';
 import { RATE, render } from './synth.js';
+import { clamp } from '../shared/math.js';
 
-const GAIN = 2; // from the levels in sounds.js to a comfortable phone; the limiter takes care of the peaks
+const GAIN = 1.8; // from the levels in sounds.js to a comfortable phone; the limiter takes care of the peaks
+const TRIM = 0.85; // the limiter lets the first edge of a big moment through: this leaves it room
 const STUCK_MS = 1000; // an iPhone can leave audio stopped for good after a call or a trip to another app
 
 /** @param {() => AudioContext} open */
@@ -20,8 +22,11 @@ export function createSound(open = () => new AudioContext()) {
     if (ctx) ctx.close().catch(() => {});
     ctx = open();
     const limiter = ctx.createDynamicsCompressor(); // a busy moment is held down instead of crackling
-    Object.entries({ threshold: -10, knee: 6, ratio: 20, attack: 0.002, release: 0.15 }).forEach(([k, v]) => { limiter[k].value = v; });
-    limiter.connect(ctx.destination);
+    Object.entries({ threshold: -14, knee: 6, ratio: 20, attack: 0, release: 0.15 }).forEach(([k, v]) => { limiter[k].value = v; });
+    const trim = ctx.createGain();
+    trim.gain.value = TRIM;
+    limiter.connect(trim);
+    trim.connect(ctx.destination);
     out = ctx.createGain();
     out.gain.value = level * GAIN;
     out.connect(limiter);
@@ -39,8 +44,8 @@ export function createSound(open = () => new AudioContext()) {
     ctx.resume().catch(() => {});
   }
 
-  function play(name, wait = 0) {
-    const { max, vary = 0.08 } = SOUNDS[name];
+  function play(name, wait = 0, side = 0) {
+    const { max, vary = 0.08, placed } = SOUNDS[name];
     if (!level || !ctx || ctx.state !== 'running' || playing[name] >= max) return;
     const count = playing;
     count[name] = (count[name] || 0) + 1;
@@ -48,13 +53,22 @@ export function createSound(open = () => new AudioContext()) {
     source.buffer = buffers[name];
     source.playbackRate.value = 1 + (Math.random() * 2 - 1) * vary; // no two arrows quite alike
     source.onended = () => { count[name]--; };
-    source.connect(out);
+    let to = out;
+    if (placed) {
+      to = ctx.createStereoPanner();
+      to.pan.value = clamp(side, -0.8, 0.8); // never all in one ear: a hand may be over that end of the phone
+      to.connect(out);
+    }
+    source.connect(to);
     source.start(ctx.currentTime + wait);
   }
 
   return {
-    /** Play what a frame brought. The same frame drawn again, as while paused, is not heard again. */
-    react(events) {
+    /**
+     * Play what a frame brought. The same frame drawn again, as while paused, is not heard again.
+     * @param {(x:number) => number} [across]  where a world x is on the screen: -1 its left edge, 1 its right
+     */
+    react(events, across = () => 0) {
       if (!events || events === seen) return;
       seen = events;
       const heard = {};
@@ -62,7 +76,7 @@ export function createSound(open = () => new AudioContext()) {
         const name = soundFor(event);
         if (!name) continue;
         heard[name] = (heard[name] || 0) + 1;
-        play(name, (heard[name] - 1) * 0.03); // several at once land one after another, not as one louder one
+        play(name, (heard[name] - 1) * 0.03, across(event.x)); // several at once land one after another, not as one louder one
       }
     },
     /** How loud. A change is answered with one arrow at the new volume. */

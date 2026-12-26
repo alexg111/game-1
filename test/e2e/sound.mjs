@@ -29,7 +29,7 @@ async function measure({ classId, sound }) {
   const db = (x) => Math.round(200 * Math.log10(x || 1e-9)) / 10;
   /** `feed(player, tick)` hands over events; every tick() is one step of game time. */
   async function record(seconds, feed) {
-    const real = new OfflineAudioContext(1, RATE * seconds, RATE);
+    const real = new OfflineAudioContext(2, RATE * seconds, RATE);
     let now = 0;
     let live = [];
     let most = 0;
@@ -42,7 +42,7 @@ async function measure({ classId, sound }) {
         return source;
       },
     };
-    for (const make of ['createGain', 'createDynamicsCompressor', 'createBuffer']) ctx[make] = (...args) => real[make](...args);
+    for (const make of ['createGain', 'createDynamicsCompressor', 'createStereoPanner', 'createBuffer']) ctx[make] = (...args) => real[make](...args);
     const player = createSound(() => ctx);
     player.set(sound);
     player.tap();
@@ -53,12 +53,14 @@ async function measure({ classId, sound }) {
     });
     for (const { source } of live) done.push(source);
     for (const source of done) source.onended = null;
-    const out = (await real.startRendering()).getChannelData(0);
-    const peak = out.reduce((p, x) => Math.max(p, Math.abs(x)), 0);
+    const both = await real.startRendering();
+    const out = both.getChannelData(0);
+    const [left, right] = [out, both.getChannelData(1)].map((ear) => ear.reduce((p, x) => Math.max(p, Math.abs(x)), 0));
+    const peak = Math.max(left, right);
     const loud = [];
     for (let i = 0; i + RATE * 0.4 <= out.length; i += RATE * 0.4) loud.push(db(Math.sqrt(out.subarray(i, i + RATE * 0.4).reduce((s, x) => s + x * x, 0) / (RATE * 0.4))));
     loud.sort((a, b) => a - b);
-    return { peak, most, median: loud[loud.length >> 1], busy: loud[Math.floor(loud.length * 0.9)], max: loud.at(-1) };
+    return { peak, left, right, most, median: loud[loud.length >> 1], busy: loud[Math.floor(loud.length * 0.9)], max: loud.at(-1) };
   }
 
   if (classId) {
@@ -72,7 +74,8 @@ async function measure({ classId, sound }) {
       for (let i = 0; i < 320 * 60 && !hero.result(); i++) {
         session.step({ h: botInput(view, stats) }, DT);
         view = hero.view();
-        player.react(view.events);
+        const me = view.heroes[0].x;
+        player.react(view.events, (x) => (x - me) / 550);
         tick();
       }
     });
@@ -85,6 +88,9 @@ async function measure({ classId, sound }) {
   };
   const out = {};
   for (const name of Object.keys(SOUNDS)) out[name] = await record(6, (player, tick) => { for (let i = 0; i < 60; i++) tick(); player.react([heard[name]]); }); // (the limiter needs a moment to settle)
+  const everything = Object.values(heard).flatMap((event) => [event, event, event]);
+  out.crush = await record(62, (player, tick) => { for (let i = 1; i < 60 * 60; i++) { tick(); if (i % 90 === 0) player.react([...everything]); } }); // each time a little different
+  out.archer.far = await record(6, (player, tick) => { for (let i = 0; i < 60; i++) tick(); player.react([heard.archer], () => -3); });
   return out;
 }
 
@@ -93,7 +99,11 @@ async function numbers() {
   await page.goto(`http://localhost:${port}/src/audio/sounds.js`); // any page from here will do
   const full = { volume: 1, muted: false };
   const [each, muted, fletcher, reaver] = await Promise.all([{ sound: full }, { sound: { volume: 1, muted: true } }, { classId: 'fletcher', sound: full }, { classId: 'reaver', sound: full }].map((o) => page.evaluate(measure, o)));
-  for (const [name, { peak, max }] of Object.entries(each)) check(peak > 0.05 && peak < 1, `${name} is heard, and does not clip (peak ${peak.toFixed(2)}, ${max} dB)`);
+  const { crush, ...sounds } = each;
+  check(crush.peak < 1, `every sound at its limit at once, 39 times over, does not clip (peak ${crush.peak.toFixed(2)}, ${crush.most} at once)`);
+  for (const [name, { peak, max }] of Object.entries(sounds)) check(peak > 0.05 && peak < 1, `${name} is heard, and does not clip (peak ${peak.toFixed(2)}, ${max} dB)`);
+  const { far } = each.archer;
+  check(far.left > far.right * 2 && far.right > 0.05, `an archer off to the left is heard from the left (${far.left.toFixed(2)} against ${far.right.toFixed(2)})`);
   check(Object.values(muted).every(({ peak }) => peak === 0), 'mute silences every one of them');
   for (const [who, m] of Object.entries({ fletcher, reaver })) {
     check(m.peak < 1, `a ${who}'s whole mission at full volume does not clip (peak ${m.peak.toFixed(2)}, at most ${m.most} sounds at once)`);
