@@ -1,9 +1,9 @@
 # Handoff: where the work stands
 
-Written on 26 December 2026 for whoever continues, human or model. Read `CLAUDE.md` first, then this file. For
-anything visual, read `docs/art/README.md` (the look) and `docs/art/HOW.md` (how it is made). Private links (the plan
-doc, the playable preview, the design canvas) are not in this repository: they are in the plan doc's Build briefs tab,
-under "Handoff".
+Written on 26 December 2026 for whoever continues, human or model. The public page is https://alexg111.github.io/game-1/,
+served by GitHub Pages from `main`. Read `CLAUDE.md` first, then this file. For anything visual, read
+`docs/art/README.md` (the look) and `docs/art/HOW.md` (how it is made). Private links (the plan doc, the playable
+preview, the design canvas) are not in this repository: they are in the plan doc's Build briefs tab, under "Handoff".
 
 ## What exists
 
@@ -33,12 +33,17 @@ or the blue hour).
 
 ## Next steps, in order
 
-1. The owner's view of the new look in motion. The difficulty is settled for now.
-2. The owner chooses how close the camera sits. Realistic figures are slimmer than the cartoon ones and read smaller.
-   Moving closer changes how far a player sees, so it was not changed. If it is: `VIEW_W` and `VIEW_H` in
-   `src/shared/contracts.js` are the logical view, and the HUD is laid out in the same units, so a zoom belongs in
-   `src/render/camera.js` and `renderer.js`, not in those constants.
-3. The rest of the plan: the co-op connection decision, then online co-op, then content to v1.
+v1 is the solo game; online co-op is the first big update after it (`docs/DECISIONS.md`, 33). The briefs are in the
+plan doc's Build briefs tab.
+
+1. Finish the first mission (Brief 1, "Still open"): its length, how close the camera sits, and the frame rate on a real
+   laptop. All three need the owner. Realistic figures are slimmer than the cartoon ones and read smaller; moving closer
+   changes how far a player sees, so it was not changed. If it is: `VIEW_W` and `VIEW_H` in `src/shared/contracts.js`
+   are the logical view, and the HUD is laid out in the same units, so a zoom belongs in `src/render/camera.js` and
+   `renderer.js`, not in those constants.
+2. Sound effects (Brief 3).
+3. Content to v1 (Brief 4), starting with the rest of the Barrowfields.
+4. After v1: the co-op connection decision, then online co-op (Brief 5).
 
 ## Known rough edges in the art
 
@@ -60,7 +65,7 @@ or the blue hour).
 
 ## Waiting on the owner
 
-- GitHub Pages is still off, so there is no public link. It is switched on in the repository's settings
-  (Pages, deploy from a branch, `main`, root).
+- Whether taps still land in the wrong place on an iPhone after loading, turning or coming back. A likely fix is in
+  `src/main.js` (`settle`); it could only be checked in Chromium, which never shows the fault.
 - `CLAUDE.md` links to the private plan doc. Only the owner can open it, but the address is visible here.
 - The co-op connection and the final name are still to decide (see the plan).
