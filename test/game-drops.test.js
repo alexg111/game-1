@@ -344,7 +344,7 @@ test('drops: the mission chest holds one item per star', () => {
 });
 
 test('drops: each star\'s item is rarer than the last one\'s floor', () => {
-  const least = [3, 3, 3];
+  const least = [4, 4, 4];
   const most = [0, 0, 0];
   for (let seed = 1; seed <= 3000; seed++) {
     rollMissionChest({ stars: 3, ilvl: 10, classId: 'fletcher', seed }).forEach((item, k) => {
@@ -353,7 +353,7 @@ test('drops: each star\'s item is rarer than the last one\'s floor', () => {
     });
   }
   assert.deepEqual(least, [0, 1, 2], 'first star: anything; second: fine or better; third: rare or better');
-  assert.deepEqual(most, [3, 3, 3]);
+  assert.deepEqual(most, [4, 4, 4], 'and any of them can be a legendary');
 });
 
 test('chest: a boss beaten for the first time adds one item, epic or better, and changes nothing else in the chest', () => {

@@ -48,6 +48,7 @@ export function fervorKill(ctx) {
 
 /** The hero took a hit: fall back to the start of the step below. */
 export function fervorHit(ctx) {
+  if (ctx.stats.perks.steadyFervor) return;
   const f = ctx.fervor;
   f.points = F.steps[Math.max(0, f.step - 1)];
   restep(ctx);

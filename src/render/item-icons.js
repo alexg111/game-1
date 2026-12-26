@@ -1,8 +1,8 @@
-// Pictures of items for the camp: one painting for each of the bases in src/data/items.js.
+// Pictures of items for the camp: one painting for each of the bases in src/data/items.js, and for each legendary.
 //
 //   drawItemIcon(canvas, baseId, { rarity, size })
 //
-//   baseId   an item base's id; one this file has no painting of gets a plainer relative (by family, then by slot)
+//   baseId   an item base's id, or a legendary's; one this file has no painting of gets a plainer relative (by family, then by slot)
 //   rarity   0..4: from rare up, a soft light in that rarity's colour lies behind the thing. May be left out
 //   size     the canvas's width in CSS pixels, for a caller that has just measured it; by default it is read here
 //

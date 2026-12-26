@@ -1,9 +1,10 @@
 // The hero's own projectiles: arrows, axes, lobbed pots, kegs, volley arrows. Simulated hero-side against the
 // enemies this hero currently sees (shooter-side hits).
 
+import { ELEMENT } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
 import { solidAt, oneWayLanding, segmentBoxEntry } from './level.js';
-import { blastAt, dealDamage, shieldBlocks } from './hero-damage.js';
+import { blastAt, dealDamage, eachTargetInCircle, shieldBlocks } from './hero-damage.js';
 import { addPool } from './pools.js';
 
 const T = TUNING;
@@ -11,6 +12,9 @@ const SPLIT_FAN = (40 * Math.PI) / 180; // split projectiles spread over this an
 const SPLIT_LIFE = 0.35;
 const RETURN_LIFE = 3;
 const CATCH = 30; // a returning projectile this close to the hero's chest is back in hand
+const SKIP = { vx: 260, vy: 430 }; // px/s: how a hammer that skips leaves the ground again
+const HANG_REACH = 14; // px past its own edge that something hanging in the air still touches
+const ORBIT = { speed: 5, flat: 0.75, size: 9, every: 0.5 }; // radians a second round the hero, a little flattened; one enemy is hit at most this often by each coin
 let hitT = 0; // where along its step the last firstHit() struck
 
 /**
@@ -31,10 +35,16 @@ export function addProjectile(ctx, p) {
     split: 0, // perk: extra projectiles on the first hit
     returns: false, // perk: flies back to the hero instead of vanishing, once
     returning: false,
+    // legendary powers (HeroPerks), each null when there is none
+    calls: null, critBlast: null, // on its first hit or landing
+    skips: null, hearsay: null, // after a burst
+    lingers: null, hangT: 0, tickT: 0, // at the end of its flight
+    orbit: null, // the angle of something going round the hero
     ...p,
   };
   full.pierceMax = full.pierce;
   full.speed = Math.hypot(full.vx, full.vy);
+  full.lifeMax = full.life;
   full.net = { id: full.id, kind: full.kind, x: full.x, y: full.y, vx: full.vx, vy: full.vy, size: full.size, element: full.element };
   ctx.projectiles.push(full);
   return full;
@@ -99,6 +109,108 @@ function seekFrom(ctx, p) {
   }
 }
 
+/** Powers callDown and critBlast: what a projectile's first hit, or its landing, sets off besides. */
+function setOff(ctx, p, x, y, target) {
+  const { calls, critBlast } = p;
+  if (calls) {
+    p.calls = null;
+    blastAt(ctx, x, y, calls.radius, p.damage * calls.mult, { element: ELEMENT.STORM, power: 1, knockback: 0, kind: 'lightning' });
+  }
+  if (critBlast && target) {
+    p.critBlast = null;
+    blastAt(ctx, x, y, critBlast.radius, p.damage * critBlast.mult, { element: p.element, power: p.power, knockback: p.knockback, kind: 'remark' });
+  }
+}
+
+/** Another of the same after a burst, worth `mult` of it. */
+const again = (ctx, p, x, y, vx, vy, mult, more) => addProjectile(ctx, {
+  kind: p.kind, x, y, vx, vy, gravity: p.gravity, life: p.lifeMax, size: p.size, damage: p.damage * mult, crit: p.crit, knockback: p.knockback,
+  blastRadius: p.blastRadius, element: p.element, power: p.power, chill: p.chill, cause: p.cause, lands: p.lands, ...more,
+});
+
+/** A primary has burst at (x, y), on `target` or on the ground: powers skips and hearsay carry it on from there. */
+function burst(ctx, p, x, y, target) {
+  explode(ctx, p, x, y);
+  setOff(ctx, p, x, y, target);
+  const { skips, hearsay } = p;
+  if (skips && skips.n > 0) {
+    again(ctx, p, x, y - 4, (p.vx < 0 ? -1 : 1) * SKIP.vx, -SKIP.vy, skips.mult, { skips: { ...skips, n: skips.n - 1 }, hits: target ? [target.id] : null });
+  }
+  if (hearsay && hearsay.n > 0 && target) {
+    const told = [...(p.hits || []), target.id];
+    let next = null;
+    let best = hearsay.radius;
+    for (const e of ctx.seen.enemies) {
+      const d = Math.hypot(e.x - x, e.y - e.h / 2 - y);
+      if (d < best && !told.includes(e.id)) { best = d; next = e; }
+    }
+    if (next) {
+      const dx = (next.x - x) / best;
+      const dy = (next.y - next.h / 2 - y) / best;
+      again(ctx, p, x, y, dx * p.speed, dy * p.speed, hearsay.mult, { hearsay: { ...hearsay, n: hearsay.n - 1 }, hits: told });
+    }
+  }
+}
+
+/** The end of a projectile's flight: it hangs there (power lingers), turns back (perk returning), or is done. Returns whether there is more of it. */
+function flightOver(p, afterHit) {
+  if (p.lingers && !p.returning && p.hangT === 0) {
+    p.hangT = p.lingers.time;
+    p.tickT = p.lingers.every;
+    p.vx = 0;
+    p.vy = 0;
+    return true;
+  }
+  if (!p.returns || p.returning) return false;
+  turnBack(p, afterHit);
+  return true;
+}
+
+/** Power lingers: spinning where its flight ended, it hits whatever touches it at every tick. */
+function stepHanging(ctx, p) {
+  p.hangT -= ctx.dt;
+  p.tickT -= ctx.dt;
+  if (p.tickT <= 1e-9) {
+    p.tickT += p.lingers.every;
+    eachTargetInCircle(ctx, p.x, p.y, p.size + HANG_REACH, (e) => {
+      dealDamage(ctx, e, p.damage * p.lingers.mult, { element: p.element, power: p.power, chill: p.chill, crit: p.crit, cause: 'blast', fromX: p.x });
+    });
+  }
+  if (p.hangT > 1e-9) return true;
+  p.lingers = null;
+  return flightOver(p, false);
+}
+
+/** Power orbitGold: one more coin goes round the hero; with as many as there may be, the oldest starts its time again. */
+export function orbitCoin(ctx, power) {
+  const coins = ctx.projectiles.filter((p) => p.orbit !== null);
+  if (coins.length >= power.max) {
+    coins.reduce((a, b) => (b.life < a.life ? b : a)).life = power.time;
+    return;
+  }
+  const angle = coins.length > 0 ? coins[coins.length - 1].orbit + (Math.PI * 2) / power.max : 0;
+  addProjectile(ctx, { kind: 'orbitgold', x: ctx.hero.x, y: ctx.hero.y, orbit: angle, reach: power.radius, life: power.time, size: ORBIT.size, damage: ctx.stats.primary.damage * power.mult, tickT: ORBIT.every });
+}
+
+function stepOrbit(ctx, p) {
+  const h = ctx.hero;
+  p.orbit += ORBIT.speed * ctx.dt;
+  p.x = h.x + Math.cos(p.orbit) * p.reach;
+  p.y = h.y - h.h / 2 + Math.sin(p.orbit) * p.reach * ORBIT.flat;
+  p.life -= ctx.dt;
+  p.tickT -= ctx.dt;
+  if (p.tickT <= 0) { // whoever it has hit can be hit again
+    p.tickT += ORBIT.every;
+    p.hits = null;
+  }
+  eachTargetInCircle(ctx, p.x, p.y, p.size, (e) => {
+    if (p.hits && p.hits.includes(e.id)) return;
+    (p.hits ||= []).push(e.id);
+    dealDamage(ctx, e, p.damage, { cause: 'hit', fromX: h.x, x: p.x, y: p.y });
+  });
+  return p.life > 0 && !h.down;
+}
+
 /** Perk: turn a spent projectile round. After a hit it will not strike that target again; after its full range it strikes everything again. */
 function turnBack(p, afterHit) {
   p.returning = true;
@@ -143,6 +255,8 @@ function stepPlaced(ctx, p) {
 
 function stepOne(ctx, p) {
   if (p.fuse >= 0) return stepPlaced(ctx, p);
+  if (p.orbit !== null) return stepOrbit(ctx, p);
+  if (p.hangT > 0) return stepHanging(ctx, p);
   const dt = ctx.dt;
   const x0 = p.x;
   const y0 = p.y;
@@ -169,11 +283,9 @@ function stepOne(ctx, p) {
     const hx = x0 + (p.x - x0) * hitT;
     const hy = y0 + (p.y - y0) * hitT;
     if (p.blastRadius > 0) {
-      explode(ctx, p, hx, hy);
-      if (!p.returns) return false;
+      burst(ctx, p, hx, hy, target);
       p.hits = [target.id];
-      turnBack(p, true);
-      return true;
+      return flightOver(p, true);
     }
     const blocked = shieldBlocks(target, x0, p.cause);
     dealDamage(ctx, target, p.damage, {
@@ -182,12 +294,9 @@ function stepOne(ctx, p) {
     });
     if (p.hits === null) p.hits = [];
     p.hits.push(target.id);
+    setOff(ctx, p, hx, hy, target);
     if (p.split > 0 && !blocked) splitOff(ctx, p, target, hx, hy);
-    if (p.pierce <= 0 || blocked) {
-      if (!p.returns || p.returning) return false;
-      turnBack(p, true);
-      return true;
-    }
+    if (p.pierce <= 0 || blocked) return flightOver(p, true);
     p.pierce -= 1;
     p.damage *= 1 + p.worsens;
   }
@@ -201,20 +310,14 @@ function stepOne(ctx, p) {
     if (solid) {
       const fromAbove = y0 <= solid.y0;
       if (p.blastRadius > 0) {
-        if (fromAbove) explode(ctx, p, p.x, solid.y0);
-        else explode(ctx, p, x0, y0);
-        if (!p.returns) return false;
-        p.x = x0;
-        p.y = y0;
-        turnBack(p, false);
-        return true;
+        if (fromAbove) burst(ctx, p, p.x, solid.y0, null);
+        else burst(ctx, p, x0, y0, null);
       }
-      if (p.ricochet <= 0) {
-        if (!p.returns) return false;
+      setOff(ctx, p, x0, y0, null);
+      if (p.blastRadius > 0 || p.ricochet <= 0) {
         p.x = x0;
         p.y = y0;
-        turnBack(p, false);
-        return true;
+        return flightOver(p, false);
       }
       if (fromAbove) p.vy = -Math.abs(p.vy);
       else if (y0 >= solid.y1) p.vy = Math.abs(p.vy);
@@ -228,10 +331,7 @@ function stepOne(ctx, p) {
     }
   }
 
-  if (p.life <= 0) {
-    if (!p.returns || p.returning) return false;
-    turnBack(p, false);
-  }
+  if (p.life <= 0 && !flightOver(p, false)) return false;
   return p.x > -80 && p.x < level.width + 80 && p.y > -3000;
 }
 

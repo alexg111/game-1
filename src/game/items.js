@@ -1,10 +1,11 @@
 // The item generator, and what the camp screens need to show, sort and sell an item.
-// An item is a base (data/items.js), a rarity and rolled bonuses (data/affixes.js). All rolls come from the
-// seeded generator passed in, so every drop can be reproduced.
+// An item is a base (data/items.js), a rarity and rolled bonuses (data/affixes.js), and a legendary is one of the twenty
+// in data/legendaries.js besides. All rolls come from the seeded generator passed in, so every drop can be reproduced.
 
 import { itemScale, rewardScale } from '../shared/scaling.js';
 import { BASES, BASE_BY_ID, ITEM_SLOTS, SLOT_NAMES } from '../data/items.js';
 import { AFFIXES, AFFIX_BY_ID } from '../data/affixes.js';
+import { LEGENDARIES, LEGENDARY_BY_ID } from '../data/legendaries.js';
 import { affixMods, affixRange, baseMods, clampLevel, describeMod, heavyAt, plainNumber, rollAffixValue, weaponAt } from './modifiers.js';
 import { SELL_BASE } from './pacing.js';
 
@@ -14,8 +15,8 @@ export const RARITY_ODDS = Object.freeze([0.55, 0.28, 0.12, 0.045, 0.005]);
 export const AFFIX_COUNT = Object.freeze([0, 1, 2, 3, 3]);
 /** Display names by rarity index. */
 export const RARITY_NAMES = Object.freeze(['Common', 'Fine', 'Rare', 'Epic', 'Legendary']);
-/** Legendaries do not exist yet: a legendary roll becomes an epic. */
-export const MAX_RARITY = 3;
+const EPIC = 3;
+const LEGENDARY = 4;
 /** How often each slot comes up among mixed drops. */
 export const SLOT_WEIGHTS = Object.freeze({ primary: 24, heavy: 10, helm: 13, armor: 13, boots: 11, cloak: 11, trinket: 18 });
 /** Three in four primaries that drop are for the class being played. */
@@ -28,14 +29,14 @@ const BASES_BY_SLOT = Object.freeze(Object.fromEntries(ITEM_SLOTS.map((slot) => 
 
 const clampRarity = (rarity) => {
   const n = Math.round(Number(rarity));
-  return Number.isFinite(n) ? Math.min(MAX_RARITY, Math.max(0, n)) : 0;
+  return Number.isFinite(n) ? Math.min(LEGENDARY, Math.max(0, n)) : 0;
 };
 
 /**
- * Roll a rarity from the baseline odds. A legendary roll becomes an epic for now.
+ * Roll a rarity from the baseline odds.
  * @param {{next:function():number}} rng
  * @param {number} [floor]  lowest rarity allowed; anything rolled below it is lifted to it (elites, chests)
- * @returns {number} index into RARITY, 0 to MAX_RARITY
+ * @returns {number} index into RARITY
  */
 export function rollRarity(rng, floor = 0) {
   let roll = rng.next();
@@ -47,7 +48,7 @@ export function rollRarity(rng, floor = 0) {
       break;
     }
   }
-  return Math.min(MAX_RARITY, Math.max(rarity, clampRarity(floor)));
+  return Math.max(rarity, clampRarity(floor));
 }
 
 function pickBase(rng, slot, classId) {
@@ -92,8 +93,8 @@ export function itemName(base, affixes, prefixFirst = true) {
  * @param {string} options.classId       class the drop is for: three in four primaries are this class's
  * @param {ReturnType<import('../shared/rng.js').createRng>} options.rng  seeded generator; advanced by the rolls
  * @param {string} [options.slot]        force a slot: one of ITEM_SLOTS ('trinket1' and 'trinket2' count as 'trinket')
- * @param {number} [options.rarity]      force a rarity index; 4 (legendary) becomes 3 (epic)
- * @param {string} [options.base]        force a base id
+ * @param {number} [options.rarity]      force a rarity index
+ * @param {string} [options.base]        force a base id; asked for a legendary of a base that has none, it is an epic
  * @param {string} [options.uid]         id to give the item; otherwise a temporary one, replaced when a save takes it in
  * @returns {import('../shared/contracts.js').Item}
  */
@@ -110,10 +111,18 @@ export function generateItem({ ilvl, classId, rng, slot, rarity, base, uid }) {
     chosen = pickBase(rng, kind, classId);
   }
   const level = clampLevel(ilvl);
-  const rolledRarity = rarity === undefined ? rollRarity(rng) : clampRarity(rarity);
+  let rolledRarity = rarity === undefined ? rollRarity(rng) : clampRarity(rarity);
+  let legendary = null;
+  if (rolledRarity === LEGENDARY) { // one of its kind, and for a primary of its class: that has been decided above
+    const pool = LEGENDARIES.filter((entry) => (base === undefined ? BASE_BY_ID[entry.base].slot === chosen.slot && BASE_BY_ID[entry.base].classId === chosen.classId : entry.base === base));
+    if (pool.length > 0) {
+      legendary = rng.pick(pool);
+      chosen = BASE_BY_ID[legendary.base];
+    } else rolledRarity = EPIC;
+  }
   const affixes = pickAffixes(rng, chosen, AFFIX_COUNT[rolledRarity]);
   const rolled = affixes.map((affix) => ({ id: affix.id, value: rollAffixValue(affix, level, rng.next()) }));
-  const name = itemName(chosen, affixes, affixes.length === 1 ? rng.chance(0.5) : true);
+  const name = legendary ? legendary.name : itemName(chosen, affixes, affixes.length === 1 ? rng.chance(0.5) : true);
   return {
     uid: uid !== undefined ? String(uid) : `g${rng.int(0, 0xffffffff).toString(36)}`,
     base: chosen.id,
@@ -122,9 +131,15 @@ export function generateItem({ ilvl, classId, rng, slot, rarity, base, uid }) {
     rarity: rolledRarity,
     ilvl: level,
     affixes: rolled,
-    legendary: null,
+    legendary: legendary && legendary.id,
     name,
   };
+}
+
+/** The legendary an item is, or null: its id has to be a real one, and to belong on the item's base. */
+export function legendaryOf(item) {
+  const entry = item && item.legendary ? LEGENDARY_BY_ID[item.legendary] : undefined;
+  return entry && entry.base === item.base && item.rarity === LEGENDARY ? entry : null;
 }
 
 /** The rolled bonuses of an item that this build knows, as [affix, value] pairs. Junk entries are skipped. */
@@ -185,13 +200,14 @@ function affixLines(affix, value, slot) {
  * Everything a card for an item shows, numbers written plainly. Never throws: something that is not an
  * item this build knows comes back with a name and no lines.
  * @param {import('../shared/contracts.js').Item} item
- * @returns {{name:string, rarityName:string, slotName:string, lines:string[], flavor:string}}
+ * @returns {{name:string, rarityName:string, slotName:string, lines:string[], power:string|null, flavor:string}}
+ *   power: what a legendary does that nothing else does
  */
 export function describeItem(item) {
   const base = item && typeof item === 'object' ? BASE_BY_ID[item.base] : undefined;
   if (!base) {
     const name = item && typeof item.name === 'string' && item.name ? item.name : 'Unknown item';
-    return { name, rarityName: RARITY_NAMES[0], slotName: '', lines: [], flavor: '' };
+    return { name, rarityName: RARITY_NAMES[0], slotName: '', lines: [], power: null, flavor: '' };
   }
   const ilvl = clampLevel(item.ilvl);
   const lines = [];
@@ -203,18 +219,20 @@ export function describeItem(item) {
     if (line) lines.push(line);
   }
   for (const [affix, value] of known) lines.push(...affixLines(affix, value, base.slot));
+  const legendary = legendaryOf(item);
   return {
     name: typeof item.name === 'string' && item.name ? item.name : base.name,
     rarityName: RARITY_NAMES[clampRarity(item.rarity)],
     slotName: SLOT_NAMES[base.slot],
     lines,
-    flavor: base.flavor,
+    power: legendary && legendary.mods.map(describeMod).join('. '),
+    flavor: (legendary || base).flavor,
   };
 }
 
 /**
  * One number for sorting and comparing items: 100 for a common item of level 1, 8% more per item level,
- * and 9% to 15% more per bonus depending on how well it rolled. 0 for something that is not an item.
+ * 9% to 15% more per bonus depending on how well it rolled, and 15% more for a legendary power. 0 for something that is not an item.
  * @param {import('../shared/contracts.js').Item} item
  */
 export function itemPower(item) {
@@ -227,6 +245,7 @@ export function itemPower(item) {
     const roll = max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 1;
     quality += 0.6 + 0.4 * roll;
   }
+  if (legendaryOf(item)) quality += 1;
   return Math.round(100 * itemScale(ilvl) * (1 + 0.15 * quality));
 }
 

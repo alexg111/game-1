@@ -99,6 +99,12 @@ export const SOUNDS = {
     { hz: 1960, at: 0.09, decay: 0.2, level: 0.35 },
     { hz: 3150, at: 0.09, decay: 0.12, level: 0.2 },
   ] },
+  treasure: { level: 0.34, max: 1, vary: 0, layers: [ // a lid coming open on something that has been waiting: three small bells, going up
+    { hz: 330, decay: 0.1, level: 0.5 }, { hz: 900, q: 0.8, decay: 0.07, level: 0.5 },
+    { hz: 988, at: 0.05, decay: 0.5, level: 0.6 }, { hz: 2470, at: 0.05, decay: 0.25, level: 0.2 },
+    { hz: 1319, at: 0.14, decay: 0.55, level: 0.7 }, { hz: 3297, at: 0.14, decay: 0.3, level: 0.2 },
+    { hz: 1976, at: 0.24, decay: 0.8, level: 0.8 }, { hz: 1984, at: 0.24, decay: 0.7, level: 0.4 }, { hz: 4940, at: 0.24, decay: 0.3, level: 0.15 },
+  ] },
   hurt: { level: 0.6, max: 1, layers: [ // a thump, and the armour it landed on
     { hz: [160, 75], decay: 0.28, level: 0.8 },
     { hz: 520, decay: 0.32, level: 0.7 },
@@ -146,11 +152,14 @@ const HEARD = {
   [`${FX.EXPLODE}:bulwark`]: 'shove', // a pole going into the ground is much the same as a plank going into somebody
   [`${FX.EXPLODE}:hammer`]: 'shove',
   [`${FX.EXPLODE}:dive`]: 'shove',
+  [`${FX.EXPLODE}:ward`]: 'shove',
+  [`${FX.EXPLODE}:remark`]: null,
   [FX.JUMP]: 'jump',
   [FX.DODGE]: 'dodge',
   [FX.SHOVE]: 'shove',
   [FX.PICKUP]: 'pocket',
   [`${FX.PICKUP}:gold`]: 'coin',
+  [FX.TREASURE]: 'treasure',
   [FX.HERO_HURT]: 'hurt',
   [FX.TOLL]: 'toll',
 };

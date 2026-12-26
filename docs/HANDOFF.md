@@ -14,7 +14,7 @@ A single-player slice, playable from title to camp and back, all of it in the lo
 - sound effects made by code (`src/audio`), with mute and volume in the camp and on the pause screen;
 - four classes (Fletcher, Reaver, Hexer, Warden), each with a trait, an ability, three families of weapon and three
   branches of talents;
-- loot (68 item bases, each with its own painting, and 40 bonuses), a merchant, a camp with loadout, talents,
+- loot (68 item bases, each with its own painting, 40 bonuses and 20 legendaries), a merchant, a camp with loadout, talents,
   merchant and save tabs;
 - saves in the browser, with export and import codes.
 
@@ -44,9 +44,9 @@ plan doc's Build briefs tab.
 2. Sound effects (Brief 3) are built, by numbers and not by ear. The owner's verdict on them, on a real iPhone, is open.
 3. Content to v1 (Brief 4). Its first batch, the rest of the Barrowfields, is built; the owner has not played it yet.
    `docs/DECISIONS.md`, 39 to 47, lists what was decided. Its second batch, the Hexer and the Warden, is built too (48 to
-   60), and nobody but a bot has played them. Its third batch, the rest of the items, is built but for the legendaries (61
-   to 66). Batch 4 adds chests and shrines to these missions: each file in
-   `src/data/missions` says at the top which spots were kept free for them.
+   60), and nobody but a bot has played them. Its third batch, the rest of the items and the 20 legendaries, is built too
+   (61 to 75), and has been measured, looked at and tested, but not played by a person. Batch 4 adds chests and shrines to
+   these missions: each file in `src/data/missions` says at the top which spots were kept free for them.
 4. After v1: the co-op connection decision, then online co-op (Brief 5).
 
 ## Known rough edges in the art
@@ -68,6 +68,9 @@ plan doc's Build briefs tab.
 - A new item base needs a row in `src/data/items.js`, a painter named after its id in one of `src/render/art/items-*.js`,
   and a line in `PLACED` in `art/items.js`. In play it looks and sounds like its family, unless `projectiles.js` and
   `sounds.js` say otherwise.
+- A new legendary needs a row in `src/data/legendaries.js`; its power as a field of `HeroPerks` (and of `NO_PERKS`) in
+  `contracts.js`, a branch where it happens in `src/sim`, and its wording in `src/game/modifiers.js`; and a painter named
+  after its id in `src/render/art/items-legends.js`. `node tools/measure-legendaries.mjs` says what it is worth.
 - Judgment calls are listed in `docs/DECISIONS.md` and the `docs/decisions-*.md` files. Add to them.
 
 ## Waiting on the owner

@@ -1,0 +1,297 @@
+// The legendaries. Eighteen of them are their ordinary base's picture with whatever makes them themselves painted on, in
+// the frame that picture was painted in (`upright` goes back to the box's); the loaf and the knuckle are pictures of their
+// own.
+
+import { rng } from './rand.js';
+import { rgba, mix, darken, lighten } from './color.js';
+import { MAT, pattern } from './tex.js';
+import { paint, poly, ellipse, rrect, spline, fold, glow } from './paint.js';
+import { coin } from './props.js';
+import { FONT, arrow, flame, grime, leaf, paperTag, rivet, strap, thread, tube } from './items-parts.js';
+
+const TAU = Math.PI * 2;
+
+/** A line of light through points, soft outside and white inside. */
+function light(c, pts, col, core = '#ffffff', w = 1, smooth = false) {
+  const P = smooth ? spline(pts, false, 0.7) : poly(pts, false);
+  c.save();
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  for (const [k, colour, a] of [[5, col, 0.28], [2.8, col, 0.6], [1.5, mix(col, core, 0.5), 0.95], [0.7, core, 1]]) { c.strokeStyle = rgba(colour, a); c.lineWidth = w * k; c.stroke(P); }
+  c.restore();
+}
+/** Four-pointed glints: [x, y, size]. */
+function glints(c, spots, col = '#fff8e0') {
+  c.fillStyle = col;
+  for (const [x, y, s] of spots) { glow(c, x, y, s * 1.6, '#ffe7a0', 0.6); c.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU - Math.PI / 2; const q = i % 2 ? s * 0.2 : s; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fill(); }
+}
+/** Something said, or about to be: a cream bubble `w` by `h` about (x, y), its tail toward (tx, ty). */
+function bubble(c, K, x, y, w, h, tx, ty, inside) {
+  c.save(); c.translate(x, y);
+  const a = Math.atan2(ty - y, tx - x);
+  const at = (d) => [Math.cos(a + d) * w * 0.42, Math.sin(a + d) * h * 0.42];
+  const P = ellipse(0, 0, w / 2, h / 2); P.addPath(poly([at(-0.35), [tx - x, ty - y], at(0.35)]));
+  paint(c, K, P, { col: '#fff6e0', box: [-w / 2, -h / 2, w / 2, h / 2], kind: 'soft', ao: 0.2, shade: 0.5, light: 1.2 });
+  inside(c);
+  c.restore();
+}
+
+// ---- weapons -----------------------------------------------------------------------------------------------------
+
+/** The string is not, strictly, string. */
+export function stormcallersstring(c) {
+  glow(c, -7, 0, 30, '#ffe45a', 0.5);
+  light(c, [[-7, -26], [-11, -18], [-3.6, -11], [-10.6, -3], [-3.4, 5], [-10, 13], [-4.4, 19], [-7, 26]], '#ffd23a', '#ffffff', 1.15);
+  light(c, [[-10.6, -3], [-17, -7], [-15.4, -12]], '#ffd23a', '#fffbe0', 0.7); light(c, [[-3.4, 5], [2.4, 9.4], [0.6, 13]], '#ffd23a', '#fffbe0', 0.7);
+  glints(c, [[-7, -27, 4], [-7, 27, 4]]);
+}
+
+/** One of the bolts has already thought better of it. */
+export function secondthoughts(c, K) {
+  light(c, [[33, -3], [31, -13], [22, -19.6], [8, -21]], '#ffcf6a', '#fff6d8', 0.7, true);
+  c.save(); c.translate(9, -21); c.rotate(Math.PI - 0.04); arrow(c, K, 0, 27, 0, { head: 3.8, vane: 3, vaneLen: 8, w: 2.2, feather: '#f0dcae' }); c.restore();
+  glints(c, [[31, -13, 3], [-19, -20, 2.4]]);
+}
+
+/** With a knocker, for the first half of the joke. */
+export function knockknock(c, K) {
+  const C = K.pal;
+  c.translate(0, -15);
+  paint(c, K, ellipse(-1.6, -2, 7.4, 8.4), { col: C.brass, box: [-9, -10.4, 5.8, 6.4], kind: 'ball', tex: MAT.tin, gloss: 1, ao: 0.6, light: 1.4, detail: (g) => { g.globalAlpha = 0.6; g.fillStyle = pattern(g, 'lichen', 0.12, 3, 3); g.fillRect(-10, -11, 17, 18); } });
+  const ring = []; for (let i = 0; i <= 14; i++) { const a = -0.5 + (i / 14) * (Math.PI + 1); ring.push([-1.6 + Math.cos(a) * 6.4, 1.6 + Math.sin(a) * 8]); }
+  tube(c, K, ring, () => 2.7, mix(C.brass, C.gold, 0.4), { tex: MAT.tin, gloss: 1, light: 1.4 });
+  paint(c, K, ellipse(-1.6, 9.8, 3, 2.6), { col: C.gold, box: [-4.6, 7.2, 1.4, 12.4], kind: 'ball', tex: MAT.tin, gloss: 1, ao: 0.6, light: 1.4 });
+  rivet(c, K, -1.6, -6.4, 1.6, C.brass);
+  for (const [r, a] of [[29, 0.9], [34, 0.55], [39, 0.3]]) { c.strokeStyle = `rgba(255,236,180,${a})`; c.lineWidth = 1.7; c.lineCap = 'round'; c.beginPath(); c.arc(-2, 0, r - 5, -0.34, 0.34); c.stroke(); c.beginPath(); c.arc(2, 0, r - 5, Math.PI - 0.34, Math.PI + 0.34); c.stroke(); }
+}
+
+/** It goes round. */
+export function revolvingdoor(c) {
+  c.translate(0, -11);
+  for (let k = 0; k < 3; k++) {
+    const a0 = k * (TAU / 3) - 0.5;
+    for (let i = 0; i < 14; i++) { c.strokeStyle = rgba(i > 10 ? '#fffbe8' : '#ffdf8e', 0.09 + 0.75 * (i / 14) ** 2); c.lineWidth = 1 + 3.2 * (i / 14); c.lineCap = 'butt'; c.beginPath(); c.arc(0, 0, 23.6 + k * 1.2, a0 + i * 0.1, a0 + (i + 1) * 0.1 + 0.02); c.stroke(); }
+  }
+  glints(c, [[Math.cos(0.9) * 23.6, Math.sin(0.9) * 23.6, 3.6], [Math.cos(3) * 24.8, Math.sin(3) * 24.8, 3.2]]);
+}
+
+/** Something somebody said. */
+export function hearsay(c, K, upright) {
+  upright(() => {
+    c.setLineDash([1.6, 2.4]); c.lineCap = 'round'; c.strokeStyle = 'rgba(255,240,196,0.95)'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(20, -10); c.quadraticCurveTo(30, -2, 22, 5); c.moveTo(19, 14); c.quadraticCurveTo(18, 24, 11, 22); c.stroke(); c.setLineDash([]);
+    for (const [x, y, s] of [[21, 14, 10], [10, 28, 8]]) { glow(c, x, y - s * 0.4, s * 1.5, '#ff9a34', 0.55); flame(c, x, y, s, 0.6); }
+    bubble(c, K, -14, -18, 25, 15, 5, -19, (g) => { g.fillStyle = K.pal.ink; for (const x of [-6, 0, 6]) { g.beginPath(); g.arc(x, 0, 1.6, 0, TAU); g.fill(); } });
+  });
+}
+
+/** With the plug, which nobody has been able to put back. */
+export function plughole(c, K) {
+  const C = K.pal;
+  c.save(); c.translate(-13, 15); c.scale(1, 0.62);
+  for (let k = 0; k < 3; k++) { const pts = []; for (let i = 0; i < 30; i++) { const t = i / 29; const a = k * (TAU / 3) + t * 5.4; pts.push([Math.cos(a) * (2 + 15 * (1 - t)), Math.sin(a) * (2 + 15 * (1 - t))]); } light(c, pts, '#7cc8f2', '#f4fbff', 1.05, true); }
+  c.fillStyle = '#152230'; c.beginPath(); c.arc(0, 0, 4, 0, TAU); c.fill();
+  c.restore();
+  const chain = [[1, -4], [10, 4], [13, 14], [18, 21]];
+  tube(c, K, chain, () => 1.7, C.iron, { tex: MAT.iron, gloss: 1, over: (g, line) => { g.strokeStyle = 'rgba(28,26,36,0.8)'; g.lineWidth = 0.7; line.forEach(([x, y], i) => { if (i % 3 === 0) { g.beginPath(); g.moveTo(x - 1.4, y - 1); g.lineTo(x + 1.4, y + 1); g.stroke(); } }); } });
+  c.save(); c.translate(19, 24.6); c.rotate(0.3);
+  paint(c, K, poly([[-7, -3.6], [7, -3.6], [5.4, 3.8], [-5.4, 3.8]]), { col: '#38343c', box: [-7, -3.6, 7, 3.8], kind: 'cyl', axis: 'y', gloss: 0.8, ao: 0.5, light: 1.4 }); paint(c, K, ellipse(0, -3.6, 7, 2.2), { col: '#4a4650', box: [-7, -5.8, 7, -1.4], kind: 'flat', face: [0, -1], ao: 0.3, light: 1.4 });
+  c.restore();
+}
+
+/** The answer, sealed. */
+export function rightofreply(c, K) {
+  const C = K.pal;
+  c.save(); c.rotate(-0.12);
+  paint(c, K, rrect(-13, -8, 25, 16.4, 0.8), {
+    col: C.paper, box: [-13, -8, 12, 8.4], kind: 'flat', face: [-0.3, -0.6], tex: MAT.linen, ao: 0.3, shade: 0.8,
+    detail: (g) => { grime(g, [-13, -8, 12, 9], 0.4, 0.2, 3); g.strokeStyle = rgba(C.soil, 0.75); g.lineWidth = 0.8; g.beginPath(); g.moveTo(-13, -8); g.lineTo(-0.5, 2.4); g.lineTo(12, -8); g.stroke(); g.strokeStyle = rgba(C.soil, 0.35); g.beginPath(); g.moveTo(-13, 8.4); g.lineTo(-3.4, 0); g.moveTo(12, 8.4); g.lineTo(2.4, 0); g.stroke(); },
+  });
+  paint(c, K, spline([[-0.6, -1.8], [2.6, -1], [3.6, 2], [1.8, 4.8], [-1.4, 5.2], [-3.8, 3.2], [-3.6, 0]], true, 0.7), { col: '#b02a1e', box: [-3.8, -1.8, 3.6, 5.2], kind: 'ball', gloss: 0.9, ao: 0.6, light: 1.4 });
+  c.strokeStyle = 'rgba(255,214,190,0.8)'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(-1.6, 3.2); c.lineTo(1.2, 0.2); c.moveTo(1.2, 0.2); c.lineTo(-0.4, 0.3); c.moveTo(1.2, 0.2); c.lineTo(1.1, 1.8); c.stroke();
+  c.restore();
+  glints(c, [[-15, -10, 3.4], [14.6, 9, 2.8]]);
+}
+
+/** The bell behind the bar, and everybody's last three. */
+export function closingtime(c, K) {
+  const C = K.pal;
+  c.save(); c.translate(-14, 13); c.rotate(-0.34);
+  const bell = spline([[-2.6, -11, 0.3], [2.6, -11, 0.3], [5.6, -6], [6.6, 2], [11, 7.4, 0.3], [-11, 7.4, 0.3], [-6.6, 2], [-5.6, -6]], true, 0.6);
+  paint(c, K, ellipse(1.6, 8.6, 2.6, 2.6), { col: C.ironDark, box: [-1, 6, 4.2, 11.2], kind: 'ball', gloss: 1, ao: 0.5 });
+  paint(c, K, bell, { col: mix(C.brass, C.gold, 0.4), box: [-11, -11, 11, 7.4], kind: 'cyl', axis: 'y', tex: MAT.tin, gloss: 1, ao: 0.6, light: 1.4, detail: (g) => { g.strokeStyle = 'rgba(82,52,18,0.6)'; g.lineWidth = 0.8; for (const y of [-3, 4.4]) { g.beginPath(); g.moveTo(-10, y); g.quadraticCurveTo(0, y + 2.4, 10, y); g.stroke(); } } });
+  tube(c, K, [[0, -11], [0, -16], [0, -21]], (t) => 3.4 + t * 1.6, '#6a3f2c', { gloss: 0.6 });
+  c.restore();
+  c.strokeStyle = 'rgba(255,238,184,0.9)'; c.lineWidth = 1.4; c.lineCap = 'round';
+  for (const [x, y, a] of [[-29, 14, Math.PI], [-1, 22, 0.5]]) for (const r of [3, 6.4]) { c.beginPath(); c.arc(x, y, r, a - 0.7, a + 0.7); c.stroke(); }
+}
+
+/** Whatever is in it, there is a good deal of it, and it has stars. */
+export function bottomlesskeg(c, K) {
+  const hole = ellipse(0, 5, 12.6, 13.4);
+  paint(c, K, ellipse(0, 5, 14.4, 15.2), { col: K.pal.ironDark, box: [-14.4, -10.2, 14.4, 20.2], kind: 'ball', tex: MAT.iron, gloss: 0.8, ao: 0.4 });
+  c.save(); c.clip(hole);
+  const deep = c.createRadialGradient(0, 5, 1, 0, 5, 14); deep.addColorStop(0, '#0a0814'); deep.addColorStop(0.55, '#1c1838'); deep.addColorStop(1, '#4a3a78'); c.fillStyle = deep; c.fillRect(-15, -11, 30, 32);
+  for (let k = 0; k < 2; k++) { const pts = []; for (let i = 0; i < 24; i++) { const t = i / 23; const a = k * Math.PI + t * 4.6; pts.push([Math.cos(a) * 12 * (1 - t * 0.85), 5 + Math.sin(a) * 12.6 * (1 - t * 0.85)]); } light(c, pts, '#8a6ad8', '#e6d8ff', 0.6, true); }
+  const r = rng(9); for (let i = 0; i < 34; i++) { const a = r() * TAU; const q = Math.sqrt(r()) * 12; c.fillStyle = `rgba(255,248,226,${0.4 + r() * 0.6})`; c.beginPath(); c.arc(Math.cos(a) * q, 5 + Math.sin(a) * q, 0.3 + r() * 0.6, 0, TAU); c.fill(); }
+  c.restore();
+  glints(c, [[-4, -1, 2.8], [5, 10, 2.2]]);
+}
+
+/** The same again, with feeling. */
+export function encore(c, K) {
+  const note = (x, y, s, rot) => { c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s); glow(c, 0, 0, 11, '#ffd77a', 0.5); const P = new Path2D(); P.ellipse(-2, 4, 3.4, 2.5, -0.4, 0, TAU); P.rect(0.6, -8, 1.5, 11.6); P.moveTo(0.6, -8); P.quadraticCurveTo(7, -6.4, 6, -0.4); P.quadraticCurveTo(5, -4, 2.1, -4.4); P.closePath(); paint(c, K, P, { col: K.pal.gold, box: [-5.4, -8, 7, 6.5], kind: 'soft', gloss: 1, ao: 0.3, light: 1.5 }); c.restore(); };
+  note(18, 20, 1.15, 0.2); note(27.4, 9, 0.8, -0.1); note(7, 27, 0.75, 0.3);
+  // thrown by somebody who had not understood it was over
+  c.save(); c.translate(-13, -13); c.rotate(-0.5);
+  tube(c, K, [[0, 3], [2, 12], [0, 21]], () => 1.6, '#5a7a34'); leaf(c, K, 1.6, 11, 0.4, 7, '#5f7f3a');
+  for (const [x, y, q, k] of [[-3.4, 0, 4.4, 0.15], [3.4, 0, 4.4, 0.05], [0, 2.4, 4.6, 0], [0, -2.4, 4, 0.1], [0, 0, 2.4, 0.3]]) paint(c, K, ellipse(x, y, q, q * 0.9), { col: darken('#c8322c', k), box: [x - q, y - q, x + q, y + q], kind: 'ball', tex: MAT.wool, ao: 0.6, light: 1.3, castK: 0.6 });
+  c.restore();
+}
+
+// ---- worn --------------------------------------------------------------------------------------------------------
+
+/** First prize. It does not say what for. */
+export function unearnedconfidence(c, K) {
+  const blue = '#3f5fa0';
+  c.save(); c.translate(15, 5.4); c.rotate(0.1);
+  for (const s of [-1, 1]) paint(c, K, poly([[s * 1, 4], [s * 7, 4], [s * 8.4, 20], [s * 5, 17], [s * 1.6, 20]]), { col: darken(blue, 0.1), box: s < 0 ? [-8.4, 4, -1, 20] : [1, 4, 8.4, 20], kind: 'soft', tex: MAT.linen, ao: 0.5 });
+  for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; c.save(); c.rotate(a); paint(c, K, poly([[4, -2.6], [11.4, -2.9], [12.4, 0], [11.4, 2.9], [4, 2.6]]), { col: i % 2 ? blue : lighten(blue, 0.12), box: [4, -2.9, 12.4, 2.9], kind: 'cyl', axis: 'x', tex: MAT.linen, ao: 0.4, castK: 0.5 }); c.restore(); }
+  paint(c, K, ellipse(0, 0, 7.6, 7.6), { col: '#f6ead0', box: [-7.6, -7.6, 7.6, 7.6], kind: 'ball', ao: 0.4, light: 1.2, tex: MAT.linen });
+  c.fillStyle = K.pal.ink; c.font = `900 8px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('1st', 0, 0.8);
+  c.restore();
+  glints(c, [[-24, -21, 4.4], [1.4, -30, 4], [-11.4, -27, 2.6]]);
+}
+
+/** A nib in the band, still wet. */
+export function sharpremark(c, K) {
+  const C = K.pal;
+  c.save(); c.translate(-20, -19); c.rotate(0.86);
+  tube(c, K, [[-16, 0], [-6, 0.6], [6, 0]], (t) => 2.4 + t * 2, '#6a3f2c', { tex: MAT.woodAcross, gloss: 0.7 });
+  paint(c, K, rrect(4, -2.6, 5, 5.2, 0.8), { col: C.brass, box: [4, -2.6, 9, 2.6], kind: 'cyl', axis: 'x', tex: MAT.tin, gloss: 1, ao: 0.4 });
+  paint(c, K, poly([[9, -2.8], [15, -2], [24, 0], [15, 2], [9, 2.8]]), { col: C.gold, box: [9, -2.8, 24, 2.8], kind: 'cyl', axis: 'x', tex: MAT.tin, gloss: 1, ao: 0.4, light: 1.4, over: (g) => { g.strokeStyle = 'rgba(40,24,16,0.85)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(13, 0); g.lineTo(24, 0); g.stroke(); g.beginPath(); g.arc(13, 0, 0.9, 0, TAU); g.stroke(); } });
+  c.restore();
+  glow(c, -4, 0, 12, '#ffcf6a', 0.75);
+  c.strokeStyle = '#fff4cc'; c.lineCap = 'round'; for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.2; c.lineWidth = i % 2 ? 0.8 : 1.5; c.beginPath(); c.moveTo(-4 + Math.cos(a) * 4, Math.sin(a) * 4); c.lineTo(-4 + Math.cos(a) * (i % 2 ? 7.6 : 11), Math.sin(a) * (i % 2 ? 7.6 : 11)); c.stroke(); }
+}
+
+/** The sign, hung where nobody can say they did not see it. */
+export function donotdisturb(c, K) {
+  thread(c, K, [[-11, -20], [-1, 0.6], [11, -20]], K.pal.linen, 1.4, true);
+  c.save(); c.translate(0, 8); c.rotate(-0.07);
+  paint(c, K, rrect(-17, -8.4, 34, 19, 2.4), {
+    col: '#a8372a', box: [-17, -8.4, 17, 10.6], kind: 'flat', face: [-0.3, -0.6], tex: MAT.woodAcross, ao: 0.4, light: 1.2, gloss: 0.4,
+    detail: (g) => { g.strokeStyle = 'rgba(248,232,196,0.85)'; g.lineWidth = 0.9; g.stroke(rrect(-15, -6.4, 30, 15, 1.6)); g.fillStyle = '#fbf0d6'; g.font = `900 6.6px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DO NOT', 0, -1.6); g.fillText('DISTURB', 0, 5.4); grime(g, [-17, -9, 17, 11], 0.35, 0.2, 5); },
+  });
+  c.restore();
+  glints(c, [[-19, -3, 3.2], [19, 16, 2.8]]);
+}
+
+/** A list. One thing on it has not been done. */
+export function unfinishedbusiness(c, K) {
+  c.save(); c.translate(-9.4, 1); c.rotate(-0.13);
+  paint(c, K, poly([[-7, -10], [7, -10.4], [7.4, 11], [4, 10], [0, 11.4], [-4, 10], [-7.2, 11]]), {
+    col: K.pal.paper, box: [-7.2, -10.4, 7.4, 11.4], kind: 'flat', face: [-0.3, -0.6], tex: MAT.linen, ao: 0.3, shade: 0.7,
+    detail: (g) => {
+      g.lineCap = 'round';
+      [-6.4, -2.4, 1.6, 5.8].forEach((y, i) => { g.strokeStyle = 'rgba(42,30,34,0.75)'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(-1.4, y); g.lineTo(4 + (i % 2) * 1.4, y); g.stroke(); g.strokeRect(-5.2, y - 1.3, 2.6, 2.6); if (i < 3) { g.strokeStyle = '#a8281e'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-5.4, y - 0.2); g.lineTo(-4.2, y + 1.2); g.lineTo(-1.8, y - 2.2); g.stroke(); } });
+    },
+  });
+  c.restore();
+  glow(c, -12, 7, 6, '#ffd77a', 0.7);
+  glints(c, [[-13.4, 7, 3.6], [21, -20, 3.4]]);
+}
+
+/** Once was enough. */
+export function quarrymansboots(c, K) {
+  for (const s of [-1, 1]) {
+    light(c, [[s * 12 + 4, 26], [s * 20 + 4, 23.6], [s * 25 + 4, 27.4], [s * 33 + 4, 24.6]], '#ffb347', '#fff4cf', 1);
+    light(c, [[s * 20 + 4, 23.6], [s * 23 + 4, 19]], '#ffb347', '#fff4cf', 0.6);
+    for (const [x, y, q] of [[21, 17, 2.4], [27, 14, 1.8], [30, 20, 2.2], [24, 9, 1.4]]) paint(c, K, poly([[s * x + 4 - q, y + q * 0.6], [s * x + 4 - q * 0.4, y - q], [s * x + 4 + q, y - q * 0.4], [s * x + 4 + q * 0.7, y + q]]), { col: K.pal.stone, box: [s * x + 4 - q, y - q, s * x + 4 + q, y + q], kind: 'ball', tex: MAT.stone, ao: 0.5, light: 1.3 });
+  }
+  glow(c, 4, 27, 30, '#ffb347', 0.55, 'screen', 0.24);
+}
+
+/** A way across. */
+export function steppingstones(c, K) {
+  const C = K.pal;
+  const skull = (x, y, s, tilt) => {
+    c.save(); c.translate(x, y); c.rotate(tilt); c.scale(s, s);
+    paint(c, K, spline([[-6, -1], [-4.6, -5.6], [0, -7], [4.6, -5.6], [6, -1], [4, 2.4], [3.4, 5.4, 0.3], [-3.4, 5.4, 0.3], [-4, 2.4]], true, 0.6), { col: C.bone, box: [-6, -7, 6, 5.4], kind: 'ball', tex: MAT.bone, ao: 0.6, light: 1.3 });
+    c.fillStyle = '#1d1512'; for (const k of [-1, 1]) { c.beginPath(); c.ellipse(k * 2.5, -0.9, 1.7, 1.9, k * 0.2, 0, TAU); c.fill(); } c.beginPath(); c.moveTo(0, 1); c.lineTo(-0.9, 2.8); c.lineTo(0.9, 2.8); c.fill();
+    c.strokeStyle = '#1d1512'; c.lineWidth = 0.6; c.beginPath(); for (const k of [-1.8, 0, 1.8]) { c.moveTo(k, 3.8); c.lineTo(k, 5.4); } c.stroke();
+    c.restore();
+  };
+  skull(-27, 25, 1.12, -0.16); skull(-12, 31, 1.2, 0.1); skull(31, 19, 0.95, 0.24);
+  c.setLineDash([1.6, 2.4]); c.lineCap = 'round'; c.strokeStyle = 'rgba(255,240,196,0.95)'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(-28, 14); c.quadraticCurveTo(-22, 2, -14, 19); c.stroke(); c.setLineDash([]);
+  glints(c, [[-28, 11, 3]]);
+}
+
+/** Hem first. */
+export function cindercloak(c, K) {
+  glow(c, 0, 26, 34, '#ff7a24', 0.6, 'screen', 0.5);
+  for (const [x, y, h, l] of [[-25, 25, 12, -1.6], [-19, 24, 10, 1], [-14.6, 30, 14, -1], [-8, 26, 10, 1.4], [0, 31, 15, 0.6], [7, 26, 10, -1], [14.6, 30, 14, 1.2], [20, 24, 10, -0.6], [25.6, 25, 12, 1.8]]) flame(c, x, y + 1.6, h, l);
+  const r = rng(17); for (let i = 0; i < 18; i++) { const x = -26 + r() * 52; const y = -14 + r() * 30; c.fillStyle = r() < 0.5 ? '#ffd98a' : '#ff9a3c'; c.beginPath(); c.arc(x, y, 0.5 + r() * 0.7, 0, TAU); c.fill(); }
+  fold(c, K, [[-14, 6], [-12, 14], [-15, 20]], 0.9, 0.7);
+}
+
+/** Gone away. Back Tuesday. */
+export function longweekend(c, K) {
+  c.save(); c.translate(24, -18);
+  glow(c, 0, 0, 17, '#ffd34a', 0.7);
+  for (let i = 0; i < 12; i++) { c.save(); c.rotate((i / 12) * TAU); c.fillStyle = '#f2bb3a'; c.beginPath(); c.moveTo(8.4, -1.4); c.lineTo(12.8, 0); c.lineTo(8.4, 1.4); c.fill(); c.restore(); }
+  paint(c, K, ellipse(0, 0, 7.4, 7.4), { col: '#f6c944', box: [-7.4, -7.4, 7.4, 7.4], kind: 'ball', gloss: 0.6, ao: 0.4, light: 1.4 });
+  c.strokeStyle = '#6a4410'; c.lineWidth = 0.9; c.lineCap = 'round'; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * 2.7, -0.6, 1.3, 0.2, Math.PI - 0.2); c.stroke(); } c.beginPath(); c.arc(0, 2, 2, 0.3, Math.PI - 0.3); c.stroke();
+  c.restore();
+  c.save(); c.translate(0, -7); c.scale(1.2, 1.2); paperTag(c, K, 0, 0, -0.08, 28, 10, 'BACK TUES', 4); c.restore();
+}
+
+// ---- trinkets ----------------------------------------------------------------------------------------------------
+
+/** It has been the last one for some time. */
+export function lastloaf(c, K) {
+  const crust = '#b8743a';
+  c.scale(0.92, 0.92); c.translate(-1.6, 1.6);
+  glow(c, 0, 2, 32, '#ffdf96', 0.55);
+  // the cloth it lives in
+  paint(c, K, spline([[-29, 13], [-18, 9], [0, 12], [18, 8], [30, 13], [25, 24], [12, 21.6], [2, 26.6], [-12, 22.6], [-25, 25]], true, 0.6), {
+    col: '#efe4cb', box: [-29, 8, 30, 26.6], kind: 'soft', tex: MAT.linen, ao: 0.5,
+    detail: (g) => { g.lineWidth = 2.4; g.strokeStyle = 'rgba(168,56,42,0.55)'; for (let i = -30; i < 32; i += 7) { g.beginPath(); g.moveTo(i, 4); g.lineTo(i + 2, 30); g.stroke(); } for (const y of [13, 20]) { g.beginPath(); g.moveTo(-30, y); g.quadraticCurveTo(0, y + 4, 31, y); g.stroke(); } },
+  });
+  // the loaf: a cottage tin, risen over the top of itself
+  const loaf = spline([[-24, 15, 0.3], [-25, 4], [-28, -4], [-23, -14], [-9, -18.6], [6, -18.4], [17, -14], [20, -5], [17, 3], [17.4, 15.6, 0.3], [0, 18]], true, 0.6);
+  paint(c, K, loaf, {
+    col: crust, box: [-28, -18.6, 20, 18], kind: 'ball', ao: 0.7, light: 1.35, gloss: 0.4, tex: [['mottle', 0.2, 'overlay', 0.6], ['blotch', 0.1, 'multiply', 0.45], ['grain', 0.09, 'overlay', 0.3]],
+    detail: (g) => {
+      const b = g.createLinearGradient(0, 18, 0, 2); b.addColorStop(0, 'rgba(238,200,140,0.7)'); b.addColorStop(1, 'rgba(238,200,140,0)'); g.fillStyle = b; g.fillRect(-29, 0, 50, 20);
+      for (const x of [-18, -8, 2]) { g.fillStyle = 'rgba(244,214,156,0.9)'; g.fill(spline([[x, -16], [x + 4, -11], [x + 5, -4], [x + 2, -9], [x - 2, -14]], true, 0.6)); g.strokeStyle = 'rgba(84,42,16,0.6)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(x - 1, -16); g.quadraticCurveTo(x + 4.6, -11, x + 5.4, -4); g.stroke(); }
+      g.strokeStyle = 'rgba(84,42,16,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-26, -1); g.quadraticCurveTo(-4, 5, 18, 0); g.stroke();
+    },
+  });
+  // the cut end, and another slice where there was none
+  const cut = (x, y, rot, k) => {
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(k, k);
+    const P = spline([[-6.6, 13, 0.3], [-6.8, 1], [-9, -5], [-6, -12.6], [0, -14.4], [6, -12.6], [9, -5], [6.8, 1], [6.6, 13, 0.3]], true, 0.6);
+    paint(c, K, P, { col: '#f4dfae', box: [-9, -14.4, 9, 13], kind: 'flat', face: [-0.2, -0.5], ao: 0.4, tex: [['mottle', 0.14, 'overlay', 0.6]], detail: (g) => { const r = rng(5); g.fillStyle = 'rgba(176,126,66,0.45)'; for (let i = 0; i < 26; i++) { g.beginPath(); g.ellipse(-7 + r() * 14, -11 + r() * 22, 0.5 + r() * 0.8, 0.4 + r() * 0.5, r() * 3, 0, TAU); g.fill(); } } });
+    c.strokeStyle = crust; c.lineWidth = 1.7; c.stroke(P); c.strokeStyle = 'rgba(84,42,16,0.45)'; c.lineWidth = 0.5; c.stroke(P);
+    c.restore();
+  };
+  cut(17, 1.6, 0.04, 1); cut(27, 8, 0.42, 0.94);
+  // steam, though nobody has lit an oven
+  c.lineCap = 'round'; for (const [x, w] of [[-14, 1.6], [-4, 2], [6, 1.5]]) { c.strokeStyle = 'rgba(255,250,232,0.5)'; c.lineWidth = w; c.beginPath(); c.moveTo(x, -21); c.bezierCurveTo(x - 4, -25, x + 5, -28, x + 1, -33); c.stroke(); }
+}
+
+/** His, still. */
+export function misersknuckle(c, K) {
+  const C = K.pal;
+  const gold = mix(C.gold, C.brass, 0.2);
+  const orbit = (front) => { for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + 0.35; if ((Math.sin(a) > 0) !== front) continue; c.save(); c.translate(Math.cos(a) * 26, 1 + Math.sin(a) * 10.4 - Math.cos(a) * 6); c.rotate(Math.cos(a) * 0.5); const s = 0.72 + 0.16 * Math.sin(a); c.scale(s, s); coin(c, K, i); c.restore(); } };
+  c.strokeStyle = 'rgba(255,222,130,0.55)'; c.lineWidth = 1.6; c.setLineDash([5, 3.4]); c.beginPath(); c.ellipse(0, 1, 27, 11.6, -0.22, Math.PI, TAU); c.stroke(); c.setLineDash([]);
+  orbit(false);
+  // three bones of a finger, crooked as if to say come here
+  const bone = (x, y, rot, l, w) => { c.save(); c.translate(x, y); c.rotate(rot); paint(c, K, spline([[-l / 2, -w * 0.9], [-l / 2 + 3, -w * 0.62], [0, -w * 0.46], [l / 2 - 3, -w * 0.6], [l / 2, -w * 0.86], [l / 2 + 1.8, 0], [l / 2, w * 0.86], [l / 2 - 3, w * 0.6], [0, w * 0.46], [-l / 2 + 3, w * 0.62], [-l / 2, w * 0.9], [-l / 2 - 1.8, 0]], true, 0.6), { col: C.bone, box: [-l / 2 - 1.8, -w, l / 2 + 1.8, w], kind: 'cyl', axis: 'x', tex: MAT.bone, ao: 0.7, light: 1.3, detail: (g) => grime(g, [-l, -w, l, w], 0.6, 0.18, l) }); c.restore(); };
+  bone(-3, 18, -1.35, 21, 7); bone(1, -4, -1.6, 17, 6.2); bone(6.4, -19, -0.9, 12, 5);
+  // the ring they could not get off
+  strap(c, K, rrect(-9, 8, 14, 5, 2), [-9, 8, 5, 13], { axis: 'y', col: gold, rust: 0.1, gloss: 1 });
+  paint(c, K, poly([[-6.4, 3.6], [2, 3], [4, 7.4], [-2, 11], [-7.6, 7.8]]), { col: '#a8283a', box: [-7.6, 3, 4, 11], kind: 'ball', gloss: 1, ao: 0.5, light: 1.6, over: (g) => { g.fillStyle = 'rgba(255,232,232,0.8)'; g.beginPath(); g.moveTo(-6, 4.4); g.lineTo(-1, 4); g.lineTo(-3, 6.6); g.fill(); } });
+  c.strokeStyle = 'rgba(255,222,130,0.55)'; c.lineWidth = 1.6; c.setLineDash([5, 3.4]); c.beginPath(); c.ellipse(0, 1, 27, 11.6, -0.22, 0, Math.PI); c.stroke(); c.setLineDash([]);
+  orbit(true);
+}

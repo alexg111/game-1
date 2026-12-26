@@ -1,7 +1,7 @@
 // Plays a realm in order, as a player would: a new save, each mission with whatever the ones before it left the
 // character (levels, the best gear that fits, talents down the first branch), the same mission again after losing it,
 // and an earlier one again when the Belfry wants more stars. The merchant is never used. Reports each mission's
-// first attempts: how many were finished, the length, the downs, the level on arrival and the score.
+// first attempts: how many were finished, the length, the downs, the level on arrival and the score; and the items found.
 // usage: node tools/measure-campaign.mjs [seeds] [strict|weak|mild|plain] [who] [last mission id]
 //   who: a class, several with commas between, or all (the default). hexer:ruin learns that branch of talents first.
 //   strict (the default) is the stand-in for a person that docs/decisions-sim.md, 2, describes; weak is the weaker one.
@@ -66,7 +66,7 @@ function play(save, id, seed, bot, branch) {
   const result = side.result() || side.abandon();
   const chest = result.state === 'complete' ? rollMissionChest({ stars: result.stars, ilvl: mission.level, classId: character.classId, seed, firstBoss: firstBell(save, id) }) : [];
   const { hurtBy } = side.debug.totals;
-  return { result, row: { id, level: character.level, hp: Math.round(stats.maxHealth), weapon: stats.primary.id, state: result.state, min: result.time / 60, downs: result.downs, kills: result.kills, score: result.score, gold: result.gold, xp: result.xp, stars: result.stars, zones, hurtBy }, save: dress(applyMissionResult(save, result, chest).save, branch) };
+  return { result, row: { id, level: character.level, hp: Math.round(stats.maxHealth), weapon: stats.primary.id, state: result.state, min: result.time / 60, downs: result.downs, kills: result.kills, score: result.score, gold: result.gold, xp: result.xp, stars: result.stars, items: [...result.items, ...chest].map((item) => item.rarity), zones, hurtBy }, save: dress(applyMissionResult(save, result, chest).save, branch) };
 }
 
 function campaign(who, seed, bot, last) {
@@ -129,5 +129,7 @@ if (!isMainThread) {
     for (const r of first) for (const [k, n] of Object.entries(r.hurtBy)) hits[k] = (hits[k] || 0) + n / first.length;
     console.log(`   hits taken a run: ${Object.entries(hits).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n.toFixed(1)}`).join(', ')}`);
   }
+  const found = rows.flatMap((r) => r.items);
+  console.log(`items found a campaign: ${(found.length / levels.length).toFixed(0)}, legendaries among them ${(found.filter((r) => r === 4).length / levels.length).toFixed(2)}`);
   console.log(`level after ${last}: ${at(levels, 0.5)} (${at(levels, 0)} to ${at(levels, 1)})`);
 }

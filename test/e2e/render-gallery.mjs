@@ -69,6 +69,8 @@ const SHOTS = [
   ['fx-2', 'scene=fx&page=1&frame=100'],
   ['fx-3', 'scene=fx&page=2&frame=95'],
   ['fx-4', 'scene=fx&page=3&frame=100'],
+  ['fx-5', 'scene=fx&page=4&frame=98'],
+  ['fx-6-legendaries', 'scene=fx&page=5&frame=98'],
   ['hud-01-fresh', 'scene=hud&frame=80'],
   ['hud-02-graves-toll', 'scene=hud&from=130&frame=230'],
   ['hud-03-holdout', 'scene=hud&from=280&frame=380'],

@@ -575,12 +575,15 @@ export const FX_SPOTS_4 = [
 export const FX_SPOTS_5 = [
   ['a mallet lands', 5190], ['an anvil lands', 5320], ['dive', 5470], ['a hive is opened', 5630], ['blink', 5770], ['updraft', 5920], ['stomp', 6020], ['heavy: bellows', 6110],
 ];
+export const FX_SPOTS_6 = [
+  ['a legendary lands', 6570], ['picked up', 6700], ['lightning (legendary)', 6830], ['a remark', 6960], ['the ward', 7080], ['gold in orbit', 7280],
+];
 /** The labels of each page of the fx scene; the camera shows one screen of the stage per page. */
-export const FX_PAGES = [FX_SPOTS, FX_SPOTS_2, FX_SPOTS_3, FX_SPOTS_4, FX_SPOTS_5];
-const FX_HERO_X = [300, 1800, 3500, 4450, 5720]; // where the view's own hero hovers on each page: the camera follows it
+export const FX_PAGES = [FX_SPOTS, FX_SPOTS_2, FX_SPOTS_3, FX_SPOTS_4, FX_SPOTS_5, FX_SPOTS_6];
+const FX_HERO_X = [300, 1800, 3500, 4450, 5720, 6900]; // where the view's own hero hovers on each page: the camera follows it
 
 const FX_STAGE = deepFreeze({
-  id: 'gallery-fx', name: 'Effects', intro: '', type: 'march', realm: 'barrowfields', faction: 'risen', level: 1, width: 7000, groundY: GROUND,
+  id: 'gallery-fx', name: 'Effects', intro: '', type: 'march', realm: 'barrowfields', faction: 'risen', level: 1, width: 8000, groundY: GROUND,
   platforms: [], zones: [{ x0: 0, x1: 2090, spawners: [{ x: 1680, y: GROUND }, { x: 1900, y: GROUND }], mix: {}, tollSize: 0 }],
   start: { x: 60 }, end: { x: 3690 }, stars: [1, 2, 3], decor: { theme: 'barrowfields', seed: 2 },
 });
@@ -648,6 +651,9 @@ function fxScene(frame, page = 0) {
     events.push({ type: FX.JUMP, x: 5920, y, kind: 'updraft', hero: 'h14' });
     events.push({ type: FX.JUMP, x: 6020, y: y - 50, kind: 'stomp', hero: 'h1' });
     events.push({ type: FX.HEAVY, x: 6100 + 30, y: y - 40, kind: 'smithsbellows', element: ELEMENT.FIRE, r: 230, hero: 'h15' });
+    events.push({ type: FX.TREASURE, x: 6570, y, value: 4, hero: 'h1' });
+    events.push({ type: FX.PICKUP, x: 6700, y, kind: PICKUP.ITEM, value: 4, hero: 'h1' });
+    for (const [x, kind, r, element] of [[6830, 'lightning', 80, ELEMENT.STORM], [6960, 'remark', 75, null], [7080, 'ward', 150, null]]) events.push({ type: FX.EXPLODE, x, y: y - 26, r, kind, element, hero: 'h1' });
     if (shown === 2) { events.push({ type: FX.BEAT, x: 3500, y, kind: 'toll' }); events.push({ type: FX.TOLL, x: 3500, y }); }
   }
   if (f === 30) events.push({ type: FX.LAND, x: 1520, y, hero: 'h7' });
@@ -658,9 +664,12 @@ function fxScene(frame, page = 0) {
   ];
   // the shockwave perk: a shove sends a wave along the ground (700 px/s for half a second)
   const projectiles = s < 0.5 ? [{ id: 1, owner: 'h11', kind: 'wave', x: 3060 + 700 * s, y: y - 22, vx: 700, vy: 0, size: 22, element: null }] : [];
+  heroes.push(hero('h16', CLASS.REAVER, 7280, y, { aim: 0 }));
+  for (let i = 0; i < 5; i++) { const a = 5 * s + (i * Math.PI) / 4; projectiles.push({ id: 60 + i, owner: 'h16', kind: 'orbitgold', x: 7280 + Math.cos(a) * 72, y: y - 28 + Math.sin(a) * 54, vx: 0, vy: 0, size: 9, element: null }); }
+  const pickups = [{ id: 9, kind: PICKUP.ITEM, x: 6570, y: y - 6, amount: 0, rarity: 4, ttl: 90 }];
   const areas = [{ id: 5, kind: 'pool', x: 5630, y, r: 130, ttl: Math.max(0.01, 5 - s), element: null }];
   return viewOf(frame, FX_STAGE, {
-    areas, heroes, enemies, spawners, gates, events, projectiles,
+    areas, pickups, heroes, enemies, spawners, gates, events, projectiles,
     hud: hudOf({ hp: 62, fervorStep: round % 2 ? 2 : 3, tollIn: null, gold: 5 * round, kills: round * 3, time: frame * DT }, { spawnersLeft: 1, spawnersTotal: 2, gateOpen: f >= 1 }),
   });
 }

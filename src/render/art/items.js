@@ -1,9 +1,11 @@
 // Every item base's picture: what paints it, by id. drawItemIcon (render/item-icons.js) puts them on canvases.
 // The painters work in whatever space suits the thing; here each is centred and scaled to fill the same box.
 
+import { LEGENDARIES } from '../../data/legendaries.js';
 import { kettleHelm } from './props.js';
 import * as arms from './items-arms.js';
 import * as hexers from './items-hexer.js';
+import * as legends from './items-legends.js';
 import * as wardens from './items-warden.js';
 import * as wardrobe from './items-wardrobe.js';
 import * as weapons from './items-weapons.js';
@@ -45,9 +47,18 @@ const place = (id, painter) => (c, kit) => {
   painter(c, kit);
 };
 
-/** Painters of (ctx, kit) by item base id. The kit is a figure's (KF): the parts of a thing shadow each other. */
-export const ITEM_ART = Object.freeze(Object.fromEntries(
+/** What a legendary is painted over: its base's picture, but for the two that are pictures of their own. */
+const WHOLE = new Set(['lastloaf', 'misersknuckle']);
+
+/** Painters of (ctx, kit) by item base id, and by legendary id. The kit is a figure's (KF): the parts of a thing shadow each other. */
+export const ITEM_ART = Object.fromEntries(
   Object.entries({ ...weapons, ...arms, ...hexers, ...wardens, ...worn, ...wardrobe, ...trinkets, kettlehelm: kettleHelm })
     .filter(([id]) => PLACED[id]) // the rest are parts these files share
     .map(([id, painter]) => [id, place(id, painter)]),
-));
+);
+for (const { id, base } of LEGENDARIES) ITEM_ART[id] = WHOLE.has(id) ? legends[id] : (c, kit) => {
+  const box = c.getTransform();
+  ITEM_ART[base](c, kit);
+  legends[id](c, kit, (draw) => { c.save(); c.setTransform(box); draw(); c.restore(); }); // in the base's own frame, or upright in the box
+};
+Object.freeze(ITEM_ART);

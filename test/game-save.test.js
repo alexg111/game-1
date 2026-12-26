@@ -7,6 +7,7 @@ import { createRng, hash32 } from '../src/shared/rng.js';
 import { CLASSES } from '../src/data/classes.js';
 import { BASE_BY_ID } from '../src/data/items.js';
 import { AFFIX_BY_ID } from '../src/data/affixes.js';
+import { LEGENDARIES } from '../src/data/legendaries.js';
 import { TALENT_BY_ID } from '../src/data/talents.js';
 import { AFFIX_COUNT, generateItem, itemPower, sellValue } from '../src/game/items.js';
 import { computeHeroStats, defaultHeroStats } from '../src/game/stats.js';
@@ -72,7 +73,8 @@ function assertValidSave(save, where = 'save') {
     assert.deepEqual(Object.keys(item).sort(), ['affixes', 'base', 'classId', 'ilvl', 'legendary', 'name', 'rarity', 'slot', 'uid']);
     assert.equal(item.slot, base.slot);
     assert.equal(item.classId, base.classId);
-    assert.ok(Number.isInteger(item.rarity) && item.rarity >= 0 && item.rarity <= 3);
+    assert.ok(Number.isInteger(item.rarity) && item.rarity >= 0 && item.rarity <= 4);
+    assert.equal(item.legendary !== null, item.rarity === 4);
     assert.ok(Number.isInteger(item.ilvl) && item.ilvl >= 1 && item.ilvl <= 30);
     assert.ok(typeof item.name === 'string' && item.name.length > 0);
     assert.ok(typeof item.uid === 'string' && item.uid.length > 0);
@@ -846,6 +848,22 @@ test('save: one made when there were 42 bases and 25 bonuses loads with every it
   assert.equal(loaded.status, 'loaded');
   assert.deepEqual(loaded.save, old.save);
   assert.deepEqual(importSave(old.code).save, old.save);
+});
+
+test('save: a legendary keeps its name and its power through storage and a code; one nobody knows is an epic', () => {
+  const rng = createRng(12);
+  const save = newSave();
+  const legends = LEGENDARIES.map(({ base }, i) => ({ ...generateItem({ ilvl: 6, classId: 'fletcher', rng, base, rarity: 4 }), uid: `i${save.nextUid + i}` }));
+  const full = { ...save, stash: [...save.stash, ...legends], nextUid: save.nextUid + legends.length };
+  assertValidSave(full);
+  assert.deepEqual(loadSave(memoryStorage({ [SAVE_KEY]: JSON.stringify(full) })).save, full);
+  assert.deepEqual(importSave(exportSave(full)).save, full);
+  const read = (over) => sanitizeSave({ ...save, stash: [...save.stash, { ...legends[0], ...over }] }).stash.at(-1);
+  for (const over of [{ legendary: null }, { legendary: 'excalibur' }, { legendary: 'toString' }, { legendary: 'encore' }, { legendary: 7 }]) {
+    assert.deepEqual([read(over).rarity, read(over).legendary, read(over).affixes.length], [3, null, 3], JSON.stringify(over));
+  }
+  assert.equal(read({ rarity: 3 }).legendary, null);
+  assert.equal(read({ rarity: 9 }).rarity, 3);
 });
 
 test('save: mission records with unusable names are dropped on load', () => {

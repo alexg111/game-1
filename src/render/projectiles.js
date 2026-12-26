@@ -16,6 +16,7 @@ import { rgba } from './art/color.js';
 import { bolt } from './art/bows.js';
 import { arrow } from './art/fletcher.js';
 import { glow } from './art/paint.js';
+import { coin } from './art/props.js';
 import * as W from './weapon-art.js';
 
 const TAU = Math.PI * 2;
@@ -45,6 +46,7 @@ const LOOKS = {
   orb: { box: [-15, -15, 28, 15], turn: true, tip: 0, grow: 8, draw: (c, K, col, element) => W.orb(c, K, col, element) },
   smoke: { box: [-36, -36, 36, 36], spin: 1.2, grow: 34, least: 0.3, thins: true, draw: (c, K, col) => W.smoke(c, K, col) },
   strike: { box: [-26, -26, 152, 26], turn: true, tip: 0, draw: (c, K, col, element) => W.strike(c, K, col, element) },
+  coin: { box: [-9, -9, 10, 11], spin: 3, draw: (c, K) => coin(c, K, 1) },
   clod: { box: [-12, -11, 12, 11], spin: 7, draw: (c, K) => W.clod(c, K) },
   ripple: { box: [-24, -30, 40, 22], flip: true, draw: (c, K) => W.ripple(c, K) },
   wave: { box: [-30, -30, 40, 28], flip: true, grow: 22, draw: (c, K) => W.crest(c, K) },
@@ -58,7 +60,7 @@ const FAMILY_LOOK = new Map(Object.entries({
   wand: 'orb', staff: 'orb', censer: 'smoke', javelin: 'javelin', dart: 'dart', harpoon: 'harpoon',
   lob: 'pot', bolt: 'spear', placed: 'keg',
   volley: 'rain', wave: 'wave', cataclysm: 'strike', bonearrow: 'bone',
-  jarofjanuary: 'jar', beehive: 'hive',
+  jarofjanuary: 'jar', beehive: 'hive', orbitgold: 'coin',
 }));
 const lookByKind = new Map();
 function lookOf(kind, hostile) {
@@ -242,7 +244,7 @@ export function drawProjectiles(g, projectiles, left, right) {
     const look = lookOf(p.kind, false);
     const k = look.grow && p.size > 0 ? clamp(p.size / look.grow, look.least || 0.8, 2.2) : 1;
     if (look.thins) g.ctx.globalAlpha = clamp(1.25 - 0.45 * k, 0.3, 1);
-    place(g, look, p, idNum(p.id), Math.abs(k - 1) < 0.06 ? 1 : k, p.element, null, look !== LOOKS.rain && look !== LOOKS.strike && look !== LOOKS.wave && look !== LOOKS.keg && look !== LOOKS.hive);
+    place(g, look, p, idNum(p.id), Math.abs(k - 1) < 0.06 ? 1 : k, p.element, null, look !== LOOKS.rain && look !== LOOKS.strike && look !== LOOKS.wave && look !== LOOKS.keg && look !== LOOKS.hive && look !== LOOKS.coin);
     if (look.thins) g.ctx.globalAlpha = 1;
   }
 }

@@ -6,6 +6,7 @@ import { approach, clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { moveBody, standY } from './level.js';
 import { emit } from './fx.js';
+import { blastAt } from './hero-damage.js';
 import { fervorHit } from './fervor.js';
 
 const T = TUNING;
@@ -25,7 +26,7 @@ export function createHero(stats, mission, level) {
     coyoteT: 0, jumpBufT: 0, airJumpsLeft: stats.airJumps, cutOk: false, airT: 0,
     move: null, // a dash, slide, air dash or dive in progress: { kind, t, time, dir, speed }
     dodgeCd: 0, airDashUsed: false, slamming: false, gliding: false,
-    sprintT: 0, hoverT: 0, updraftAt: 0, fromY: 0,
+    sprintT: 0, hoverT: 0, updraftAt: 0, fromY: 0, stomps: 0,
     invulnT: 0, down: false, downT: 0, out: false, secondWinds: T.secondWind.count,
     anim: 'idle', animT: 0,
   };
@@ -147,7 +148,7 @@ function stepDown(ctx) {
 }
 
 /**
- * Advance the hero's body one tick from its input. Sets ctx.landed, ctx.slamLanded, ctx.dived and ctx.updraft for the attack step.
+ * Advance the hero's body one tick from its input. Sets ctx.landed, ctx.slamLanded, ctx.dived, ctx.updraft and ctx.airJumped for the attack step.
  * @param {Object} ctx hero-side context
  * @param {import('../shared/contracts.js').HeroInput} input
  */
@@ -160,6 +161,7 @@ export function stepBody(ctx, input) {
   ctx.slamLanded = false;
   ctx.dived = false;
   ctx.updraft = false;
+  ctx.airJumped = false;
 
   h.invulnT = Math.max(0, h.invulnT - dt);
   h.dodgeCd = Math.max(0, h.dodgeCd - dt);
@@ -220,6 +222,7 @@ export function stepBody(ctx, input) {
     } else if (h.airJumpsLeft > 0 && !h.onGround) {
       h.airJumpsLeft -= 1;
       jump(ctx, stats.jumpSpeed * T.hero.airJumpMult);
+      ctx.airJumped = true;
     } else if (stats.airMove === 'updraft' && !h.onGround && ctx.t >= h.updraftAt) {
       h.updraftAt = ctx.t + T.updraft.rest;
       jump(ctx, stats.jumpSpeed * T.updraft.speedMult, 'updraft');
@@ -286,6 +289,30 @@ export function healHero(ctx, amount) {
   return healed;
 }
 
+/** Power ward: a hit that comes to nothing, and goes off in the face of whoever is near. Returns whether there was one to spend. */
+function warded(ctx) {
+  const { ward } = ctx.stats.perks;
+  if (!ward || ctx.t < ctx.wardAt) return false;
+  const h = ctx.hero;
+  ctx.wardAt = ctx.t + ward.every;
+  h.invulnT = T.hero.hurtImmune;
+  blastAt(ctx, h.x, h.y - h.h / 2, ward.radius, ctx.stats.primary.damage * ward.mult, { knockback: T.shove.wardKnock, kind: 'ward' });
+  return true;
+}
+
+/** Power lastStand: once a mission, not down after all. Returns whether it was still to be had. */
+function stands(ctx) {
+  const { lastStand } = ctx.stats.perks;
+  if (!lastStand || ctx.stood) return false;
+  const h = ctx.hero;
+  ctx.stood = true;
+  h.hp = h.maxHp * lastStand.healPct;
+  h.invulnT = T.secondWind.immune;
+  ctx.ability.points = ctx.stats.ability.chargeNeeded;
+  emit(ctx, FX.REVIVE, h.x, h.y, { hero: ctx.heroId, value: h.hp });
+  return true;
+}
+
 /**
  * Try to hurt the hero. Nothing happens while down, immune (dodging or just hit) or after the mission ended.
  * @param {Object} ctx
@@ -296,7 +323,7 @@ export function healHero(ctx, amount) {
  */
 export function hurtHero(ctx, amount, fromX, knock = T.hero.hurtKnockX) {
   const h = ctx.hero;
-  if (h.down || h.invulnT > 0 || ctx.over) return false;
+  if (h.down || h.invulnT > 0 || ctx.over || warded(ctx)) return false;
   const damage = amount * (1 - ctx.stats.damageReduction) * ctx.help.taken;
   h.hp -= damage;
   h.invulnT = T.hero.hurtImmune;
@@ -307,7 +334,7 @@ export function hurtHero(ctx, amount, fromX, knock = T.hero.hurtKnockX) {
   h.slamming = false;
   emit(ctx, FX.HERO_HURT, h.x, h.y - h.h / 2, { value: damage, hero: ctx.heroId });
   fervorHit(ctx);
-  if (h.hp <= 0) {
+  if (h.hp <= 0 && !stands(ctx)) {
     h.hp = 0;
     h.down = true;
     h.downT = 0;

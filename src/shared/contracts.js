@@ -33,6 +33,7 @@ export const FX = Object.freeze({
   HERO_HURT: 'heroHurt', HERO_DOWN: 'heroDown', REVIVE: 'revive', HEAL: 'heal', PICKUP: 'pickup',
   ABILITY: 'ability', HEAVY: 'heavy', DODGE: 'dodge', LAND: 'land', JUMP: 'jump',
   TOLL: 'toll', BEAT: 'beat', GATE_OPEN: 'gateOpen', SPAWNER_STAGE: 'spawnerStage', SPAWNER_DEAD: 'spawnerDead',
+  TREASURE: 'treasure', // a legendary item of this hero's has landed on the ground
   SPAWN: 'spawn', FERVOR_UP: 'fervorUp', FERVOR_DOWN: 'fervorDown', MISSION_END: 'missionEnd',
 });
 
@@ -168,7 +169,37 @@ export const FX = Object.freeze({
  * @property {number} pierceGrowth     a primary projectile deals this share more with each enemy it has gone through
  * @property {null|{every:number, mult:number, healPct:number}} rally  every `every` seconds a Bulwark's banner strikes whoever is near it for `mult` x primary damage, and gives the heroes near it healPct of max health
  * @property {boolean} seeking         every strike of Cataclysm falls on an enemy, and its kills charge the next one
+ *
+ * The rest come from legendary items (data/legendaries.js). `mult` is always a share of what the hero's primary deals.
+ * @property {null|{n:number, radius:number, mult:number}} callDown  every nth primary shot brings lightning down on the first thing it meets
+ * @property {null|{n:number, mult:number}} skips  a lobbed primary bounces on from where it burst, n more times, each for `mult` of the damage of the last
+ * @property {null|{time:number, every:number, mult:number}} lingers  at the end of its flight a primary projectile hangs there for `time`, hitting what touches it every `every` seconds
+ * @property {null|{n:number, radius:number, mult:number}} hearsay  a primary that bursts on somebody goes on to the nearest enemy within `radius` who has not had it yet, n times, each for `mult` of the last
+ * @property {null|{reach:number}} drawsIn  the primary's bursts are `reach` times as wide, and pull enemies in instead of pushing them away
+ * @property {null|{mult:number}} riposte  a shot the shield stops is answered with a primary shot of the hero's own, the way it came
+ * @property {null|{n:number, more:number, spread:number}} nthShotFan  every nth primary shot throws `more` projectiles than usual, over at least `spread` degrees
+ * @property {null|{every:number}} heavyRegrow  a heavy charge comes back by itself every so many seconds
+ * @property {null|{delay:number}} heavyEcho  the heavy goes off again by itself, `delay` seconds later
+ * @property {boolean} steadyFervor    being hit costs no Fervor
+ * @property {null|{radius:number, mult:number}} critBlast  the first critical hit of a primary projectile bursts
+ * @property {null|{every:number, radius:number, mult:number}} ward  every so many seconds one hit does nothing to the hero, and throws back whoever is near
+ * @property {null|{healPct:number}} lastStand  once a mission, what would have put the hero down leaves them on this share of health, with the class ability ready
+ * @property {null|{mult:number}} slamWave  a slam sends a wave along the ground both ways
+ * @property {null|{more:number, max:number}} stompChain  each stomp without touching the ground deals this share more than the one before, up to `max` times
+ * @property {null|{radius:number, duration:number, mult:number}} jumpFire  an air jump sets the ground beneath on fire; `mult` a second
+ * @property {number} floatHaste       attack speed added while gliding or hovering
+ * @property {null|{more:number}} sharedFood  food this hero eats heals every hero, and this one by this share more
+ * @property {null|{time:number, max:number, radius:number, mult:number}} orbitGold  gold collected goes round the hero for `time`, at most `max` pieces, hitting what it touches
  */
+
+/** HeroPerks with nothing switched on. */
+export const NO_PERKS = Object.freeze({
+  nthShotBlast: null, returning: false, splitOnHit: 0, critPierce: false, dodgeBurst: 0, lowHealthFrenzy: null, shockwave: false,
+  killBlast: null, thunderclap: null, seeking: false, shieldWall: false, pierceGrowth: 0, rally: null,
+  callDown: null, skips: null, lingers: null, hearsay: null, drawsIn: null, riposte: null, nthShotFan: null,
+  heavyRegrow: null, heavyEcho: null, steadyFervor: false, critBlast: null, ward: null, lastStand: null, slamWave: null, stompChain: null,
+  jumpFire: null, floatHaste: 0, sharedFood: null, orbitGold: null,
+});
 
 /**
  * @typedef {Object} DeathInfo
@@ -210,10 +241,10 @@ export const FX = Object.freeze({
  * @property {string} base      base id from data/items
  * @property {string} slot      'primary'|'heavy'|'helm'|'armor'|'boots'|'cloak'|'trinket'
  * @property {string|null} classId  set for primaries, null otherwise
- * @property {number} rarity    index into RARITY; 4 (legendary) is not generated yet, and a save that holds one reads it as 3
+ * @property {number} rarity    index into RARITY
  * @property {number} ilvl      item level, 1..30
  * @property {{id:string, value:number}[]} affixes  rolled bonuses
- * @property {string|null} legendary  legendary power id, or null
+ * @property {string|null} legendary  for rarity 4, its id in data/legendaries.js; null for everything else
  * @property {string} name      display name
  */
 
@@ -307,9 +338,9 @@ export const FX = Object.freeze({
  * @property {SpawnerView[]} spawners
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
  * @property {{id:number, kind:string, x:number, y:number, vx:number, vy:number, deflected:boolean}[]} shots  hostile projectiles; kind names the look ('bonearrow', or the Sexton's 'clod' and 'ripple')
- * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), the ability id ('volley', 'cataclysm'), or 'wave' for the shockwave perk
+ * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), the ability id ('volley', 'cataclysm'), 'wave' for the shockwave perk, or 'orbitgold' for the coins of the orbitGold power
  * @property {{id:number, kind:string, x:number, y:number, amount:number, rarity:number, ttl:number}[]} pickups  this hero's own pickups; (x, y) is the centre of a 12 px box, so 6 px above what it rests on
- * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null}[]} areas  lingering areas. 'telegraph' (a blast about to happen) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'banner': the foot of a Bulwark's pole, and how far from it heroes are covered. 'volley' and 'cataclysm': the middle of the strip at ground height, r is half its length
+ * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null}[]} areas  lingering areas. 'telegraph' (a blast about to happen) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly; one without an element is a swarm of bees) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'banner': the foot of a Bulwark's pole, and how far from it heroes are covered. 'volley' and 'cataclysm': the middle of the strip at ground height, r is half its length
  * @property {FxEvent[]} events   everything that happened since the previous view() call
  * @property {HudView} hud
  */
@@ -377,12 +408,12 @@ export const FX = Object.freeze({
  * Where (x, y) is, by type: the middle of the body for hit, crit, explode, deflect, heroHurt and ability; chest
  * height in front of the hero for shove; the top of the hero for heal, fervorUp and fervorDown; the feet for kill,
  * spawn, dodge, jump, land, revive, heroDown, spawnerStage and spawnerDead; the foot of the gate (in a tower, the hatch above the hero) for gateOpen; the
- * hero for toll, beat and missionEnd.
+ * hero for toll, beat and missionEnd; where the item lies for treasure.
  * @typedef {Object} FxEvent
  * @property {string} type      FX value
  * @property {number} x
  * @property {number} y
- * @property {number} [value]   damage, heal or gold amount; for the pickup of an item, its rarity
+ * @property {number} [value]   damage, heal or gold amount; for the pickup of an item and for treasure, its rarity
  * @property {string} [kind]    enemy type, pickup kind, weapon id or ability id; for a dodge or a jump, the move (HeroStats.groundMove, airMove)
  * @property {string|null} [element]
  * @property {number} [r]       radius for explosions; for 'heavy', how far the weapon reaches (a bolt's length, otherwise its blast radius)

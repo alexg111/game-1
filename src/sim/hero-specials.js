@@ -1,6 +1,6 @@
 // The heavy weapon (four HeavySpec kinds, limited charges) and the class abilities (volley, whirl, cataclysm, bulwark).
 
-import { FX } from '../shared/contracts.js';
+import { FX, PICKUP } from '../shared/contracts.js';
 import { clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { segmentBoxEntry, surfaceBelow } from './level.js';
@@ -16,7 +16,7 @@ const GOLDEN = 0.6180339887498949;
 
 /** Fresh heavy-weapon state: a full set of charges. */
 export function createHeavy(stats) {
-  return { charges: stats.heavy ? stats.heavy.charges : 0, cd: 0 };
+  return { charges: stats.heavy ? stats.heavy.charges : 0, cd: 0, regrowT: 0, echoT: 0 };
 }
 
 function eachTarget(ctx, fn) {
@@ -67,15 +67,43 @@ function fireCone(ctx, spec) {
   });
 }
 
-/** Use the heavy weapon on a fresh press, if a charge and the cooldown allow. */
+/** Power heavyRegrow: a charge comes back by itself. */
+function regrow(ctx) {
+  const { heavy, hero: h } = ctx;
+  const { heavyRegrow } = ctx.stats.perks;
+  if (!heavyRegrow || heavy.charges >= ctx.stats.heavy.charges) return;
+  heavy.regrowT += ctx.dt;
+  if (heavy.regrowT < heavyRegrow.every) return;
+  heavy.regrowT = 0;
+  heavy.charges += 1;
+  emit(ctx, FX.PICKUP, h.x, h.y, { kind: PICKUP.CHARGE, hero: ctx.heroId });
+}
+
+/** Use the heavy weapon on a fresh press, if a charge and the cooldown allow; and, with the heavyEcho power, once more by itself. */
 export function stepHeavy(ctx, input) {
   const spec = ctx.stats.heavy;
   const heavy = ctx.heavy;
   const h = ctx.hero;
   heavy.cd = Math.max(0, heavy.cd - ctx.dt);
-  if (!spec || !input.heavy || ctx.prevInput.heavy || heavy.cd > 0 || heavy.charges <= 0 || h.down || ctx.over) return;
+  if (!spec || h.down || ctx.over) return;
+  regrow(ctx);
+  const echoes = heavy.echoT > 0;
+  heavy.echoT = Math.max(0, heavy.echoT - ctx.dt);
+  if (echoes && heavy.echoT < 1e-9) {
+    heavy.echoT = 0;
+    letGo(ctx, spec);
+  }
+  if (!input.heavy || ctx.prevInput.heavy || heavy.cd > 0 || heavy.charges <= 0) return;
   heavy.charges -= 1;
   heavy.cd = spec.cooldown;
+  const { heavyEcho } = ctx.stats.perks;
+  if (heavyEcho) heavy.echoT = heavyEcho.delay;
+  letGo(ctx, spec);
+}
+
+/** The heavy attack itself, along the hero's aim as it is now. */
+function letGo(ctx, spec) {
+  const h = ctx.hero;
   const from = chest(h);
   const flash = muzzle(h);
   const common = {

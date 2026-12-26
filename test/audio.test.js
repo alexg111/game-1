@@ -66,6 +66,7 @@ const HEARD = [
   ['coin', { type: FX.PICKUP, kind: 'gold', value: 3, ...mine }],
   ['pocket', { type: FX.PICKUP, kind: 'item', value: 1, ...mine }],
   ['pocket', { type: FX.PICKUP, kind: 'food', value: 1, ...mine }],
+  ['treasure', { type: FX.TREASURE, value: 4, ...mine }],
   ['hurt', { type: FX.HERO_HURT, value: 8, ...mine }],
   ['toll', { type: FX.TOLL, x: 0, y: 0 }],
 ];
@@ -96,7 +97,7 @@ test('an event nobody chose, an unknown one and a broken one are silent', () => 
   const { ctx, sound } = awake();
   sound.react([{ type: FX.LAND }, { type: FX.SPAWN, kind: 'rusher' }, { type: 'yodel' }, {}]);
   sound.react([{ type: FX.SHOT, kind: 'clod', x: 0, y: 0 }, { type: FX.SHOT, kind: 'ripple', x: 0, y: 0 }]); // the Sexton's: no bow
-  sound.react(['hazelwand', 'weathervane', 'pyre', 'rally'].map((kind) => ({ type: FX.EXPLODE, kind, r: 40, ...mine }))); // a splash: whoever it hits is heard
+  sound.react(['hazelwand', 'weathervane', 'pyre', 'rally', 'remark'].map((kind) => ({ type: FX.EXPLODE, kind, r: 40, ...mine }))); // a splash: whoever it hits is heard
   sound.react(undefined);
   assert.equal(ctx.started.length, 0);
 });

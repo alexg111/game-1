@@ -1,16 +1,19 @@
 // A hero's own pickups: gold, food, items, heavy charges and healing motes. Every hero side rolls and
 // collects its own, so nothing about loot ever crosses the link.
 
-import { FX, PICKUP } from '../shared/contracts.js';
+import { FX, PICKUP, RARITY } from '../shared/contracts.js';
 import { hash32 } from '../shared/rng.js';
 import { TUNING } from '../data/tuning.js';
 import { SPAWNER } from '../data/enemies.js';
 import { moveBody } from './level.js';
 import { emit } from './fx.js';
 import { healHero } from './hero-body.js';
+import { othersHurt } from './allies.js';
+import { orbitCoin } from './projectiles.js';
 
 const T = TUNING;
 const P = TUNING.pickup;
+const LEGENDARY = RARITY.indexOf('legendary');
 
 /**
  * Drop a pickup into this hero's world.
@@ -42,7 +45,7 @@ export function spawnPickup(ctx, kind, x, y, amount, more = {}) {
     id: ctx.nextId++, kind, x, y, w: 12, h: 12,
     vx: more.vx === undefined ? 0 : more.vx, vy: more.vy === undefined ? 0 : more.vy,
     onGround: false, onOneWay: false, hitWall: 0, dropT: 0,
-    amount, rarity: item ? item.rarity : 0, item, ttl: P.ttl[kind], age: 0, pulled: false,
+    amount, rarity: item ? item.rarity : 0, item, ttl: P.ttl[kind], age: 0, pulled: false, landed: false,
   };
   ctx.pickups.push(pickup);
   return pickup;
@@ -51,6 +54,7 @@ export function spawnPickup(ctx, kind, x, y, amount, more = {}) {
 function wanted(ctx, p) {
   const h = ctx.hero;
   if (h.down || ctx.over) return false; // nothing more is collected once the mission is over for this hero
+  if (p.kind === PICKUP.FOOD && ctx.stats.perks.sharedFood && othersHurt(ctx)) return true;
   if (p.kind === PICKUP.FOOD || p.kind === PICKUP.MOTE) return h.hp < h.maxHp;
   if (p.kind === PICKUP.CHARGE) return ctx.stats.heavy !== null && ctx.heavy.charges < ctx.stats.heavy.charges;
   return true;
@@ -58,10 +62,13 @@ function wanted(ctx, p) {
 
 function collect(ctx, p) {
   const h = ctx.hero;
+  const { orbitGold, sharedFood } = ctx.stats.perks;
   if (p.kind === PICKUP.GOLD) {
     ctx.totals.gold += p.amount;
+    if (orbitGold) orbitCoin(ctx, orbitGold);
   } else if (p.kind === PICKUP.FOOD) {
-    healHero(ctx, h.maxHp * T.food.healPct);
+    healHero(ctx, h.maxHp * T.food.healPct * (sharedFood ? 1 + sharedFood.more : 1));
+    if (sharedFood) ctx.gifts.push({ share: T.food.healPct }, ctx.t);
   } else if (p.kind === PICKUP.MOTE) {
     healHero(ctx, h.maxHp * T.mote.healPct);
   } else if (p.kind === PICKUP.CHARGE) {
@@ -89,7 +96,7 @@ export function stepPickups(ctx) {
     const dx = cx - p.x;
     const dy = cy - (p.y - 6);
     const d = Math.hypot(dx, dy);
-    const armed = p.age >= P.armTime;
+    const armed = p.age >= P.armTime && (p.rarity < LEGENDARY || p.landed); // a legendary is seen to land first
     if (armed && wanted(ctx, p) && (p.pulled || d <= radius)) {
       if (d <= P.collect) {
         collect(ctx, p);
@@ -107,6 +114,10 @@ export function stepPickups(ctx) {
         p.vy = Math.min(p.vy + T.gravity * dt, T.hero.maxFall);
         moveBody(ctx.level, p, dt);
         if (p.onGround) p.vx = 0;
+        if (p.onGround && !p.landed) {
+          p.landed = true;
+          if (p.rarity >= LEGENDARY) emit(ctx, FX.TREASURE, p.x, p.y, { value: p.rarity, hero: ctx.heroId });
+        }
       }
     }
     list[kept++] = p;

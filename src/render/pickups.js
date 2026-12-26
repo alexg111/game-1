@@ -1,13 +1,14 @@
 // Things to pick up: coins, food, item gems (coloured by rarity, under a beam of light so they can be found in a
-// crowd), heavy-weapon charges and healing motes. Each lies in a little pool of its own shadow and catches the light now
-// and then. They are painted a shade brighter than the world round them, so they are easy to spot on turf at any hour.
+// crowd; a legendary is a gilt casket that has come open), heavy-weapon charges and healing motes. Each lies in a
+// little pool of its own shadow and catches the light now and then. They are painted a shade brighter than the world
+// round them, so they are easy to spot on turf at any hour.
 //
 // The contract does not say whether a pickup's (x, y) is its centre or the spot it rests on. The simulation
 // reports the centre of a 12 px box, so the art stands HALF below it (see docs/requests-render.md).
 
 import { PICKUP } from '../shared/contracts.js';
 import { darken, lighten, mix, rgba } from './art/color.js';
-import { ellipse, paint, rrect, spline } from './art/paint.js';
+import { ellipse, glow, paint, poly, rrect, spline } from './art/paint.js';
 import { beam, coin, gem } from './art/props.js';
 import { MAT, pattern } from './art/tex.js';
 import { haze, softSprite, twinkle } from './bits.js';
@@ -62,12 +63,39 @@ const food = (g) => lying(g, 'food', 21, 27, (c, K) => {
 });
 
 const GEM = [...RARITY_COLOR.slice(0, 4), '#ffb42a']; // the best of them is gold, not orange
-const gemOf = (g, rarity) => g.sprite(`pk|gem${rarity}`, -31, -44, 31, 17, (c) => { c.translate(0, -14); gem(c, brighter(g.kit.K), GEM[rarity]); });
+const LEGENDARY = 4;
 
-const BEAM_H = [104, 116, 126, 150, 190];
-const beamOf = (g, rarity) => softSprite(g, `pk|beam${rarity}`, -36, -BEAM_H[rarity], 36, 16, (c) => {
+/** What a legendary comes in: a gilt casket on lion's feet, the lid up, and whatever is in it shining out. */
+function casket(c, K) {
+  const gilt = '#e9b53c';
+  const metal = (P, box, o) => paint(c, K, P, { col: gilt, box, kind: 'cyl', axis: 'x', tex: MAT.tin, gloss: 1, ao: 0.4, light: 1.4, ...o });
+  metal(poly([[-17, -19], [-14, -33], [14, -33], [17, -19]]), [-17, -33, 17, -19], { kind: 'soft', detail: (d) => { d.fillStyle = '#8c2a34'; d.fill(poly([[-13.6, -20], [-11.4, -30.4], [11.4, -30.4], [13.6, -20]])); } }); // the lid, thrown back
+  glow(c, 0, -21, 27, '#ffe08a', 0.95, 'source-over');
+  c.fillStyle = 'rgba(255,250,224,0.9)'; // the light, in blades
+  for (const [a, w, l] of [[-0.62, 3.4, 23], [-0.2, 4.4, 29], [0.24, 3.8, 26], [0.66, 3, 21]]) { c.save(); c.translate(0, -18); c.rotate(a); c.globalAlpha = 0.36; c.beginPath(); c.moveTo(-w * 0.3, 0); c.lineTo(-w, -l); c.lineTo(w, -l); c.lineTo(w * 0.3, 0); c.fill(); c.restore(); }
+  metal(rrect(-17.4, -19, 34.8, 15.6, 2), [-17.4, -19, 17.4, -3.4], {
+    axis: 'y', detail: (d) => { d.fillStyle = '#8c2a34'; for (const x of [-10.4, 10.4]) { d.beginPath(); d.ellipse(x, -10.6, 3.8, 4.6, 0, 0, Math.PI * 2); d.fill(); } d.strokeStyle = 'rgba(96,56,12,0.7)'; d.lineWidth = 1; d.strokeRect(-15.4, -17, 30.8, 11.6); },
+  });
+  metal(rrect(-18.6, -21, 37.2, 3.4, 1.4), [-18.6, -21, 18.6, -17.6]);
+  for (const x of [-14.4, 14.4]) metal(ellipse(x, -2, 3.4, 2.8), [x - 3.4, -4.8, x + 3.4, 0.8], { kind: 'ball' });
+  paint(c, K, ellipse(0, -11.4, 4, 4.4), { col: '#58b6c8', box: [-4, -15.8, 4, -7], kind: 'ball', gloss: 1, ao: 0.5, light: 1.6 });
+}
+const gemOf = (g, rarity) => g.sprite(`pk|gem${rarity}`, -31, -50, 31, 17, (c) => { if (rarity === LEGENDARY) casket(c, brighter(g.kit.K)); else { c.translate(0, -14); gem(c, brighter(g.kit.K), GEM[rarity]); } });
+/** The rays that turn behind it. */
+const raysOf = (g) => softSprite(g, 'pk|rays', -74, -74, 74, 74, (c) => {
+  for (let i = 0; i < 9; i++) {
+    c.save(); c.rotate((i / 9) * Math.PI * 2);
+    const l = i % 2 ? 72 : 56;
+    const r = c.createLinearGradient(0, 0, l, 0); r.addColorStop(0, 'rgba(255,226,140,0.75)'); r.addColorStop(1, 'rgba(255,214,110,0)');
+    c.fillStyle = r; c.beginPath(); c.moveTo(0, -1.5); c.lineTo(l, -l * 0.11); c.lineTo(l, l * 0.11); c.lineTo(0, 1.5); c.fill();
+    c.restore();
+  }
+});
+
+const BEAM_H = [104, 116, 126, 150, 260];
+const beamOf = (g, rarity) => softSprite(g, `pk|beam${rarity}`, -44, -BEAM_H[rarity], 44, 16, (c) => {
   const col = GEM[rarity];
-  beam(c, g.kit.K, 0, 0, BEAM_H[rarity], rarity >= 4 ? 32 : 25, col);
+  beam(c, g.kit.K, 0, 0, BEAM_H[rarity], rarity === LEGENDARY ? 46 : 25, col);
   if (rarity >= 3) beam(c, g.kit.K, 0, 0, BEAM_H[rarity] * 0.9, 9, lighten(col, 0.4)); // a brighter core for the good stuff
 });
 
@@ -133,11 +161,13 @@ export function drawPickup(g, p) {
       const b = beamOf(g, r);
       const lift = (Math.sin(t * 3 + id) + 1) * 3;
       g.blitK(b, x, y + 2, b.up);
+      if (r === LEGENDARY) { const s = raysOf(g); g.blitRot(s, x, y - 22 - lift, t * 0.4, s.up); }
       shadow(12, 1 - lift * 0.04);
       g.blit(gemOf(g, r), x, y + 1 - lift);
       g.blitK(tw, x + 15, y - 40, 0.2 + 0.6 * Math.abs(Math.sin(t * 2.4 + id)));
       g.blitK(tw, x - 13, y - 62, 0.15 + 0.45 * Math.abs(Math.sin(t * 2.4 + id + 1.3)));
-      if (r >= 4) g.blitK(tw, x + 9, y - 100, 0.2 + 0.5 * Math.abs(Math.sin(t * 3.1 + id + 2.2)));
+      if (r === LEGENDARY) for (const k of [0, 1, 2]) g.blitK(tw, x + 14 * Math.sin(t * 1.4 + k * 2.1), y - 90 - k * 46, 0.3 + 0.6 * Math.abs(Math.sin(t * 2.2 + id + k)));
+      if (r === LEGENDARY) g.blitK(tw, x + 9, y - 100, 0.2 + 0.5 * Math.abs(Math.sin(t * 3.1 + id + 2.2)));
       break;
     }
     case PICKUP.CHARGE: {
@@ -171,5 +201,5 @@ export function drawPickups(g, pickups, left, right) {
 /** Small jobs that bake everything that can be dropped, for the renderer's prepare(). */
 export const warmPickups = (g) => [
   () => { for (const n of [1, 2, 3]) coins(g, n); }, () => food(g), () => charge(g), () => { mote(g); twinkle(g); for (const r of [10, 12, 14, 17, 18]) shade(g, r); },
-  ...[0, 1, 2, 3, 4].map((r) => () => { gemOf(g, r); beamOf(g, r); }),
+  ...[0, 1, 2, 3, 4].map((r) => () => { gemOf(g, r); beamOf(g, r); }), () => raysOf(g),
 ];

@@ -5,6 +5,7 @@ import { TUNING } from '../data/tuning.js';
 import { emit } from './fx.js';
 import { bounce } from './hero-body.js';
 import { blastAt, dealDamage, eachTargetInCircle } from './hero-damage.js';
+import { addPool } from './pools.js';
 import { addProjectile } from './projectiles.js';
 
 const T = TUNING;
@@ -52,15 +53,15 @@ export function chest(hero) {
 
 /**
  * One primary projectile along `angle` (radians). `charge` is 0..1 for charge weapons; `blast` is the
- * nthShotBlast perk when this shot is the nth.
+ * nthShotBlast perk when this shot is the nth, `calls` the callDown power likewise; `mult` a multiplier on its damage.
  * @returns {Object} the projectile
  */
-export function spawnPrimary(ctx, x, y, angle, charge = 0, blast = null) {
+export function spawnPrimary(ctx, x, y, angle, { charge = 0, blast = null, calls = null, mult = 1 } = {}) {
   const stats = ctx.stats;
   const spec = stats.primary;
   const perks = stats.perks;
   const crit = ctx.rng.next() < stats.critChance;
-  const damage = spec.damage * (1 + (spec.chargeMult - 1) * charge) * (crit ? stats.critMult : 1) * (blast ? blast.mult : 1);
+  const damage = spec.damage * (1 + (spec.chargeMult - 1) * charge) * (crit ? stats.critMult : 1) * (blast ? blast.mult : 1) * mult;
   let pierce = spec.pierce + (charge >= 1 ? 3 : 0);
   if (crit && perks.critPierce) pierce = PIERCE_ALL;
   const wide = 1 + T.chargeWiden * charge;
@@ -77,8 +78,8 @@ export function spawnPrimary(ctx, x, y, angle, charge = 0, blast = null) {
     crit,
     pierce,
     ricochet: spec.ricochet,
-    knockback: spec.knockback,
-    blastRadius: Math.max(blast ? blast.radius : 0, spec.blastRadius * wide),
+    knockback: perks.drawsIn ? -2 * spec.knockback : spec.knockback,
+    blastRadius: Math.max(blast ? blast.radius : 0, spec.blastRadius * wide) * (perks.drawsIn ? perks.drawsIn.reach : 1),
     pull: spec.pull,
     pin: spec.pin,
     chill: spec.chill,
@@ -89,20 +90,25 @@ export function spawnPrimary(ctx, x, y, angle, charge = 0, blast = null) {
     cause: 'hit',
     split: perks.splitOnHit,
     returns: perks.returning,
+    calls,
+    critBlast: crit ? perks.critBlast : null,
+    skips: perks.skips,
+    hearsay: perks.hearsay,
+    lingers: perks.lingers,
   });
 }
 
-/** How much faster the hero attacks right now: whoever is near to help, and the lowHealthFrenzy perk under its health threshold. */
+/** How much faster the hero attacks right now: whoever is near to help, the lowHealthFrenzy perk under its health threshold, and the floatHaste power. */
 export function attackHaste(ctx) {
   const frenzy = ctx.stats.perks.lowHealthFrenzy;
   const h = ctx.hero;
-  return ctx.help.haste * (frenzy && h.hp < h.maxHp * frenzy.below ? 1 + frenzy.haste : 1);
+  return ctx.help.haste * (frenzy && h.hp < h.maxHp * frenzy.below ? 1 + frenzy.haste : 1) * (h.gliding ? 1 + ctx.stats.perks.floatHaste : 1);
 }
 
 /** Perk dodgeBurst: a ring of primary projectiles around the hero. */
 export function fireRing(ctx, count) {
   const from = chest(ctx.hero);
-  for (let i = 0; i < count; i++) spawnPrimary(ctx, from.x, from.y, (i / count) * Math.PI * 2, 0);
+  for (let i = 0; i < count; i++) spawnPrimary(ctx, from.x, from.y, (i / count) * Math.PI * 2);
   emit(ctx, FX.SHOT, from.x, from.y, { kind: ctx.stats.primary.id, element: ctx.stats.primary.element, hero: ctx.heroId });
 }
 
@@ -111,17 +117,17 @@ export function slamPower(stats) {
   return stats.slamPower === undefined ? 1 : stats.slamPower;
 }
 
-/** Perk shockwave: a wave that runs along the ground from the hero's feet and hits everything it passes. */
-export function sendWave(ctx, dir) {
+/** Perks shockwave and slamWave: a wave that runs along the ground from the hero's feet and hits everything it passes. */
+export function sendWave(ctx, dir, mult = T.shockwave.damageMult) {
   const h = ctx.hero;
   const W = T.shockwave;
   addProjectile(ctx, {
     kind: 'wave', x: h.x, y: h.y - W.height / 2, vx: dir * W.speed, vy: 0, life: W.life, size: W.height / 2,
-    damage: ctx.stats.primary.damage * W.damageMult * slamPower(ctx.stats), pierce: PIERCE_ALL, knockback: W.knockback, cause: 'hit',
+    damage: ctx.stats.primary.damage * mult * slamPower(ctx.stats), pierce: PIERCE_ALL, knockback: W.knockback, cause: 'hit',
   });
 }
 
-/** What the hero's moves did to anybody this tick: a dive that landed, an updraft's gust, heads come down on. */
+/** What the hero's moves did to anybody this tick: a dive that landed, an updraft's gust, fire under an air jump, heads come down on. */
 export function stepMoves(ctx) {
   const h = ctx.hero;
   const { stats } = ctx;
@@ -133,6 +139,9 @@ export function stepMoves(ctx) {
       dealDamage(ctx, e, stats.shoveDamage, { knockX: (e.x >= h.x ? 1 : -1) * T.updraft.knockback, cause: 'shove', fromX: h.x });
     });
   }
+  const fire = stats.perks.jumpFire;
+  if (fire && ctx.airJumped) addPool(ctx, h.x, h.y, { radius: fire.radius, duration: fire.duration, dps: stats.primary.damage * fire.mult }, ELEMENT.FIRE, 1);
+  if (h.onGround) h.stomps = 0;
   if (stats.groundMove === 'stomp' && h.vy > 0 && !h.onGround && !h.down && !ctx.over) stomp(ctx);
 }
 
@@ -146,7 +155,10 @@ function stomp(ctx) {
   h.invulnT = Math.max(h.invulnT, T.stomp.immune);
   bounce(ctx, stats.jumpSpeed * T.stomp.bounce);
   emit(ctx, FX.JUMP, h.x, h.y, { kind: 'stomp', hero: ctx.heroId });
-  dealDamage(ctx, under, stats.primary.damage * T.stomp.damageMult * slamPower(stats), { cause: 'shove', pin: T.stomp.pin, fromX: h.x });
+  const chain = stats.perks.stompChain;
+  const more = chain ? 1 + chain.more * Math.min(chain.max, h.stomps) : 1;
+  h.stomps += 1;
+  dealDamage(ctx, under, stats.primary.damage * T.stomp.damageMult * slamPower(stats) * more, { cause: 'shove', pin: T.stomp.pin, fromX: h.x });
 }
 
 function shoot(ctx, charge) {
@@ -154,20 +166,24 @@ function shoot(ctx, charge) {
   const spec = ctx.stats.primary;
   const w = ctx.weapon;
   w.shots += 1;
-  const nth = ctx.stats.perks.nthShotBlast;
-  const blast = nth && w.shots % nth.n === 0 ? nth : null; // perk: every nth shot explodes on impact
+  const { nthShotBlast, callDown, nthShotFan } = ctx.stats.perks;
+  const due = (perk) => (perk && w.shots % perk.n === 0 ? perk : null); // the perks that wait for every nth shot
+  const blast = due(nthShotBlast);
+  const calls = due(callDown);
+  const fan = due(nthShotFan);
   const from = chest(h);
   let aim = h.aim;
   if (spec.path === 'lob') {
     const v = lobVelocity(from.x, from.y, ctx.aimX, ctx.aimY, spec.speed, spec.gravity);
     aim = Math.atan2(v.vy, v.vx);
   }
-  const count = Math.max(1, spec.count);
+  const count = Math.max(1, spec.count) + (fan ? fan.more : 0);
+  const spread = fan ? Math.max(spec.spread, fan.spread) : spec.spread;
   for (let i = 0; i < count; i++) {
     const offset = count > 1
-      ? (i / (count - 1) - 0.5) * spec.spread + ctx.rng.range(-1, 1) * spec.spread * SCATTER
-      : ctx.rng.range(-0.5, 0.5) * spec.spread;
-    spawnPrimary(ctx, from.x, from.y, aim + offset * DEG, charge, blast);
+      ? (i / (count - 1) - 0.5) * spread + ctx.rng.range(-1, 1) * spread * SCATTER
+      : ctx.rng.range(-0.5, 0.5) * spread;
+    spawnPrimary(ctx, from.x, from.y, aim + offset * DEG, { charge, blast, calls: i === 0 ? calls : null });
   }
   const flash = muzzle(h);
   emit(ctx, FX.SHOT, flash.x, flash.y, { kind: spec.id, element: spec.element, hero: ctx.heroId });
@@ -238,6 +254,14 @@ export function stepShield(ctx) {
 export function shieldStops(ctx, shot) {
   return ctx.shieldUp && shot.vx * ctx.hero.facing < 0
     && Math.atan2(Math.abs(shot.vy), Math.abs(shot.vx)) <= ctx.stats.shield.arc * DEG;
+}
+
+/** Power riposte: what the shield has just stopped is answered, the way it came. */
+export function answerShot(ctx, shot) {
+  const { riposte } = ctx.stats.perks;
+  if (!riposte) return;
+  spawnPrimary(ctx, shot.x, shot.y, Math.atan2(-shot.vy, -shot.vx), { mult: riposte.mult });
+  emit(ctx, FX.SHOT, shot.x, shot.y, { kind: ctx.stats.primary.id, element: ctx.stats.primary.element, hero: ctx.heroId });
 }
 
 /** Turn a hostile shot around: from now on it hurts enemies, not the hero. */

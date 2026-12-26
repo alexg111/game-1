@@ -29,9 +29,9 @@ function picture(base, rarity, className) {
 
 /**
  * The picture of an item.
- * @param {{base:string, rarity?:number}} item
+ * @param {{base:string, rarity?:number, legendary?:string|null}} item
  */
-export const itemIcon = (item, { class: className = 'bb-icon' } = {}) => picture(item.base, item.rarity, className);
+export const itemIcon = (item, { class: className = 'bb-icon' } = {}) => picture(item.legendary || item.base, item.rarity, className);
 
 /** The base that stands for each kind of item, on filters and empty slots. */
 const KIND = {

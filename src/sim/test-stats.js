@@ -1,7 +1,7 @@
 // Baseline HeroStats for each class, so the simulation, its tests and smoke tools run without
 // src/game. The game task computes real stats of the same shape from class, level, talents and gear.
 
-const PERKS = () => ({ nthShotBlast: null, returning: false, splitOnHit: 0, critPierce: false, dodgeBurst: 0, lowHealthFrenzy: null, shockwave: false, killBlast: null, thunderclap: null, seeking: false, shieldWall: false, pierceGrowth: 0, rally: null });
+import { NO_PERKS } from '../shared/contracts.js';
 
 const BASE = () => ({
   classId: '', level: 1, maxHealth: 100, damageReduction: 0, moveSpeed: 330, jumpSpeed: 880, airJumps: 0,
@@ -11,7 +11,7 @@ const BASE = () => ({
   goldFind: 1, xpGain: 1, foodFind: 1, healOnKill: 0, thorns: 0,
   dmgVsSpawner: 1, dmgVsElite: 1, dmgAirborne: 1, dmgFullHealth: 1, dmgHighFervor: 1, dmgLowHealth: 1, closeRangeBonus: 1,
   attackWhileDodging: false, elementLast: 1, dmgVsAiling: 1, shield: null, taunt: 0, aura: { damage: 0, haste: 0, guard: 0 },
-  perks: PERKS(),
+  perks: { ...NO_PERKS },
   look: null,
 });
 

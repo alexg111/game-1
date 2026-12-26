@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 
 import { CLASSES, CLASS_IDS } from '../../src/data/classes.js';
 import { BASES } from '../../src/data/items.js';
+import { LEGENDARIES } from '../../src/data/legendaries.js';
 import { generateItem, sellValue } from '../../src/game/items.js';
 import { priceOf } from '../../src/game/merchant.js';
 import { respecCost, talentPoints, xpToNext } from '../../src/game/progression.js';
@@ -478,7 +479,7 @@ try {
       await page.close();
     });
 
-    flow('items: every base has a painting of its own, drawn sharp at the size it is shown', async () => {
+    flow('items: every base and every legendary has a painting of its own, drawn sharp at the size it is shown', async () => {
       const page = await open('screen=icons', SIZES[0]);
       assert.deepEqual(await page.evaluate(() => window.__undrawn), []);
       const pictures = await page.evaluate(() => [...document.querySelectorAll('#sheet .bb-tile[data-base] canvas')].map((canvas) => {
@@ -493,8 +494,9 @@ try {
         return { base: canvas.parentElement.dataset.base, width, height, shown: canvas.clientWidth, share: painted / (width * height), hash };
       }));
       const large = pictures.filter((one) => one.shown > 100);
-      assert.equal(large.length, BASES.length);
-      assert.equal(new Set(large.map((one) => one.hash)).size, BASES.length, 'no two bases share a picture');
+      const all = BASES.length + LEGENDARIES.length;
+      assert.equal(large.length, all);
+      assert.equal(new Set(large.map((one) => one.hash)).size, all, 'no two share a picture');
       for (const one of pictures) {
         assert.ok(Math.abs(one.width - one.shown) <= 1 && one.width === one.height, `${one.base}: ${one.width} px of picture in ${one.shown} px`);
         assert.ok(one.share > 0.12, `${one.base} at ${one.shown} px: only ${(one.share * 100).toFixed(0)}% of the tile is painted`);
@@ -1130,7 +1132,7 @@ try {
     });
 
     flow('robustness: 1,200 random presses across the camp leave every save one the game accepts as it is', async () => {
-      for (const [query, seed] of [['state=rich', 11], ['state=full', 23], ['state=new', 37]]) {
+      for (const [query, seed] of [['state=rich', 12], ['state=full', 23], ['state=new', 37]]) {
         const page = await open(`${query}&screen=camp`, seed === 23 ? SIZES[1] : SIZES[0]);
         const pressed = await page.evaluate(async ({ seed: start, steps }) => {
           let a = start >>> 0;

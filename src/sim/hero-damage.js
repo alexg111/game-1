@@ -133,13 +133,15 @@ export function eachTargetInCircle(ctx, x, y, r, fn) {
  * @param {number} y
  * @param {number} r
  * @param {number} amount
- * @param {Object} o  { element, power, knockback, stun, chill, crit, kind }
+ * @param {Object} o  { element, power, knockback (below zero it pulls), stun, chill, crit, kind }
  */
 export function blastAt(ctx, x, y, r, amount, o) {
+  const knock = o.knockback || 0;
   eachTargetInCircle(ctx, x, y, r, (target) => {
+    const push = knock < 0 ? Math.max(knock, -Math.abs(target.x - x) * TUNING.pull.perPx) : knock; // a pull never drags anybody past the middle
     dealDamage(ctx, target, amount, {
       element: o.element, power: o.power, stun: o.stun, chill: o.chill, crit: o.crit,
-      knockX: (target.x >= x ? 1 : -1) * (o.knockback || 0),
+      knockX: (target.x >= x ? 1 : -1) * push,
       cause: 'blast', fromX: x,
     });
   });

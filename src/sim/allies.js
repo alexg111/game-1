@@ -1,9 +1,11 @@
-// What heroes do for each other by being near: the auras a hero carries, and the banner a Warden has planted. A hero is
-// one of those near themselves, so all of it works alone. Whatever comes from another hero is read off their published
-// state, and each hero side works out what it means for its own hero.
+// What heroes do for each other: the auras a hero carries, and the banner a Warden has planted, for whoever is near; and
+// the food of the sharedFood power, for everybody. A hero is one of those near themselves, so all of it works alone.
+// Whatever comes from another hero is read off their published state, and each hero side works out what it means for its
+// own hero.
 
 import { TUNING } from '../data/tuning.js';
 import { healHero } from './hero-body.js';
+import { createRollingReader } from './rolling.js';
 
 const T = TUNING;
 
@@ -25,6 +27,9 @@ export function banners(ctx) {
   return mine ? [mine, ...theirs] : theirs;
 }
 
+/** Is there another hero up who could do with something to eat? */
+export const othersHurt = (ctx) => ctx.seen.otherList.some(({ state }) => !state.down && state.hp < state.maxHp);
+
 /** Work out, once a tick, what stands near this hero: ctx.help is read wherever damage is dealt or taken and by the weapon. */
 export function stepAllies(ctx) {
   const h = ctx.hero;
@@ -34,6 +39,10 @@ export function stepAllies(ctx) {
   if (!h.down) take(ctx.stats.aura);
   for (const rec of ctx.seen.otherList) {
     if (!rec.state.down && Math.hypot(rec.x - h.x, rec.y - h.y) <= T.aura.radius) take(rec.state.aura);
+  }
+  for (const { id, state } of ctx.seen.otherList) {
+    if (!ctx.giftReaders.has(id)) ctx.giftReaders.set(id, createRollingReader());
+    ctx.giftReaders.get(id).read(state.gifts, (gift) => healHero(ctx, h.maxHp * gift.share));
   }
   let covered = false;
   let mend = 0;

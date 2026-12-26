@@ -5,6 +5,7 @@ import { RARITY } from '../src/shared/contracts.js';
 import { createRng } from '../src/shared/rng.js';
 import { BASES, BASE_BY_ID, ITEM_SLOTS, SLOT_NAMES } from '../src/data/items.js';
 import { AFFIXES, AFFIX_BY_ID } from '../src/data/affixes.js';
+import { LEGENDARIES, LEGENDARY_BY_ID } from '../src/data/legendaries.js';
 import { TALENT_BY_ID } from '../src/data/talents.js';
 import { affixRange, describeMod } from '../src/game/modifiers.js';
 import { SELL_BASE } from '../src/game/pacing.js';
@@ -25,8 +26,7 @@ test('items: 10,000 generated drops match the rarity table within 1 percentage p
   assert.deepEqual([...RARITY_ODDS], [0.55, 0.28, 0.12, 0.045, 0.005], 'the plan\'s baseline odds');
   assert.ok(Math.abs(RARITY_ODDS.reduce((a, b) => a + b, 0) - 1) < 1e-12);
   const items = generateMany(10000, 20261225);
-  // Legendaries do not exist yet: a legendary roll becomes an epic, so epic is 4.5% + 0.5%.
-  const expected = [0.55, 0.28, 0.12, 0.05, 0];
+  const expected = RARITY_ODDS;
   expected.forEach((want, rarity) => {
     const got = share(items, (item) => item.rarity === rarity);
     assert.ok(Math.abs(got - want) <= 0.01, `${RARITY[rarity]}: ${(got * 100).toFixed(2)}% against ${(want * 100).toFixed(1)}%`);
@@ -34,14 +34,14 @@ test('items: 10,000 generated drops match the rarity table within 1 percentage p
 });
 
 test('items: the rarity odds hold for other seeds and larger samples too', () => {
-  const expected = [0.55, 0.28, 0.12, 0.05, 0];
+  const expected = RARITY_ODDS;
   for (const seed of [1, 2, 3]) {
     const rng = createRng(seed);
     const counts = [0, 0, 0, 0, 0];
     const n = 100000;
     for (let i = 0; i < n; i++) counts[rollRarity(rng)] += 1;
     expected.forEach((want, rarity) => {
-      assert.ok(Math.abs(counts[rarity] / n - want) <= 0.005, `seed ${seed}, ${RARITY[rarity]}: ${counts[rarity] / n}`);
+      assert.ok(Math.abs(counts[rarity] / n - want) <= (rarity === 4 ? 0.001 : 0.005), `seed ${seed}, ${RARITY[rarity]}: ${counts[rarity] / n}`);
     });
   }
 });
@@ -50,10 +50,11 @@ test('items: a rarity floor lifts the odds without making anything rarer', () =>
   const rng = createRng(5);
   const counts = [0, 0, 0, 0, 0];
   for (let i = 0; i < 20000; i++) counts[rollRarity(rng, 2)] += 1;
-  assert.equal(counts[0] + counts[1] + counts[4], 0);
+  assert.equal(counts[0] + counts[1], 0);
   assert.ok(Math.abs(counts[2] / 20000 - 0.95) < 0.01, 'what would have been common or fine is rare');
-  assert.ok(Math.abs(counts[3] / 20000 - 0.05) < 0.01);
-  assert.equal(rollRarity(createRng(1), 4), 3, 'even a legendary floor gives an epic for now');
+  assert.ok(Math.abs(counts[3] / 20000 - 0.045) < 0.01);
+  assert.ok(counts[4] > 50 && counts[4] < 150, 'and a legendary is as rare as ever');
+  assert.equal(rollRarity(createRng(1), 4), 4);
 });
 
 test('items: an item has the shape the contract describes', () => {
@@ -67,9 +68,10 @@ test('items: an item has the shape the contract describes', () => {
     assert.ok(ITEM_SLOTS.includes(item.slot));
     assert.equal(item.classId, base.classId);
     assert.equal(item.classId !== null, item.slot === 'primary');
-    assert.ok(Number.isInteger(item.rarity) && item.rarity >= 0 && item.rarity <= 3);
+    assert.ok(Number.isInteger(item.rarity) && item.rarity >= 0 && item.rarity <= 4);
     assert.ok(Number.isInteger(item.ilvl) && item.ilvl >= 1 && item.ilvl <= 30);
-    assert.equal(item.legendary, null);
+    assert.equal(item.legendary !== null, item.rarity === 4, 'a legendary has a power, and nothing else does');
+    if (item.legendary) assert.equal(LEGENDARY_BY_ID[item.legendary].base, item.base);
     assert.ok(item.name.length > 0);
     assert.doesNotThrow(() => JSON.stringify(item));
     assert.deepEqual(JSON.parse(JSON.stringify(item)), item, 'an item is plain data');
@@ -181,7 +183,7 @@ test('items: slot, rarity and base can be asked for', () => {
   for (const rarity of [0, 1, 2, 3]) {
     for (let i = 0; i < 20; i++) assert.equal(generateItem({ ilvl: 3, classId: 'fletcher', rng, rarity }).rarity, rarity);
   }
-  assert.equal(generateItem({ ilvl: 3, classId: 'fletcher', rng, rarity: 4 }).rarity, 3, 'a legendary becomes an epic');
+  for (const slot of ITEM_SLOTS) for (let i = 0; i < 20; i++) assert.deepEqual([generateItem({ ilvl: 3, classId: 'warden', rng, slot, rarity: 4 })].map((item) => [item.rarity, item.slot])[0], [4, slot], 'a legendary of every kind');
   for (const base of BASES) {
     const item = generateItem({ ilvl: 9, classId: 'fletcher', rng, base: base.id, rarity: 3 });
     assert.equal(item.base, base.id);
@@ -223,6 +225,8 @@ test('items: names combine the base with bonus fragments', () => {
       const options = [`${first.prefix} ${base.name}`, `${base.name} ${first.suffix}`];
       assert.ok(options.includes(item.name), `${item.name} is one of ${options.join(' / ')}`);
       if (item.name === options[0]) prefixed += 1; else suffixed += 1;
+    } else if (item.rarity === 4) {
+      assert.equal(item.name, LEGENDARY_BY_ID[item.legendary].name, 'a legendary has a name of its own');
     } else {
       assert.equal(item.name, `${first.prefix} ${base.name} ${second.suffix}`);
     }
@@ -236,7 +240,8 @@ test('items: names combine the base with bonus fragments', () => {
 test('items: descriptions are plain, complete and in the item\'s own words', () => {
   const shortbow = generateItem({ ilvl: 1, classId: 'fletcher', rng: createRng(3), base: 'shortbow', rarity: 0 });
   const plain = describeItem(shortbow);
-  assert.deepEqual(Object.keys(plain).sort(), ['flavor', 'lines', 'name', 'rarityName', 'slotName']);
+  assert.deepEqual(Object.keys(plain).sort(), ['flavor', 'lines', 'name', 'power', 'rarityName', 'slotName']);
+  assert.equal(plain.power, null);
   assert.equal(plain.name, 'Shortbow');
   assert.equal(plain.rarityName, 'Common');
   assert.equal(plain.slotName, 'Primary');
@@ -249,7 +254,8 @@ test('items: descriptions are plain, complete and in the item\'s own words', () 
     assert.equal(text.name, item.name);
     assert.equal(text.rarityName, RARITY_NAMES[item.rarity]);
     assert.equal(text.slotName, SLOT_NAMES[item.slot]);
-    assert.equal(text.flavor, BASE_BY_ID[item.base].flavor);
+    assert.equal(text.flavor, (LEGENDARY_BY_ID[item.legendary] || BASE_BY_ID[item.base]).flavor);
+    assert.equal(text.power !== null, item.rarity === 4);
     assert.ok(text.lines.length >= 1 + item.affixes.length, `${item.name}: a line for the base and one for each bonus`);
     for (const line of text.lines) {
       assert.equal(typeof line, 'string');
@@ -320,6 +326,7 @@ test('items: every modifier in the data tables can be put into plain words', () 
     for (const mod of [...affix.mods, ...(affix.heavyMods || [])]) check(mod, mod.value === undefined ? affix.max : mod.value, affix.id);
   }
   for (const { talent } of Object.values(TALENT_BY_ID)) for (const mod of talent.mods) check(mod, mod.value, talent.id);
+  for (const entry of LEGENDARIES) for (const mod of entry.mods) check(mod, mod.value, entry.id);
   assert.equal(check({ stat: 'moveSpeed', op: 'pct' }, 0.05, 'example'), '+5% move speed');
   assert.equal(check({ stat: 'moveSpeed', op: 'pct' }, -0.05, 'example'), '-5% move speed');
   assert.equal(check({ stat: 'attackSpeed', op: 'pct' }, 0.123, 'example'), '+12.3% attack speed');
@@ -328,10 +335,61 @@ test('items: every modifier in the data tables can be put into plain words', () 
   assert.equal(describeMod({ stat: 'no.such.stat', op: 'add', value: 1 }), null);
 });
 
+// -------------------------------------------------------------------------------------------- legendaries
+
+test('legendaries: twenty of them, two of every kind and two primaries a class, each with a power and a name of its own', () => {
+  assert.equal(LEGENDARIES.length, 20);
+  const count = (list, key) => list.reduce((n, x) => ({ ...n, [key(x)]: (n[key(x)] || 0) + 1 }), {});
+  const bases = LEGENDARIES.map((l) => BASE_BY_ID[l.base]);
+  assert.ok(bases.every(Boolean));
+  assert.deepEqual(count(bases, (b) => b.slot), { primary: 8, heavy: 2, helm: 2, armor: 2, boots: 2, cloak: 2, trinket: 2 });
+  assert.deepEqual(count(bases.filter((b) => b.classId), (b) => b.classId), { fletcher: 2, reaver: 2, hexer: 2, warden: 2 });
+  assert.equal(new Set(bases).size, 20, 'no base has two');
+  const powers = LEGENDARIES.map((l) => describeMod(l.mods[0]));
+  assert.equal(new Set(powers).size, 20, 'no two do the same');
+  assert.equal(new Set([...LEGENDARIES, ...BASES].map((x) => x.name)).size, 20 + BASES.length);
+  for (const [i, l] of LEGENDARIES.entries()) {
+    assert.equal(LEGENDARY_BY_ID[l.id], l);
+    assert.ok(/^[a-z]+$/.test(l.id) && !BASE_BY_ID[l.id], `${l.id}: a plain word, and not a base's`);
+    assert.ok(l.flavor.length > 10 && l.flavor.length <= 90 && (l.flavor.match(/[.!?](\s|$)/g) || []).length <= 2, `${l.id}: one or two short sentences`);
+    assert.ok(powers[i] && powers[i].length <= 110 && !/undefined|NaN|\[object/.test(powers[i]), `${l.id}: "${powers[i]}"`);
+  }
+  // the plan's five
+  for (const [id, base] of [['stormcallersstring', 'shortbow'], ['cindercloak', 'grasshoppercape'], ['quarrymansboots', 'millstoneboots']]) assert.equal(LEGENDARY_BY_ID[id].base, base);
+  assert.equal(LEGENDARY_BY_ID.stormcallersstring.mods[0].value.n, 5, 'every fifth arrow');
+  assert.ok(LEGENDARY_BY_ID.lastloaf && LEGENDARY_BY_ID.misersknuckle);
+});
+
+test('legendaries: every one turns up, three in four primaries for the class being played', () => {
+  const rng = createRng(404);
+  const items = Array.from({ length: 6000 }, () => generateItem({ ilvl: 6, classId: 'hexer', rng, rarity: 4 }));
+  assert.equal(new Set(items.map((i) => i.legendary)).size, 20);
+  const primaries = items.filter((i) => i.slot === 'primary');
+  assert.ok(Math.abs(share(primaries, (i) => i.classId === 'hexer') - 0.75) < 0.04);
+  for (const item of items) {
+    assert.equal(item.affixes.length, 3);
+    const text = describeItem(item);
+    assert.equal(text.name, LEGENDARY_BY_ID[item.legendary].name);
+    assert.equal(text.rarityName, 'Legendary');
+    assert.equal(text.power, describeMod(LEGENDARY_BY_ID[item.legendary].mods[0]));
+  }
+});
+
+test('legendaries: worth more than an epic of the same rolls, and a base without one makes an epic', () => {
+  const rng = createRng(405);
+  const legend = generateItem({ ilvl: 8, classId: 'reaver', rng, base: 'greataxe', rarity: 4 });
+  assert.equal(legend.legendary, 'revolvingdoor');
+  const epic = { ...legend, rarity: 3, legendary: null };
+  assert.ok(itemPower(legend) > itemPower(epic) * 1.05);
+  assert.ok(sellValue(legend) > sellValue(epic) * 2);
+  const plain = generateItem({ ilvl: 8, classId: 'reaver', rng, base: 'handaxe', rarity: 4 });
+  assert.deepEqual([plain.rarity, plain.legendary], [3, null]);
+});
+
 test('items: names that happen to be object built-ins are not bases or bonuses', () => {
   for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf']) {
     const odd = { uid: 'o', base: name, slot: 'primary', classId: null, rarity: 1, ilvl: 5, affixes: [{ id: name, value: 1 }], legendary: null, name: 'Odd' };
-    assert.deepEqual(describeItem(odd), { name: 'Odd', rarityName: 'Common', slotName: '', lines: [], flavor: '' });
+    assert.deepEqual(describeItem(odd), { name: 'Odd', rarityName: 'Common', slotName: '', lines: [], power: null, flavor: '' });
     assert.equal(itemPower(odd), 0);
     assert.equal(sellValue(odd), 0);
     const bow = { ...odd, base: 'shortbow' };

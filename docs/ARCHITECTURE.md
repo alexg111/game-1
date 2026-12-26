@@ -22,7 +22,7 @@ Shapes and constants live in `src/shared/contracts.js`. Read both before writing
 | `src/shared` | contracts, seeded RNG, small maths helpers, level scaling (`scaling.js`) | lead |
 | `src/sim` | hero side, horde side, physics, projectiles, enemies, spawners, director, session | sim |
 | `src/link` | the link: loopback transport with optional delay and loss | sim |
-| `src/data` | `enemies.js`, `tuning.js`, `missions/*` (sim); `classes.js`, `talents.js`, `items.js`, `affixes.js` (game) | sim / game |
+| `src/data` | `enemies.js`, `tuning.js`, `missions/*` (sim); `classes.js`, `talents.js`, `items.js`, `affixes.js`, `legendaries.js` (game) | sim / game |
 | `src/game` | hero stats from class + level + talents + gear, item generator, drops, XP, merchant, save | game |
 | `src/render` | Canvas 2D renderer, art, effects, HUD, camera | render |
 | `src/ui` | camp screens (DOM), styles | ui |
@@ -51,7 +51,7 @@ Shapes and constants live in `src/shared/contracts.js`. Read both before writing
 - **Shooter-side hits.** A hero's projectiles are simulated hero-side against the enemies that hero currently sees. A hit becomes a damage report `{enemyId, damage, element, elementPower, knockX, cause, crit, last, chill, pin}` (and where it came from and how long it stuns). The horde side applies it and decides deaths.
 - **Victim-side damage.** The hero side decides whether an enemy swing, shot or explosion hurt its own hero, from what it sees. The horde side decides *that* an enemy swings (an attack counter on the enemy), fires (a shot entry) or explodes (an explosion entry).
 - **Per-hero loot.** When a hero side sees a death, it calls its `DropRoller` and spawns its own pickups. Every hero gets their own drops from every death.
-- **Heroes help each other through their states** (`src/sim/allies.js`). A hero publishes its auras, how far it taunts and its banner while one stands. Every hero side works out what that means for its own hero (damage, haste, cover, mending), its own auras and banner included, so nothing about them is different alone. The horde side reads the banner and the taunt when an enemy picks a target.
+- **Heroes help each other through their states** (`src/sim/allies.js`). A hero publishes its auras, how far it taunts and its banner while one stands. Every hero side works out what that means for its own hero (damage, haste, cover, mending), its own auras and banner included, so nothing about them is different alone. The horde side reads the banner and the taunt when an enemy picks a target. Food shared by The Last Loaf goes to the other heroes as a rolling list, `gifts`, like everything that must arrive once.
 - **Interpolation.** The hero side draws enemies and other heroes between the two most recent states it has. With the solo link settings there is no added delay.
 
 ### Link API (`src/link/loopback.js`)
@@ -163,6 +163,7 @@ node test/e2e/ui-camp.mjs         # the camp screens: screenshots and click-thro
 node test/e2e/touch.mjs           # the touch controls on two sizes of phone, and handing over to keyboard and mouse
 node test/e2e/sound.mjs           # sound: every effect and a whole mission by numbers, mute, volume, going out of sight
 node tools/measure-campaign.mjs   # the realm played in order by a stand-in for a person: completion, length, downs, scores. Takes [seeds] [strict|weak] [classes, or class:branch, with commas]
+node tools/measure-legendaries.mjs # what each legendary's power changes in one mission. Takes [seeds] [mission] [ids, with commas]
 node tools/serve.js 8080          # static server for the browser build and Playwright
 ```
 

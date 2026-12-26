@@ -60,6 +60,7 @@ const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 
  * @property {number} taunt      HeroStats.taunt
  * @property {Object} look
  * @property {import('./hero-damage.js').DamageReport[]} reports  rolling list
+ * @property {{seq:number, share:number}[]} gifts  rolling list: food for every other hero, as a share of their max health
  * @property {Object[]} projs    this hero's projectiles, for the other players' screens
  */
 
@@ -132,9 +133,10 @@ function slamLanding(ctx) {
   const h = ctx.hero;
   const damage = ctx.stats.primary.damage * T.slam.damageMult * slamPower(ctx.stats);
   blastAt(ctx, h.x, h.y - 10, T.slam.radius, damage, { knockback: T.slam.knockback, kind: 'slam' });
-  if (ctx.stats.perks.shockwave) {
-    sendWave(ctx, -1);
-    sendWave(ctx, 1);
+  const { shockwave, slamWave } = ctx.stats.perks;
+  for (const dir of [-1, 1]) {
+    if (shockwave) sendWave(ctx, dir);
+    if (slamWave) sendWave(ctx, dir, slamWave.mult);
   }
 }
 
@@ -237,6 +239,10 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     fervor: createFervor(),
     shoveCd: 0,
     clapAt: 0, // when the thunderclap perk is next ready
+    wardAt: 0, // and the ward power
+    stood: false, // the lastStand power has been used
+    gifts: createRollingList(T.link.rollWindow), // food shared with the other heroes (sharedFood)
+    giftReaders: new Map(), // hero id -> reader of what that hero shares
     totals: { gold: 0, xp: 0, kills: 0, downs: 0, items: [], deathsSeen: 0, hurtBy: { shot: 0, blast: 0 } }, // hurtBy counts hits taken, by source, for tuning
     enemyDamage: enemyDamageScale(mission.level),
     enemyHealth: enemyHealthScale(mission.level),
@@ -248,10 +254,11 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     slamLanded: false,
     dived: false,
     updraft: false,
+    airJumped: false,
     dodged: false,
     pub: null,
   };
-  ctx.pub = { id: heroId, classId: stats.classId, look: stats.look, aura: stats.aura, taunt: stats.taunt, reports: ctx.reports.list, projs: [] };
+  ctx.pub = { id: heroId, classId: stats.classId, look: stats.look, aura: stats.aura, taunt: stats.taunt, reports: ctx.reports.list, gifts: ctx.gifts.list, projs: [] };
 
   function step(input, dt) {
     const inp = input || IDLE;
@@ -291,6 +298,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     if (!ctx.over) stepFervor(ctx);
 
     ctx.reports.prune(ctx.t);
+    ctx.gifts.prune(ctx.t);
     const prev = ctx.prevInput; // copied, in case the caller reuses its input object
     prev.jump = inp.jump;
     prev.down = inp.down;

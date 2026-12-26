@@ -28,7 +28,7 @@ test('merchant: the stock is six different kinds of item, fine or better, at or 
       assert.equal(new Set(stock.map((item) => item.uid)).size, 6);
       for (const item of stock) {
         assert.ok(BASE_BY_ID[item.base]);
-        assert.ok(item.rarity >= 1 && item.rarity <= 3, 'never a common item');
+        assert.ok(item.rarity >= 1 && item.rarity <= 4, 'never a common item');
         assert.equal(item.affixes.length, AFFIX_COUNT[item.rarity]);
         assert.ok(item.ilvl >= level && item.ilvl <= Math.min(30, level + 1), `level ${item.ilvl} for a level-${level} hero`);
         assert.ok(/^m\d$/.test(item.uid), 'merchant ids never clash with stash ids');

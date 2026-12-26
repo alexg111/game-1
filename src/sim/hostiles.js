@@ -8,7 +8,7 @@ import { TUNING } from '../data/tuning.js';
 import { solidAt } from './level.js';
 import { emit } from './fx.js';
 import { hitHeight, hurtHero } from './hero-body.js';
-import { deflectShot, shieldStops } from './hero-attacks.js';
+import { answerShot, deflectShot, shieldStops } from './hero-attacks.js';
 import { dealDamage, reportStruck } from './hero-damage.js';
 
 const T = TUNING;
@@ -57,6 +57,7 @@ export function stepShots(ctx) {
       }
     } else if (!h.down && circleHitsFeetBox(s.x, s.y, s.size, h.x, h.y, h.w, hitHeight(h))) {
       if (shieldStops(ctx, s)) {
+        answerShot(ctx, s);
         if (!ctx.stats.perks.shieldWall) {
           emit(ctx, FX.DEFLECT, s.x, s.y, { kind: s.kind, hero: ctx.heroId });
           continue;

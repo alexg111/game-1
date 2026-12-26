@@ -1,0 +1,101 @@
+// The twenty legendaries. Each is one of the ordinary bases (data/items.js) with a name and a line of its own, three
+// rolled bonuses like an epic, and a power nothing else has. The power is written like everything else an item does, as
+// modifiers (game/modifiers.js), nearly always one HeroPerks behaviour; its plain wording comes from there too.
+//
+// Two of every kind of item, and two primaries for each class. No base has two.
+
+const deepFreeze = (value) => {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    Object.values(value).forEach(deepFreeze);
+  }
+  return value;
+};
+
+const legendary = (id, base, name, flavor, perk, value) => ({ id, base, name, flavor, mods: [{ stat: `perks.${perk}`, op: 'perk', value }] });
+
+/**
+ * @typedef {Object} Legendary
+ * @property {string} id
+ * @property {string} base      the item base it is one of
+ * @property {string} name      in place of the base's name and any bonus fragments
+ * @property {string} flavor    in place of the base's
+ * @property {{stat:string, op:string, value:*}[]} mods  its power: the same at every item level
+ */
+
+/** @type {Legendary[]} */
+export const LEGENDARIES = deepFreeze([
+  // ------------------------------------------------------------------ primaries
+  legendary('stormcallersstring', 'shortbow', 'Stormcaller\'s String',
+    'It was struck by lightning once. It has been sending the bill round ever since.',
+    'callDown', { n: 5, radius: 80, mult: 1.5 }),
+  legendary('secondthoughts', 'clatterbow', 'Second Thoughts',
+    'The bolts leave in a hurry and come back to apologise.',
+    'returning', true),
+  legendary('knockknock', 'tentmallet', 'Knock Knock',
+    'Nobody has ever stayed for the end of the joke.',
+    'skips', { n: 2, mult: 0.6 }),
+  legendary('revolvingdoor', 'greataxe', 'Revolving Door',
+    'It goes round. People keep walking into it regardless.',
+    'lingers', { time: 1, every: 0.25, mult: 0.35 }),
+  legendary('hearsay', 'hazelwand', 'Hearsay',
+    'It told one of them. One was enough.',
+    'hearsay', { n: 2, radius: 240, mult: 0.6 }),
+  legendary('plughole', 'weathervane', 'Plughole',
+    'Somebody, somewhere, has pulled it out.',
+    'drawsIn', { reach: 1.5 }),
+  legendary('rightofreply', 'javelin', 'Right of Reply',
+    'Every arrow deserves an answer. This one is short.',
+    'riposte', { mult: 3 }),
+  legendary('closingtime', 'taverndarts', 'Closing Time',
+    'Every so often, everybody throws at once.',
+    'nthShotFan', { n: 4, more: 6, spread: 50 }),
+
+  // ------------------------------------------------------------------ heavies
+  legendary('bottomlesskeg', 'powderkeg', 'Bottomless Keg',
+    'It was empty a minute ago. Nobody likes to look.',
+    'heavyRegrow', { every: 15 }),
+  legendary('encore', 'thunderhorn', 'Encore',
+    'Nobody asked for one.',
+    'heavyEcho', { delay: 1.8 }),
+
+  // ------------------------------------------------------------------ helms, armor, boots, cloaks
+  legendary('unearnedconfidence', 'tincirclet', 'Unearned Confidence',
+    'Things are going well. Nobody has told it otherwise.',
+    'steadyFervor', true),
+  legendary('sharpremark', 'duellistshat', 'Sharp Remark',
+    'Made in passing. Felt by everybody in the room.',
+    'critBlast', { radius: 75, mult: 0.5 }),
+  legendary('donotdisturb', 'dentedplate', 'Do Not Disturb',
+    'There is a sign on it. The plate sees that it is read.',
+    'ward', { every: 15, radius: 150, mult: 2 }),
+  legendary('unfinishedbusiness', 'undertakerscoat', 'Unfinished Business',
+    'You were in the middle of something.',
+    'lastStand', { healPct: 0.25 }),
+  legendary('quarrymansboots', 'millstoneboots', 'Quarryman\'s Boots',
+    'He only ever stamped the once. The quarry is a lake now.',
+    'slamWave', { mult: 2 }),
+  legendary('steppingstones', 'hobnailboots', 'Stepping Stones',
+    'There is a way across. It is complaining.',
+    'stompChain', { more: 0.5, max: 4 }),
+  legendary('cindercloak', 'grasshoppercape', 'Cinder Cloak',
+    'It was on fire when you found it. You have both got used to it.',
+    'jumpFire', { radius: 110, duration: 3, mult: 0.8 }),
+  legendary('longweekend', 'goosedownmantle', 'The Long Weekend',
+    'Nobody can reach you until Tuesday.',
+    'floatHaste', 0.6),
+
+  // ------------------------------------------------------------------ trinkets
+  legendary('lastloaf', 'larderkey', 'The Last Loaf',
+    'Baked by somebody who knew. There is always another slice.',
+    'sharedFood', { more: 0.5 }),
+  legendary('misersknuckle', 'magpiering', 'Miser\'s Knuckle',
+    'He was buried with his money. It would like to stay in touch.',
+    'orbitGold', { time: 5, max: 8, radius: 72, mult: 0.6 }),
+]);
+
+/**
+ * Every legendary by id. The table has no prototype, so only real ids find anything in it.
+ * @type {Object<string, Legendary>}
+ */
+export const LEGENDARY_BY_ID = Object.freeze(Object.assign(Object.create(null), Object.fromEntries(LEGENDARIES.map((entry) => [entry.id, entry]))));

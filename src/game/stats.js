@@ -3,18 +3,19 @@
 //
 // Order of work:
 //   1. the class at this level: base numbers plus what Guard and Haste give the hero directly
-//   2. gear: the equipped primary and heavy become the weapon specs; what each base does when worn
+//   2. gear: the equipped primary and heavy become the weapon specs; what each base does when worn, and a legendary's power
 //   3. rolled bonuses of everything worn, as one layer
 //   4. talents, as one layer (so gear and talents multiply with each other)
 //   5. Might, Haste and Arcana on the weapons, ability and shove
 //   6. caps (STAT_LIMITS) and rounding
 
-import { CLASS, SLOT } from '../shared/contracts.js';
+import { CLASS, NO_PERKS, SLOT } from '../shared/contracts.js';
 import { itemScale } from '../shared/scaling.js';
 import { ATTRIBUTE_EFFECTS, CLASSES, HERO_BASE, attributesAt } from '../data/classes.js';
 import { BASE_BY_ID } from '../data/items.js';
 import { AFFIX_BY_ID } from '../data/affixes.js';
 import { TALENT_BY_ID } from '../data/talents.js';
+import { legendaryOf } from './items.js';
 import { affixMods, applyMods, baseMods, clampLevel, heavyAt, weaponAt } from './modifiers.js';
 
 const deepFreeze = (value) => {
@@ -83,6 +84,7 @@ export const STAT_LIMITS = deepFreeze({
     pierceGrowth: [0, 2],
     rally: { every: [0.2, 10], mult: [0, 5], healPct: [0, 0.2] },
     thunderclap: { radius: [20, 400], mult: [0, 5], stun: [0, 4], every: [1, 60] },
+    floatHaste: [0, 2],
   },
 });
 
@@ -217,7 +219,7 @@ export function computeHeroStats(character, save) {
     taunt: 0,
     aura: { damage: 0, haste: 0, guard: 0 },
     thornsShare: 0, // of primary damage: folded into thorns below
-    perks: { nthShotBlast: null, returning: false, splitOnHit: 0, critPierce: false, dodgeBurst: 0, lowHealthFrenzy: null, shockwave: false, killBlast: null, thunderclap: null, seeking: false, shieldWall: false, pierceGrowth: 0, rally: null },
+    perks: { ...NO_PERKS },
     look: {
       primary: primary.id, heavy: heavy ? heavy.id : null,
       helm: lookOf(SLOT.HELM), armor: lookOf(SLOT.ARMOR), boots: lookOf(SLOT.BOOTS), cloak: lookOf(SLOT.CLOAK),
@@ -225,6 +227,7 @@ export function computeHeroStats(character, save) {
   };
 
   applyMods(stats, worn.flatMap((entry) => baseMods(entry.base, entry.ilvl)));
+  applyMods(stats, worn.flatMap((entry) => legendaryOf(entry.item)?.mods || []));
   applyMods(stats, worn.flatMap((entry) => rolledMods(entry.item, entry.base)));
   applyMods(stats, talentMods(cls.id, who.talents));
 

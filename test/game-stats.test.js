@@ -8,6 +8,7 @@ import { enemyHealthScale, itemScale } from '../src/shared/scaling.js';
 import { CLASSES } from '../src/data/classes.js';
 import { BASES, BASE_BY_ID } from '../src/data/items.js';
 import { AFFIX_BY_ID } from '../src/data/affixes.js';
+import { LEGENDARIES } from '../src/data/legendaries.js';
 import { TALENT_BY_ID, TALENT_TREES } from '../src/data/talents.js';
 import { affixRange } from '../src/game/modifiers.js';
 import { generateItem } from '../src/game/items.js';
@@ -231,7 +232,7 @@ test('stats: a level-1 Fletcher with starter gear is the hero the architecture d
     { mode: s.primary.mode, path: s.primary.path, damage: s.primary.damage, interval: s.primary.interval, speed: s.primary.speed, life: s.primary.life },
     { mode: 'auto', path: 'straight', damage: 10, interval: 0.22, speed: 1100, life: 0.8 },
   );
-  assert.deepEqual(s.perks, { nthShotBlast: null, returning: false, splitOnHit: 0, critPierce: false, dodgeBurst: 0, lowHealthFrenzy: null, shockwave: false, killBlast: null, thunderclap: null, seeking: false, shieldWall: false, pierceGrowth: 0, rally: null });
+  for (const [perk, value] of Object.entries(s.perks)) assert.ok(value === null || value === false || value === 0, `${perk} is off`);
   assert.deepEqual(s.look, { primary: 'shortbow', heavy: 'firepot', helm: null, armor: null, boots: null, cloak: null });
   for (const one of ['fervorGain', 'abilityGain', 'goldFind', 'xpGain', 'foodFind', 'dmgVsSpawner', 'dmgVsElite', 'dmgAirborne', 'dmgFullHealth', 'dmgHighFervor']) {
     assert.equal(s[one], 1, `${one} starts at 1`);
@@ -362,6 +363,25 @@ test('stats: boots set the ground move, cloaks the air move, trinkets their pass
   assertClose(statsWith('fletcher', 1, [bow(), item('eggtimer')]).abilityGain, 1.25, 'egg timer');
   assert.equal(statsWith('fletcher', 1, [bow(), item('laststraw')]).perks.lowHealthFrenzy.below, 0.35);
   assertClose(statsWith('fletcher', 1, [bow(), item('shortruler')]).closeRangeBonus, 1.15, 'ruler');
+});
+
+test('stats: a legendary is its base with a power, and an epic with its id is not', () => {
+  for (const entry of LEGENDARIES) {
+    const base = BASE_BY_ID[entry.base];
+    const classId = base.classId || 'warden';
+    const worn = (over) => {
+      const list = [{ ...item(base.id, 9), ...over }];
+      if (base.slot !== 'primary') list.unshift(item(CLASSES[classId].starterPrimary, 9));
+      return statsWith(classId, 9, list);
+    };
+    const [plain, legend] = [worn({ rarity: 3 }), worn({ rarity: 4, legendary: entry.id })];
+    assertComplete(legend, entry.id);
+    const perk = entry.mods[0].stat.slice('perks.'.length);
+    assert.deepEqual(legend.perks[perk], entry.mods[0].value, `${entry.id} switches on ${perk}`);
+    assert.deepEqual({ ...legend, perks: null }, { ...plain, perks: null }, `${entry.id}: otherwise it is a ${base.name}`);
+    assert.deepEqual(worn({ rarity: 3, legendary: entry.id }), plain);
+    assert.deepEqual(worn({ rarity: 4, legendary: 'kettlehelm' }), plain);
+  }
 });
 
 test('stats: two trinkets both count, and the same passive twice merges sensibly', () => {

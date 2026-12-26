@@ -44,6 +44,7 @@
 <script type="module">
 import { CLASSES } from '../src/data/classes.js';
 import { BASES, ITEM_SLOTS } from '../src/data/items.js';
+import { LEGENDARIES } from '../src/data/legendaries.js';
 import { TALENT_TREES } from '../src/data/talents.js';
 import { missions, MISSION_ORDER } from '../src/data/missions/index.js';
 import { firstBell } from '../src/game/unlocks.js';
@@ -131,6 +132,7 @@ function seedRich() {
   }
   for (let i = 0; i < 6; i++) loot.push(generateItem({ ilvl: 7 + (i % 4), classId: 'fletcher', rng }));
   loot.push(generateItem({ ilvl: 13, classId: 'fletcher', rng, slot: 'cloak', rarity: 3 })); // too grand to wear yet
+  loot.push(generateItem({ ilvl: 9, classId: 'fletcher', rng, base: 'shortbow', rarity: 4 }), generateItem({ ilvl: 8, classId: 'fletcher', rng, base: 'larderkey', rarity: 4 }));
   loot.push(generateItem({ ilvl: 14, classId: 'fletcher', rng, slot: 'primary', rarity: 2, base: 'longbow' }));
   loot.push(generateItem({ ilvl: 9, classId: 'reaver', rng, slot: 'primary', rarity: 3, base: 'orchardfeller' })); // somebody else's
   const chest = rollMissionChest({ stars: 3, ilvl: 9, classId: 'fletcher', seed: 31 });
@@ -205,21 +207,23 @@ async function showIcons() {
     const node = document.createElement('span');
     node.style.width = `${size}px`;
     node.className = `bb-tile bb-r${rarity}`;
-    node.dataset.base = base.id;
-    node.append(itemIcon({ base: base.id, rarity }));
+    node.dataset.base = base.legendary || base.id;
+    node.append(itemIcon({ base: base.id, rarity, legendary: base.legendary }));
     return node;
   };
   title('Every item base, 48 px');
   BASES.forEach((base) => cell(tile(base, 2, 48), base.name, 72));
   title('Every item base, 128 px');
   BASES.forEach((base) => cell(tile(base, 2, 128), base.name, 128));
+  title('The legendaries');
+  LEGENDARIES.forEach((entry) => cell(tile({ id: entry.base, legendary: entry.id }, 4, 128), entry.name, 128));
   title('The five rarities');
   for (let rarity = 0; rarity <= 4; rarity++) for (const size of [48, 80]) cell(tile(BASES[(rarity * 7 + 4) % BASES.length], rarity, size), `${rarity}`, size);
   title('Signs and class emblems');
   const sign = (node) => { const wrap = document.createElement('span'); wrap.className = 'sign'; wrap.append(node); return wrap; };
   for (const name of SIGN_NAMES) cell(sign(icon(name)), name, 56);
   for (const id of Object.keys(CLASSES)) cell(sign(classEmblem(id)), id, 56);
-  window.__undrawn = BASES.filter((base) => !Object.hasOwn(ITEM_ART, base.id)).map((base) => base.id);
+  window.__undrawn = [...BASES, ...LEGENDARIES].filter((one) => !Object.hasOwn(ITEM_ART, one.id)).map((one) => one.id);
   await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
   await painted();
 }

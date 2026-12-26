@@ -86,7 +86,7 @@ function itemLine(line) {
 }
 
 /**
- * An item written out: its picture, its name, what it is in its rarity's colour, a rule, what it does, and the
+ * An item written out: its picture, its name, what it is in its rarity's colour, a rule, a legendary's power, what it does, and the
  * narrator's line.
  * @param {import('../shared/contracts.js').Item} item
  * @param {{worth?:Node|string|null, heading?:string}} [options]  `worth`: a closing line about gold
@@ -100,6 +100,7 @@ export function itemCard(item, { worth = null, heading = 'h3' } = {}) {
         h(heading, { class: 'bb-item-name', text: info.name }),
         h('div', { class: 'bb-caps bb-item-meta', text: itemMeta(item) }))),
     h('hr', { class: 'bb-rule' }),
+    info.power ? h('p', { class: 'bb-item-power', text: info.power }) : null,
     info.lines.length > 0 ? h('ul', { class: 'bb-item-lines' }, info.lines.map(itemLine)) : null,
     info.flavor ? h('p', { class: 'bb-item-flavor', text: info.flavor }) : null,
     worth ? h('div', { class: 'bb-item-worth' }, icon('coin'), worth) : null);

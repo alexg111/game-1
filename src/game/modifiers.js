@@ -214,6 +214,7 @@ const MOVES = {
 };
 const move = (label) => (v) => (MOVES[v] ? `${label}: ${MOVES[v][0]}. ${MOVES[v][1]}` : `${label}: ${v}`);
 
+const times = (n) => ['', 'once', 'twice'][n] || `${['', '', '', 'three', 'four', 'five'][n] || n} times`;
 const share = (label) => (v) => `${signedPercent(v)} ${label}`;
 
 /** Wording for each stat and operation the data tables use. null: a detail of the line next to it. */
@@ -281,7 +282,7 @@ const WORDING = {
   'dmgVsAiling|add': share('damage to anything burning, chilled, shocked or blighted'),
   'elementLast|add': (v) => `Elemental effects last ${percent(v)} longer`,
   'perks.nthShotBlast|perk': (v) => `Every ${ORDINALS[v.n] || `${v.n}th`} shot explodes for ${percent(v.mult)} damage`,
-  'perks.returning|perk': () => 'Thrown weapons fly back and hit again',
+  'perks.returning|perk': () => 'What you throw or shoot flies back and hits again',
   'perks.splitOnHit|perk': (v) => `Projectiles split into ${v} more on their first hit`,
   'perks.critPierce|perk': () => 'Critical hits pierce every enemy',
   'perks.dodgeBurst|perk': (v) => `Dodging fires ${v} projectiles in a ring`,
@@ -292,6 +293,25 @@ const WORDING = {
   'perks.shieldWall|perk': () => 'The shield stays up while you attack, and sends shots back',
   'perks.pierceGrowth|perk': (v) => `A throw deals ${percent(v)} more with each enemy it goes through`,
   'perks.rally|perk': (v) => `Every ${v.every === 1 ? 'second' : `${v.every} s`} the banner strikes what is near it for ${percent(v.mult)} of primary damage, and heals heroes near it by ${percent(v.healPct)}`,
+  'perks.callDown|perk': (v) => `Every ${ORDINALS[v.n]} shot calls down lightning where it lands, for ${percent(v.mult)} damage`,
+  'perks.skips|perk': (v) => `Bounces on and bursts ${times(v.n)} more, for ${percent(v.mult)} of the damage each time`,
+  'perks.lingers|perk': (v) => `Hangs spinning at the end of its flight for ${plainNumber(v.time)} s, dealing ${percent(v.mult)} damage ${plainNumber(1 / v.every)} times a second`,
+  'perks.hearsay|perk': (v) => `A bolt that bursts on somebody goes on to the nearest other enemy, ${times(v.n)}, for ${percent(v.mult)} of the damage each time`,
+  'perks.drawsIn|perk': (v) => `Bursts reach ${percent(v.reach - 1)} further, and pull enemies in instead of pushing them away`,
+  'perks.riposte|perk': (v) => `Every shot your shield stops is answered with a throw, for ${percent(v.mult)} damage`,
+  'perks.nthShotFan|perk': (v) => `Every ${ORDINALS[v.n]} throw is ${v.more} more at once, in a wide fan`,
+  'perks.heavyRegrow|perk': (v) => `A heavy charge comes back by itself every ${plainNumber(v.every)} s`,
+  'perks.heavyEcho|perk': (v) => `Goes off again by itself ${plainNumber(v.delay)} s later`,
+  'perks.steadyFervor|perk': () => 'Being hit does not cost you any Fervor',
+  'perks.critBlast|perk': (v) => `The first critical hit of every shot bursts for ${percent(v.mult)} of its damage`,
+  'perks.ward|perk': (v) => `Every ${plainNumber(v.every)} s one hit does nothing to you, and throws back whoever is near for ${percent(v.mult)} damage`,
+  'perks.lastStand|perk': (v) => `Once a mission, instead of going down you stay up on ${percent(v.healPct)} health with your ability ready`,
+  'perks.slamWave|perk': (v) => `Your slam sends a wave along the ground in both directions, for ${percent(v.mult)} damage`,
+  'perks.stompChain|perk': (v) => `Every stomp in a row without touching the ground hits ${percent(v.more)} harder, up to ${times(v.max)}`,
+  'perks.jumpFire|perk': (v) => `An air jump sets the ground beneath you on fire for ${plainNumber(v.duration)} s, dealing ${percent(v.mult)} damage a second`,
+  'perks.floatHaste|perk': (v) => `${signedPercent(v)} attack speed while you hover or glide`,
+  'perks.sharedFood|perk': (v) => `Food you eat heals the whole party, and you by ${percent(v.more)} more`,
+  'perks.orbitGold|perk': (v) => `Gold you collect circles you for ${plainNumber(v.time)} s and hits what it touches for ${percent(v.mult)} damage`,
   'perks.seeking|perk': () => 'Every strike of Cataclysm falls on an enemy, and its kills charge the next one',
 };
 

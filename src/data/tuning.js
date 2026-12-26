@@ -42,6 +42,7 @@ export const TUNING = Object.freeze({
     height: 70,
     cooldown: 0.6,
     deflectSpeed: 1.4, // a batted shot flies back this much faster
+    wardKnock: 460, // px/s: how hard the ward power throws back whoever is near
     deflectDamage: 20, // damage of a batted shot at level 1 (scaled like enemy health)
   }),
   shockwave: Object.freeze({ speed: 700, life: 0.5, damageMult: 1.5, height: 44, knockback: 260 }),

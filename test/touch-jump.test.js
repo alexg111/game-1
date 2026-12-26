@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DT } from '../src/shared/contracts.js';
 import { MISSIONS } from '../src/data/missions/index.js';
-import { createSession } from '../src/sim/session.js';
+import { createSession, testHeroStats } from '../src/sim/session.js';
+import { createRig } from '../src/sim/testkit.js';
 import { defaultHeroStats } from '../src/game/stats.js';
 import { createJump, onLedge, stickUp } from '../src/touch/jump.js';
 
@@ -73,4 +74,18 @@ test('pulling down drops the hero through a ledge, and does nothing on the groun
   run(true, 60);
   assert.equal(side.debug.hero.y, mission.groundY);
   assert.equal(run(true, 30), mission.groundY);
+});
+test('every cloak works by thumb: a stick held up glides and hovers, a flick or a tap in the air is an updraft', () => {
+  const play = (airMove, thumb) => {
+    const jump = createJump();
+    const rig = createRig({ stats: { ...testHeroStats('fletcher'), airJumps: 0, airMove } });
+    const seen = new Set();
+    for (let i = 0; i < 90; i++) { rig.step(rig.aim({ jump: jump.read(thumb(i, jump)) }), 1); seen.add(rig.view.heroes[0].anim); }
+    return { seen, moves: rig.fx('jump').map((e) => e.kind) };
+  };
+  const held = (i, jump) => { if (i === 0) jump.flick(); return true; };
+  assert.ok(play('glide', held).seen.has('glide'));
+  assert.ok(play('hover', held).seen.has('glide'));
+  const twice = { flick: (i, jump) => { if (i === 0 || i === 20) jump.flick(); return i < 10 || (i >= 20 && i < 30); }, tap: (i, jump) => { if (i === 0 || i === 20) jump.tap(); return false; } };
+  for (const [how, thumb] of Object.entries(twice)) assert.ok(play('updraft', thumb).moves.includes('updraft'), how);
 });

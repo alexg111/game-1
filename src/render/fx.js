@@ -116,6 +116,30 @@ export function createFx() {
       shake(0.06 + r / 1400);
       return;
     }
+    if (ev.kind === 'lightning') { // all the way down from wherever it is kept
+      fx.bolt(x, y - 460, 0, 460, '#fff3a4');
+      for (let i = 0; i < 6; i++) emit('zap', x + jitter() * 16, y - 14 - i * 62, 0, 0, 0.24 + 0.02 * i, 3.2, POP);
+      fx.blast(x, y, r * 0.8, 'storm');
+      ring(x, y, r * 0.3, r, 0.26, '#fff3a4', 7);
+      spray('sparkWhite', x, y, some(6), r * 5, 0.3, 1.2, DEBRIS, 200, 0.2);
+      shake(0.16);
+      flash = Math.max(flash, 0.1);
+      return;
+    }
+    if (ev.kind === 'remark') { // small, and to the point
+      emit('crit', x, y, 0, 0, 0.22, r / 34, POP);
+      ring(x, y, r * 0.3, r, 0.2, GOLD, 4);
+      if (!busy()) spray('sliver', x, y, 4, r * 5, 0.3, 1.1, DEBRIS, 300, 0.4, 20);
+      return;
+    }
+    if (ev.kind === 'ward') { // the door, answered
+      ring(x, y, 14, r, 0.3, '#ffffff', 12);
+      ring(x, y, 8, r * 0.8, 0.38, '#cfe2ff', 6);
+      emit('glint', x, y, 0, 0, 0.26, 2, POP);
+      spray('sparkWhite', x, y, some(10), r * 4, 0.36, 1.2, DEBRIS, 200, 0.2);
+      shake(0.2);
+      return;
+    }
     if (ev.kind === 'beehive') { // straw, and then the rest of it comes out (areas.js)
       ring(x, y, r * 0.2, r, 0.36, '#f0cf7a', 9);
       spray('dust', x, y, some(6), r * 2, 0.5, 1.6, PUFF);
@@ -234,7 +258,9 @@ export function createFx() {
       case FX.PICKUP:
         if (ev.kind === 'item') { // for an item the event's value is its rarity
           ring(x, y - 16, 6, 46, 0.34, RARITY_COLOR[value] || WHITE, 9);
-          for (let i = 0; i < 5; i++) emit('twinkle', x + jitter() * 50, y - 14 - rng.next() * 40, 0, -40, 0.5, 0.9, POP);
+          const grand = value === RARITY_COLOR.length - 1;
+          for (let i = 0; i < (grand ? 18 : 5); i++) emit('twinkle', x + jitter() * (grand ? 110 : 50), y - 14 - rng.next() * (grand ? 110 : 40), 0, -40, grand ? 0.9 : 0.5, 0.9, POP);
+          if (grand) { ring(x, y - 30, 10, 130, 0.6, GOLD, 16); flash = Math.max(flash, 0.12); }
         } else if (ev.kind === 'mote' || ev.kind === 'food') {
           emit('heal', x, y - 20, 0, -80, 0.6, 1, POP);
           emit('twinkle', x + 10, y - 26, 0, -30, 0.4, 0.7, POP);
@@ -245,6 +271,13 @@ export function createFx() {
           emit('twinkle', x, y - 12, 0, -30, 0.32, 0.7, POP);
           if (value > 0 && !busy()) number(NUMBER.GOLD, `+${Math.round(value)}`, x, y - 30);
         }
+        break;
+      case FX.TREASURE: // it lands, and everybody looks round
+        ring(x, y - 10, 8, 96, 0.5, GOLD, 14);
+        ring(x, y - 10, 6, 52, 0.36, '#fff6dc', 8);
+        for (let i = 0; i < 10; i++) emit('twinkle', x + jitter() * 90, y - 10 - rng.next() * 90, 0, -50, 0.8, 1, POP);
+        for (const d of [-1, 1]) emit('earth', x + d * 10, y - 2, d * 120, -14, 0.4, 0.8, PUFF);
+        shake(0.14);
         break;
       case FX.ABILITY:
         ring(x, y, 20, 190, 0.5, GOLD, 22);

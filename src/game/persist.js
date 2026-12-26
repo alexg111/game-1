@@ -7,6 +7,7 @@ import { hash32 } from '../shared/rng.js';
 import { CLASS_IDS } from '../data/classes.js';
 import { BASE_BY_ID } from '../data/items.js';
 import { AFFIX_BY_ID } from '../data/affixes.js';
+import { LEGENDARY_BY_ID } from '../data/legendaries.js';
 import { itemName } from './items.js';
 import { MIGRATIONS, migrateSave, newSave, sanitizeSave } from './saveformat.js';
 
@@ -102,33 +103,35 @@ const unpackUid = (packed) => {
   return typeof packed === 'string' ? packed : null;
 };
 
-/** [uid, base, rarity, ilvl, name, [bonus id, value, ...]]; a name is 0 or 1 when itemName can rebuild it. */
+/** [uid, base, rarity, ilvl, name, [bonus id, value, ...], legendary id]; a name is 0 or 1 when itemName can rebuild it, and 0 for a legendary's own. */
 function packItem(item) {
   const affixes = item.affixes.map((entry) => AFFIX_BY_ID[entry.id]);
   const base = BASE_BY_ID[item.base];
   let name = item.name;
-  if (name === itemName(base, affixes, true)) name = 0;
+  if (item.legendary ? name === LEGENDARY_BY_ID[item.legendary].name : name === itemName(base, affixes, true)) name = 0;
   else if (name === itemName(base, affixes, false)) name = 1;
   const packed = [packUid(item.uid), item.base, item.rarity, item.ilvl];
   if (name !== 0 || item.affixes.length > 0) packed.push(name);
   if (item.affixes.length > 0) packed.push(item.affixes.flatMap((entry) => [entry.id, entry.value]));
+  if (item.legendary) packed[6] = item.legendary;
   return packed;
 }
 
 function unpackItem(packed) {
   if (!Array.isArray(packed)) return null;
-  const [uid, baseId, rarity, ilvl, name = 0, flat = []] = packed;
+  const [uid, baseId, rarity, ilvl, name = 0, flat = [], legendary = null] = packed;
   const affixes = [];
   if (Array.isArray(flat)) {
     for (let i = 0; i + 1 < flat.length; i += 2) affixes.push({ id: flat[i], value: flat[i + 1] });
   }
   let fullName = name;
-  if (name === 0 || name === 1) {
+  if (legendary) fullName = name === 0 ? null : name; // the repair pass names it
+  else if (name === 0 || name === 1) {
     const base = typeof baseId === 'string' ? BASE_BY_ID[baseId] : undefined;
     const known = affixes.map((entry) => (typeof entry.id === 'string' ? AFFIX_BY_ID[entry.id] : undefined));
     fullName = base && known.every(Boolean) ? itemName(base, known, name === 0) : null;
   }
-  return { uid: unpackUid(uid), base: baseId, rarity, ilvl, affixes, name: fullName };
+  return { uid: unpackUid(uid), base: baseId, rarity, ilvl, affixes, legendary, name: fullName };
 }
 
 function pack(save) {

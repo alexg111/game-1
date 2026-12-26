@@ -1,14 +1,14 @@
 // The shape of a save: a new one, the version and its migration hook, and the repair pass every save read
 // from outside goes through. Nothing here touches storage (game/persist.js) or changes a save (game/save.js).
 
-import { SLOT } from '../shared/contracts.js';
+import { RARITY, SLOT } from '../shared/contracts.js';
 import { hash32 } from '../shared/rng.js';
 import { MAX_LEVEL } from '../shared/scaling.js';
 import { CLASSES, CLASS_IDS } from '../data/classes.js';
 import { BASE_BY_ID } from '../data/items.js';
 import { AFFIX_BY_ID } from '../data/affixes.js';
 import { TALENT_BY_ID } from '../data/talents.js';
-import { AFFIX_COUNT, MAX_RARITY, itemName } from './items.js';
+import { AFFIX_COUNT, itemName, legendaryOf } from './items.js';
 import { affixRange, clampLevel } from './modifiers.js';
 import { STARTING_GOLD } from './pacing.js';
 import { LEVEL_CAP, newCharacter, talentPoints, xpToNext } from './progression.js';
@@ -120,7 +120,8 @@ export function migrateSave(data, migrations = MIGRATIONS, target = SAVE_VERSION
 /**
  * An item with every field in order, or null if it is not an item this build knows. Slot and class come from
  * the base; unknown, repeated, misplaced or unreadable bonuses are dropped; a bonus is never worth more than
- * its best roll at level 30. `uid` is null when the item has no usable id of its own.
+ * its best roll at level 30. A legendary whose power this build does not know is an epic. `uid` is null when the item has
+ * no usable id of its own.
  * @param {*} raw
  * @returns {import('../shared/contracts.js').Item|null}
  */
@@ -128,7 +129,8 @@ export function sanitizeItem(raw) {
   if (!isRecord(raw) || typeof raw.base !== 'string') return null;
   const base = BASE_BY_ID[raw.base];
   if (!base) return null;
-  const rarity = wholeWithin(raw.rarity, 0, MAX_RARITY);
+  const legendary = legendaryOf(raw);
+  const rarity = wholeWithin(raw.rarity, 0, RARITY.length - (legendary ? 1 : 2));
   const affixes = [];
   const known = [];
   if (Array.isArray(raw.affixes)) {
@@ -149,8 +151,8 @@ export function sanitizeItem(raw) {
     rarity,
     ilvl: clampLevel(raw.ilvl),
     affixes,
-    legendary: null,
-    name: typeof raw.name === 'string' && raw.name.length > 0 && raw.name.length <= 80 ? raw.name : itemName(base, known),
+    legendary: legendary && legendary.id,
+    name: typeof raw.name === 'string' && raw.name.length > 0 && raw.name.length <= 80 ? raw.name : legendary ? legendary.name : itemName(base, known),
   };
 }
 

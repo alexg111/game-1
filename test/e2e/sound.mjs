@@ -87,7 +87,7 @@ async function measure({ classId, sound }) {
     javelin: { type: FX.SHOT, kind: 'javelin', hero: 'h' }, dart: { type: FX.SHOT, kind: 'wardarts', hero: 'h' }, harpoon: { type: FX.SHOT, kind: 'harpoon', hero: 'h' },
     hit: { type: FX.HIT, kind: 'rusher' }, crit: { type: FX.CRIT, kind: 'rusher' }, kill: { type: FX.KILL, kind: 'rusher' }, boom: { type: FX.EXPLODE, kind: 'firepot' },
     jump: { type: FX.JUMP }, dodge: { type: FX.DODGE, kind: 'dash' }, shove: { type: FX.SHOVE }, coin: { type: FX.PICKUP, kind: 'gold' },
-    pocket: { type: FX.PICKUP, kind: 'item' }, hurt: { type: FX.HERO_HURT }, toll: { type: FX.TOLL },
+    pocket: { type: FX.PICKUP, kind: 'item' }, treasure: { type: FX.TREASURE }, hurt: { type: FX.HERO_HURT }, toll: { type: FX.TOLL },
   };
   const out = {};
   for (const name of Object.keys(SOUNDS)) out[name] = await record(6, (player, tick) => { for (let i = 0; i < 60; i++) tick(); player.react([heard[name]]); }); // (the limiter needs a moment to settle)

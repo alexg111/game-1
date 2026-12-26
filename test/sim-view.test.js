@@ -184,6 +184,7 @@ test('view: matches the contract field for field through a busy fight, and every
   rig.h.hp = rig.h.maxHp; // whatever state the fight left the hero in, stand them up for the walk out
   rig.h.down = false;
   rig.h.out = false;
+  spawnPickup(rig.ctx, PICKUP.ITEM, rig.h.x + 60, GROUND - 60, 0, { item: { uid: 't', base: 'shortbow', slot: 'primary', classId: 'fletcher', rarity: 4, ilvl: 1, affixes: [], legendary: 'stormcallersstring', name: 'Test' } });
   run(6, () => rig.aim({ moveX: 1 }));
   check();
 
