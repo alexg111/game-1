@@ -284,9 +284,6 @@ button.bb-tile:active { transform: translateY(calc(1 * var(--u))); filter: brigh
 .bb-class:hover { transform: translateY(calc(-1 * var(--u))); filter: brightness(1.04); }
 .bb-class:active { transform: translateY(calc(1 * var(--u))); filter: brightness(0.96); }
 .bb-class.bb-is-active { background: var(--gold-face); box-shadow: var(--bevel), var(--shadow-small); }
-.bb-class.bb-is-locked { background: linear-gradient(180deg, #ddd1b3, #cfc1a0); cursor: not-allowed; }
-.bb-class.bb-is-locked .bb-portrait { filter: grayscale(0.85); opacity: 0.6; }
-.bb-class.bb-is-active.bb-is-locked { background: var(--gold-face); }
 .bb-class-text { display: flex; flex-direction: column; min-width: 0; padding-top: calc(3 * var(--u)); }
 .bb-class-name { font: 900 calc(15.5 * var(--u)) / 1.1 var(--display); white-space: nowrap; }
 .bb-class-sub { font: 800 calc(11.5 * var(--u)) / 1.2 var(--text); color: var(--muted); white-space: nowrap; }

@@ -78,7 +78,10 @@ export function spawnPrimary(ctx, x, y, angle, charge = 0, blast = null) {
     ricochet: spec.ricochet,
     knockback: spec.knockback,
     blastRadius: blast ? blast.radius : spec.blastRadius * wide,
+    pull: spec.pull,
+    pin: spec.pin,
     chill: spec.chill,
+    worsens: perks.pierceGrowth,
     element: spec.element,
     power: spec.elementPower,
     lands: spec.path === 'lob',
@@ -88,11 +91,11 @@ export function spawnPrimary(ctx, x, y, angle, charge = 0, blast = null) {
   });
 }
 
-/** How much faster the hero attacks right now: the lowHealthFrenzy perk under its health threshold. */
+/** How much faster the hero attacks right now: whoever is near to help, and the lowHealthFrenzy perk under its health threshold. */
 export function attackHaste(ctx) {
   const frenzy = ctx.stats.perks.lowHealthFrenzy;
   const h = ctx.hero;
-  return frenzy && h.hp < h.maxHp * frenzy.below ? 1 + frenzy.haste : 1;
+  return ctx.help.haste * (frenzy && h.hp < h.maxHp * frenzy.below ? 1 + frenzy.haste : 1);
 }
 
 /** Perk dodgeBurst: a ring of primary projectiles around the hero. */
@@ -192,6 +195,20 @@ export function stepPrimary(ctx, input) {
     }
   }
   if (!fire && w.cd < 0) w.cd = 0; // no banked shots
+}
+
+/** Raise or lower the shield: it is up while the hero is not attacking (or, with the shieldWall perk, whatever they do). */
+export function stepShield(ctx) {
+  const { stats, hero: h } = ctx;
+  if (ctx.weapon.firing) ctx.attackedAt = ctx.t;
+  ctx.shieldUp = stats.shield !== null && !h.down && h.move === null
+    && (stats.perks.shieldWall || ctx.t - ctx.attackedAt >= T.shield.raise);
+}
+
+/** Is a hostile shot at the hero stopped by the shield? It is when it comes at the front, not too steeply. */
+export function shieldStops(ctx, shot) {
+  return ctx.shieldUp && shot.vx * ctx.hero.facing < 0
+    && Math.atan2(Math.abs(shot.vy), Math.abs(shot.vx)) <= ctx.stats.shield.arc * DEG;
 }
 
 /** Turn a hostile shot around: from now on it hurts enemies, not the hero. */

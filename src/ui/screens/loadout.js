@@ -96,7 +96,6 @@ export function loadoutTab(camp) {
       h('div', { class: 'bb-hero-figure' }, portrait(character.classId, stats.look, { ready: ctx.ready })),
       h('div', { class: 'bb-slots' }, SLOT_ORDER.map(slot)),
       h('div', { class: 'bb-hero-notes bb-scroll' },
-        cls && !cls.available ? h('p', { class: 'bb-reason', text: refusal('unavailable', { classId: character.classId }) }) : null,
         cls ? h('p', { text: cls.traits.text }) : null,
         cls && cls.ability ? h('p', null, h('strong', { text: `${cls.ability.name} (Q). ` }), cls.ability.text) : null));
   }

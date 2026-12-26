@@ -50,6 +50,21 @@ export const SOUNDS = {
     { hz: 1660, decay: 0.22, at: 0.12, level: 0.5 }, { hz: 2440, decay: 0.16, at: 0.12, level: 0.35 },
     { hz: [700, 1500], q: 0.7, decay: 0.42, attack: 0.09, at: 0.05 },
   ] },
+  javelin: { level: 0.14, max: 2, layers: [ // a grunt of ash, and a long thing leaving
+    { hz: [900, 430], q: 1.4, decay: 0.3, attack: 0.02 },
+    { hz: [2100, 1100], q: 2, decay: 0.18, attack: 0.012, level: 0.5 },
+    { hz: 350, decay: 0.09, level: 0.5 }, { hz: 870, decay: 0.05, level: 0.4 },
+  ] },
+  dart: { level: 0.12, max: 2, layers: [ // three short ones, not quite together
+    { hz: [1700, 2900], q: 2, decay: 0.08, attack: 0.005, strikes: 3, over: 0.11, stray: 0.2 },
+    { hz: 1240, decay: 0.03, strikes: 3, over: 0.11, stray: 0.2, level: 0.45 },
+    { hz: 420, decay: 0.05, level: 0.4 },
+  ] },
+  harpoon: { level: 0.16, max: 1, layers: [ // an iron head, and the rope running out after it
+    { hz: [700, 330], q: 1.2, decay: 0.26, attack: 0.012 },
+    { hz: 610, decay: 0.12, level: 0.4 }, { hz: 1490, decay: 0.09, level: 0.25 },
+    { hz: 1900, q: 4, decay: 0.035, strikes: 12, over: 0.34, at: 0.05, stray: 0.25, level: 0.55 },
+  ] },
   hit: { level: 0.3, max: 2, layers: bone },
   crit: { level: 0.34, max: 1, layers: [...bone, ...pan(0, 0.6)] },
   kill: { level: 0.4, max: 3, layers: [ // bones going down in a heap, and last of all the saucepan
@@ -110,6 +125,9 @@ const HEARD = {
   [`${FX.SHOT}:wand`]: 'wand',
   [`${FX.SHOT}:staff`]: 'staff',
   [`${FX.SHOT}:censer`]: 'censer',
+  [`${FX.SHOT}:javelin`]: 'javelin',
+  [`${FX.SHOT}:dart`]: 'dart',
+  [`${FX.SHOT}:harpoon`]: 'harpoon',
   [FX.HIT]: 'hit',
   [FX.CRIT]: 'crit',
   [FX.KILL]: 'kill',
@@ -118,6 +136,8 @@ const HEARD = {
   [`${FX.EXPLODE}:wand`]: null, // a splash is heard by whom it hits
   [`${FX.EXPLODE}:staff`]: null,
   [`${FX.EXPLODE}:pyre`]: null,
+  [`${FX.EXPLODE}:rally`]: null,
+  [`${FX.EXPLODE}:bulwark`]: 'shove', // a pole going into the ground is much the same as a plank going into somebody
   [FX.JUMP]: 'jump',
   [FX.DODGE]: 'dodge',
   [FX.SHOVE]: 'shove',

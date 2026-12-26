@@ -1,5 +1,4 @@
 // The four classes: attribute growth, traits, the class ability and the starter gear.
-// The Warden is named and has a growth, nothing more yet.
 
 import { CLASS } from '../shared/contracts.js';
 
@@ -59,11 +58,10 @@ export const HERO_BASE = deepFreeze({
  * @property {string} name
  * @property {string} archetype
  * @property {string} blurb        one or two short sentences, narrator's voice
- * @property {boolean} available   false: listed at camp, not playable yet
  * @property {{might:number, guard:number, haste:number, arcana:number}} growth  attribute points gained per level
- * @property {{attackWhileDodging:boolean, airJumps:number, closeRangeBonus:number, elementLast:number, text:string}} traits
- * @property {null|{id:string, name:string, text:string, power:number, duration:number, chargeNeeded:number}} ability
- * @property {string|null} starterPrimary  base id of the class's plain weapon: what a hero with no primary equipped throws
+ * @property {{attackWhileDodging:boolean, airJumps:number, closeRangeBonus:number, elementLast:number, shield:null|{arc:number}, text:string}} traits
+ * @property {{id:string, name:string, text:string, power:number, duration:number, chargeNeeded:number}} ability
+ * @property {string} starterPrimary  base id of the class's plain weapon: what a hero with no primary equipped throws
  * @property {string[]} starterGear  base ids of the common items a new character starts with, one a slot
  * @property {string[]} families   primary weapon families, for the loadout screen
  */
@@ -78,9 +76,8 @@ export const CLASSES = deepFreeze(Object.assign(Object.create(null), {
     name: 'Fletcher',
     archetype: 'Archer',
     blurb: 'Technically an archer. In practice, a moving target that shoots back.',
-    available: true,
     growth: { might: 3, guard: 2, haste: 5, arcana: 2 },
-    traits: { attackWhileDodging: true, airJumps: 1, closeRangeBonus: 1, elementLast: 1, text: 'Can attack while dodging. One extra air jump.' },
+    traits: { attackWhileDodging: true, airJumps: 1, closeRangeBonus: 1, elementLast: 1, shield: null, text: 'Can attack while dodging. One extra air jump.' },
     ability: { id: 'volley', name: 'Volley', text: 'Arrows rain on everything ahead for 2 seconds.', power: 2, duration: 2, chargeNeeded: 100 },
     starterPrimary: 'shortbow',
     starterGear: ['shortbow', 'firepot'],
@@ -91,9 +88,8 @@ export const CLASSES = deepFreeze(Object.assign(Object.create(null), {
     name: 'Reaver',
     archetype: 'Warrior',
     blurb: 'Throws axes at problems. Most problems do not come back.',
-    available: true,
     growth: { might: 5, guard: 3, haste: 2, arcana: 2 },
-    traits: { attackWhileDodging: false, airJumps: 0, closeRangeBonus: 1.3, elementLast: 1, text: '30% more damage to enemies within arm\'s reach.' },
+    traits: { attackWhileDodging: false, airJumps: 0, closeRangeBonus: 1.3, elementLast: 1, shield: null, text: '30% more damage to enemies within arm\'s reach.' },
     ability: { id: 'whirl', name: 'Whirl', text: 'Spin for 3 seconds, hitting everything close and knocking shots away.', power: 1.2, duration: 3, chargeNeeded: 100 },
     starterPrimary: 'handaxe',
     starterGear: ['handaxe', 'powderkeg'],
@@ -104,9 +100,8 @@ export const CLASSES = deepFreeze(Object.assign(Object.create(null), {
     name: 'Hexer',
     archetype: 'Wizard',
     blurb: 'Reads a great deal. Sets fire to most of it.',
-    available: true,
     growth: { might: 2, guard: 2, haste: 3, arcana: 5 },
-    traits: { attackWhileDodging: false, airJumps: 0, closeRangeBonus: 1, elementLast: 1.5, text: 'Elemental effects last 50% longer.' },
+    traits: { attackWhileDodging: false, airJumps: 0, closeRangeBonus: 1, elementLast: 1.5, shield: null, text: 'Elemental effects last 50% longer.' },
     ability: { id: 'cataclysm', name: 'Cataclysm', text: 'For 3 seconds your weapon\'s element comes down all over the screen.', power: 1, duration: 3, chargeNeeded: 100 },
     starterPrimary: 'hazelwand',
     starterGear: ['hazelwand', 'thunderhorn'],
@@ -117,17 +112,16 @@ export const CLASSES = deepFreeze(Object.assign(Object.create(null), {
     name: 'Warden',
     archetype: 'Shield-bearer',
     blurb: 'Stands in the way, professionally.',
-    available: false,
     growth: { might: 3, guard: 5, haste: 2, arcana: 2 },
-    traits: { attackWhileDodging: false, airJumps: 0, closeRangeBonus: 1, elementLast: 1, text: 'A shield blocks shots from the front while not attacking.' },
-    ability: null,
-    starterPrimary: null,
-    starterGear: [],
-    families: [],
+    traits: { attackWhileDodging: false, airJumps: 0, closeRangeBonus: 1, elementLast: 1, shield: { arc: 55 }, text: 'A shield stops shots from the front, except while you throw or hold a throw.' },
+    ability: { id: 'bulwark', name: 'Bulwark', text: 'Plant a banner with a thump that flattens whatever is close. For 8 seconds you and your allies take half damage near it, and the dead go for it instead of you.', power: 6, duration: 8, chargeNeeded: 100 },
+    starterPrimary: 'javelin',
+    starterGear: ['javelin', 'ballistabolt'],
+    families: ['javelin', 'dart', 'harpoon'],
   },
 }));
 
-/** Class ids in camp order: playable ones first. */
+/** Class ids in camp order. */
 export const CLASS_IDS = Object.freeze([CLASS.FLETCHER, CLASS.REAVER, CLASS.HEXER, CLASS.WARDEN]);
 
 /**

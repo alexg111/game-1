@@ -421,7 +421,8 @@ export function botInput(view, stats) {
   if (hud.ability >= 1) {
     const side = crowdRight >= crowdLeft ? 1 : -1;
     const crowd = Math.max(crowdLeft, crowdRight);
-    if (crowd >= 8 || (crowd >= 4 && health < 0.5)) {
+    const planted = stats && stats.ability.id === 'bulwark' && champion && Math.abs(champion.x - me.x) < 450; // a banner is as good against one large thing
+    if (crowd >= 8 || (crowd >= 4 && health < 0.5) || planted) {
       input.ability = press;
       input.aimX = me.x + side * 300;
       input.aimY = eyeY;

@@ -152,6 +152,7 @@ function weaponLines(w, replaced) {
   if (w.path !== 'straight') lines.push('Thrown in an arc');
   if (w.element && !replaced) lines.push(`Deals ${w.element} damage`);
   if (w.blastRadius > 0) lines.push(`Splashes ${w.blastRadius} px around`);
+  if (w.pull > 0) lines.push('Pulls in what it does not kill');
   if (w.grow > 0) lines.push(`Hits everything in front, as far as ${Math.round((w.speed + w.grow) * w.life + w.size)} px`);
   else if (w.pierce > 0) lines.push(`Pierces ${w.pierce} ${w.pierce === 1 ? 'enemy' : 'enemies'}`);
   return lines;

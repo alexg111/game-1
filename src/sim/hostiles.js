@@ -8,6 +8,7 @@ import { TUNING } from '../data/tuning.js';
 import { solidAt } from './level.js';
 import { emit } from './fx.js';
 import { hitHeight, hurtHero } from './hero-body.js';
+import { deflectShot, shieldStops } from './hero-attacks.js';
 import { dealDamage, reportStruck } from './hero-damage.js';
 
 const T = TUNING;
@@ -55,6 +56,15 @@ export function stepShots(ctx) {
         continue;
       }
     } else if (!h.down && circleHitsFeetBox(s.x, s.y, s.size, h.x, h.y, h.w, hitHeight(h))) {
+      if (shieldStops(ctx, s)) {
+        if (!ctx.stats.perks.shieldWall) {
+          emit(ctx, FX.DEFLECT, s.x, s.y, { kind: s.kind, hero: ctx.heroId });
+          continue;
+        }
+        deflectShot(ctx, s);
+        shots[kept++] = s;
+        continue;
+      }
       if (hurtHero(ctx, s.damage, s.x - s.vx)) { // an immune hero lets it pass
         ctx.totals.hurtBy.shot += 1;
         if (s.ownerId) reportStruck(ctx, s.ownerId);

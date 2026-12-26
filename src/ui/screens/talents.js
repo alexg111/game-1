@@ -110,12 +110,6 @@ export function talentsTab(camp) {
           action: 'reset-talents', size: 'small', off: !view.reset.ok, onClick: (event) => reset(event.currentTarget),
         })));
 
-    if (view.branches.length === 0) {
-      fill(branches, h('p', { class: 'bb-empty', text: `The ${who} has no talents to learn yet. They are being written down as we speak.` }));
-      branches.style.display = 'block';
-      return;
-    }
-    branches.style.display = '';
     fill(branches, view.branches.map((branch) => h('section', { class: 'bb-card bb-branch', 'data-branch': branch.id },
       h('div', { class: 'bb-branch-top' },
         h('h2', { class: 'bb-card-title', text: branch.name }),

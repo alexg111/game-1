@@ -107,6 +107,19 @@ export function createFx() {
       if (family !== 'wand') shake(0.05);
       return;
     }
+    if (ev.kind === 'bulwark') { // a pole driven into the ground, by somebody who meant it
+      ring(x, y + 14, r * 0.2, r, 0.36, GOLD, 14);
+      spray('earth', x, y + 16, some(9), r * 2, 0.6, 1.5, PUFF);
+      spray('clod', x, y + 14, some(8), r * 2.6, 0.7, 1.1, DEBRIS, 900, 0.9, 12);
+      shake(0.3);
+      return;
+    }
+    if (ev.kind === 'rally') {
+      ring(x, y, r * 0.15, r, 0.42, GOLD, 12);
+      ring(x, y, r * 0.1, r * 0.8, 0.5, '#fff6dc', 6);
+      for (let i = 0; i < some(6); i++) emit('mote', x + jitter() * r * 1.5, y + 20 - rng.next() * 60, 0, -70 - rng.next() * 60, 0.6, 1.1, DEBRIS);
+      return;
+    }
     if (ev.kind === 'thunderclap') {
       ring(x, y, 20, r, 0.3, elementColor(el)[1], 16);
       ring(x, y, 10, r * 0.7, 0.4, '#ffffff', 8);
@@ -342,7 +355,7 @@ export function createFx() {
     /** Everything in world space; call with the world origin set. */
     draw(g, left, right, viewY) { fx.draw(g, left, right, viewY, ground); },
     /** Small jobs that bake what a fight throws about, lies about in and leaves behind, for the renderer's prepare(). */
-    warm: (g, mission, hero) => [...fx.warm(g, hero && hero.element), ...warmAreas(g), ...warmPickups(g)],
+    warm: (g, mission, hero) => [...fx.warm(g, hero && hero.element), ...warmAreas(g, hero), ...warmPickups(g)],
     /** Screen-space flashes; call with the origin at the view's top-left corner. */
     drawScreen(g, lowHealth) {
       const ctx = g.ctx;

@@ -6,7 +6,7 @@
 //             heroes, every kind of area, a Toll
 //   mockup    the tone mockup's own composition, for a side-by-side check of the look
 //   closeups  every entity, state and pose, large, in labelled grids (several pages)
-//   fx        one of each effect, labelled, retriggered every 1.5 seconds (three pages)
+//   fx        one of each effect, labelled, retriggered every 1.5 seconds (four pages)
 //   hud       HUD states, 2.5 seconds each: one per lock type, low health, gate open, mission complete and failed
 //   sparse    deliberately broken and half-empty views: the renderer must shrug them off
 //   belfry    the inside of the bell tower: the ringing chamber, the Sexton, and his bell half broken (three pages)
@@ -569,17 +569,20 @@ export const FX_SPOTS_2 = [
 export const FX_SPOTS_3 = [
   ['shield breaks', 2680], ['heavy: thunder horn', 2860], ['shockwave (perk)', 3120], ['heavy: ballista bolt', 3420], ['toll (rings from the bell)', 3690],
 ];
+export const FX_SPOTS_4 = [
+  ['Bulwark lands', 4080], ['the banner strikes (perk)', 4380], ['thunderclap (perk)', 4680], ['a kill goes up (perk)', 4900],
+];
 /** The labels of each page of the fx scene; the camera shows one screen of the stage per page. */
-export const FX_PAGES = [FX_SPOTS, FX_SPOTS_2, FX_SPOTS_3];
-const FX_HERO_X = [300, 1800, 3500]; // where the view's own hero hovers on each page: the camera follows it
+export const FX_PAGES = [FX_SPOTS, FX_SPOTS_2, FX_SPOTS_3, FX_SPOTS_4];
+const FX_HERO_X = [300, 1800, 3500, 4450]; // where the view's own hero hovers on each page: the camera follows it
 
 const FX_STAGE = deepFreeze({
-  id: 'gallery-fx', name: 'Effects', intro: '', type: 'march', realm: 'barrowfields', faction: 'risen', level: 1, width: 3840, groundY: GROUND,
+  id: 'gallery-fx', name: 'Effects', intro: '', type: 'march', realm: 'barrowfields', faction: 'risen', level: 1, width: 5000, groundY: GROUND,
   platforms: [], zones: [{ x0: 0, x1: 2090, spawners: [{ x: 1680, y: GROUND }, { x: 1900, y: GROUND }], mix: {}, tollSize: 0 }],
   start: { x: 60 }, end: { x: 3690 }, stars: [1, 2, 3], decor: { theme: 'barrowfields', seed: 2 },
 });
 
-/** Each page shows one screen of the stage: page 0 the first, page 1 the second, page 2 the third. */
+/** Each page shows one screen of the stage: page 0 the first, page 1 the second, and so on. */
 function fxScene(frame, page = 0) {
   const f = frame % FX_PERIOD;
   const round = Math.floor(frame / FX_PERIOD);
@@ -633,6 +636,7 @@ function fxScene(frame, page = 0) {
     events.push({ type: FX.HEAVY, x: 2860 + 30, y: y - 40, kind: 'thunderhorn', element: null, r: 260, hero: 'h10' });
     events.push({ type: FX.SHOVE, x: 3060 + 30, y: y - 28, hero: 'h11' });
     events.push({ type: FX.HEAVY, x: 3420 - 30, y: y - 40, kind: 'ballistabolt', element: null, r: 800, hero: 'h12' }); // (1400 in the game; shortened to stay on this page)
+    for (const [x, kind, r, element] of [[4080, 'bulwark', 220, null], [4380, 'rally', 200, null], [4680, 'thunderclap', 190, ELEMENT.STORM], [4900, 'pyre', 90, ELEMENT.FIRE]]) events.push({ type: FX.EXPLODE, x, y: y - 30, r, kind, element, hero: 'h1' });
     if (shown === 2) { events.push({ type: FX.BEAT, x: 3500, y, kind: 'toll' }); events.push({ type: FX.TOLL, x: 3500, y }); }
   }
   if (f === 30) events.push({ type: FX.LAND, x: 1520, y, hero: 'h7' });
@@ -939,6 +943,21 @@ export const CLOSEUPS = [
       [ELEMENT.FIRE, ELEMENT.FROST, ELEMENT.STORM, ELEMENT.BLIGHT, ELEMENT.RADIANT].map((el) => ({ label: `bolts: ${el}`, zoom: 1.8, dx: 10, make: () => ({ projectiles: [...proj('hazelwand', el, { size: 7, y: -44 }).projectiles, ...proj('weathervane', el, { id: 2, size: 12, y: -14 }).projectiles] }) })),
       [ELEMENT.FIRE, ELEMENT.FROST, ELEMENT.RADIANT].flatMap((el) => [{ label: `smoke: ${el}`, zoom: 1.1, w: 1.5, make: (t) => ({ projectiles: [0, 1, 2].flatMap((i) => proj('chapelcenser', el, { id: i + 1, x: -80 + i * 70, y: -40, size: 16 + i * 24 }).projectiles) }) }]),
       [ELEMENT.FIRE, ELEMENT.FROST, ELEMENT.STORM, ELEMENT.BLIGHT, ELEMENT.RADIANT].map((el) => ({ label: `Cataclysm: ${el}`, zoom: 0.9, make: () => proj('cataclysm', el, { vx: 200, vy: 1300, y: -14 }) })),
+    ],
+  },
+  {
+    title: 'The Warden at work',
+    rows: [
+      ['javelin', 'wardarts', 'harpoon'].flatMap((primary) => [
+        { label: `${primary}: shield up`, zoom: 1.1, dx: -20, make: () => H(CLASS.WARDEN, { look: { ...LOOKS[CLASS.WARDEN], primary }, aim: 0, shield: true }) },
+        { label: 'throwing', zoom: 1.1, dx: -20, make: (t) => H(CLASS.WARDEN, { look: { ...LOOKS[CLASS.WARDEN], primary }, aim: -0.3, firing: true }) },
+      ]),
+      [['shield: 50 up', -50], ['level', 0], ['50 down', 50]].map(([label, deg]) => ({ label, zoom: 1.3, dx: -14, make: () => H(CLASS.WARDEN, { aim: (deg * Math.PI) / 180, shield: true }) })),
+      ['javelin', 'churchrailing', 'wardarts', 'taverndarts', 'harpoon', 'boathook'].map((kind) => ({ label: kind, zoom: 2, dx: 24, make: () => proj(kind) })),
+      [
+        // one banner in both: the renderer knows its age by how much longer it had when first seen
+        ...[['Bulwark: on its way down', 8], ['Bulwark: standing', 5]].map(([label, ttl]) => ({ label, zoom: 0.8, w: 1.6, make: () => ({ ...H(CLASS.WARDEN, { ability: 'bulwark', shield: true }), areas: [{ id: 1, kind: 'banner', x: 70, y: 0, r: 200, ttl, element: null }] }) })),
+      ],
     ],
   },
   {

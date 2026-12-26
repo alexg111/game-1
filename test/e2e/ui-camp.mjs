@@ -381,7 +381,7 @@ try {
       shots.push(['new-camp-save-warning', 'state=new&screen=camp&tab=missions&status=unreadable', size]);
       shots.push(['rich-camp-no-storage', 'state=rich&screen=camp&tab=save&status=no-storage', size]);
       for (const cls of ['hexer', 'warden']) for (const tab of ['loadout', 'talents', 'missions']) shots.push([`${cls}-camp-${tab}`, `state=rich&screen=camp&tab=${tab}&class=${cls}`, size]);
-      shots.push(['hexer-camp-talents-learned', 'state=rich&screen=camp&tab=talents&class=hexer&cap=1', size]);
+      for (const cls of ['hexer', 'warden']) shots.push([`${cls}-camp-talents-at-the-cap`, `state=rich&screen=camp&tab=talents&class=${cls}&cap=1`, size]);
       shots.push(['cap-camp-talents', 'state=rich&screen=camp&tab=talents&cap=1', size]);
       shots.push(['cap-camp-loadout', 'state=full&screen=camp&tab=loadout&cap=1', size]);
     }
@@ -574,15 +574,6 @@ try {
         await page.screenshot({ path: resolve(outDir, `phone-missions-${size.join('x')}.png`) });
         await page.close();
       }
-    });
-
-    flow('missions: a class that is not playable yet cannot set out, and says why', async () => {
-      const page = await open('state=new&screen=camp&tab=missions&class=warden');
-      await press(page, '[data-action="start-mission"]');
-      const { calls } = await hostOf(page);
-      assert.deepEqual(calls, []);
-      assert.match(await toastText(page), /Warden is not ready/);
-      await page.close();
     });
 
     flow('loadout: equip from the stash, and the character sheet changes', async () => {
@@ -853,18 +844,17 @@ try {
       await page.close();
     });
 
-    flow('header: switch class; a class that is not playable yet is not selectable', async () => {
+    flow('header: switch class; every class can be picked, and is dressed to set out', async () => {
       const page = await open('state=rich&screen=camp&tab=loadout');
-      await page.click('[data-class="reaver"]');
-      let now = await hostOf(page);
-      assert.equal(now.save.activeClass, 'reaver');
-      assert.equal(await page.locator('[data-class="reaver"]').getAttribute('aria-pressed'), 'true');
-      assert.equal(await page.locator('.bb-hero .bb-card-title').textContent(), 'Reaver');
-      await press(page, '[data-class="warden"]');
-      now = await hostOf(page);
-      assert.equal(now.save.activeClass, 'reaver');
-      assert.equal(now.calls.length, 1);
-      assert.match(await toastText(page), /Warden is not ready/);
+      for (const [i, cls] of ['reaver', 'hexer', 'warden', 'fletcher'].entries()) {
+        await page.click(`[data-class="${cls}"]`);
+        const now = await hostOf(page);
+        assert.equal(now.save.activeClass, cls);
+        assert.equal(now.calls.length, i + 1);
+        assert.ok(now.save.characters[cls].equipped.primary && now.save.characters[cls].equipped.heavy, `the ${cls} has a primary and a heavy`);
+        assert.equal(await page.locator(`[data-class="${cls}"]`).getAttribute('aria-pressed'), 'true');
+        assert.equal((await page.locator('.bb-hero .bb-card-title').textContent()).toLowerCase(), cls);
+      }
       await page.close();
     });
 
@@ -1203,10 +1193,6 @@ try {
           if (tab === 'merchant') for (let i = 0; i < await page.locator('.bb-ware').count(); i++) await page.locator('.bb-ware').nth(i).click();
         }
         if (query.includes('cap=1')) assert.match(await page.locator('.bb-level-xp').textContent(), /Top level/);
-        if (query.includes('warden')) {
-          await page.click('[data-tab="talents"]');
-          assert.match(await page.locator('.bb-talents .bb-empty').textContent(), /no talents to learn yet/);
-        }
         await page.close();
       }
     });

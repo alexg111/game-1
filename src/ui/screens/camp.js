@@ -77,21 +77,19 @@ export function mountCamp(ctx, { tab } = {}) {
       const cls = CLASSES[classId];
       const character = save.characters[classId];
       const active = classId === save.activeClass;
-      const locked = !cls.available;
       const look = computeHeroStats(character || { classId, level: 1 }, save).look;
       return h('button', {
         type: 'button',
-        class: `bb-class${active ? ' bb-is-active' : ''}${locked ? ' bb-is-locked' : ''}`,
+        class: `bb-class${active ? ' bb-is-active' : ''}`,
         'data-class': classId,
         'aria-pressed': active ? 'true' : 'false',
-        'aria-disabled': locked ? 'true' : null,
-        title: locked ? `${cls.name}: coming later` : cls.blurb,
+        title: cls.blurb,
         onClick: (event) => pickClass(classId, event.currentTarget),
       },
       portrait(classId, look, { close: true, ready: ctx.ready }),
       h('span', { class: 'bb-class-text' },
         h('span', { class: 'bb-class-name', text: cls.name }),
-        h('span', { class: 'bb-class-sub', text: locked ? 'Later' : `Level ${character ? character.level : 1}` })));
+        h('span', { class: 'bb-class-sub', text: `Level ${character ? character.level : 1}` })));
     }));
 
     const progress = levelProgress(hero);

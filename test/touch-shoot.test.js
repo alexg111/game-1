@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { DT, FX } from '../src/shared/contracts.js';
 import { MISSIONS } from '../src/data/missions/index.js';
 import { createSession } from '../src/sim/session.js';
-import { defaultHeroStats } from '../src/game/stats.js';
+import { BASES } from '../src/data/items.js';
+import { computeHeroStats, defaultHeroStats } from '../src/game/stats.js';
 import { createTrigger, withCharge } from '../src/touch/shoot.js';
 
 const idle = { moveX: 0, down: false, jump: false, aimX: 9999, aimY: 300, heavy: false, dodge: false, shove: false, ability: false, interact: false };
@@ -24,9 +25,27 @@ function shots(classId, downAt, upAt, ticks = 120) {
   return heard;
 }
 
-test('a tap is one shot, for either class', () => {
-  assert.equal(shots('fletcher', [5], [9]), 1);
-  assert.equal(shots('reaver', [5], [9]), 1);
+test('a tap is one shot, for every class', () => {
+  for (const classId of ['fletcher', 'reaver', 'hexer', 'warden']) assert.equal(shots(classId, [5], [9]), 1, classId);
+});
+test('holding makes a bigger shot of every weapon there is', () => {
+  for (const base of BASES.filter((b) => b.slot === 'primary' && b.weapon.mode !== 'burst')) {
+    const item = { uid: 'i1', base: base.id, slot: 'primary', classId: base.classId, rarity: 0, ilvl: 1, affixes: [], legendary: null, name: base.name };
+    const stats = withCharge(computeHeroStats({ classId: base.classId, level: 1, xp: 0, talents: {}, equipped: { primary: 'i1' } }, { stash: [item] }));
+    stats.critChance = 0;
+    const loose = (held) => {
+      const session = createSession({ mission: MISSIONS['barrowfields-1'], heroes: [{ id: 'h', stats }], seed: 1 });
+      const side = session.hero('h');
+      for (let i = 0; i < held; i++) session.step({ h: { ...idle, fire: true } }, DT);
+      session.step({ h: idle }, DT);
+      return side.debug.projectiles.filter((p) => p.kind === base.id);
+    };
+    const [tapped, full] = [loose(2), loose(60)];
+    assert.equal(full.length, base.weapon.count, base.id);
+    assert.ok(full[0].damage > tapped[0].damage * 2.5 && full[0].pierce >= tapped[0].pierce + 3, `${base.id} hits harder and goes through more`);
+    if (base.weapon.blastRadius) assert.ok(full[0].blastRadius > tapped[0].blastRadius * 1.4, `${base.id} splashes wider`);
+    if (base.weapon.grow) assert.ok(full[0].grow > tapped[0].grow * 1.4, `${base.id} makes a bigger cloud`);
+  }
 });
 test('a tap that comes and goes between two ticks still shoots', () => assert.equal(shots('fletcher', [5], [5]), 1));
 test('a tap while the weapon recovers is kept for when it is ready', () => assert.equal(shots('fletcher', [5, 12], [8, 14]), 2));

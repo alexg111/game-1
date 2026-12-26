@@ -121,7 +121,7 @@ function assertValidSave(save, where = 'save') {
     }
     assert.doesNotThrow(() => computeHeroStats(c, save));
   }
-  assert.ok(CLASSES[save.activeClass] && CLASSES[save.activeClass].available, `${where}: the active class can be played`);
+  assert.ok(CLASSES[save.activeClass], `${where}: the active class can be played`);
   assert.equal(typeof save.missions, 'object');
   for (const [id, m] of Object.entries(save.missions)) {
     assert.ok(id.length > 0);
@@ -180,22 +180,18 @@ test('save: a new save has four level-1 characters, starter weapons and some gol
     const c = save.characters[classId];
     assert.deepEqual([c.level, c.xp, c.talents], [1, 0, {}]);
     const starter = CLASSES[classId].starterPrimary;
-    if (CLASSES[classId].available) {
-      const item = save.stash.find((it) => it.uid === c.equipped.primary);
-      assert.ok(item, `${classId} holds a weapon`);
-      assert.deepEqual([item.base, item.rarity, item.ilvl, item.affixes, item.classId], [starter, 0, 1, [], classId], 'a common starter primary');
-      assert.equal(item.name, BASE_BY_ID[starter].name);
-      assert.deepEqual(computeHeroStats(c, save), defaultHeroStats(classId, 1));
-    } else {
-      assert.equal(c.equipped.primary, null, `${classId} cannot be played yet and holds nothing`);
-    }
+    const item = save.stash.find((it) => it.uid === c.equipped.primary);
+    assert.ok(item, `${classId} holds a weapon`);
+    assert.deepEqual([item.base, item.rarity, item.ilvl, item.affixes, item.classId], [starter, 0, 1, [], classId], 'a common starter primary');
+    assert.equal(item.name, BASE_BY_ID[starter].name);
+    assert.deepEqual(computeHeroStats(c, save), defaultHeroStats(classId, 1));
     const worn = SLOTS.filter((slot) => c.equipped[slot] !== null).map((slot) => save.stash.find((it) => it.uid === c.equipped[slot]).base);
     assert.deepEqual(worn, [...CLASSES[classId].starterGear], `${classId} wears the class's starter gear and nothing else`);
   }
-  assert.deepEqual(save.stash.map((item) => `${item.uid}:${item.base}`), ['i1:shortbow', 'i2:firepot', 'i3:handaxe', 'i4:powderkeg', 'i5:hazelwand', 'i6:thunderhorn']);
+  assert.deepEqual(save.stash.map((item) => `${item.uid}:${item.base}`), ['i1:shortbow', 'i2:firepot', 'i3:handaxe', 'i4:powderkeg', 'i5:hazelwand', 'i6:thunderhorn', 'i7:javelin', 'i8:ballistabolt']);
   assert.ok(save.stash.every((item) => item.rarity === 0 && item.ilvl === 1 && item.affixes.length === 0), 'all common, all level 1');
   assert.equal(unequippedCount(save), 0);
-  assert.equal(save.nextUid, 7);
+  assert.equal(save.nextUid, 9);
   assert.deepEqual(newSave(), newSave(), 'deterministic');
   assert.notEqual(newSave().stash, newSave().stash, 'and fresh each time');
   assert.notEqual(newSave({ seed: 1 }).merchant.seed, newSave({ seed: 2 }).merchant.seed);
@@ -401,16 +397,15 @@ test('save: talents are ranked up and reset through the save', () => {
   assertValidSave(reset.save);
 });
 
-test('save: switching class picks another playable character', () => {
+test('save: switching class picks another character', () => {
   const save = deepFreeze(newSave());
   const reaver = switchClass(save, 'reaver');
   assert.deepEqual([reaver.ok, reaver.error], [true, null]);
   assert.equal(reaver.save.activeClass, 'reaver');
   assert.equal(save.activeClass, 'fletcher');
-  assert.equal(switchClass(save, 'hexer').save.activeClass, 'hexer');
-  assert.deepEqual([switchClass(save, 'warden').ok, switchClass(save, 'warden').error], [false, 'unavailable']);
+  for (const classId of CLASS_LIST) assert.equal(switchClass(save, classId).save.activeClass, classId);
   assert.equal(switchClass(save, 'bard').error, 'no-class');
-  assert.equal(switchClass(save, 'warden').save, save);
+  assert.equal(switchClass(save, 'bard').save, save);
   assert.equal(switchClass(save, 'fletcher').ok, true);
   assertValidSave(reaver.save);
 });
@@ -618,7 +613,7 @@ test('save: whatever the camp does, in any order, the save stays sound', () => {
   }
   for (const name of ['mission', 'equip', 'unequip', 'sell', 'buy', 'rank', 'respec', 'switch']) {
     assert.ok(counts[name] && counts[name].ok > 0, `${name} happened`);
-    if (name !== 'mission') assert.ok(counts[name].refused > 0, `${name} was also refused at times`);
+    if (!['mission', 'switch'].includes(name)) assert.ok(counts[name].refused > 0, `${name} was also refused at times`);
   }
   assert.ok(save.characters.fletcher.level > 5 && save.characters.reaver.level > 5, 'both characters grew');
 });
@@ -778,16 +773,20 @@ test('save: a damaged save is repaired rather than thrown away', () => {
 test('save: a save from before a class could be played gives it its starting gear, once', () => {
   const now = playedSave();
   const old = JSON.parse(JSON.stringify(now));
-  const theirs = Object.values(old.characters.hexer.equipped);
-  old.stash = old.stash.filter((item) => !theirs.includes(item.uid));
-  for (const slot of SLOTS) old.characters.hexer.equipped[slot] = null;
+  for (const { equipped } of [old.characters.hexer, old.characters.warden]) {
+    const theirs = Object.values(equipped);
+    old.stash = old.stash.filter((item) => !theirs.includes(item.uid));
+    for (const slot of SLOTS) equipped[slot] = null;
+  }
   const loaded = loadSave(memoryStorage({ [SAVE_KEY]: JSON.stringify(old) })).save;
   assertValidSave(loaded, 'an old save');
-  const { equipped } = loaded.characters.hexer;
-  const base = (slot) => loaded.stash.find((item) => item.uid === equipped[slot]).base;
-  assert.deepEqual([base('primary'), base('heavy')], CLASSES.hexer.starterGear);
-  assert.equal(equipped.helm, null);
-  assert.deepEqual({ ...loaded, stash: loaded.stash.slice(0, -2), nextUid: old.nextUid, characters: old.characters }, old, 'and nothing else has moved');
+  for (const classId of ['hexer', 'warden']) {
+    const { equipped } = loaded.characters[classId];
+    const base = (slot) => loaded.stash.find((item) => item.uid === equipped[slot]).base;
+    assert.deepEqual([base('primary'), base('heavy')], CLASSES[classId].starterGear);
+    assert.equal(equipped.helm, null);
+  }
+  assert.deepEqual({ ...loaded, stash: loaded.stash.slice(0, -4), nextUid: old.nextUid, characters: old.characters }, old, 'and nothing else has moved');
   assert.deepEqual(loadSave(memoryStorage({ [SAVE_KEY]: JSON.stringify(loaded) })).save, loaded, 'loading it again adds nothing');
   assert.equal(importSave(exportSave(old)).save.stash.length, loaded.stash.length, 'an old code likewise');
 });

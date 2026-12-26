@@ -9,7 +9,6 @@
 
 import { SLOT } from '../shared/contracts.js';
 import { clamp } from '../shared/math.js';
-import { CLASSES } from '../data/classes.js';
 import { BASE_BY_ID } from '../data/items.js';
 import { itemPower, sellValue } from './items.js';
 import { addXp, rankUp, rankUpBlocker, respec, respecCost, talentPoints } from './progression.js';
@@ -143,13 +142,11 @@ export function respecTalents(save, { classId = save.activeClass } = {}) {
 }
 
 /**
- * Play another character. Only classes marked available can be chosen.
- * @returns {{ok:boolean, save:Object, error:null|'no-class'|'unavailable'}}
+ * Play another character.
+ * @returns {{ok:boolean, save:Object, error:null|'no-class'}}
  */
 export function switchClass(save, classId) {
-  const cls = typeof classId === 'string' ? CLASSES[classId] : undefined;
-  if (!cls || !characterOf(save, classId)) return refuse(save, 'no-class');
-  if (!cls.available) return refuse(save, 'unavailable');
+  if (!characterOf(save, classId)) return refuse(save, 'no-class');
   return { ok: true, save: { ...save, activeClass: classId }, error: null };
 }
 

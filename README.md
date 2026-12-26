@@ -4,8 +4,9 @@ A side-scrolling horde shooter for the browser, painted like an illustration and
 worse. Somebody rang a bell over the Barrowfields and the residents took it personally. Run, jump and shoot through
 the crowd, open each gate its own way, and take whatever they drop back to camp.
 
-**Status:** a single-player slice. One realm of five missions, three classes (Fletcher, Reaver and Hexer), loot, talents, a merchant,
-and saves that stay in your browser with a code to move them. Online co-op and more content come later.
+**Status:** a single-player slice. One realm of five missions, four classes (Fletcher, Reaver, Hexer and Warden), loot,
+talents, a merchant, and saves that stay in your browser with a code to move them. Online co-op and more content come
+later.
 
 ## Play
 
@@ -39,6 +40,9 @@ Screen, and start it from there.
 | Bigger shot | Hold Shoot, then let go |
 | Aim yourself | Drag from Shoot |
 | Everything else | Its own button |
+
+The Warden's shield is up whenever nothing is being thrown. With a mouse it
+faces the side you aim at; on a phone it turns to meet an arrow by itself.
 
 Keyboard and mouse come first: press a key or move the mouse and the touch controls step aside.
 

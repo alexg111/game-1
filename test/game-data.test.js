@@ -37,6 +37,8 @@ const VALID_STATS = new Set([
   'heavy.pool.duration', 'heavy.pool.dps', 'heavy.pool.radius',
   ...ABILITY_FIELDS.map((f) => `ability.${f}`),
   ...PERK_FIELDS.map((f) => `perks.${f}`),
+  'shield.arc', 'aura.damage', 'aura.haste', 'aura.guard',
+  'thornsShare', // a share of primary damage, folded into thorns
   'attackSpeed', // shorthand for the primary's interval, burstGap and chargeTime together
 ]);
 const VALID_OPS = new Set(['add', 'pct', 'rate', 'set', 'perk']);
@@ -50,19 +52,14 @@ function assertMods(mods, where) {
   }
 }
 
-const PLAYABLE = CLASS_IDS.filter((id) => CLASSES[id].available);
 const sentences = (text) => (text.match(/[.!?](\s|$)/g) || []).length;
 const count = (list, fn) => list.filter(fn).length;
 
 // ---------------------------------------------------------------------------------------------- classes
 
-test('classes: the four classes of the plan, three of them playable', () => {
+test('classes: the four classes of the plan', () => {
   assert.deepEqual([...CLASS_IDS].sort(), Object.values(CLASS).sort());
   assert.deepEqual(Object.keys(CLASSES).sort(), Object.values(CLASS).sort());
-  assert.equal(CLASSES.fletcher.available, true);
-  assert.equal(CLASSES.reaver.available, true);
-  assert.equal(CLASSES.hexer.available, true);
-  assert.equal(CLASSES.warden.available, false);
   for (const id of CLASS_IDS) {
     const cls = CLASSES[id];
     assert.equal(cls.id, id);
@@ -124,8 +121,10 @@ test('classes: traits and abilities', () => {
   assert.equal(CLASSES.fletcher.ability.duration, 2, 'volley: 2 s of falling arrows');
   assert.equal(CLASSES.reaver.ability.duration, 3, 'whirl: spin for 3 seconds');
   assert.equal(CLASSES.hexer.ability.id, 'cataclysm');
+  assert.deepEqual([CLASSES.warden.ability.id, CLASSES.warden.ability.duration], ['bulwark', 8]);
+  assert.deepEqual(CLASS_IDS.filter((id) => CLASSES[id].traits.shield), ['warden'], 'only the Warden carries a shield');
   assert.deepEqual(CLASS_IDS.map((id) => CLASSES[id].traits.elementLast), CLASS_IDS.map((id) => (id === 'hexer' ? 1.5 : 1)), 'the Hexer\'s effects last 50% longer');
-  for (const id of PLAYABLE) {
+  for (const id of CLASS_IDS) {
     const ability = CLASSES[id].ability;
     assert.deepEqual(Object.keys(ability).sort(), [...ABILITY_FIELDS, 'name', 'text'].sort());
     assert.equal(ability.chargeNeeded, 100);
@@ -134,7 +133,7 @@ test('classes: traits and abilities', () => {
 });
 
 test('classes: each playable class starts with a primary of its own', () => {
-  for (const id of PLAYABLE) {
+  for (const id of CLASS_IDS) {
     const base = BASE_BY_ID[CLASSES[id].starterPrimary];
     assert.ok(base, `${id} has a starter primary`);
     assert.equal(base.slot, 'primary');
@@ -148,23 +147,23 @@ test('classes: a new character starts with a primary and a heavy, so every butto
   assert.deepEqual(CLASSES.fletcher.starterGear, ['shortbow', 'firepot']);
   assert.deepEqual(CLASSES.reaver.starterGear, ['handaxe', 'powderkeg']);
   assert.deepEqual(CLASSES.hexer.starterGear, ['hazelwand', 'thunderhorn']);
-  for (const id of PLAYABLE) {
+  assert.deepEqual(CLASSES.warden.starterGear, ['javelin', 'ballistabolt']);
+  for (const id of CLASS_IDS) {
     assert.equal(CLASSES[id].starterGear[0], CLASSES[id].starterPrimary);
     const slots = CLASSES[id].starterGear.map((baseId) => BASE_BY_ID[baseId].slot);
     assert.deepEqual(slots, ['primary', 'heavy'], `${id}: one starter item a slot`);
   }
-  for (const id of ['warden']) assert.deepEqual([CLASSES[id].starterPrimary, CLASSES[id].starterGear], [null, []]);
 });
 
 // ------------------------------------------------------------------------------------------------ bases
 
-test('bases: 36 of them, split as the plan says', () => {
-  assert.equal(BASES.length, 36);
-  assert.equal(new Set(BASES.map((b) => b.id)).size, 36, 'ids are unique');
-  assert.equal(new Set(BASES.map((b) => b.name)).size, 36, 'names are unique');
+test('bases: 42 of them, split as the plan says', () => {
+  assert.equal(BASES.length, 42);
+  assert.equal(new Set(BASES.map((b) => b.id)).size, 42, 'ids are unique');
+  assert.equal(new Set(BASES.map((b) => b.name)).size, 42, 'names are unique');
   assert.deepEqual([...ITEM_SLOTS], ['primary', 'heavy', 'helm', 'armor', 'boots', 'cloak', 'trinket']);
   const per = Object.fromEntries(ITEM_SLOTS.map((slot) => [slot, count(BASES, (b) => b.slot === slot)]));
-  assert.deepEqual(per, { primary: 14, heavy: 4, helm: 3, armor: 3, boots: 3, cloak: 3, trinket: 6 });
+  assert.deepEqual(per, { primary: 20, heavy: 4, helm: 3, armor: 3, boots: 3, cloak: 3, trinket: 6 });
   for (const base of BASES) {
     assert.equal(BASE_BY_ID[base.id], base);
     assert.ok(/^[a-z]+$/.test(base.id), `${base.id}: ids are plain lower-case words`);
@@ -230,6 +229,12 @@ test('bases: the primaries are in the right families, each a complete weapon', (
     const reach = w.speed * w.life;
     assert.ok(w.grow > 0 && w.pierce >= 12 && reach < 350, `${w.id}: a short cone that hits everybody in it`);
   }
+
+  const warden = (family) => of('warden', family).map((b) => b.weapon);
+  for (const family of CLASSES.warden.families) assert.equal(warden(family).length, 2, `two bases of ${family}`);
+  for (const w of warden('javelin')) assert.ok(w.path === 'straight' && w.pierce >= 2 && w.speed * w.life >= 700, `${w.id}: straight, long and piercing`);
+  for (const w of warden('dart')) assert.deepEqual([w.count, w.path], [3, 'straight'], `${w.id}: three at once`);
+  for (const w of primaries.map((b) => b.weapon)) assert.equal(w.pull > 0, warden('harpoon').includes(w), `${w.id}: harpoons pull, and nothing else does`);
 
   for (const base of primaries) {
     const w = base.weapon;
@@ -378,10 +383,11 @@ test('talents: every playable class has three branches of five with the plan\'s 
   assert.deepEqual(TALENT_TREES.reaver.map((b) => b.name), ['Butcher', 'Berserk', 'Juggernaut']);
   assert.deepEqual(TALENT_TREES.hexer.map((b) => b.id), ['pyre', 'tempest', 'ruin']);
   assert.deepEqual(TALENT_TREES.hexer.map((b) => b.name), ['Pyre', 'Tempest', 'Ruin']);
-  assert.deepEqual(TALENT_TREES.warden, []);
+  assert.deepEqual(TALENT_TREES.warden.map((b) => b.id), ['phalanx', 'lancer', 'banneret']);
+  assert.deepEqual(TALENT_TREES.warden.map((b) => b.name), ['Phalanx', 'Lancer', 'Banneret']);
   const names = new Set();
   let total = 0;
-  for (const classId of PLAYABLE) {
+  for (const classId of CLASS_IDS) {
     for (const branch of TALENT_TREES[classId]) {
       assert.ok(branch.theme.length > 5, `${branch.id} says what it is about`);
       assert.equal(branch.talents.length, 5);
@@ -405,7 +411,7 @@ test('talents: every playable class has three branches of five with the plan\'s 
       assert.equal(cost, 13, 'a full branch costs 13 points');
     }
   }
-  assert.equal(total, 15 * PLAYABLE.length);
+  assert.equal(total, 15 * CLASS_IDS.length);
   assert.equal(Object.keys(TALENT_BY_ID).length, total, 'talent ids are unique');
   assert.equal(names.size, total, 'talent names are unique');
 });
@@ -428,8 +434,11 @@ test('talents: the capstones change how the class plays', () => {
   assert.ok(perk(capstone('hexer', 'pyre'), 'killBlast').radius > 0);
   assert.ok(perk(capstone('hexer', 'tempest'), 'thunderclap').stun > 0);
   assert.equal(perk(capstone('hexer', 'ruin'), 'seeking'), true);
+  assert.equal(perk(capstone('warden', 'phalanx'), 'shieldWall'), true);
+  assert.ok(perk(capstone('warden', 'lancer'), 'pierceGrowth') > 0);
+  assert.ok(perk(capstone('warden', 'banneret'), 'rally').healPct > 0);
 
-  for (const classId of PLAYABLE) {
+  for (const classId of CLASS_IDS) {
     for (const branch of TALENT_TREES[classId]) {
       for (const talent of branch.talents.slice(0, 4)) {
         assert.ok(talent.mods.every((m) => m.op !== 'perk'), `${talent.id}: only capstones grant perks`);

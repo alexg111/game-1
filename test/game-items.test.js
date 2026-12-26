@@ -128,7 +128,7 @@ test('items: bonus ranges scale with item level', () => {
 });
 
 test('items: three in four primaries are for the class asked for', () => {
-  for (const classId of ['fletcher', 'reaver', 'hexer']) {
+  for (const classId of ['fletcher', 'reaver', 'hexer', 'warden']) {
     const rng = createRng(classId === 'fletcher' ? 21 : 22);
     const primaries = [];
     for (let i = 0; i < 4000; i++) primaries.push(generateItem({ ilvl: 5, classId, rng, slot: 'primary' }));
@@ -145,9 +145,6 @@ test('items: three in four primaries are for the class asked for', () => {
   const primaries = drops.filter((item) => item.slot === 'primary');
   assert.ok(primaries.length > 2000);
   assert.ok(Math.abs(share(primaries, (item) => item.classId === 'reaver') - 0.75) < 0.03);
-  // A class with no weapons of its own yet gets whatever there is.
-  const other = createRng(24);
-  for (let i = 0; i < 50; i++) assert.ok(generateItem({ ilvl: 1, classId: 'warden', rng: other, slot: 'primary' }).classId);
 });
 
 test('items: mixed drops cover every slot and every base', () => {

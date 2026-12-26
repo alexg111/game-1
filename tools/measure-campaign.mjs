@@ -9,7 +9,7 @@ import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { DT } from '../src/shared/contracts.js';
 import { MISSIONS, MISSION_ORDER } from '../src/data/missions/index.js';
-import { CLASSES, CLASS_IDS } from '../src/data/classes.js';
+import { CLASS_IDS } from '../src/data/classes.js';
 import { TALENT_TREES } from '../src/data/talents.js';
 import { createDropRoller, rollMissionChest } from '../src/game/drops.js';
 import { itemPower } from '../src/game/items.js';
@@ -89,7 +89,7 @@ if (!isMainThread) {
   parentPort.on('message', (job) => parentPort.postMessage(campaign(...job)));
 } else {
   const [seeds = '8', bot = 'strict', who = 'all', last = MISSION_ORDER.at(-1)] = process.argv.slice(2);
-  const players = who === 'all' ? CLASS_IDS.filter((id) => CLASSES[id].available) : who.split(',');
+  const players = who === 'all' ? [...CLASS_IDS] : who.split(',');
   const jobs = [];
   for (let s = 1; s <= Number(seeds); s++) for (const c of players) jobs.push([c, s, bot, last]);
   const rows = [];

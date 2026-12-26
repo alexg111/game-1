@@ -120,7 +120,7 @@ test('session: the headless core uses no clocks, timers, Math.random or browser 
 });
 
 test('testHeroStats: fills every HeroStats field for the Fletcher and the Reaver', () => {
-  for (const classId of ['fletcher', 'reaver']) {
+  for (const classId of ['fletcher', 'reaver', 'hexer', 'warden']) {
     const stats = testHeroStats(classId);
     assert.deepEqual(Object.keys(stats).sort(), fieldsOf('HeroStats').sort(), `${classId} stats`);
     assert.deepEqual(Object.keys(stats.primary).sort(), fieldsOf('WeaponSpec').sort());
@@ -143,6 +143,9 @@ test('testHeroStats: fills every HeroStats field for the Fletcher and the Reaver
   const hexer = testHeroStats('hexer');
   assert.equal(hexer.ability.id, 'cataclysm');
   assert.equal(hexer.elementLast, 1.5, 'the Hexer trait: elemental effects last half as long again');
+  const warden = testHeroStats('warden');
+  assert.equal(warden.ability.id, 'bulwark');
+  assert.ok(warden.shield.arc > 0, 'the Warden trait: a shield');
   assert.throws(() => testHeroStats('bard'), /fletcher/);
 });
 

@@ -1,7 +1,7 @@
 // Baseline HeroStats for each class, so the simulation, its tests and smoke tools run without
 // src/game. The game task computes real stats of the same shape from class, level, talents and gear.
 
-const PERKS = () => ({ nthShotBlast: null, returning: false, splitOnHit: 0, critPierce: false, dodgeBurst: 0, lowHealthFrenzy: null, shockwave: false, killBlast: null, thunderclap: null, seeking: false });
+const PERKS = () => ({ nthShotBlast: null, returning: false, splitOnHit: 0, critPierce: false, dodgeBurst: 0, lowHealthFrenzy: null, shockwave: false, killBlast: null, thunderclap: null, seeking: false, shieldWall: false, pierceGrowth: 0, rally: null });
 
 const BASE = () => ({
   classId: '', level: 1, maxHealth: 100, damageReduction: 0, moveSpeed: 330, jumpSpeed: 880, airJumps: 0,
@@ -10,7 +10,7 @@ const BASE = () => ({
   shoveDamage: 4, shoveKnockback: 420, slamPower: 1, fervorGain: 1, abilityGain: 1, pickupRadius: 110,
   goldFind: 1, xpGain: 1, foodFind: 1, healOnKill: 0, thorns: 0,
   dmgVsSpawner: 1, dmgVsElite: 1, dmgAirborne: 1, dmgFullHealth: 1, dmgHighFervor: 1, closeRangeBonus: 1,
-  attackWhileDodging: false, elementLast: 1, dmgVsAiling: 1,
+  attackWhileDodging: false, elementLast: 1, dmgVsAiling: 1, shield: null, taunt: 0, aura: { damage: 0, haste: 0, guard: 0 },
   perks: PERKS(),
   look: null,
 });
@@ -18,7 +18,7 @@ const BASE = () => ({
 const WEAPON = (over) => ({
   id: 'weapon', mode: 'auto', path: 'straight', damage: 10, interval: 0.22, count: 1, spread: 0, speed: 1100, gravity: 0,
   life: 0.8, pierce: 0, ricochet: 0, size: 4, knockback: 60, burstCount: 1, burstGap: 0, chargeTime: 0, chargeMult: 1,
-  blastRadius: 0, grow: 0, chill: 0, element: null, elementPower: 0, ...over,
+  blastRadius: 0, grow: 0, pull: 0, pin: 0, chill: 0, element: null, elementPower: 0, ...over,
 });
 
 const CLASSES = {
@@ -65,11 +65,24 @@ const CLASSES = {
     ability: { id: 'cataclysm', power: 1, duration: 3, chargeNeeded: 100 },
     look: { primary: 'hazelwand', heavy: 'thunderhorn', helm: null, armor: null, boots: null, cloak: null },
   }),
+  // Straight, long, piercing. Trait: a shield stops shots from the front while she is not attacking.
+  warden: () => ({
+    ...BASE(),
+    classId: 'warden',
+    shield: { arc: 55 },
+    primary: WEAPON({ id: 'javelin', damage: 13, interval: 0.3, speed: 1000, life: 0.9, pierce: 2, size: 6, knockback: 120 }),
+    heavy: {
+      id: 'ballistabolt', kind: 'bolt', damage: 100, blastRadius: 0, charges: 2, cooldown: 1.2, fuse: 0, stun: 0, knockback: 520,
+      pool: null, element: null, elementPower: 0,
+    },
+    ability: { id: 'bulwark', power: 6, duration: 8, chargeNeeded: 100 },
+    look: { primary: 'javelin', heavy: 'ballistabolt', helm: null, armor: null, boots: null, cloak: null },
+  }),
 };
 
 /**
  * Baseline level-1 stats with every HeroStats field filled. A fresh object on every call.
- * @param {'fletcher'|'reaver'|'hexer'} [classId]
+ * @param {'fletcher'|'reaver'|'hexer'|'warden'} [classId]
  * @returns {import('../shared/contracts.js').HeroStats}
  */
 export function testHeroStats(classId = 'fletcher') {

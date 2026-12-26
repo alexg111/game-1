@@ -36,7 +36,7 @@ const PERK_FIELDS = contractFields('HeroPerks');
 
 const SLOTS = Object.values(SLOT);
 const EMPTY = Object.fromEntries(SLOTS.map((slot) => [slot, null]));
-const PLAYABLE = ['fletcher', 'reaver', 'hexer'];
+const PLAYABLE = ['fletcher', 'reaver', 'hexer', 'warden'];
 
 let made = 0;
 /** A hand-made item: `affixes` is a list of [id, value] pairs. */
@@ -81,12 +81,12 @@ const HERO_BOUNDS = {
   shoveDamage: [4, 1e5], shoveKnockback: [420, 2000], slamPower: [1, 3], fervorGain: [1, 3], abilityGain: [1, 3], pickupRadius: [60, 500],
   goldFind: [1, 5], xpGain: [1, 3], foodFind: [1, 5], healOnKill: [0, 100], thorns: [0, 1e4],
   dmgVsSpawner: [1, 3], dmgVsElite: [1, 3], dmgAirborne: [1, 3], dmgFullHealth: [1, 3], dmgHighFervor: [1, 3], dmgVsAiling: [1, 3], closeRangeBonus: [1, 2],
-  elementLast: [1, 3],
+  elementLast: [1, 3], taunt: [0, 1000],
 };
 const WEAPON_BOUNDS = {
   damage: [10, 1e5], interval: [0.05, 2], count: [1, 8], spread: [0, 90], speed: [300, 3000], gravity: [0, 3000], life: [0.2, 3],
   pierce: [0, 12], ricochet: [0, 5], size: [2, 60], knockback: [0, 2000], burstCount: [1, 6], burstGap: [0, 0.5],
-  chargeTime: [0, 2], chargeMult: [1, 10], blastRadius: [0, 400], grow: [0, 400], chill: [0, 1], elementPower: [0, 5],
+  chargeTime: [0, 2], chargeMult: [1, 10], blastRadius: [0, 400], grow: [0, 400], pull: [0, 2000], pin: [0, 3], chill: [0, 1], elementPower: [0, 5],
 };
 const HEAVY_BOUNDS = {
   damage: [10, 1e6], blastRadius: [0, 600], charges: [1, 6], cooldown: [0.2, 10], fuse: [0, 5], stun: [0, 6], knockback: [0, 3000], elementPower: [0, 5],
@@ -97,6 +97,7 @@ const BLAST_BOUNDS = { n: [2, 12], radius: [20, 300], mult: [0.5, 5] };
 const FRENZY_BOUNDS = { below: [0.05, 0.9], haste: [0, 2], healPct: [0, 0.2] };
 const OBJECT_PERKS = {
   killBlast: { radius: [20, 300], mult: [0.1, 5] },
+  rally: { every: [0.2, 10], mult: [0.1, 5], healPct: [0.001, 0.2] },
   thunderclap: { radius: [20, 400], mult: [0.1, 5], stun: [0.1, 4], every: [1, 60] },
 };
 const WHOLE = new Set(['level', 'maxHealth', 'airJumps', 'count', 'pierce', 'ricochet', 'burstCount', 'charges', 'splitOnHit', 'dodgeBurst', 'n']);
@@ -117,7 +118,10 @@ function assertNumbers(object, bounds, where, skip = []) {
 function assertComplete(stats, where) {
   assert.deepEqual(Object.keys(stats).sort(), HERO_FIELDS, `${where}: exactly the HeroStats fields`);
   assert.ok(Object.keys(CLASSES).includes(stats.classId));
-  assertNumbers(stats, HERO_BOUNDS, where, ['classId', 'groundMove', 'airMove', 'primary', 'heavy', 'ability', 'perks', 'look', 'attackWhileDodging']);
+  assertNumbers(stats, HERO_BOUNDS, where, ['classId', 'groundMove', 'airMove', 'primary', 'heavy', 'ability', 'perks', 'look', 'attackWhileDodging', 'shield', 'aura']);
+  assertNumbers(stats.aura, { damage: [0, 1], haste: [0, 1], guard: [0, 0.5] }, `${where}.aura`);
+  assert.equal(stats.shield !== null, stats.classId === 'warden', `${where}: only a Warden has a shield`);
+  if (stats.shield) assertNumbers(stats.shield, { arc: [30, 90] }, `${where}.shield`);
   assert.ok(['dash', 'slide', 'slam'].includes(stats.groundMove), `${where}: groundMove ${stats.groundMove}`);
   assert.ok(['none', 'glide', 'airDash'].includes(stats.airMove), `${where}: airMove ${stats.airMove}`);
   assert.equal(typeof stats.attackWhileDodging, 'boolean');
@@ -145,13 +149,13 @@ function assertComplete(stats, where) {
   }
 
   assert.deepEqual(Object.keys(stats.ability).sort(), ABILITY_FIELDS, `${where}: exactly the AbilitySpec fields`);
-  assert.ok(['volley', 'whirl', 'cataclysm'].includes(stats.ability.id));
+  assert.ok(['volley', 'whirl', 'cataclysm', 'bulwark'].includes(stats.ability.id));
   assertNumbers(stats.ability, ABILITY_BOUNDS, `${where}.ability`, ['id']);
 
   const perks = stats.perks;
   assert.deepEqual(Object.keys(perks).sort(), PERK_FIELDS, `${where}: exactly the HeroPerks fields`);
-  for (const flag of ['returning', 'critPierce', 'shockwave', 'seeking']) assert.equal(typeof perks[flag], 'boolean', `${where}.perks.${flag}`);
-  assertNumbers({ splitOnHit: perks.splitOnHit, dodgeBurst: perks.dodgeBurst }, { splitOnHit: [0, 4], dodgeBurst: [0, 16] }, `${where}.perks`);
+  for (const flag of ['returning', 'critPierce', 'shockwave', 'seeking', 'shieldWall']) assert.equal(typeof perks[flag], 'boolean', `${where}.perks.${flag}`);
+  assertNumbers({ splitOnHit: perks.splitOnHit, dodgeBurst: perks.dodgeBurst, pierceGrowth: perks.pierceGrowth }, { splitOnHit: [0, 4], dodgeBurst: [0, 16], pierceGrowth: [0, 2] }, `${where}.perks`);
   if (perks.nthShotBlast !== null) {
     assert.deepEqual(Object.keys(perks.nthShotBlast).sort(), ['mult', 'n', 'radius']);
     assertNumbers(perks.nthShotBlast, BLAST_BOUNDS, `${where}.perks.nthShotBlast`);
@@ -227,7 +231,7 @@ test('stats: a level-1 Fletcher with starter gear is the hero the architecture d
     { mode: s.primary.mode, path: s.primary.path, damage: s.primary.damage, interval: s.primary.interval, speed: s.primary.speed, life: s.primary.life },
     { mode: 'auto', path: 'straight', damage: 10, interval: 0.22, speed: 1100, life: 0.8 },
   );
-  assert.deepEqual(s.perks, { nthShotBlast: null, returning: false, splitOnHit: 0, critPierce: false, dodgeBurst: 0, lowHealthFrenzy: null, shockwave: false, killBlast: null, thunderclap: null, seeking: false });
+  assert.deepEqual(s.perks, { nthShotBlast: null, returning: false, splitOnHit: 0, critPierce: false, dodgeBurst: 0, lowHealthFrenzy: null, shockwave: false, killBlast: null, thunderclap: null, seeking: false, shieldWall: false, pierceGrowth: 0, rally: null });
   assert.deepEqual(s.look, { primary: 'shortbow', heavy: 'firepot', helm: null, armor: null, boots: null, cloak: null });
   for (const one of ['fervorGain', 'abilityGain', 'goldFind', 'xpGain', 'foodFind', 'dmgVsSpawner', 'dmgVsElite', 'dmgAirborne', 'dmgFullHealth', 'dmgHighFervor']) {
     assert.equal(s[one], 1, `${one} starts at 1`);
@@ -550,6 +554,10 @@ test('stats: capstones switch on the perks the simulation implements', () => {
   assert.deepEqual(hexer.perks.killBlast, { radius: 90, mult: 0.6 });
   assert.deepEqual(hexer.perks.thunderclap, { radius: 190, mult: 0.5, stun: 1.5, every: 5 });
   assert.equal(hexer.perks.seeking, true);
+  const warden = statsWith('warden', 30, [item('javelin', 30)], allTalents('warden'));
+  assert.equal(warden.perks.shieldWall, true);
+  assert.equal(warden.perks.pierceGrowth, 0.3);
+  assert.deepEqual(warden.perks.rally, { every: 1, mult: 1, healPct: 0.02 });
 
   // A rank a character could not have (another class's talent, or junk) is ignored.
   const odd = statsWith('fletcher', 30, [item('shortbow', 30)], { manyHappyReturns: 1, nonsense: 3, squint: 'lots' });
@@ -680,15 +688,19 @@ test('stats: broken references and junk never break the hero', () => {
   assert.deepEqual(junkBonus, fallback, 'unknown, unreadable and misplaced bonuses are ignored');
 });
 
-test('stats: the classes that cannot be played yet still compute', () => {
-  for (const classId of ['warden']) {
-    for (const level of [1, 30]) {
-      const stats = defaultHeroStats(classId, level);
-      assertComplete(stats, `${classId} ${level}`);
-      assert.equal(stats.classId, classId);
-    }
-  }
+test('stats: a Warden has the most health, a shield, and thorns and auras from talents', () => {
   assert.equal(defaultHeroStats('warden', 30).maxHealth, 100 + 5 * 29 * 4);
+  const plain = statsWith('warden', 20, [item('javelin', 20)]);
+  assert.deepEqual([plain.shield, plain.taunt, plain.thorns, plain.aura], [{ arc: 55 }, 0, 0, { damage: 0, haste: 0, guard: 0 }]);
+  const phalanx = statsWith('warden', 20, [item('javelin', 20), item('bramblebrooch', 20)], { biggerDoor: 3, splinters: 2, comeOnThen: 1 });
+  assert.equal(phalanx.shield.arc, 85);
+  assert.equal(phalanx.taunt, 120);
+  const brooch = statsWith('warden', 20, [item('javelin', 20), item('bramblebrooch', 20)]).thorns;
+  assertClose(phalanx.thorns, brooch + 0.8 * phalanx.primary.damage, 'a share of what she throws, on top of the brooch');
+  const banneret = statsWith('warden', 20, [item('javelin', 20)], { holdItHigher: 3, keepInStep: 2, strengthInNumbers: 1 });
+  assert.deepEqual(banneret.aura, { damage: 0.18, haste: 0.08, guard: 0.03 });
+  assert.equal(banneret.primary.damage, plain.primary.damage, 'the simulation adds an aura, to everybody near: it is not in her own numbers');
+  assert.notEqual(statsWith('warden', 20, []).shield, statsWith('warden', 20, []).shield, 'a fresh object every time');
   assertComplete(defaultHeroStats('nobody', 5), 'an unknown class');
 });
 

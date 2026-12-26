@@ -98,6 +98,45 @@ export function javelin(ctx, K, col) {
   paint(ctx, K, head, { col: C.iron, box: [-56, -2.8, -43.6, 2.8], kind: 'soft', tex: MAT.iron, ao: 0.5, gloss: 0.9, detail: (c) => { rusty(c, K, [-57, -3, -43, 3], 0.6, 4, 4); c.strokeStyle = rgba(K.light.keyCol, 0.6); c.lineWidth = 0.35; c.beginPath(); c.moveTo(-55, 0); c.lineTo(-45, 0); c.stroke(); } });
 }
 
+/** A war dart, its feathers at (0, 0): a hand's length of lead and iron with a goose's opinion on the end of it. */
+export function dart(ctx, K, col) {
+  const C = K.pal;
+  const S = new Path2D(); S.moveTo(-2, 0); S.lineTo(-15, 0);
+  strand(ctx, K, S, C.wood, 1.5, { dark: mix(C.wood, K.light.shadowCol, 0.5) });
+  for (const s of [-1, 1]) {
+    paint(ctx, K, poly([[-1.4, s * 0.5], [1.6, s * 4], [-6.4, s * 3.6], [-9, s * 0.5]]), {
+      col: col || (s < 0 ? '#e9dcc0' : C.woolRed), box: [-9, Math.min(s * 0.5, s * 4), 1.6, Math.max(s * 0.5, s * 4)], kind: 'flat', face: [0, s], tex: MAT.feather, ao: 0.4, cast: false,
+      detail: (c) => { c.strokeStyle = rgba(K.light.shadowCol, 0.4); c.lineWidth = 0.3; c.beginPath(); for (let x = -8; x < 1; x += 1.5) { c.moveTo(x, s * 0.5); c.lineTo(x + 1.6, s * 4); } c.stroke(); },
+    });
+  }
+  paint(ctx, K, spline([[-12, -1.3, 0.2], [-15.4, -2.4], [-19, -2.2], [-21, -1.1, 0.3], [-21, 1.1, 0.3], [-19, 2.2], [-15.4, 2.4], [-12, 1.3, 0.2]], true, 0.6), { col: C.slate, box: [-21, -2.4, -12, 2.4], kind: 'cyl', axis: 'x', tex: MAT.iron, gloss: 0.5, ao: 0.6 }); // the weight
+  paint(ctx, K, poly([[-29, 0], [-22.6, -1.5], [-20.4, -1.1], [-20.4, 1.1], [-22.6, 1.5]]), { col: C.iron, box: [-29, -1.5, -20.4, 1.5], kind: 'cyl', axis: 'x', tex: MAT.iron, gloss: 0.9, ao: 0.4, detail: (c) => rusty(c, K, [-29, -2, -20, 2], 0.5, 3, 1) });
+}
+/** The next three, fanned in the hand at (0, 0). */
+export function darts(ctx, K) {
+  for (const a of [-0.24, 0.24, 0]) { ctx.save(); ctx.rotate(a); ctx.translate(7, 0); dart(ctx, K); ctx.restore(); }
+}
+
+/** A harpoon, butt at (0, 0): ash, an eye for the rope, and a head that goes in more easily than it comes out. */
+export function harpoon(ctx, K, col) {
+  const C = K.pal;
+  const S = new Path2D(); S.moveTo(0, 0); S.lineTo(-42, 0);
+  strand(ctx, K, S, C.woodOld, 2, { dark: mix(C.woodOld, K.light.shadowCol, 0.55) });
+  for (const x of [-3, -4.4, -5.8, -20, -21.4]) { const w = new Path2D(); w.moveTo(x, -1.1); w.lineTo(x - 0.8, 1.1); strand(ctx, K, w, col || C.linen, 0.9); } // whipped with cord
+  paint(ctx, K, rrect(-46, -1.5, 7, 3, 0.8), { col: C.ironDark, box: [-46, -1.5, -39, 1.5], kind: 'cyl', axis: 'x', tex: MAT.iron, gloss: 0.6, ao: 0.5, detail: (c) => rusty(c, K, [-46, -2, -39, 2], 0.9, 1, 2) });
+  const head = poly([[-62, 0], [-53, -4.6], [-46.4, -7], [-49.4, -2.4], [-45.6, -1], [-45.6, 1], [-49.4, 2.4], [-46.4, 7], [-53, 4.6]]);
+  paint(ctx, K, head, {
+    col: C.iron, box: [-62, -7, -45.6, 7], kind: 'cyl', axis: 'x', tex: MAT.iron, gloss: 0.9, ao: 0.5, detail: (c) => rusty(c, K, [-63, -8, -45, 8], 0.8, 5, 2),
+    over: (c) => { c.strokeStyle = rgba('#eef2f4', 0.7); c.lineWidth = 0.8; c.beginPath(); c.moveTo(-61, -0.4); c.lineTo(-53, -4.4); c.lineTo(-46.8, -6.6); c.stroke(); },
+  });
+}
+/** The same in the hand, its butt at (0, 0), with the rope that comes back with it. */
+export function harpoonHeld(ctx, K) {
+  const cord = mix(K.pal.linen, K.pal.leather, 0.35);
+  for (const [w, h, x] of [[7, 11, -21], [5.4, 13, -22.4], [6.2, 9.4, -19.6]]) { const P = new Path2D(); P.ellipse(x, h * 0.55, w * 0.5, h * 0.56, 0.12, 0, Math.PI * 2); strand(ctx, K, P, cord, 1.2, { dark: mix(cord, K.light.shadowCol, 0.55) }); }
+  harpoon(ctx, K);
+}
+
 /** A ballista bolt, butt at (0, 0): a young tree with an iron point and wooden vanes. */
 export function spear(ctx, K) {
   const C = K.pal;

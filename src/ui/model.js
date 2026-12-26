@@ -39,7 +39,7 @@ const baseName = (id) => (id && BASE_BY_ID[id] ? BASE_BY_ID[id].name : null);
 /**
  * Every line the sheet and the comparison can show, in the order they are shown.
  *   get     reads the value from HeroStats; null means "does not apply" (no heavy carried)
- *   kind    how the value is written: whole, dec1, dec2, pct (0.1 is 10%), bonus (1.1 is +10%), mult (x2), secs, text
+ *   kind    how the value is written: whole, dec1, dec2, pct (0.1 is 10%), bonus (1.1 is +10%), mult (x2), degrees, secs, text
  *   better  1: more is better, -1: less is better, 0: neither
  *   rest    the value not worth a line among the extras on the sheet
  *   lead    one of the handful of numbers shown first
@@ -68,6 +68,8 @@ const ROWS = [
   row('primary.knockback', 'Knockback', (s) => s.primary.knockback, 'whole', 1),
   row('primary.spread', 'Spread', (s) => s.primary.spread, 'dec1', 0),
   row('primary.blastRadius', 'Blast radius', (s) => s.primary.blastRadius, 'whole', 1, { rest: 0 }),
+  row('primary.pull', 'Pull', (s) => s.primary.pull, 'whole', 1, { rest: 0 }),
+  row('primary.pin', 'Hits hold for', (s) => s.primary.pin, 'secs', 1, { rest: 0 }),
   row('primary.chill', 'Chill per hit', (s) => s.primary.chill, 'pct', 1, { rest: 0 }),
   row('primary.chargeTime', 'Time to full charge', (s) => (s.primary.mode === 'charge' ? s.primary.chargeTime : null), 'secs', -1),
   row('primary.element', 'Element', (s) => (s.primary.element ? titleCase(s.primary.element) : 'None'), 'text', 0, { rest: 'None' }),
@@ -112,6 +114,11 @@ const ROWS = [
   row('dmgFullHealth', 'Damage at full health', (s) => s.dmgFullHealth, 'bonus', 1, { rest: 1 }),
   row('dmgHighFervor', 'Damage at high Fervor', (s) => s.dmgHighFervor, 'bonus', 1, { rest: 1 }),
   row('dmgVsAiling', 'Damage to the burning, chilled, shocked or blighted', (s) => s.dmgVsAiling, 'bonus', 1, { rest: 1 }),
+  row('shield', 'Shield covers, above and below', (s) => (s.shield ? s.shield.arc : null), 'degrees', 1),
+  row('taunt', 'Taunt', (s) => s.taunt, 'whole', 1, { rest: 0 }),
+  row('aura.damage', 'Damage, for all near you', (s) => 1 + s.aura.damage, 'bonus', 1, { rest: 1 }),
+  row('aura.haste', 'Attack speed, for all near you', (s) => 1 + s.aura.haste, 'bonus', 1, { rest: 1 }),
+  row('aura.guard', 'Damage kept off all near you', (s) => s.aura.guard, 'pct', 1, { rest: 0 }),
   row('elementLast', 'Elemental effects last', (s) => s.elementLast, 'bonus', 1, { rest: 1 }),
   row('closeRangeBonus', 'Damage within arm\'s reach', (s) => s.closeRangeBonus, 'bonus', 1, { rest: 1 }),
   row('attackWhileDodging', 'Attack while dodging', (s) => (s.attackWhileDodging ? 'Yes' : 'No'), 'text', 0, { rest: 'No' }),
@@ -122,11 +129,11 @@ const SPOKEN_FOR = new Set([
   'classId', 'level', 'maxHealth', 'damageReduction', 'moveSpeed', 'jumpSpeed', 'airJumps', 'groundMove', 'airMove', 'dodgeCooldown',
   'critChance', 'critMult', 'shoveDamage', 'shoveKnockback', 'slamPower', 'fervorGain', 'abilityGain', 'pickupRadius', 'goldFind',
   'xpGain', 'foodFind', 'healOnKill', 'thorns', 'dmgVsSpawner', 'dmgVsElite', 'dmgAirborne', 'dmgFullHealth', 'dmgHighFervor',
-  'closeRangeBonus', 'attackWhileDodging', 'dmgVsAiling', 'elementLast',
+  'closeRangeBonus', 'attackWhileDodging', 'dmgVsAiling', 'elementLast', 'shield', 'shield.arc', 'taunt', 'aura', 'aura.damage', 'aura.haste', 'aura.guard',
   'primary.id', 'primary.mode', 'primary.path', 'primary.damage', 'primary.interval', 'primary.count', 'primary.spread',
   'primary.speed', 'primary.gravity', 'primary.life', 'primary.pierce', 'primary.ricochet', 'primary.size', 'primary.knockback',
   'primary.burstCount', 'primary.burstGap', 'primary.chargeTime', 'primary.chargeMult', 'primary.blastRadius', 'primary.element',
-  'primary.elementPower', 'primary.grow', 'primary.chill',
+  'primary.elementPower', 'primary.grow', 'primary.pull', 'primary.pin', 'primary.chill',
   'heavy.id', 'heavy.kind', 'heavy.damage', 'heavy.blastRadius', 'heavy.charges', 'heavy.cooldown', 'heavy.fuse', 'heavy.stun',
   'heavy.knockback', 'heavy.element', 'heavy.elementPower', 'heavy.pool.duration', 'heavy.pool.dps', 'heavy.pool.radius',
   'ability.id', 'ability.power', 'ability.duration', 'ability.chargeNeeded',
@@ -134,7 +141,7 @@ const SPOKEN_FOR = new Set([
 ]);
 
 const round = (value, decimals) => Number(Number(value).toFixed(decimals));
-const DECIMALS = { whole: 0, dec1: 1, dec2: 2, pct: 1, bonus: 1, mult: 2, secs: 2 };
+const DECIMALS = { whole: 0, degrees: 0, dec1: 1, dec2: 2, pct: 1, bonus: 1, mult: 2, secs: 2 };
 /** The number a line shows, on the scale it is shown on (percentages as percentages), rounded as shown. */
 function shown(kind, value) {
   if (kind === 'pct') return round(value * 100, 1);
@@ -149,6 +156,7 @@ function write(kind, n) {
   if (kind === 'pct') return `${sign}${digits}%`;
   if (kind === 'bonus') return signed(n, `${digits}%`);
   if (kind === 'mult') return `${sign}x${digits}`;
+  if (kind === 'degrees') return `${sign}${digits}°`;
   if (kind === 'secs') return `${sign}${digits} s`;
   return `${sign}${digits}`;
 }
@@ -246,7 +254,7 @@ export function sheetSections(stats) {
     .map((line) => ({ key: line.key, label: labelOf(line, stats), value: valueText(line, stats) }))
     .filter((entry) => entry.value !== null);
   const sections = [
-    { title: 'Staying alive', rows: pick(['maxHealth', 'damageReduction', 'moveSpeed', 'dodgeCooldown']) },
+    { title: 'Staying alive', rows: pick(['maxHealth', 'damageReduction', 'shield', 'moveSpeed', 'dodgeCooldown']) },
     {
       title: baseName(stats.primary.id) || 'Primary',
       note: fireWord(stats.primary),

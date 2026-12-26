@@ -1,6 +1,7 @@
 // Aiming for a thumb: picks the aim point from what the hero sees. No DOM.
 // No drag: the nearest enemy. Dragging: the enemy nearest the drag's
-// direction, or the bare direction when nobody is there.
+// direction, or the bare direction when nobody is there. Off Shoot, a hero
+// with a shield turns it to the next arrow instead.
 import { SPAWNER, bodyHeight } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMY } from '../shared/contracts.js';
@@ -10,16 +11,37 @@ const STICKY = 0.75; // the current target counts as this much nearer, so that t
 const CONE = 20 * (Math.PI / 180); // a drag takes the enemy this close to its direction
 const MAX_RANGE = 760;
 
+const WARNING = 0.9; // seconds before it arrives that a shot is worth turning a shield to
+const BODY = 60; // px above or below the hero's eyes that a shot still counts as coming at them
+
+/** Which way the hostile shot is that will reach the hero first, as a point to aim at; null when none is on its way. */
+function incoming(shots, x, y) {
+  let best = null;
+  let soonest = WARNING;
+  for (const s of shots) {
+    const t = (x - s.x) / s.vx;
+    if (s.deflected || !(t > 0 && t < soonest) || Math.abs(s.y + s.vy * t - y) > BODY) continue;
+    soonest = t;
+    best = { aimX: s.x, aimY: s.y };
+  }
+  return best;
+}
+
 const blocked = (mission, x0, y0, x1, y1) => mission.platforms.some((p) => !p.oneWay
   && segmentBoxEntry(x0, y0, x1, y1, p.x, p.y, p.x + p.w, p.y + p.h) >= 0);
 
 export function createThumbAim() {
   let current = null;
-  /** @param {number|null} drag direction in radians, or null @param {number} moveX -1..1 */
-  return (view, stats, drag, moveX) => {
+  /**
+   * @param {number|null} drag direction in radians, or null @param {number} moveX -1..1
+   * @param {boolean} [resting] nothing is being shot or drawn back: a shield is up, and turns to whatever is coming
+   */
+  return (view, stats, drag, moveX, resting = false) => {
     const me = view.heroes.find((h) => h.id === view.me);
     const weapon = stats.primary;
     const eyeY = me.y - TUNING.hero.muzzleY;
+    const turn = resting && stats.shield ? incoming(view.shots, me.x, eyeY) : null;
+    if (turn) return turn;
     const drop = weapon.path === 'arc' ? weapon.gravity : 0;
     const range = Math.min(MAX_RANGE, weapon.speed * weapon.life * (drop > 0 ? 0.75 : 0.92));
 

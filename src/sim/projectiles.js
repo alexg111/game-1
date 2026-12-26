@@ -23,7 +23,8 @@ export function addProjectile(ctx, p) {
     id: ctx.nextId++, kind: 'arrow', x: 0, y: 0, vx: 0, vy: 0,
     gravity: 0, life: 1, size: 4, grow: 0,
     damage: 0, crit: false, pierce: 0, ricochet: 0, knockback: 0,
-    blastRadius: 0, element: null, power: 0, stun: 0, chill: 0, pool: null, cause: 'hit',
+    blastRadius: 0, element: null, power: 0, stun: 0, pull: 0, pin: 0, chill: 0, pool: null, cause: 'hit',
+    worsens: 0, // perk: this share more damage for each enemy it has gone through
     lands: false, // lobbed: comes down on one-way platforms too
     fuse: -1, // >= 0: a placed charge that sits and waits
     hits: null,
@@ -93,6 +94,13 @@ function turnBack(p, afterHit) {
   if (!afterHit) p.hits = null;
 }
 
+/** The push a projectile gives what it hits: away, or, with a rope on it, in to about arm's length. */
+function pushOf(ctx, p, target) {
+  if (!p.pull) return (p.vx >= 0 ? 1 : -1) * p.knockback;
+  const gap = target.x - ctx.hero.x;
+  return -Math.sign(gap) * Math.min(p.pull, Math.max(0, Math.abs(gap) - T.pull.stop) * T.pull.perPx);
+}
+
 function explode(ctx, p, x, y) {
   blastAt(ctx, x, y, p.blastRadius, p.damage, { element: p.element, power: p.power, knockback: p.knockback, stun: p.stun, chill: p.chill, crit: p.crit, kind: p.kind });
   if (p.pool) addPool(ctx, x, y, p.pool, p.element, p.power);
@@ -151,8 +159,8 @@ function stepOne(ctx, p) {
     }
     const blocked = shieldBlocks(target, x0, p.cause);
     dealDamage(ctx, target, p.damage, {
-      element: p.element, power: p.power, stun: p.stun, chill: p.chill, crit: p.crit, cause: p.cause,
-      knockX: (p.vx >= 0 ? 1 : -1) * p.knockback, fromX: x0, x: hx, y: hy,
+      element: p.element, power: p.power, stun: p.stun, pin: p.pin, chill: p.chill, crit: p.crit, cause: p.cause,
+      knockX: pushOf(ctx, p, target), fromX: x0, x: hx, y: hy,
     });
     if (p.hits === null) p.hits = [];
     p.hits.push(target.id);
@@ -163,6 +171,7 @@ function stepOne(ctx, p) {
       return true;
     }
     p.pierce -= 1;
+    p.damage *= 1 + p.worsens;
   }
 
   // the level: solid ground and platforms; lobbed things also come down on one-way platforms

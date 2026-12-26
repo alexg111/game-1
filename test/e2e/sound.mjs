@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const CLASSES = ['fletcher', 'reaver', 'hexer'];
+const CLASSES = ['fletcher', 'reaver', 'hexer', 'warden'];
 const { chromium } = createRequire(import.meta.url)('playwright');
 const at = process.argv.indexOf('--port');
 const port = at > 0 ? Number(process.argv[at + 1]) : 8151;
@@ -84,6 +84,7 @@ async function measure({ classId, sound }) {
   const heard = {
     bow: { type: FX.SHOT, kind: 'shortbow', hero: 'h' }, archer: { type: FX.SHOT, kind: 'bonearrow' }, axe: { type: FX.SHOT, kind: 'handaxe', hero: 'h' },
     wand: { type: FX.SHOT, kind: 'hazelwand', hero: 'h' }, staff: { type: FX.SHOT, kind: 'weathervane', hero: 'h' }, censer: { type: FX.SHOT, kind: 'chapelcenser', hero: 'h' },
+    javelin: { type: FX.SHOT, kind: 'javelin', hero: 'h' }, dart: { type: FX.SHOT, kind: 'wardarts', hero: 'h' }, harpoon: { type: FX.SHOT, kind: 'harpoon', hero: 'h' },
     hit: { type: FX.HIT, kind: 'rusher' }, crit: { type: FX.CRIT, kind: 'rusher' }, kill: { type: FX.KILL, kind: 'rusher' }, boom: { type: FX.EXPLODE, kind: 'firepot' },
     jump: { type: FX.JUMP }, dodge: { type: FX.DODGE, kind: 'dash' }, shove: { type: FX.SHOVE }, coin: { type: FX.PICKUP, kind: 'gold' },
     pocket: { type: FX.PICKUP, kind: 'item' }, hurt: { type: FX.HERO_HURT }, toll: { type: FX.TOLL },

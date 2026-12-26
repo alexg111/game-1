@@ -1,13 +1,14 @@
 // Lingering areas: 'pool' (the heroes' own burning, frozen or blighted ground), 'hazard' (hostile fire left by a
 // molten elite), 'telegraph' (a blast about to happen), 'volley' (the stretch of ground the Fletcher's arrows are
-// landing on; the arrows themselves are projectiles) and 'whirl' (the Reaver's spin). Ground marks are drawn
-// under the characters; warning rings, hostile flames and the whirl are drawn over them, so a crowd can never
-// hide a warning.
+// landing on; the arrows themselves are projectiles), 'cataclysm' (the sky over the Hexer's storm), 'banner' (the Warden's
+// Bulwark) and 'whirl' (the Reaver's spin). Ground marks are drawn under the characters; warning rings, hostile flames and
+// the whirl are drawn over them, so a crowd can never hide a warning.
 //
 // Three things can look like fire on the ground, and each has its own language: a friendly pool is low and golden, on
 // singed turf; a hazard is tall and crimson, smoking, on ground burnt black and split by glowing cracks; a blast about
 // to happen is a sphere of red light with a burning rim and a "!" over it, filling from the middle as its time runs out.
 
+import { BANNER_BOX, BANNER_FRAMES, banner } from './art/banner.js';
 import { rgb, rgba } from './art/color.js';
 import { clamp as within, fbm, smooth } from './art/rand.js';
 import { badFlame, bang, billow, bubble, flame, haze, pixels, ramp, shard, snow, softSprite, twinkle, zap } from './bits.js';
@@ -299,6 +300,41 @@ function whirl(g, a, id, front) {
   }
 }
 
+/** The banner of a Bulwark, and the ground it covers: a ring of light laid flat, and a lamp's worth of glow round the cloth. */
+function standard(g, a, id) {
+  const { ctx } = g;
+  const x = num(a.x);
+  const y = num(a.y);
+  const r = radius(a, 200);
+  const age = num(a.age, 9);
+  const k = clamp01(num(a.ttl, 9) / 0.4);
+  const drop = 1 - clamp01(age / 0.12); // it arrives from above, quickly
+  const l = light(g, '#ffd27a');
+  ctx.globalAlpha = 0.55 * k;
+  g.blitXY(l, x, y, (r / 88) * l.up, 0.8 * l.up);
+  g.world();
+  const open = r * (1 - (1 - clamp01(age / 0.35)) ** 3);
+  for (const [w, alpha, col] of [[9, 0.16, '#ffcf66'], [4, 0.4, '#ffdf96'], [1.5, 0.95, '#fff6d6']]) {
+    ctx.globalAlpha = alpha * k * (0.85 + 0.15 * Math.sin(g.t * 5));
+    ctx.strokeStyle = col; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.ellipse(x, y + 4, open, open * 0.055, 0, 0, TAU); ctx.stroke();
+  }
+  const p = post(g);
+  for (const side of [-1, 1]) { ctx.globalAlpha = 0.7 * k; g.blitK(p, x + side * open, y + 6, 0.8 * p.up); }
+  ctx.globalAlpha = 1;
+  rising(g, x, y, r, 5, id, mote(g, '#ffce5c', '#fff6d0'), k * 0.8);
+  const halo = haloOf(g);
+  ctx.globalAlpha = 0.75 * k;
+  g.blitK(halo, x, y - 88, halo.up);
+  ctx.globalAlpha = k;
+  const s = clothOf(g, Math.floor(g.t * 9) % BANNER_FRAMES);
+  if (!drop) g.shadow(s, x, y, 12);
+  g.blit(s, x, y - drop * 90 + (1 - k) * 20);
+  ctx.globalAlpha = 1;
+}
+const clothOf = (g, frame) => g.sprite(`@area|banner${frame}`, ...BANNER_BOX, (c) => banner(frame)(c, g.kit.KF)); // ("@": it has words on it)
+const haloOf = (g) => softSprite(g, 'area|halo', -80, -80, 80, 80, (c) => haze(c, 0, 0, 80, '#ffdf96', 0.7));
+
 /** A bank of cloud about 90 to each side, black on top and lit from underneath by what it is about to let go of. */
 const thunderhead = (g, el, v) => softSprite(g, `area|cloud${el}${v}`, -104, -50, 104, 54, (c) => {
   const [main, pale] = elementColor(el) || elementColor('storm');
@@ -354,11 +390,13 @@ function unknown(g, a) {
   g.blitXY(l, num(a.x), num(a.y), (radius(a, 40) / 80) * l.up, l.up);
 }
 
-/** Small jobs that bake the areas of a fight, for the renderer's prepare(). */
-export const warmAreas = (g) => [
+/** Small jobs that bake the areas of a fight, and of the hero's own ability, for the renderer's prepare(). */
+export const warmAreas = (g, hero) => [
   () => patch(g, 'fire', GROUND.fire), () => patch(g, 'hazard', GROUND.hazard), () => { light(g, '#ff9a3a'); light(g, '#ff2a18'); smoke(g); mote(g, '#ff9a34', '#fff0b8'); mote(g, '#ff4a26', '#ffd8a8'); },
   ...[0, 1, 2].map((v) => () => rimOf(g, v)), () => { fillOf(g); bang(g); }, () => { band(g); post(g); }, () => sweep(g),
   ...[0, 1, 2, 3, 4, 5].flatMap((v) => [() => flame(g, v), () => badFlame(g, v)]), () => { for (let v = 0; v < 3; v++) zap(g, v); },
+  ...(hero && hero.classId === 'warden' ? Array.from({ length: BANNER_FRAMES }, (_, frame) => () => clothOf(g, frame)) : []),
+  ...(hero && hero.classId === 'hexer' ? [0, 1, 2].map((v) => () => thunderhead(g, elementColor(hero.element) ? hero.element : 'storm', v)) : []),
 ];
 
 export function createAreas() {
@@ -387,6 +425,7 @@ export function createAreas() {
         else if (a.kind === 'telegraph') aboveGround(g, groundY, () => telegraphFill(g, a, progressOf(a)));
         else if (a.kind === 'volley') volleyMark(g, a, id);
         else if (a.kind === 'whirl') whirl(g, a, id, false);
+        else if (a.kind === 'banner') standard(g, { ...a, age: progressOf(a) * firstTtl.get(a.id) }, id);
         else if (a.kind === 'cataclysm') cataclysm(g, { ...a, age: progressOf(a) * firstTtl.get(a.id) }, id);
         else unknown(g, a);
       }

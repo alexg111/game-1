@@ -61,7 +61,7 @@ function spawn(H, type, x, y, opts = {}) {
     phase: rng.range(0, 6.28),
     cd: rng.range(0.2, 0.6), jumpCd: 0,
     timer: type === ENEMY.SHOOTER ? rng.range(0.5, 1.4) : def.flies ? rng.range(1, 2.2) : 0,
-    slow: 1, haste: 1, stunT: 0, knockT: 0, shield: false, scale: 1, trailT: 0,
+    slow: 1, haste: 1, stunT: 0, pinAt: 0, knockT: 0, shield: false, scale: 1, trailT: 0,
     ...freshStatuses(),
     sx: 0, sy: 0, ex: 0, ty: 0, aim: null,
     spawnerId: opts.spawnerId || 0, zone: opts.zone === undefined ? -1 : opts.zone, wave: false, champion: false, guard: null,
@@ -222,6 +222,10 @@ function applyReport(H, report, heroId) {
     if (Math.abs(report.knockX) >= 200 && e.state === 'windup') setState(e, 'move'); // a shove breaks a wind-up
   }
   if (report.stun > 0) e.stunT = Math.max(e.stunT, report.stun);
+  if (report.pin > 0 && !tough && H.t >= e.pinAt) {
+    e.pinAt = H.t + report.pin + T.pin.rest;
+    e.stunT = Math.max(e.stunT, report.pin);
+  }
   if (report.chill > 0) addChill(e, report.chill, report.last);
   if (element && power > 0) applyStatus(H, e, element, power, dealt, heroId, report.last);
   hurtEnemy(H, e, dealt, heroId, DEATH_CAUSE[cause] || 'other', true, element, power);

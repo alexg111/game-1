@@ -34,7 +34,6 @@ const MERCHANT_UID = /^m\d{1,3}$/;
 const STASH_UID = /^i(\d{1,15})$/;
 const kindOf = (slot) => (slot === SLOT.TRINKET1 || slot === SLOT.TRINKET2 ? 'trinket' : slot);
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
-const firstPlayable = () => CLASS_IDS.find((id) => CLASSES[id].available);
 
 /** A whole number within [min, max]; anything unreadable is `min`. */
 function wholeWithin(value, min, max) {
@@ -62,8 +61,8 @@ function giveStarterGear(character, stash, nextUid) {
 }
 
 /**
- * A brand-new save: all four characters at level 1, the playable ones with their class's starter gear
- * equipped (a common starter primary), some gold, and a first shelf at the merchant.
+ * A brand-new save: all four characters at level 1 with their class's starter gear equipped (a common starter
+ * primary and a heavy), some gold, and a first shelf at the merchant.
  * @param {Object} [options]
  * @param {number} [options.seed]  varies the merchant's stock; the same seed always gives the same save
  * @returns {import('../shared/contracts.js').Save}
@@ -76,7 +75,7 @@ export function newSave({ seed = DEFAULT_SEED } = {}) {
     characters[classId] = newCharacter(classId);
     nextUid = giveStarterGear(characters[classId], stash, nextUid);
   }
-  const activeClass = firstPlayable();
+  const activeClass = CLASS_IDS[0];
   const merchantSeed = hash32('camp', seed);
   return {
     v: SAVE_VERSION,
@@ -230,7 +229,7 @@ export function sanitizeSave(data) {
   for (const character of Object.values(characters)) if (SLOTS.every((slot) => !character.equipped[slot])) nextUid = giveStarterGear(character, stash, nextUid);
 
   const wanted = typeof data.activeClass === 'string' ? CLASSES[data.activeClass] : undefined;
-  const activeClass = wanted && wanted.available ? wanted.id : firstPlayable();
+  const activeClass = wanted ? wanted.id : CLASS_IDS[0];
 
   const missions = {};
   if (isRecord(data.missions)) {

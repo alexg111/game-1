@@ -76,3 +76,30 @@ test('two heroes over the same poor link climb the Belfry, beat the Sexton in al
   }
   assert.equal(counters.reports, sides[0].debug.reports.seq + sides[1].debug.reports.seq, 'every damage report was applied exactly once');
 });
+
+test('a Hexer and a Warden over the same poor link: the storm, the banner, pins and taunts still leave one count of the dead', (t) => {
+  const mission = MISSIONS['barrowfields-2'];
+  const heroes = [{ id: 'h1', stats: defaultHeroStats('hexer', 5) }, { id: 'h2', stats: defaultHeroStats('warden', 5) }];
+  Object.assign(heroes[1].stats, { taunt: 240, aura: { damage: 0.18, haste: 0.12, guard: 0.09 } });
+  heroes[1].stats.primary.pin = 0.5;
+  heroes[1].stats.perks.rally = { every: 1, mult: 1, healPct: 0.02 };
+  const session = createSession({ mission, heroes, link: { rateHz: 15, delayMs: 150, loss: 0.05 }, seed: 3 });
+  const sides = heroes.map((h) => session.hero(h.id));
+  const views = sides.map((s) => s.view());
+  const seen = sides.map(() => new Set());
+  for (let ticks = 0; sides.some((s) => !s.result()) && ticks < 16 * 3600; ticks++) {
+    session.step({ h1: botInput(views[0], heroes[0].stats), h2: botInput(views[1], heroes[1].stats) }, DT);
+    sides.forEach((side, i) => { views[i] = side.view(); for (const a of [...views[i].areas, ...views[i].projectiles]) seen[i].add(a.kind); });
+  }
+  for (let i = 0; i < 180; i++) session.step({}, DT);
+  const results = sides.map((s) => s.result());
+  const { counters } = session.horde.debug;
+  t.diagnostic(`Hexer and Warden: ${results.map((r) => r && `${r.state} in ${(r.time / 60).toFixed(1)} min, ${r.kills} kills, ${r.downs} downs`).join('; ')}`);
+  for (let i = 0; i < 2; i++) {
+    assert.equal(results[i].state, 'complete');
+    assert.equal(sides[i].debug.totals.deathsSeen, counters.deaths, `hero ${i + 1} saw every death`);
+    assert.ok(results[i].kills > 50, 'both did their share');
+    for (const kind of ['cataclysm', 'banner']) assert.ok(seen[i].has(kind), `hero ${i + 1} saw the ${kind}`);
+  }
+  assert.equal(counters.reports, sides[0].debug.reports.seq + sides[1].debug.reports.seq, 'every damage report was applied exactly once');
+});

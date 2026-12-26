@@ -1,12 +1,12 @@
 // The Warden: a solid woman in a kettle helm who stands in the way, professionally. Her shield used to be a front door.
-// Not playable yet: seen in the camp and nowhere else. See rig.js; faces left.
+// See rig.js; faces left.
 
 import { rgba, mix, lighten } from './color.js';
 import { MAT, pattern } from './tex.js';
 import { paint, spline, poly, rrect, fold, ellipse } from './paint.js';
 import { RAD, ik, limb } from './parts.js';
 import { bone, clamp, layDown, legs, lerp, lerp2, turn } from './rig.js';
-import { javelin } from '../weapon-art.js';
+import { darts, harpoonHeld, javelin } from '../weapon-art.js';
 
 export const BUILD = Object.freeze({ leg: 31, ankle: 3.6, hip: 33.8, settle: -0.4, stance: [9.4, -9.8], tall: 78 });
 const THIGH = 16;
@@ -152,7 +152,18 @@ function door(ctx, K) {
   paint(ctx, K, rrect(-4.6, 3.6, 9.2, 2.8, 0.5), { col: C.brass, box: [-4.6, 3.6, 4.6, 6.4], kind: 'cyl', axis: 'x', tex: MAT.tin, gloss: 0.8, ao: 0.6, detail: (c) => { c.fillStyle = rgba('#120d0a', 0.92); c.fillRect(-3.6, 4.5, 7.2, 1); } });
 }
 
-/** Draw her. act: aim, raise, push (-1 drawn back, 1 just thrown), loaded, clock. Returns where the javelin leaves her hand. */
+// What she throws, by weapon family: the name of the part, its painter, what it covers, and how far from its butt she holds
+// it at rest and ready.
+const HELD = {
+  javelin: ['javelin', (c, K) => javelin(c, K, OCHRE), [-58, -5, 2, 7], [34, 26]],
+  dart: ['darts', darts, [-24, -12, 13, 12], [0, 0]],
+  harpoon: ['harpoon', harpoonHeld, [-63, -9, 2, 16], [34, 27]],
+};
+
+/**
+ * Draw her. act: aim, raise, push (-1 drawn back, 1 just thrown), loaded, guard 0..1 (the door held up in front), family of
+ * the weapon, clock. Returns where the javelin leaves her hand.
+ */
 export function warden(pen, p, act) {
   const { aim } = act;
   const ready = act.raise * (1 - p.low);
@@ -171,9 +182,10 @@ export function warden(pen, p, act) {
 
   // the javelin stands beside her until it is wanted; then it goes over her shoulder, the hand by her ear
   const handF = p.low > 0.5 ? [shF[0] - 5, shF[1] - 20] : lerp2([shF[0] + 9.5, shF[1] + 15], [shF[0] + 4 + av[0] * 14 * act.push, shF[1] - 11 + av[1] * 14 * act.push], ready);
-  const point = lerp(84, aim, ready); // the way it points
+  const [part, draw, box, [slack, taut]] = HELD[act.family] || HELD.javelin;
+  const point = lerp(part === 'darts' ? 40 : 84, aim, ready); // the way it points
   const along = [-Math.cos(point * RAD), -Math.sin(point * RAD)];
-  const grip = lerp(34, 26, ready);
+  const grip = lerp(slack, taut, ready);
   const elbowF = ik(shF, handF, UPPER, FORE, 1);
   bone(pen, 'armF', shF, elbowF, UPPER, 5.2, upperArm(0.3));
   const tq = clamp(Math.round((tilt + lean) / 8), -4, 4) * 8;
@@ -181,14 +193,15 @@ export function warden(pen, p, act) {
   pen.part(`skirt${ka},${kb}`, hip, -lean, [-22, -10, 22, 18], skirt(ka, kb), true);
   pen.part('plait', turn(headC, nod, 4.6, 4.6), -6 - p.wind * 22 + p.lift * 40 - lean * 0.5, [-4, -2, 4, 24], plait, true);
   pen.part(p.low > 0.5 ? 'headOut' : 'head', headC, nod, [-12.5, -12, 13, 8], head(p.low > 0.5), true);
-  if (act.loaded && p.low < 0.5) pen.part('javelin', [handF[0] - along[0] * grip, handF[1] - along[1] * grip], point, [-58, -5, 2, 7], (c, K) => javelin(c, K, OCHRE));
+  if (act.loaded && p.low < 0.5) pen.part(part, [handF[0] - along[0] * grip, handF[1] - along[1] * grip], point, box, draw);
   bone(pen, 'foreF', elbowF, handF, FORE, 4.4, forearm, true);
 
-  // the door goes in front of everything
-  const handN = p.low > 0.5 ? turn(neck, tilt, -11, 18) : turn(shN, 0, lerp(-7.5, -9, ready), 20 - Math.max(0, aim) * 0.04);
+  // the door goes in front of everything: up and out when it is wanted, back by her hip while she throws
+  const guard = act.guard * (1 - p.low);
+  const handN = p.low > 0.5 ? turn(neck, tilt, -11, 18) : turn(shN, 0, lerp(lerp(-7.5, -1.5, ready), -14.5, guard), lerp(20 - Math.max(0, aim) * 0.04 + 2 * ready, 14, guard));
   const elbowN = ik(shN, handN, UPPER, FORE, -1);
   bone(pen, 'armN', shN, elbowN, UPPER, 5.2, upperArm(0));
   bone(pen, 'foreN', elbowN, handN, FORE, 4.4, forearm);
-  pen.part('door', handN, p.low > 0.5 ? 6 : -lean * 0.5 + 3, [-12.5, -26.5, 12.5, 21.5], door, true);
+  pen.part('door', handN, p.low > 0.5 ? 6 : lerp(-lean * 0.5 + 3 - 9 * ready, 2, guard), [-12.5, -26.5, 12.5, 21.5], door, true);
   return [handF[0] + av[0] * 16, handF[1] + av[1] * 16];
 }

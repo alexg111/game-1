@@ -41,7 +41,7 @@ const HANDS = {
   [CLASS.FLETCHER]: { aim: 24, raise: 1, pull: 1, hand: 1, loaded: true, kick: 0 },
   [CLASS.REAVER]: { aim: 6 },
   [CLASS.HEXER]: { aim: 20, raise: 0.7 },
-  [CLASS.WARDEN]: { aim: 4 },
+  [CLASS.WARDEN]: { aim: 4, guard: 0 },
 };
 
 /** Where the middle of a close portrait is, from the middle of the figure and the ground, and how much it shows (units). */

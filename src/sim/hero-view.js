@@ -1,6 +1,8 @@
 // Builds the ViewState the renderer draws: exactly the shapes in shared/contracts.js, nothing more.
 
 import { BEAT, MISSION_STATE } from '../shared/contracts.js';
+import { TUNING } from '../data/tuning.js';
+import { banners } from './allies.js';
 import { fervorFill } from './fervor.js';
 import { abilityArea } from './hero-specials.js';
 
@@ -11,7 +13,7 @@ function ownHeroView(ctx) {
   return {
     id: ctx.heroId, classId: ctx.stats.classId, x: h.x, y: h.y, vx: h.vx, vy: h.vy, facing: h.facing, aim: h.aim,
     anim: h.anim, animT: h.animT, hp: h.hp, maxHp: h.maxHp, down: h.down, invuln: h.invulnT > 0,
-    firing: ctx.weapon.firing, charge: ctx.weapon.charge, ability: ctx.ability.activeT > 0 ? ctx.stats.ability.id : null,
+    firing: ctx.weapon.firing, charge: ctx.weapon.charge, ability: ctx.ability.activeT > 0 ? ctx.stats.ability.id : null, shield: ctx.shieldUp,
     look: ctx.stats.look,
   };
 }
@@ -21,7 +23,7 @@ function otherHeroView(rec) {
   return {
     id: s.id, classId: s.classId, x: rec.x, y: rec.y, vx: s.vx, vy: s.vy, facing: s.facing, aim: s.aim,
     anim: s.anim, animT: s.animT, hp: s.hp, maxHp: s.maxHp, down: s.down, invuln: s.invuln,
-    firing: s.firing, charge: s.charge, ability: s.ability, look: s.look,
+    firing: s.firing, charge: s.charge, ability: s.ability, shield: s.shield, look: s.look,
   };
 }
 
@@ -146,6 +148,7 @@ export function buildView(ctx) {
   for (const pool of ctx.pools) areas.push({ id: pool.id, kind: 'pool', x: pool.x, y: pool.y, r: pool.r, ttl: pool.ttl, element: pool.element });
   const special = abilityArea(ctx);
   if (special) areas.push(special);
+  for (const b of banners(ctx)) areas.push({ id: b.id, kind: 'banner', x: b.x, y: b.y, r: TUNING.bulwark.radius, ttl: b.ttl, element: null });
   if (horde && horde.hazards) {
     for (const z of horde.hazards) areas.push({ id: z.id, kind: 'hazard', x: z.x, y: z.y, r: z.r, ttl: z.ttl, element: z.element || null });
   }

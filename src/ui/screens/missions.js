@@ -14,7 +14,7 @@ import { icon } from '../icons.js';
 import { missionLocks, sheetSections } from '../model.js';
 import { portrait } from '../portrait.js';
 import { button, stars } from '../widgets.js';
-import { CLAPPER, className, encounterLine, factionLine, missionShut, refusal } from '../words.js';
+import { CLAPPER, className, encounterLine, factionLine, missionShut } from '../words.js';
 
 export function missionsTab(camp) {
   const { host, ctx } = camp;
@@ -28,11 +28,6 @@ export function missionsTab(camp) {
 
   function start(id, node) {
     const save = camp.save();
-    const cls = CLASSES[save.activeClass];
-    if (cls && !cls.available) {
-      camp.refuse(refusal('unavailable', { classId: save.activeClass }), node);
-      return;
-    }
     const blocker = shut(save, id);
     if (blocker) camp.refuse(missionShut(blocker, host.missions), node);
     else host.startMission(id);
@@ -60,9 +55,8 @@ export function missionsTab(camp) {
   function missionCard(save, id) {
     const mission = host.missions[id];
     const record = Object.hasOwn(save.missions, id) ? save.missions[id] : null;
-    const cls = CLASSES[save.activeClass];
     const blocker = shut(save, id);
-    const ready = (!cls || cls.available) && !blocker;
+    const ready = !blocker;
     const faction = enemies.FACTIONS ? enemies.FACTIONS[mission.faction] : null;
     const goals = Array.isArray(mission.stars) ? mission.stars.filter((n) => Number.isFinite(n)) : [];
     const facts = [
@@ -111,7 +105,6 @@ export function missionsTab(camp) {
           h('h3', { class: 'bb-card-title', text: cls ? cls.name : className(hero.classId) }),
           h('div', { class: 'bb-caps', text: `Level ${hero.level}${cls ? ` ${cls.archetype}` : ''}` }))),
       cls ? h('p', { class: 'bb-going-blurb', text: cls.blurb }) : null,
-      cls && !cls.available ? h('p', { class: 'bb-reason', text: refusal('unavailable', { classId: hero.classId }) }) : null,
       h('dl', { class: 'bb-kit' }, kit.map(([name, text]) => h('div', { class: 'bb-kit-row' }, h('dt', { text: name }), h('dd', { text })))),
       free > 0 ? h('p', { class: 'bb-note', text: `${titleCase(count(free, 'talent point'))} unspent. The Talents tab will take ${free === 1 ? 'it' : 'them'}.` }) : null);
   }

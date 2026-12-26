@@ -1,11 +1,11 @@
-// The heavy weapon (four HeavySpec kinds, limited charges) and the class abilities (volley, whirl, cataclysm).
+// The heavy weapon (four HeavySpec kinds, limited charges) and the class abilities (volley, whirl, cataclysm, bulwark).
 
 import { FX } from '../shared/contracts.js';
 import { clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
-import { segmentBoxEntry } from './level.js';
+import { segmentBoxEntry, surfaceBelow } from './level.js';
 import { emit } from './fx.js';
-import { dealDamage, eachTargetInCircle } from './hero-damage.js';
+import { blastAt, dealDamage, eachTargetInCircle } from './hero-damage.js';
 import { addProjectile } from './projectiles.js';
 import { chest, deflectShot, lobVelocity, muzzle } from './hero-attacks.js';
 
@@ -203,13 +203,35 @@ function stepCataclysm(ctx, spec) {
   }
 }
 
+/** bulwark: the banner goes into the ground under the hero with a thump. allies.js and the horde side read it from there. */
+function plantBanner(ctx, spec) {
+  const { hero: h, stats } = ctx;
+  const B = T.bulwark;
+  ctx.ability.y0 = surfaceBelow(ctx.level, h.x, h.y);
+  ctx.ability.tickT = stats.perks.rally ? stats.perks.rally.every : 0;
+  blastAt(ctx, h.x, ctx.ability.y0 - 20, B.plant, stats.primary.damage * spec.power, { element: stats.primary.element, power: stats.primary.elementPower, knockback: B.knockback, kind: 'bulwark' });
+}
+
+/** Perk rally: while the banner stands it strikes whoever is near it. (The mending is in allies.js: it is for every hero.) */
+function stepBanner(ctx) {
+  const a = ctx.ability;
+  const { rally } = ctx.stats.perks;
+  if (!rally) return;
+  a.tickT -= ctx.dt;
+  if (a.tickT > 1e-9) return;
+  a.tickT += rally.every;
+  const { primary } = ctx.stats;
+  blastAt(ctx, a.x0, a.y0 - 30, T.bulwark.radius, primary.damage * rally.mult, { element: primary.element, power: primary.elementPower, knockback: 0, kind: 'rally' });
+}
+
 /** Run the class ability: start it on a press when the meter is full, and drive it while it lasts. */
 export function stepAbility(ctx, input) {
   const spec = ctx.stats.ability;
   const a = ctx.ability;
   const h = ctx.hero;
   if (a.activeT > 0) {
-    if (!h.down && !ctx.over) {
+    if (spec.id === 'bulwark') stepBanner(ctx); // it stands whether or not the hero does
+    else if (!h.down && !ctx.over) {
       if (spec.id === 'volley') stepVolley(ctx, spec);
       else if (spec.id === 'whirl') stepWhirl(ctx, spec);
       else if (spec.id === 'cataclysm') stepCataclysm(ctx, spec);
@@ -228,14 +250,15 @@ export function stepAbility(ctx, input) {
   a.debt = 0;
   a.tickT = 0;
   a.areaId = ctx.nextId++;
+  if (spec.id === 'bulwark') plantBanner(ctx, spec);
   emit(ctx, FX.ABILITY, h.x, h.y - h.h / 2, { kind: spec.id, hero: ctx.heroId });
 }
 
-/** The ability's area for the view, or null. */
+/** The ability's area for the view, or null. (Banners are everybody's: hero-view.js adds them.) */
 export function abilityArea(ctx) {
   const a = ctx.ability;
-  if (a.activeT <= 0) return null;
   const spec = ctx.stats.ability;
+  if (a.activeT <= 0 || spec.id === 'bulwark') return null;
   if (spec.id === 'volley') {
     return { id: a.areaId, kind: 'volley', x: a.x0 + (a.dir * T.volley.reach) / 2, y: a.y0, r: T.volley.reach / 2, ttl: a.activeT, element: ctx.stats.primary.element };
   }

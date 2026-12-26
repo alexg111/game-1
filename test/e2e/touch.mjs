@@ -205,6 +205,45 @@ async function tower() {
   check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
 }
 
+/** The Warden's shield is up while nobody is shooting: on a phone, while no thumb is on Shoot, and it has to turn by itself. */
+async function shield() {
+  const t = await open('shield', { viewport: { width: 750, height: 340 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 'warden');
+  const { page, check, fingers, wait } = t;
+  await t.start();
+  await page.evaluate(() => {
+    const { horde } = window.__bb.run.session;
+    horde.setSpawning(false);
+    for (const s of horde.debug.spawners) horde.hurt(s.id, 1e9);
+    for (const e of [...horde.debug.enemies]) horde.hurt(e.id, 1e9);
+    window.__bb.run.hero.debug.hero.x = 900; // well clear of the edge of the world
+  });
+  await wait(800);
+  /** An arrow from the left or the right, and what became of her: health lost, and whether the shield was seen up and facing it. */
+  const arrow = (from) => page.evaluate((side) => new Promise((done) => {
+    const { hero, session } = window.__bb.run;
+    const me = hero.debug.hero;
+    const hp = me.hp;
+    session.horde.spawnShot({ x: me.x + side * 260, y: me.y - 28, vx: -side * 380, vy: 0, damage: 10 });
+    const until = window.__bb.view.t + 1.4;
+    let met = false;
+    const look = () => { const h = window.__bb.view.heroes[0]; if (h.shield && h.facing === side) met = true; if (window.__bb.view.t < until) requestAnimationFrame(look); else done({ lost: hp - me.hp, met }); };
+    look();
+  }), from);
+  for (const side of [-1, 1]) {
+    const { lost, met } = await arrow(side);
+    check(lost === 0 && met, `off Shoot, the shield turns to an arrow from the ${side < 0 ? 'left' : 'right'} and stops it (${lost} lost)`);
+  }
+  await t.shot('up');
+  const r = await page.locator('#touch .shoot').boundingBox();
+  await fingers('touchStart', [1, r.x + r.width / 2, r.y + r.height / 2]);
+  await wait(300);
+  const { lost, met } = await arrow(1);
+  await t.shot('down');
+  check(lost > 0 && !met, `with a thumb holding Shoot it is down (${lost} lost)`);
+  await fingers('touchEnd');
+  check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
+}
+
 async function everything() {
   const t = await open('finger, keys and mouse', { viewport: { width: 1280, height: 720 }, hasTouch: true });
   const { page, wait, check } = t;
@@ -233,7 +272,7 @@ async function everything() {
 }
 
 try {
-  await Promise.all([phone('phone', 750, 340), phone('short phone', 667, 280), everything(), tower()]);
+  await Promise.all([phone('phone', 750, 340), phone('short phone', 667, 280), everything(), tower(), shield()]);
 } catch (e) {
   failures.push(e.message);
   console.error(e);

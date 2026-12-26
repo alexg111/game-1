@@ -12,8 +12,9 @@ A single-player slice, playable from title to camp and back, all of it in the lo
 - the Barrowfields: three Marches, a Vigil held until dawn, and a bell tower to climb with the Sexton at the top. They
   open in order, and the tower wants 8 stars from the others;
 - sound effects made by code (`src/audio`), with mute and volume in the camp and on the pause screen;
-- three classes (Fletcher, Reaver, Hexer) with talents; the Warden stands in the camp, painted, marked "Later";
-- loot (36 item bases, each with its own painting, and 25 bonuses), a merchant, a camp with loadout, talents,
+- four classes (Fletcher, Reaver, Hexer, Warden), each with a trait, an ability, three families of weapon and three
+  branches of talents;
+- loot (42 item bases, each with its own painting, and 25 bonuses), a merchant, a camp with loadout, talents,
   merchant and save tabs;
 - saves in the browser, with export and import codes.
 
@@ -42,7 +43,8 @@ plan doc's Build briefs tab.
    still to be measured. It runs well on the owner's phone.
 2. Sound effects (Brief 3) are built, by numbers and not by ear. The owner's verdict on them, on a real iPhone, is open.
 3. Content to v1 (Brief 4). Its first batch, the rest of the Barrowfields, is built; the owner has not played it yet.
-   `docs/DECISIONS.md`, 39 to 47, lists what was decided. Batch 4 adds chests and shrines to these missions: each file in
+   `docs/DECISIONS.md`, 39 to 47, lists what was decided. Its second batch, the Hexer and the Warden, is built too (48 to
+   60), and nobody but a bot has played them. Batch 4 adds chests and shrines to these missions: each file in
    `src/data/missions` says at the top which spots were kept free for them.
 4. After v1: the co-op connection decision, then online co-op (Brief 5).
 

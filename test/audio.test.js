@@ -45,6 +45,10 @@ const HEARD = [
   ['wand', { type: FX.SHOT, kind: 'tuningfork', ...mine }],
   ['staff', { type: FX.SHOT, kind: 'weathervane', ...mine }],
   ['censer', { type: FX.SHOT, kind: 'chapelcenser', ...mine }],
+  ['javelin', { type: FX.SHOT, kind: 'churchrailing', ...mine }],
+  ['dart', { type: FX.SHOT, kind: 'taverndarts', ...mine }],
+  ['harpoon', { type: FX.SHOT, kind: 'boathook', ...mine }],
+  ['shove', { type: FX.EXPLODE, kind: 'bulwark', r: 150, ...mine }],
   ['boom', { type: FX.EXPLODE, kind: 'cataclysm', r: 75, ...mine }],
   ['archer', { type: FX.SHOT, kind: 'bonearrow', x: 0, y: 0 }],
   ['hit', { type: FX.HIT, kind: 'rusher', value: 10, ...mine }],
@@ -89,7 +93,7 @@ test('an event nobody chose, an unknown one and a broken one are silent', () => 
   const { ctx, sound } = awake();
   sound.react([{ type: FX.LAND }, { type: FX.SPAWN, kind: 'rusher' }, { type: 'yodel' }, {}]);
   sound.react([{ type: FX.SHOT, kind: 'clod', x: 0, y: 0 }, { type: FX.SHOT, kind: 'ripple', x: 0, y: 0 }]); // the Sexton's: no bow
-  sound.react(['hazelwand', 'weathervane', 'pyre'].map((kind) => ({ type: FX.EXPLODE, kind, r: 40, ...mine }))); // a splash: whoever it hits is heard
+  sound.react(['hazelwand', 'weathervane', 'pyre', 'rally'].map((kind) => ({ type: FX.EXPLODE, kind, r: 40, ...mine }))); // a splash: whoever it hits is heard
   sound.react(undefined);
   assert.equal(ctx.started.length, 0);
 });
@@ -231,7 +235,7 @@ test('every sound is short, whole and starts and ends without a click', () => {
 test('the sounds are balanced: what is heard most is quietest, and all of it carries on a phone', () => {
   const loud = Object.fromEntries(Object.entries(SOUNDS).map(([name, sound]) => [name, loudness(phone(render(sound)))]));
   const range = (names, least, most) => { for (const n of names) assert.ok(loud[n] >= least && loud[n] <= most, `${n} is ${loud[n].toFixed(1)} dB, wanted ${least} to ${most}`); };
-  range(['bow', 'archer', 'axe', 'wand', 'staff', 'censer', 'hit', 'jump', 'dodge', 'coin', 'pocket'], -36, -27);
+  range(['bow', 'archer', 'axe', 'wand', 'staff', 'censer', 'javelin', 'dart', 'harpoon', 'hit', 'jump', 'dodge', 'coin', 'pocket'], -36, -27);
   range(['crit', 'kill', 'shove'], -28, -24);
   range(['hurt', 'boom', 'toll'], -24, -16);
 });

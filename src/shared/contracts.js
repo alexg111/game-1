@@ -74,6 +74,8 @@ export const FX = Object.freeze({
  * @property {number} chargeMult    damage multiplier at full charge (also adds 3 pierce, and widens a blast or a cloud)
  * @property {number} blastRadius   > 0: explodes on impact for full damage in this radius
  * @property {number} grow          px/s the projectile's radius widens by as it flies: a censer's smoke, which fills a cone
+ * @property {number} pull          > 0: a hit drags its target in to arm's length instead of pushing it away, at up to this many px/s; nothing as heavy as a knight
+ * @property {number} pin           seconds a hit holds its target still, at most once in a while for each enemy; nothing as heavy as a knight
  * @property {number} chill         how far any hit takes its target towards frozen, whatever the element; 1 freezes
  * @property {string|null} element  one of ELEMENT or null
  * @property {number} elementPower  strength of the element's status effect; 1 is the baseline
@@ -97,7 +99,7 @@ export const FX = Object.freeze({
 
 /**
  * @typedef {Object} AbilitySpec
- * @property {'volley'|'whirl'|'cataclysm'} id
+ * @property {'volley'|'whirl'|'cataclysm'|'bulwark'} id
  * @property {number} power        multiplier on primary weapon damage
  * @property {number} duration     seconds
  * @property {number} chargeNeeded kill points to fill the meter
@@ -141,6 +143,9 @@ export const FX = Object.freeze({
  * @property {number} closeRangeBonus  multiplier against targets within 120 px (Reaver trait)
  * @property {boolean} attackWhileDodging  (Fletcher trait)
  * @property {number} elementLast      multiplier on how long the hero's elemental effects last (Hexer trait)
+ * @property {null|{arc:number}} shield  (Warden trait) stops hostile shots from the front while the hero is not attacking: from this many degrees above level to as many below
+ * @property {number} taunt            px; enemies count this hero as this much nearer than they are
+ * @property {{damage:number, haste:number, guard:number}} aura  added to every hero near this one, this one included: shares of damage, of attack speed, and of damage not taken. The strongest of each counts
  * @property {number} dmgVsAiling      multiplier against enemies that are burning, chilled, shocked or blighted
  * @property {HeroPerks} perks
  * @property {{primary:string, heavy:string|null, helm:string|null, armor:string|null, boots:string|null, cloak:string|null}} look  base ids, for drawing only
@@ -158,6 +163,9 @@ export const FX = Object.freeze({
  * @property {boolean} shockwave       shove and slam send a damaging wave along the ground
  * @property {null|{radius:number, mult:number}} killBlast  whatever the hero kills goes up in flames, for `mult` x primary damage
  * @property {null|{radius:number, mult:number, stun:number, every:number}} thunderclap  a shove also stuns and shocks everything around, at most every `every` seconds
+ * @property {boolean} shieldWall      the shield stays up while attacking, and sends shots back
+ * @property {number} pierceGrowth     a primary projectile deals this share more with each enemy it has gone through
+ * @property {null|{every:number, mult:number, healPct:number}} rally  every `every` seconds a Bulwark's banner strikes whoever is near it for `mult` x primary damage, and gives the heroes near it healPct of max health
  * @property {boolean} seeking         every strike of Cataclysm falls on an enemy, and its kills charge the next one
  */
 
@@ -300,7 +308,7 @@ export const FX = Object.freeze({
  * @property {{id:number, kind:string, x:number, y:number, vx:number, vy:number, deflected:boolean}[]} shots  hostile projectiles; kind names the look ('bonearrow', or the Sexton's 'clod' and 'ripple')
  * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), the ability id ('volley', 'cataclysm'), or 'wave' for the shockwave perk
  * @property {{id:number, kind:string, x:number, y:number, amount:number, rarity:number, ttl:number}[]} pickups  this hero's own pickups; (x, y) is the centre of a 12 px box, so 6 px above what it rests on
- * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null}[]} areas  lingering areas. 'telegraph' (a blast about to happen) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'volley' and 'cataclysm': the middle of the strip at ground height, r is half its length
+ * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null}[]} areas  lingering areas. 'telegraph' (a blast about to happen) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'banner': the foot of a Bulwark's pole, and how far from it heroes are covered. 'volley' and 'cataclysm': the middle of the strip at ground height, r is half its length
  * @property {FxEvent[]} events   everything that happened since the previous view() call
  * @property {HudView} hud
  */
@@ -324,6 +332,7 @@ export const FX = Object.freeze({
  * @property {boolean} firing
  * @property {number} charge    0..1 for charge weapons
  * @property {string|null} ability  id while the class ability is active
+ * @property {boolean} shield   true while a shield is up
  * @property {HeroStats['look']} look
  */
 

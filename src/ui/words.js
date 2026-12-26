@@ -61,7 +61,6 @@ export function refusal(error, info = {}) {
     case 'max-rank': return 'As far as it goes.';
     case 'needs-previous': return info.before ? `Needs a rank in ${info.before} first.` : 'Needs the talent before it first.';
     case 'no-points': return 'No points to spend. Levels bring more.';
-    case 'unavailable': return `${The(info.classId)} is not ready for the road yet. Coming later.`;
     case 'no-class': return 'Nobody by that name at camp.';
     case 'wrong-class-talent':
     case 'unknown-talent': return 'Not a talent this class can learn.';

@@ -12,7 +12,8 @@ import { createRollingList, createRollingReader } from './rolling.js';
 import { emit } from './fx.js';
 import { createHero, healHero, stepBody } from './hero-body.js';
 import { createFervor, fervorKill, stepFervor } from './fervor.js';
-import { createWeapon, fireRing, sendWave, slamPower, stepPrimary, stepShove } from './hero-attacks.js';
+import { bannerOf, createHelp, stepAllies } from './allies.js';
+import { createWeapon, fireRing, sendWave, slamPower, stepPrimary, stepShield, stepShove } from './hero-attacks.js';
 import { chargeAbility, createAbility, createHeavy, stepAbility, stepHeavy } from './hero-specials.js';
 import { stepProjectiles } from './projectiles.js';
 import { stepPools } from './pools.js';
@@ -53,6 +54,10 @@ const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 
  * @property {boolean} firing
  * @property {number} charge
  * @property {string|null} ability
+ * @property {boolean} shield    up
+ * @property {{id:number, x:number, y:number, ttl:number, mend:number}|null} banner  the Bulwark this hero has standing; mend is the share of max health it gives back a second
+ * @property {{damage:number, haste:number, guard:number}} aura  HeroStats.aura
+ * @property {number} taunt      HeroStats.taunt
  * @property {Object} look
  * @property {import('./hero-damage.js').DamageReport[]} reports  rolling list
  * @property {Object[]} projs    this hero's projectiles, for the other players' screens
@@ -153,6 +158,8 @@ function publish(ctx) {
   pub.firing = ctx.weapon.firing;
   pub.charge = ctx.weapon.charge;
   pub.ability = ctx.ability.activeT > 0 ? ctx.stats.ability.id : null;
+  pub.shield = ctx.shieldUp;
+  pub.banner = bannerOf(ctx);
   const projs = pub.projs;
   projs.length = 0;
   const mine = ctx.projectiles;
@@ -224,6 +231,9 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     weapon: createWeapon(),
     heavy: createHeavy(stats),
     ability: createAbility(),
+    help: createHelp(),
+    attackedAt: -99,
+    shieldUp: false,
     fervor: createFervor(),
     shoveCd: 0,
     clapAt: 0, // when the thunderclap perk is next ready
@@ -239,7 +249,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     dodged: false,
     pub: null,
   };
-  ctx.pub = { id: heroId, classId: stats.classId, look: stats.look, reports: ctx.reports.list, projs: [] };
+  ctx.pub = { id: heroId, classId: stats.classId, look: stats.look, aura: stats.aura, taunt: stats.taunt, reports: ctx.reports.list, projs: [] };
 
   function step(input, dt) {
     const inp = input || IDLE;
@@ -257,6 +267,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     blendSeen(ctx.seen, ctx.t, dt);
     if (fresh) onHordeState(ctx, fresh, was);
 
+    stepAllies(ctx);
     stepBody(ctx, inp);
     if (ctx.slamLanded) slamLanding(ctx);
     if (ctx.dodged) {
@@ -265,6 +276,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     }
     stepShove(ctx, inp);
     stepPrimary(ctx, inp);
+    stepShield(ctx);
     stepHeavy(ctx, inp);
     stepAbility(ctx, inp);
     stepProjectiles(ctx);

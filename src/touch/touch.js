@@ -93,10 +93,11 @@ export function createTouch(before, pause) {
       if (up && !move.up) jump.flick();
       if (move) move.up = up;
       const me = view.heroes.find((h) => h.id === view.me);
+      const fire = trigger.read(me.charge);
       return {
-        moveX, down, interact: false, fire: trigger.read(me.charge),
+        moveX, down, interact: false, fire,
         jump: jump.read(up) || (down && onLedge(view)), dodge: press('dodge'), shove: press('shove'), ability: press('ability'), heavy: press('heavy'),
-        ...pick(view, stats, drag, moveX),
+        ...pick(view, stats, drag, moveX, !fire && me.charge === 0),
       };
     },
     /** Once a frame: show the controls only while a mission is running, and what the buttons have left. */

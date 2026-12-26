@@ -6,7 +6,7 @@ const BOW = { primary: { mode: 'auto', path: 'straight', speed: 1100, life: 0.8,
 const enemy = (id, x, more = {}) => ({ id, type: 'rusher', x, y: 600, vx: 0, vy: 0, facing: -1, scale: 1, shield: false, ...more });
 const view = (enemies, more = {}) => ({
   t: 0, me: 'h', heroes: [{ id: 'h', x: 1000, y: 600, facing: 1, charge: 0, down: false }],
-  enemies, spawners: [], mission: { groundY: 600, platforms: [] }, ...more,
+  enemies, spawners: [], shots: [], mission: { groundY: 600, platforms: [] }, ...more,
 });
 test('with no drag it shoots at the nearest enemy', () => {
   const out = createThumbAim()(view([enemy(1, 1500), enemy(2, 800)]), BOW, null, 0);
@@ -49,4 +49,20 @@ test('a thrown weapon is aimed above a distant target', () => {
   const axe = { primary: { mode: 'auto', path: 'arc', speed: 820, life: 0.9, gravity: 900 } };
   const flat = createThumbAim()(view([enemy(1, 1400)]), BOW, null, 0).aimY;
   assert.ok(createThumbAim()(view([enemy(1, 1400)]), axe, null, 0).aimY < flat);
+});
+
+test('a shield turns to the arrow that will arrive first, while the thumb is off Shoot and only then', () => {
+  const DOOR = { ...BOW, shield: { arc: 55 } };
+  const arrow = (x, vx, more = {}) => ({ id: 1, kind: 'bonearrow', x, y: 570, vx, vy: 0, deflected: false, ...more });
+  const aimAt = (shots, stats = DOOR, resting = true) => createThumbAim()(view([enemy(1, 1200)], { shots }), stats, null, 0, resting).aimX;
+  assert.ok(aimAt([arrow(800, 380)]) < 1000, 'from behind, though somebody is in front');
+  assert.ok(aimAt([arrow(800, 380), arrow(1100, -380)]) > 1000, 'the nearer of two');
+  for (const [why, x] of Object.entries({
+    'one going away': aimAt([arrow(800, -380)]),
+    'one far off': aimAt([arrow(200, 380)]),
+    'one overhead': aimAt([arrow(800, 380, { y: 380 })]),
+    'one already batted back': aimAt([arrow(800, 380, { deflected: true })]),
+    'a thumb on Shoot': aimAt([arrow(800, 380)], DOOR, false),
+    'nobody with a shield': aimAt([arrow(800, 380)], BOW),
+  })) assert.ok(x > 1000, `${why} changes nothing`);
 });

@@ -52,6 +52,12 @@ export const TUNING = Object.freeze({
   volley: Object.freeze({ reach: 600, arrowsPerSecond: 18, fallSpeed: 1500, height: 660, slant: 0.12, size: 5 }),
   whirl: Object.freeze({ radius: 95, tick: 0.25, knockback: 160 }),
   cataclysm: Object.freeze({ reach: 540, strikesPerSecond: 11, fallSpeed: 1300, height: 620, slant: 0.16, size: 9, splash: 75 }), // reach: to the edge of the screen
+  shield: Object.freeze({ raise: 0.15 }), // the shield is up again this long after the last attack
+  aura: Object.freeze({ radius: 260 }),
+  // radius: heroes this near the banner take `cover` of any damage. draw: enemies this near it go for it. plant: how far the thump of planting it reaches
+  bulwark: Object.freeze({ radius: 200, cover: 0.5, draw: 620, plant: 220, knockback: 420 }),
+  pull: Object.freeze({ stop: 140, perPx: 2.6 }), // a harpoon leaves its target about this far away, clear of a burster's trigger
+  pin: Object.freeze({ rest: 2 }), // an enemy cannot be pinned again for this long
   chargeWiden: 0.6, // how much wider a full charge makes a blast or a cloud
 
   heavy: Object.freeze({

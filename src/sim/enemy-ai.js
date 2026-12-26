@@ -21,15 +21,21 @@ export function setState(e, state) {
   e.stateT = 0;
 }
 
-function nearestLiving(H, e) {
-  const living = H.living;
+/** Who, or what, an enemy goes for: a banner planted near it before anybody, else the hero who is nearest or has asked for it. */
+function targetOf(H, e) {
   let best = null;
-  let bestD = Infinity;
+  let bestD = T.bulwark.draw;
+  for (const s of H.heroes) { // the banner of a hero who is down still stands
+    if (!s.banner) continue;
+    const d = Math.hypot(s.banner.x - e.x, s.banner.y - e.y);
+    if (d < bestD) { bestD = d; best = s.banner; }
+  }
+  if (best) return best;
+  const living = H.living;
+  bestD = Infinity;
   for (let i = 0; i < living.length; i++) {
     const s = living[i];
-    const dx = s.x - e.x;
-    const dy = s.y - e.y;
-    const d = dx * dx + dy * dy;
+    const d = Math.hypot(s.x - e.x, s.y - e.y) - s.taunt;
     if (d < bestD) { bestD = d; best = s; }
   }
   return best;
@@ -309,7 +315,7 @@ export function stepEnemy(H, e) {
     setState(e, 'move');
   }
   if (acting && e.guard !== null && !guardWakes(H, e)) acting = false; // a grave's guard stands by until woken
-  const target = acting ? nearestLiving(H, e) : null;
+  const target = acting ? targetOf(H, e) : null;
 
   if (e.def.flies) {
     stepFlyer(H, e, target);

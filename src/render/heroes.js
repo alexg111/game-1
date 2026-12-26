@@ -86,7 +86,7 @@ function recall(g, h) {
   const x = num(h.x);
   if (!m || Math.abs(x - m.x) > 300 || g.t < m.t) { // a new hero, or one who has been put somewhere else
     if (all.size > 16) all.clear(); // a party is four; this is only a guard
-    m = { t: g.t, x, phase: null, anim: null, from: null, last: null, at: 0, raise: 0, calm: 9, hand: null, vx: 0, vy: 0, soft: {}, rest: 0 };
+    m = { t: g.t, x, phase: null, anim: null, from: null, last: null, at: 0, raise: 0, calm: 9, guard: 0, hand: null, vx: 0, vy: 0, soft: {}, rest: 0 };
     all.set(h.id, m);
   }
   m.x = x;
@@ -141,6 +141,9 @@ function stand(h, info, m, clock) {
     raise = m.raise;
   }
 
+  let guard = h.shield ? 1 : 0;
+  if (m) { m.guard += (guard - m.guard) * (1 - Math.exp(-m.dt * 22)); guard = m.guard; }
+
   let pose = poseOf(build, anim, { t: num(h.animT, clock), clock, phase, speed, back, ready: raise, id: idNum(h.id) % 7 });
   const land = num(info.sinceLand, 99);
   if (land < 0.18 && (anim === 'idle' || anim === 'run')) { // the knees give on touching down
@@ -158,7 +161,7 @@ function stand(h, info, m, clock) {
   }
 
   const act = {
-    aim: whirl ? 0 : Math.atan2(-Math.sin(aim), Math.cos(aim) * face) * DEG, raise, clock, // degrees above level
+    aim: whirl ? 0 : Math.atan2(-Math.sin(aim), Math.cos(aim) * face) * DEG, raise, guard, clock, // degrees above level
     family: familyOf(h.look && h.look.primary),
   };
   Object.assign(act, cls.arm({ firing, charge: clamp01(num(h.charge)), since: num(info.sinceShot, 99), clock, raise, family: act.family, whirl }));
@@ -196,6 +199,7 @@ export function warmHero(g, hero) {
     }
     for (const anim of ['jump', 'fall']) for (const t of [0, 0.1, 1]) add({ anim, facing, aim: at(0), animT: t });
     for (const t of [0.06, 0.12, 0.18, 1]) add({ anim: 'down', down: true, facing, aim: at(0), animT: t });
+    if (hero.classId === 'warden') for (const deg of [-30, 0, 30]) add({ anim: 'idle', facing, aim: at(deg), firing: false, shield: true }, 99);
     if (hero.classId === 'reaver') for (let i = 0; i < 4; i++) add({ anim: 'idle', facing, aim: at(0), ability: 'whirl', clock: i * 0.05 });
   }
   return jobs;
@@ -431,7 +435,7 @@ export function drawHero(g, h, info = NO_INFO, isMe = true, mission = null) {
   const fig = pen.figure;
   const turned = face > 0 ? -1 : 1;
   const hurt = num(info.sinceHurt, 99) < 0.09;
-  const glow = !down && (h.invuln || h.ability);
+  const glow = !down && (h.invuln || (h.ability && h.ability !== 'bulwark')); // the banner glows for itself
   const direct = !isMe && m && !hurt && !glow && !(anim === 'dodge' || anim === 'slide' || anim === 'slam');
   const floor = floorUnder(mission, x, y);
   let tip = null;

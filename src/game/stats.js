@@ -58,11 +58,14 @@ export const STAT_LIMITS = deepFreeze({
   dmgVsAiling: [0.5, 3],
   closeRangeBonus: [1, 2],
   elementLast: [0.5, 3],
+  shield: { arc: [0, 90] },
+  taunt: [0, 1000],
+  aura: { damage: [0, 1], haste: [0, 1], guard: [0, 0.5] },
   primary: {
     damage: [1, 100000], interval: [0.06, 5], count: [1, 8], spread: [0, 90], speed: [200, 3000], gravity: [0, 4000],
     life: [0.1, 3], pierce: [0, 12], ricochet: [0, 5], size: [1, 60], knockback: [0, 2000], burstCount: [1, 6],
     burstGap: [0, 0.5], chargeTime: [0, 2], chargeMult: [1, 10], blastRadius: [0, 400],
-    grow: [0, 400], chill: [0, 1], elementPower: [0, 5],
+    grow: [0, 400], pull: [0, 2000], pin: [0, 3], chill: [0, 1], elementPower: [0, 5],
   },
   heavy: {
     damage: [1, 1000000], blastRadius: [0, 600], charges: [1, 6], cooldown: [0.2, 10], fuse: [0, 5], stun: [0, 6],
@@ -76,19 +79,14 @@ export const STAT_LIMITS = deepFreeze({
     nthShotBlast: { n: [2, 12], radius: [20, 300], mult: [0.5, 5] },
     lowHealthFrenzy: { below: [0.05, 0.9], haste: [0, 2], healPct: [0, 0.2] },
     killBlast: { radius: [20, 300], mult: [0, 5] },
+    pierceGrowth: [0, 2],
+    rally: { every: [0.2, 10], mult: [0, 5], healPct: [0, 0.2] },
     thunderclap: { radius: [20, 400], mult: [0, 5], stun: [0, 4], every: [1, 60] },
   },
 });
 
 /** Numbers that are counts: rounded to whole numbers. Everything else is rounded to four decimals. */
 const WHOLE = new Set(['maxHealth', 'airJumps', 'count', 'pierce', 'ricochet', 'burstCount', 'charges', 'splitOnHit', 'dodgeBurst', 'n']);
-
-/** What a hero of a class with no weapons yet throws. Only the unplayable classes ever hold it. */
-const UNARMED = Object.freeze({
-  id: 'unarmed', mode: 'auto', path: 'straight', damage: 10, interval: 0.3, count: 1, spread: 0, speed: 800, gravity: 0, life: 0.5,
-  pierce: 0, ricochet: 0, size: 5, knockback: 80, burstCount: 1, burstGap: 0, chargeTime: 0, chargeMult: 1,
-  blastRadius: 0, grow: 0, chill: 0, element: null, elementPower: 0,
-});
 
 const SLOT_ORDER = [SLOT.PRIMARY, SLOT.HEAVY, SLOT.HELM, SLOT.ARMOR, SLOT.BOOTS, SLOT.CLOAK, SLOT.TRINKET1, SLOT.TRINKET2];
 const kindOf = (slot) => (slot === SLOT.TRINKET1 || slot === SLOT.TRINKET2 ? 'trinket' : slot);
@@ -170,13 +168,12 @@ export function computeHeroStats(character, save) {
   const lookOf = (slot) => (wornIn(slot) ? wornIn(slot).base.id : null);
 
   // A hero always has a weapon: without one equipped, a plain one of the class's starter kind at the hero's level.
-  const starter = BASE_BY_ID[cls.starterPrimary];
-  if (!wornIn(SLOT.PRIMARY) && starter) worn.unshift({ slot: SLOT.PRIMARY, item: { affixes: [] }, base: starter, ilvl: level });
+  if (!wornIn(SLOT.PRIMARY)) worn.unshift({ slot: SLOT.PRIMARY, item: { affixes: [] }, base: BASE_BY_ID[cls.starterPrimary], ilvl: level });
   const held = wornIn(SLOT.PRIMARY);
-  const primary = held ? weaponAt(held.base, held.ilvl) : { ...UNARMED, damage: UNARMED.damage * itemScale(level) };
+  const primary = weaponAt(held.base, held.ilvl);
   const carried = wornIn(SLOT.HEAVY);
   const heavy = carried ? heavyAt(carried.base, carried.ilvl) : null;
-  const ability = cls.ability || CLASSES[CLASS.FLETCHER].ability;
+  const { ability } = cls;
 
   const stats = {
     classId: cls.id,
@@ -214,7 +211,11 @@ export function computeHeroStats(character, save) {
     closeRangeBonus: cls.traits.closeRangeBonus,
     attackWhileDodging: cls.traits.attackWhileDodging,
     elementLast: cls.traits.elementLast,
-    perks: { nthShotBlast: null, returning: false, splitOnHit: 0, critPierce: false, dodgeBurst: 0, lowHealthFrenzy: null, shockwave: false, killBlast: null, thunderclap: null, seeking: false },
+    shield: cls.traits.shield && { ...cls.traits.shield },
+    taunt: 0,
+    aura: { damage: 0, haste: 0, guard: 0 },
+    thornsShare: 0, // of primary damage: folded into thorns below
+    perks: { nthShotBlast: null, returning: false, splitOnHit: 0, critPierce: false, dodgeBurst: 0, lowHealthFrenzy: null, shockwave: false, killBlast: null, thunderclap: null, seeking: false, shieldWall: false, pierceGrowth: 0, rally: null },
     look: {
       primary: primary.id, heavy: heavy ? heavy.id : null,
       helm: lookOf(SLOT.HELM), armor: lookOf(SLOT.ARMOR), boots: lookOf(SLOT.BOOTS), cloak: lookOf(SLOT.CLOAK),
@@ -242,14 +243,15 @@ export function computeHeroStats(character, save) {
   }
   stats.ability.power *= abilityPower;
   stats.shoveDamage *= damage;
+  stats.thorns += stats.thornsShare * primary.damage;
+  delete stats.thornsShare;
 
   tidy(stats, STAT_LIMITS);
   return stats;
 }
 
 /**
- * The bases a new character of a class starts with (the class's starterGear). None for a class that cannot
- * be played yet.
+ * The bases a new character of a class starts with (the class's starterGear). None for a class nobody has heard of.
  * @param {string} classId
  * @returns {import('../data/items.js').ItemBase[]}
  */

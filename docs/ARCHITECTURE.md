@@ -48,9 +48,10 @@ Shapes and constants live in `src/shared/contracts.js`. Read both before writing
 
 - **Latest-state-wins.** Each side publishes one plain JSON-able state object several times a second. A newer state replaces an older one. States can arrive late or not at all.
 - **Things that must arrive ride as rolling lists.** Damage reports, deaths, enemy shots, explosions: each entry has a sequence number, and each published state repeats the recent entries (about 1 second's worth). The receiver applies every sequence number once.
-- **Shooter-side hits.** A hero's projectiles are simulated hero-side against the enemies that hero currently sees. A hit becomes a damage report `{enemyId, damage, element, elementPower, knockX, cause, crit, last, chill}` (and where it came from and how long it stuns). The horde side applies it and decides deaths.
+- **Shooter-side hits.** A hero's projectiles are simulated hero-side against the enemies that hero currently sees. A hit becomes a damage report `{enemyId, damage, element, elementPower, knockX, cause, crit, last, chill, pin}` (and where it came from and how long it stuns). The horde side applies it and decides deaths.
 - **Victim-side damage.** The hero side decides whether an enemy swing, shot or explosion hurt its own hero, from what it sees. The horde side decides *that* an enemy swings (an attack counter on the enemy), fires (a shot entry) or explodes (an explosion entry).
 - **Per-hero loot.** When a hero side sees a death, it calls its `DropRoller` and spawns its own pickups. Every hero gets their own drops from every death.
+- **Heroes help each other through their states** (`src/sim/allies.js`). A hero publishes its auras, how far it taunts and its banner while one stands. Every hero side works out what that means for its own hero (damage, haste, cover, mending), its own auras and banner included, so nothing about them is different alone. The horde side reads the banner and the taunt when an enemy picks a target.
 - **Interpolation.** The hero side draws enemies and other heroes between the two most recent states it has. With the solo link settings there is no added delay.
 
 ### Link API (`src/link/loopback.js`)
@@ -132,6 +133,10 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Shove | reach 70 px, 4 damage, knockback 420 px/s, 0.6 s cooldown, turns hostile shots around |
 | Shortbow (level 1) | auto, straight, 10 damage, 0.22 s interval, 1100 px/s, 0.8 s life |
 | Volley | 2 s of falling arrows over 600 px ahead, 100 kill points to charge |
+| Whirl, Cataclysm | 3 s of strikes around the hero; 3 s of the weapon's element falling, 11 strikes a second over 540 px to each side, following the hero |
+| Bulwark | a banner for 8 s: half damage to heroes within 200 px, enemies within 620 px go for it, and a thump of 6 x primary damage over 220 px as it lands |
+| The Warden's shield | stops hostile shots coming from the side she faces, from 55 degrees above level to 55 below; up again 0.15 s after the last throw |
+| Auras | reach 260 px; the strongest of each kind counts |
 | Fervor | steps at 0, 8, 20, 36, 56, 80 chained kills; drains after 3 s without a kill; a hit drops one step; +25% gold and XP and +20% ability charge per step |
 | Rusher | 10 health, 150 to 190 px/s, 8 contact damage |
 | Shooter | 20 health, holds 350 to 500 px away, shot every 3.2 s after a 0.4 s tell, 380 px/s, 10 damage; archers take turns, 1.2 s apart at each hero |
@@ -155,7 +160,7 @@ node test/e2e/render-gallery.mjs  # every piece of art and the HUD, as screensho
 node test/e2e/ui-camp.mjs         # the camp screens: screenshots and click-through checks
 node test/e2e/touch.mjs           # the touch controls on two sizes of phone, and handing over to keyboard and mouse
 node test/e2e/sound.mjs           # sound: every effect and a whole mission by numbers, mute, volume, going out of sight
-node tools/measure-campaign.mjs   # the realm played in order by a stand-in for a person: completion, length, downs, scores
+node tools/measure-campaign.mjs   # the realm played in order by a stand-in for a person: completion, length, downs, scores. Takes [seeds] [strict|weak] [classes, or class:branch, with commas]
 node tools/serve.js 8080          # static server for the browser build and Playwright
 ```
 

@@ -165,7 +165,7 @@ test('progression: only the class\'s own, real talents can be ranked', () => {
   assert.equal(rankUpBlocker(fletcher, undefined), 'unknown-talent');
   assert.equal(rankUpBlocker(fletcher, 'toString'), 'unknown-talent');
   assert.equal(rankUp(fletcher, 'backIntoIt'), fletcher);
-  assert.equal(canRankUp(at('hexer', 30), 'squint'), false, 'the Hexer has no talents yet');
+  assert.equal(canRankUp(at('hexer', 30), 'squint'), false, "not another class's");
   for (const id of Object.keys(TALENT_BY_ID)) {
     assert.equal(rankUpBlocker(at(TALENT_BY_ID[id].classId, 1), id) !== null, true, `${id}: nothing can be learned at level 1`);
   }

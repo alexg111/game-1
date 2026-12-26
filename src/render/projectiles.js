@@ -23,7 +23,7 @@ const HOT = '#ff4a1c';
 const GILT = '#ffc23a';
 
 // look: how a thing in flight is drawn. Everything is painted facing left. turn: faces its velocity, `tip` units ahead of
-// its nock; spin: radians per second; flip: faces left or right only; grow: scales with `size` (the size it is drawn for).
+// its nock; rope: tied to the hand that threw it; spin: radians per second; flip: faces left or right only; grow: scales with `size` (the size it is drawn for).
 // `least`: the smallest it is drawn, against that size. thins: it fades as it swells. box: what it covers, the way it is
 // painted. streak: how far behind it the air is drawn out, and how wide.
 const LOOKS = {
@@ -31,6 +31,8 @@ const LOOKS = {
   rain: { box: [-36, -3, 1, 3], turn: true, tip: 34.6, streak: [96, 1.7], draw: (c, K, col) => arrow(c, K, 30, { fletch: col && col[0] }) },
   bolt: { box: [-24, -4, 1, 2], turn: true, tip: 22.4, streak: [54, 1.9], draw: (c, K, col) => bolt(c, K, { fletch: col && col[0] }) },
   javelin: { box: [-57, -4, 1, 6], turn: true, tip: 56, streak: [44, 1.8], draw: (c, K, col) => W.javelin(c, K, col && col[0]) },
+  dart: { box: [-30, -5, 3, 5], turn: true, tip: 28, streak: [34, 1.6], draw: (c, K, col) => W.dart(c, K, col && col[0]) },
+  harpoon: { box: [-63, -8, 1, 8], turn: true, tip: 60, rope: true, draw: (c, K, col) => W.harpoon(c, K, col && col[0]) },
   spear: { box: [-67, -7, 1, 7], turn: true, tip: 64, streak: [90, 4], draw: (c, K) => W.spear(c, K) },
   bone: { box: [-36, -5, 4, 5], turn: true, tip: 34.5, streak: [40, 2.4], draw: (c, K) => W.boneArrow(c, K) },
   axe: { box: [-12, -17, 4, 15], spin: 15, grow: 9, sweep: 15, draw: (c, K) => W.axe(c, K) },
@@ -46,14 +48,15 @@ const LOOKS = {
   wave: { box: [-30, -30, 40, 28], flip: true, grow: 22, draw: (c, K) => W.crest(c, K) },
 };
 
-// What each weapon family throws. The first two rows are the families in src/data/items.js (a heavy's family is
-// its kind); the third is what the simulation sends that is not a weapon; the last is for classes whose weapons
-// are not in the data yet. An id the data does not know is read as a family, then as a look, then drawn plainly.
+// What each weapon family throws. The first rows are the families in src/data/items.js (a heavy's family is its kind),
+// class by class; then what the simulation sends that is not a weapon; the hammer has no base yet. An id the data does
+// not know is read as a family, then as a look, then drawn plainly.
 const FAMILY_LOOK = new Map(Object.entries({
   shortbow: 'arrow', longbow: 'arrow', crossbow: 'bolt', handaxe: 'axe', greataxe: 'greataxe',
+  wand: 'orb', staff: 'orb', censer: 'smoke', javelin: 'javelin', dart: 'dart', harpoon: 'harpoon',
   lob: 'pot', bolt: 'spear', placed: 'keg',
-  volley: 'rain', wave: 'wave', bonearrow: 'bone',
-  hammer: 'hammer', javelin: 'javelin', wand: 'orb', staff: 'orb', censer: 'smoke', cataclysm: 'strike',
+  volley: 'rain', wave: 'wave', cataclysm: 'strike', bonearrow: 'bone',
+  hammer: 'hammer',
 }));
 const lookByKind = new Map();
 function lookOf(kind, hostile) {
@@ -177,6 +180,22 @@ function flightOf(g, p, x, y, vx, vy) {
 
 // ---- drawing -------------------------------------------------------------------------------------------------------
 
+/** The rope from a harpoon's butt at (x, y) to the hand that threw it: it hangs a little, and less the further it is out. */
+function rope(g, owner, x, y) {
+  const hand = handOf(g, owner);
+  if (!hand) return;
+  const { ctx } = g;
+  const far = Math.hypot(x - hand.x, y - hand.y);
+  if (far < 6 || far > 1200) return;
+  g.world();
+  ctx.lineCap = 'round';
+  const sag = Math.max(6, 46 - far * 0.07);
+  for (const [w, col] of [[2.6, 'rgba(38,28,24,0.75)'], [1.4, g.kit.K.light.amb ? '#a99c86' : '#d6c49c']]) {
+    ctx.strokeStyle = col; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(hand.x, hand.y); ctx.quadraticCurveTo((x + hand.x) / 2, (y + hand.y) / 2 + sag, x, y); ctx.stroke();
+  }
+}
+
 function place(g, look, p, id, k, element, danger, flight) {
   let x = num(p.x);
   let y = num(p.y);
@@ -208,6 +227,7 @@ function place(g, look, p, id, k, element, danger, flight) {
     steps = 2;
     step = left ? 1 : 0;
   }
+  if (look.rope) { const v = Math.hypot(vx, vy) || 1; rope(g, p.owner, x - (vx / v) * look.tip, y - (vy / v) * look.tip); }
   const s = sprite(g, look, element, danger, step, steps, !!look.spin && left, !!look.streak && trail);
   if (k === 1) g.blit(s, x, y);
   else g.blitK(s, x, y, k);

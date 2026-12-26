@@ -123,6 +123,12 @@ const markOf = (g, id) => g.sprite(`hud|mark|${id}`, -16, -16, 16, 16, (c) => {
     }
     return;
   }
+  if (id === 'bulwark') { // a banner on its pole
+    c.lineWidth = 2; c.beginPath(); c.moveTo(-6, 11.5); c.lineTo(-6, -11); c.stroke();
+    c.beginPath(); c.moveTo(-5, -10); c.quadraticCurveTo(1, -12.6, 5, -9.6); c.quadraticCurveTo(8, -7.8, 10.6, -9.4); c.lineTo(8, -3.6); c.lineTo(10.6, 2); c.quadraticCurveTo(7, 3.4, 4, 1.6); c.quadraticCurveTo(0, -0.8, -5, 1.6); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(-10, 11.5); c.lineTo(-2, 11.5); c.stroke();
+    return;
+  }
   if (id === 'cataclysm') { // a cloud, and what is coming out of it
     c.beginPath(); c.moveTo(-9, -1); c.arc(-5.6, -3.4, 4, 2.4, 5); c.arc(0.4, -6, 4.6, 3.6, 6); c.arc(6.4, -2.8, 3.8, 4.6, 7.8); c.closePath(); c.fill();
     c.beginPath(); c.moveTo(1.6, 0.6); c.lineTo(-2.6, 6); c.lineTo(1, 5.6); c.lineTo(-1.4, 11.6); c.lineTo(5, 3.8); c.lineTo(1.4, 4.2); c.lineTo(4, 0.6); c.closePath(); c.fill();
@@ -452,7 +458,7 @@ export function createHud() {
       () => { for (const c of ['', BLOOD, GREEN, '#fff6d8', null]) { studOf(g, 8, c); studOf(g, 7, c); } },
       () => { heartOf(g, 12.5); heartOf(g, 7.5, '#e9b541'); heartOf(g, 7.5, null); chargeOf(g, true); chargeOf(g, false); ringOf(g); bellOf(g); crownOf(g); },
       () => { for (const c of ['#ffd873', '#e0492f']) for (const r of [26, 40, 44]) halo(g, c, r); },
-      () => { for (const id of ['volley', 'whirl', 'cataclysm']) markOf(g, id); pointerOf(g, -1); pointerOf(g, 1); },
+      () => { for (const id of ['volley', 'whirl', 'cataclysm', 'bulwark']) markOf(g, id); pointerOf(g, -1); pointerOf(g, 1); },
       () => { for (let w = 120; w <= 184; w += 8) blankTag(g, w, 29); },
       () => ribbonOf(g, TOLL_LINES[0][0]),
     ];

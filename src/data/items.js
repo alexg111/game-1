@@ -1,4 +1,4 @@
-// The 36 item bases. Every item is one of these plus a rarity plus rolled bonuses (data/affixes.js).
+// The 42 item bases. Every item is one of these plus a rarity plus rolled bonuses (data/affixes.js).
 // Numbers are for item level 1. game/modifiers.js scales them: weapon damage, heavy damage and pool damage by
 // itemScale(ilvl); a modifier marked scale 'item' the same way; scale 'pct' gently (2% of itself a level); the rest not at all.
 // Names and flavour lines are in the narrator's voice: dry, understated, one or two short sentences.
@@ -25,7 +25,7 @@ export const SLOT_NAMES = Object.freeze({
 const weapon = (id, fields) => ({
   id, mode: 'auto', path: 'straight', damage: 10, interval: 0.22, count: 1, spread: 0, speed: 1100, gravity: 0, life: 0.8,
   pierce: 0, ricochet: 0, size: 4, knockback: 60, burstCount: 1, burstGap: 0, chargeTime: 0, chargeMult: 1,
-  blastRadius: 0, grow: 0, chill: 0, element: null, elementPower: 0, ...fields,
+  blastRadius: 0, grow: 0, pull: 0, pin: 0, chill: 0, element: null, elementPower: 0, ...fields,
 });
 
 /** A HeavySpec with every field filled. */
@@ -92,27 +92,48 @@ export const BASES = deepFreeze([
     { path: 'arc', damage: 31, interval: 0.8, speed: 660, gravity: 1000, life: 0.9, pierce: 3, size: 20, knockback: 360 }),
 
   // ------------------------------------------------------------------ Hexer primaries
-  // Each comes with an element of its own, at a little over half strength; a bonus for an element replaces it at full
-  // strength. Bolts splash, and a censer's smoke fills a cone in front. The Hexer gains the least Might, so nothing here
+  // Each comes with an element of its own; a bonus for an element replaces it at full strength. Fire and radiance, which the
+  // Risen are weak to, come at a little over half strength, and storm and frost nearly whole. Bolts splash, and a censer's smoke fills a cone in front. The Hexer gains the least Might, so nothing here
   // deals less than 12: one hit still kills a common enemy at level 30.
   primary('hazelwand', CLASS.HEXER, 'wand', 'Hazel Wand',
     'The first spell anybody learns is fire. So is the second.',
     { damage: 12, interval: 0.27, speed: 800, life: 0.75, size: 7, knockback: 40, blastRadius: 40, element: ELEMENT.FIRE, elementPower: 0.6 }),
   primary('tuningfork', CLASS.HEXER, 'wand', 'Tuning Fork',
     'Made for bells. Hums before a thunderstorm, and throughout.',
-    { damage: 12, interval: 0.25, speed: 950, life: 0.65, size: 6, knockback: 30, blastRadius: 30, element: ELEMENT.STORM, elementPower: 0.6 }),
+    { damage: 13, interval: 0.24, speed: 1100, life: 0.75, size: 7, knockback: 40, blastRadius: 36, element: ELEMENT.STORM, elementPower: 1 }),
   primary('lamplighterpole', CLASS.HEXER, 'staff', 'Lamplighter\'s Pole',
     'Brings light to dark streets. The streets were given notice.',
     { damage: 32, interval: 0.85, speed: 560, life: 1.2, size: 12, knockback: 160, blastRadius: 110, element: ELEMENT.RADIANT, elementPower: 0.6 }),
   primary('weathervane', CLASS.HEXER, 'staff', 'Weathervane',
     'Always points north. Lately it has been bringing some of it back.',
-    { damage: 28, interval: 0.7, speed: 640, life: 1, size: 11, knockback: 120, blastRadius: 95, element: ELEMENT.FROST, elementPower: 0.6 }),
+    { damage: 32, interval: 0.62, speed: 700, life: 1, size: 11, knockback: 120, blastRadius: 100, element: ELEMENT.FROST, elementPower: 0.9 }),
   primary('chapelcenser', CLASS.HEXER, 'censer', 'Chapel Censer',
     'On loan from a chapel. The chapel has been asking.',
-    { damage: 15, interval: 0.3, speed: 900, life: 0.28, pierce: 12, size: 12, grow: 200, knockback: 150, element: ELEMENT.RADIANT, elementPower: 0.6 }),
+    { damage: 16, interval: 0.3, speed: 920, life: 0.32, pierce: 12, size: 12, grow: 200, knockback: 150, element: ELEMENT.RADIANT, elementPower: 0.6 }),
   primary('kippersmoker', CLASS.HEXER, 'censer', 'Kipper Smoker',
     'Swing it at somebody and they are cured by Thursday.',
     { damage: 26, interval: 0.5, speed: 820, life: 0.4, pierce: 12, size: 14, grow: 170, knockback: 90, element: ELEMENT.FIRE, elementPower: 0.6 }),
+
+  // ------------------------------------------------------------------ Warden primaries
+  // Straight, long, and through things. Darts trade the reach for three at once; a harpoon pulls in what it does not kill.
+  primary('javelin', CLASS.WARDEN, 'javelin', 'Javelin',
+    'Throw the end with the point. There is a diagram.',
+    { damage: 13, interval: 0.3, speed: 1000, life: 0.9, pierce: 2, size: 6, knockback: 120 }),
+  primary('churchrailing', CLASS.WARDEN, 'javelin', 'Churchyard Railing',
+    'One of forty. The other thirty-nine are still on duty.',
+    { damage: 13, interval: 0.29, speed: 860, life: 0.85, pierce: 5, size: 9, knockback: 200 }),
+  primary('wardarts', CLASS.WARDEN, 'dart', 'War Darts',
+    'Three at a time. Nobody has the patience for one.',
+    { damage: 10, interval: 0.55, count: 3, spread: 9, speed: 1000, life: 0.7, pierce: 2, size: 6, knockback: 90 }),
+  primary('taverndarts', CLASS.WARDEN, 'dart', 'Tavern Darts',
+    'Taken in the middle of a game. Somebody still needs a double.',
+    { damage: 11, interval: 0.61, count: 3, spread: 20, speed: 900, life: 0.55, pierce: 1, size: 7, knockback: 120 }),
+  primary('harpoon', CLASS.WARDEN, 'harpoon', 'Harpoon',
+    'Made for whales. It is adapting.',
+    { damage: 18, interval: 0.35, speed: 980, life: 0.75, pierce: 2, size: 7, pull: 900 }),
+  primary('boathook', CLASS.WARDEN, 'harpoon', 'Boat Hook',
+    'Nobody has mentioned a boat.',
+    { damage: 28, interval: 0.6, speed: 820, life: 0.8, pierce: 3, size: 10, pull: 1100 }),
 
   // ------------------------------------------------------------------ heavies: siege gear anyone can carry
   siege('firepot', 'Firepot',

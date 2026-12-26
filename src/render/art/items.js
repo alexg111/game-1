@@ -3,6 +3,7 @@
 
 import { kettleHelm } from './props.js';
 import * as hexers from './items-hexer.js';
+import * as wardens from './items-warden.js';
 import * as weapons from './items-weapons.js';
 import * as worn from './items-worn.js';
 import * as trinkets from './items-trinkets.js';
@@ -16,6 +17,8 @@ const PLACED = {
   handaxe: [4.2, 1.8, 1.22], hatchets: [-0.2, 4.4, 1.07], greataxe: [3.7, -0.2, 0.97], orchardfeller: [3.7, 1.8, 1.06],
   hazelwand: [0.9, -2.1, 1], tuningfork: [3.3, -1.9, 0.97], lamplighterpole: [5.9, -2.1, 0.93], weathervane: [0.4, -2.5, 0.82],
   chapelcenser: [3.3, -4, 0.86], kippersmoker: [0.4, -4.6, 0.87],
+  javelin: [1.4, -1, 0.94], churchrailing: [-3.1, 3.9, 0.79], wardarts: [-0.1, -5.3, 0.98], taverndarts: [-6.1, 0.9, 0.9],
+  harpoon: [0.3, -2.8, 0.85], boathook: [1.3, -1.4, 0.87],
   firepot: [0.7, -0.9, 0.94], ballistabolt: [-2.2, 2.6, 0.92], thunderhorn: [-2.2, 1.4, 0.97], powderkeg: [0.7, -1.1, 0.97],
   poachershood: [-1.1, 2, 0.93], tincirclet: [-0.2, -4.4, 1.12], kettlehelm: [-3.8, -1, 1.03],
   quiltedcoat: [-0.2, 3.5, 0.99], ringmail: [-0.2, 1.2, 0.99], dentedplate: [-0.2, 0.9, 0.97],
@@ -34,5 +37,5 @@ const place = (id, painter) => (c, kit) => {
 
 /** Painters of (ctx, kit) by item base id. The kit is a figure's (KF): the parts of a thing shadow each other. */
 export const ITEM_ART = Object.freeze(Object.fromEntries(
-  Object.entries({ ...weapons, ...hexers, ...worn, ...trinkets, kettlehelm: kettleHelm }).map(([id, painter]) => [id, place(id, painter)]),
+  Object.entries({ ...weapons, ...hexers, ...wardens, ...worn, ...trinkets, kettlehelm: kettleHelm }).map(([id, painter]) => [id, place(id, painter)]),
 ));
