@@ -4,6 +4,7 @@
 //   level   the loudest sample, 0..1. What is heard most is quietest.
 //   max     how many of it may play at once; more than that are dropped, so a crowd stays readable
 //   vary    how far each playing strays in pitch, 0.08 unless given
+//   placed  heard from the side it happened on; a third of the horde's arrows start off the screen
 //
 // A phone's speaker plays nothing much below 300 Hz: anything deep also needs a layer above that.
 import { FX } from '../shared/contracts.js';
@@ -30,7 +31,7 @@ const pan = (at, level) => [ // a saucepan, worn as a helmet
 
 export const SOUNDS = {
   bow: { level: 0.16, max: 2, layers: string(205) },
-  archer: { level: 0.16, max: 1, layers: string(140) },
+  archer: { level: 0.16, max: 1, placed: true, layers: string(140) },
   axe: { level: 0.12, max: 2, layers: [{ hz: [600, 1000], q: 1.6, decay: 0.24, attack: 0.03, strikes: 2, over: 0.16 }, { hz: [190, 120], decay: 0.1, level: 0.3 }] },
   hit: { level: 0.3, max: 2, layers: bone },
   crit: { level: 0.34, max: 1, layers: [...bone, ...pan(0, 0.6)] },

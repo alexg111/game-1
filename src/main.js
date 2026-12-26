@@ -5,6 +5,7 @@ import { createSession } from './sim/session.js';
 import { botInput } from './sim/bot.js';
 import { missions, MISSION_ORDER } from './data/missions/index.js';
 import { createRenderer } from './render/renderer.js';
+import { SEEN_W } from './render/camera.js';
 import { createInput } from './input.js';
 import { withCharge } from './touch/shoot.js';
 import { createTouch, touchMode } from './touch/touch.js';
@@ -176,7 +177,7 @@ function frame(now) {
     }
     const t1 = performance.now();
     if (run.view) renderer.draw(run.view, frozen ? 0 : frameDt);
-    if (run.view) sound.react(run.view.events);
+    if (run.view) sound.react(run.view.events, (x) => ((x - renderer.camera.x) / SEEN_W) * 2 - 1);
     const t2 = performance.now();
     touch.update(run.view, !frozen && touchMode.on);
     push(perf.step, t1 - t0);

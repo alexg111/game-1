@@ -92,7 +92,7 @@ createDropRoller({ missionLevel, classId })              // src/game/drops.js: p
 applyMissionResult(save, result, rollMissionChest(...))  // banks gold, XP, items and stars; restocks the merchant
 createUi(root, host)                                     // src/ui/ui.js: showTitle, showCamp, showLoading, showResults, showPause, hide
 renderer.prepare(mission, onProgress, hero)              // src/render/renderer.js: paints the mission's art behind the loading card
-createSound()                                            // src/audio/player.js: .react(view.events) every frame, .set(soundOf(save)), .tap() on every tap and key, .away(hidden)
+createSound()                                            // src/audio/player.js: .react(view.events, across) every frame, .set(soundOf(save)), .tap() on every tap and key, .away(hidden)
 ```
 
 The camp never changes the save itself: it calls the pure actions in `src/game/save.js` and hands the new save

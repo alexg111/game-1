@@ -13,9 +13,10 @@ function fakeContext(state = 'running') {
     state, currentTime: 0, destination: {}, started: [], resumes: 0, closed: false,
     createGain: () => ({ gain: { value: 1 }, connect() {} }),
     createDynamicsCompressor: () => ({ threshold: {}, knee: {}, ratio: {}, attack: {}, release: {}, connect() {} }),
+    createStereoPanner: () => ({ pan: { value: 0 }, connect() {} }),
     createBuffer: (channels, length, rate) => ({ length, duration: length / rate, samples: null, copyToChannel(samples) { this.samples = samples; } }),
     createBufferSource: () => {
-      const source = { playbackRate: { value: 1 }, connect() {}, start(at) { this.at = at; ctx.started.push(source); } };
+      const source = { playbackRate: { value: 1 }, connect(to) { this.to = to; }, start(at) { this.at = at; ctx.started.push(source); } };
       return source;
     },
     end() { for (const source of ctx.started.splice(0)) source.onended(); },
@@ -108,6 +109,18 @@ test('a crowd is held to a few of each sound, and never crowds out the bell or t
   sound.react(of(FX.KILL, 1));
   assert.equal(ctx.started.length, 1, 'once they have finished there is room again');
   assert.ok(Object.values(SOUNDS).reduce((sum, s) => sum + s.max, 0) <= 24, 'and all together there is a ceiling');
+});
+
+test("an archer is heard from its own side, even off the screen, and never in one ear alone", () => {
+  const { ctx, sound } = awake();
+  const across = (x) => x / 500; // -1 to 1 is what the screen shows
+  for (const x of [-900, 0, 250, 5000]) {
+    sound.react([{ type: FX.SHOT, kind: 'bonearrow', x, y: 0 }], across);
+    ctx.started.at(-1).onended();
+  }
+  assert.deepEqual(ctx.started.map((s) => s.to.pan.value), [-0.8, 0, 0.5, 0.8]);
+  sound.react([{ type: FX.SHOT, kind: 'shortbow', hero: 'hero-1', x: 400, y: 0 }], across);
+  assert.equal(ctx.started.at(-1).to.pan, undefined, 'everything else is in the middle');
 });
 
 test('changing the volume plays one sound at the new volume, so it can be judged', () => {
