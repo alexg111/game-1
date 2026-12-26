@@ -72,7 +72,8 @@ try {
     await shot(page, 'flow-2-camp');
     await page.click('[data-tab="missions"]');
     await page.click('[data-action="start-mission"]');
-    await page.waitForFunction(() => window.__bb.run && window.__bb.view, null, { timeout: 5000 });
+    check(await screen(page) === 'loading', 'Start shows the loading card while the art is painted');
+    await page.waitForFunction(() => window.__bb.run && window.__bb.view, null, { timeout: 60000 });
     check(await screen(page) === null, 'Start hides the camp and runs the mission');
 
     // 2. Pause, carry on, pause, leave: what was collected is banked and the mission counts as failed.

@@ -23,8 +23,8 @@ gate's wall is now as thick as the gate is drawn.) None blocks anything: each sa
 
 ## Not the contract, but the same conversation
 
-3. **Low ledges and a tall champion.** A brute is drawn 166 px tall and the champion, at 1.4 times the size,
-   232 px. The first mission's slay zone has ledges 120 and 240 px above the ground: every brute passes through
+3. **Low ledges and a tall champion.** A brute is drawn 170 px tall and the champion, at 1.4 times the size,
+   238 px. The first mission's slay zone has ledges 120 and 240 px above the ground: every brute passes through
    the lower ones at chest height (as before), and the champion's crown now clips the 240 px ones too. The
    body the simulation moves is much shorter (78 px, 109 for the champion), so nothing is wrong there; it only
    looks odd. Either keep ledges out of a giant's path, raise them, or leave it be.

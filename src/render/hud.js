@@ -40,6 +40,12 @@ const GATE_LINES = table({
   holdout: ['The gate gives up.', 'You are still here. It did not expect that.'],
   slay: ['The gate gives up.', 'Its champion is down. It has reconsidered.'],
 });
+/** What held the gate that has just opened. The objective may already be the next encounter's, so the gate's place says which it was. */
+function lockOf(ev, view) {
+  const zone = list(view.mission && view.mission.zones).find((z) => z && z.x1 === ev.x);
+  if (zone) return zone.lock ? zone.lock.type : 'graves';
+  return view.hud && view.hud.objective && view.hud.objective.lock;
+}
 const COMPLETE_LINES = ['CRACK! That is the bell done.', 'It will not be missed.'];
 const FAILED_LINES = ['And down you go.', 'The bell, meanwhile, is fine.'];
 const CHAMPION_LINES = ['Here it comes.', 'It does not look reasonable.'];
@@ -127,9 +133,8 @@ export function createHud() {
   /** React to one FxEvent. */
   function on(ev, view) {
     if (!ev) return;
-    const lock = view.hud && view.hud.objective && view.hud.objective.lock;
     if (ev.type === FX.TOLL) show('toll', TOLL_LINES[tolls++ % TOLL_LINES.length]);
-    else if (ev.type === FX.GATE_OPEN) show('gate', GATE_LINES[lock] || GATE_LINES.graves);
+    else if (ev.type === FX.GATE_OPEN) show('gate', GATE_LINES[lockOf(ev, view)] || GATE_LINES.graves);
     else if (ev.type === FX.MISSION_END) {
       if (ev.kind === MISSION_STATE.FAILED) show('failed', FAILED_LINES, Infinity);
       else show('complete', COMPLETE_LINES, Infinity);

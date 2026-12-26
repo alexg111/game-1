@@ -439,14 +439,12 @@ function drawWaves(g, waves, midX, viewY) {
       const width = (62 - i * 12) * (1 - 0.3 * v);
       const alpha = clamp01((1 - v) / 0.55);
       if (alpha < 0.03 || r < width) continue;
-      for (const [at, wide, col, strength] of RIPPLE) {
-        ctx.globalAlpha = alpha * strength;
-        ctx.strokeStyle = col; ctx.lineWidth = width * wide;
-        ctx.beginPath(); ctx.arc(w.x, w.y, r + width * at, 0, TAU); ctx.stroke();
-      }
+      const swell = ctx.createRadialGradient(w.x, w.y, r - width, w.x, w.y, r + width);
+      for (const [at, tone, strength] of RIPPLE) swell.addColorStop(at, `rgba(${tone},${(alpha * strength).toFixed(3)})`);
+      ctx.fillStyle = swell;
+      ctx.beginPath(); ctx.arc(w.x, w.y, r + width, 0, TAU); ctx.arc(w.x, w.y, r - width, 0, TAU, true); ctx.fill();
     }
   }
-  ctx.globalAlpha = 1;
 }
-// [where across the ripple, how wide, colour, strength]
-const RIPPLE = [[0.18, 0.72, '#fff3d0', 0.09], [0.3, 0.44, '#fff6dc', 0.13], [0.42, 0.2, '#fff8e6', 0.17], [0.48, 0.07, '#fffaf0', 0.3], [-0.3, 0.5, '#1c1830', 0.07], [-0.42, 0.26, '#1c1830', 0.09]];
+// [where across the ripple, tone, strength]: nothing here has an edge, or it would look like glass
+const RIPPLE = [[0, '28,24,48', 0], [0.26, '28,24,48', 0.13], [0.46, '28,24,48', 0], [0.5, '255,247,226', 0], [0.74, '255,247,226', 0.24], [1, '255,247,226', 0]];

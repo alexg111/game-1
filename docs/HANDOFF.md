@@ -1,70 +1,55 @@
 # Handoff: where the work stands
 
-Written on 25 December 2026 for whoever continues, human or model. Read `CLAUDE.md` first, then this file,
-then `docs/art/STATUS.md`. Private links (the plan doc, the playable preview, the design canvas) are not in this
-repository: they are in the plan doc's Build briefs tab, under "Handoff".
+Written on 26 December 2026 for whoever continues, human or model. Read `CLAUDE.md` first, then this file. For
+anything visual, read `docs/art/README.md` (the look) and `docs/art/HOW.md` (how it is made). Private links (the plan
+doc, the playable preview, the design canvas) are not in this repository: they are in the plan doc's Build briefs tab,
+under "Handoff".
 
 ## What exists
 
-A single-player slice, playable from title to camp and back:
+A single-player slice, playable from title to camp and back, all of it in the look the owner chose:
 
 - one mission, `barrowfields-1`, with three encounters (close the graves, hold out 90 seconds, bring down the
   Barrow Giant);
-- two classes (Fletcher, Reaver) with talents; Hexer and Warden are stubs shown as "Later";
-- loot (30 item bases, 25 bonuses), a merchant, a camp with loadout, talents, merchant and save tabs;
+- two classes (Fletcher, Reaver) with talents; Hexer and Warden stand in the camp, painted, marked "Later";
+- loot (30 item bases, each with its own painting, and 25 bonuses), a merchant, a camp with loadout, talents,
+  merchant and save tabs;
 - saves in the browser, with export and import codes.
 
-`main` is green: `npm test` (317 tests), `node test/e2e/play.mjs` (a bot plays the whole loop in a browser) and
-`node test/e2e/ui-camp.mjs` (every camp screen). All three run on every push.
+All art is painted by code when a mission loads, under a light the mission chooses (`decor.light`: a low afternoon sun
+or the blue hour).
 
 ## What the owner has decided most recently (their words)
 
 1. "it's too hard as-is. Turn the number of enemies down". Done: about 40% fewer enemies, no weaker
    (`docs/DECISIONS.md`, 21). The owner has not yet said whether it is now easy enough. If it is still hard,
    soften hits or add health or second winds before thinning further.
-2. The art must be "Not cartoony but more realistic", keeping the humour. They approved a mockup ("This is real
-   enough. Proceed with this styling") and then refined it:
-   **"Mixed: keep the cleaner interface, grittier edges and wear. Light can be dependent on mission"**.
-   Read that as:
-   - interface: the clean cream cards and gold button of the first realistic level ("Illustrated");
-   - edges and wear: those of the second level ("Rendered"): no contour line, light makes the edges, heavier
-     rust, verdigris and fraying;
-   - light: chosen per mission. The low afternoon sun for some, the blue hour with a moon and a lit belfry for
-     others. `barrowfields-1` keeps the afternoon sun unless the owner says otherwise.
-   `docs/art/README.md` and its pictures were written for the first level alone and need this refinement
-   folded in.
+2. The art must be "Not cartoony but more realistic", keeping the humour: **"Mixed: keep the cleaner interface,
+   grittier edges and wear. Light can be dependent on mission"**. Done, in the game and the camp.
 3. Art stays drawn by code. Painted part images, 3D rendered to sprites and live 3D were explained and not chosen.
-4. Models: the owner asked for builders to run on the latest Opus from here on.
-
-## In progress: rebuilding the game's art
-
-The renderer (`src/render`) is being re-skinned in place in the new style. `docs/art/STATUS.md` says exactly
-what is finished, half-finished and untouched, and how the Canvas 2D prototype in `tools/art-prototype/` maps
-onto the renderer's modules. If that file is missing, the rebuild had not got far: start from the prototype.
-
-Until the new art passes every check, `main` keeps the earlier cartoon look. Unfinished art work is on the
-branch `art-rebuild`, not on `main`.
+4. Models: the owner asked for builders to run on the latest Opus.
 
 ## Next steps, in order
 
-1. Finish the art rebuild in three stages, checking each in the real game:
-   - A: the place, the rusher, the Fletcher, arrows, coins and gems, the HUD;
-   - B: every other enemy, elites, statuses, effects, graves, gates, the Reaver, pickups, projectiles, areas;
-   - C: Hexer and Warden, portraits, polish, the gallery, measured draw time and sprite memory.
-   Apply the owner's mix (above). Lighting per mission needs a field in the mission data, for example
-   `decor.light: 'afternoon' | 'blueHour'`, which is a change to `src/shared/contracts.js`.
-2. Restyle the camp screens (`src/ui`) to match: cards, buttons, item pictures and portraits. The renderer is
-   to export `drawItemIcon(canvas, baseId)` and the interface materials for this. Keep `ui-camp.mjs` passing.
-3. Decide whether the camera should sit closer. Realistic figures are small at the current scale (the hero is
-   about 72 px tall). Moving closer changes how far a player sees, so show the owner before changing it.
-4. Update `README.md`, the `claude:search` line in `index.html` and `docs/art/README.md` to the final look,
-   then refresh the playable preview.
-5. Ask the owner to play again: difficulty after the thinning, and the new look in motion.
+1. The owner plays again: difficulty after the thinning, and the new look in motion.
+2. The owner chooses how close the camera sits. Realistic figures are slimmer than the cartoon ones and read smaller.
+   Moving closer changes how far a player sees, so it was not changed. If it is: `VIEW_W` and `VIEW_H` in
+   `src/shared/contracts.js` are the logical view, and the HUD is laid out in the same units, so a zoom belongs in
+   `src/render/camera.js` and `renderer.js`, not in those constants.
+3. The rest of the plan: the co-op connection decision, then online co-op, then content to v1.
+
+## Known rough edges in the art
+
+- Throwing a heavy weapon has no arm movement of its own.
+- A hero knocked flat has slightly tangled limbs up close.
+- The champion's walk is about seven poses a second.
+- The first mission of a visit takes a few seconds to paint (about 3 on a slow machine without a graphics card).
+- On a very dense screen without a graphics card the game draws slowly; at ordinary density it holds 60 frames a second.
 
 ## How to work here
 
 - Run before every push: `npm test`, `node test/e2e/play.mjs`, `node test/e2e/ui-camp.mjs`,
-  `node test/e2e/render-gallery.mjs`. Commit only what passes.
+  `node test/e2e/render-gallery.mjs`. Commit only what passes. Run the gallery on its own: it measures draw time.
 - Keep to the module lanes in `docs/ARCHITECTURE.md`. `src/shared/contracts.js` changes deliberately.
 - This repository is public. Nothing private goes in it: no personal details, no private links, no local paths.
 - Everything a player sees is original. Another game may be a reference for how real or how gritty something
