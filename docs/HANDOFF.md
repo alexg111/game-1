@@ -36,11 +36,9 @@ or the blue hour).
 v1 is the solo game; online co-op is the first big update after it (`docs/DECISIONS.md`, 33). The briefs are in the
 plan doc's Build briefs tab.
 
-1. Finish the first mission (Brief 1, "Still open"): its length, how close the camera sits, and the frame rate on a real
-   laptop. All three need the owner. Realistic figures are slimmer than the cartoon ones and read smaller; moving closer
-   changes how far a player sees, so it was not changed. If it is: `VIEW_W` and `VIEW_H` in `src/shared/contracts.js`
-   are the logical view, and the HUD is laid out in the same units, so a zoom belongs in `src/render/camera.js` and
-   `renderer.js`, not in those constants.
+1. The first mission is settled for now (`docs/DECISIONS.md`, 34 and 35): the owner chose a closer camera (`ZOOM` in
+   `src/render/camera.js`) and is content with its length; both may be revisited. The frame rate on a real laptop is
+   still to be measured. It runs well on the owner's phone.
 2. Sound effects (Brief 3).
 3. Content to v1 (Brief 4), starting with the rest of the Barrowfields.
 4. After v1: the co-op connection decision, then online co-op (Brief 5).
@@ -65,7 +63,5 @@ plan doc's Build briefs tab.
 
 ## Waiting on the owner
 
-- Whether taps still land in the wrong place on an iPhone after loading, turning or coming back. A likely fix is in
-  `src/main.js` (`settle`); it could only be checked in Chromium, which never shows the fault.
 - `CLAUDE.md` links to the private plan doc. Only the owner can open it, but the address is visible here.
 - The co-op connection and the final name are still to decide (see the plan).

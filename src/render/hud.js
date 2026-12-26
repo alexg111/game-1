@@ -12,6 +12,7 @@ import { glow } from './art/paint.js';
 import { rgba } from './art/color.js';
 import { BLOOD, BODY, CREAM, GILT, GREEN, HEAD, INK, SHOUT, banner as paintBanner, bell, blankTag, capsule, crown, halo, heart, live, liveBar, put, sign, stud } from './art/ui.js';
 import { touchMode } from '../touch/touch.js';
+import { ZOOM } from './camera.js';
 import { textStyle } from './gfx.js';
 import { abilityName, championName, className, itemName } from './names.js';
 import { TAU } from './shapes.js';
@@ -330,8 +331,8 @@ export function createHud() {
       if (camX != null && num(o.targetHp) > 0) { // out of sight: say which way it is
         for (const e of list(view.enemies)) {
           if (!e || e.champion !== true) continue;
-          const sx = num(e.x) - num(camX);
-          if (sx < 20 || sx > VIEW_W - 20) pointer(g, sx < 20 ? -1 : 1, clamp(num(e.y) - num(mission.groundY, 600) + 530, 190, 540));
+          const sx = (num(e.x) - num(camX)) * ZOOM;
+          if (sx < 20 || sx > VIEW_W - 20) pointer(g, sx < 20 ? -1 : 1, clamp((num(e.y) - num(mission.groundY, 600)) * ZOOM + 530, 190, 540));
           break;
         }
       }
