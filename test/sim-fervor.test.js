@@ -1,5 +1,5 @@
-// Fervor: steps at 0, 8, 20, 36, 56 and 80 chained kills; drains after 3 s without a kill; a hit drops one
-// step; each step is worth +25% gold and XP.
+// Fervor: steps at 0, 8, 20, 36, 56 and 80 chained kills; drains after 3 s without a kill; a hit costs
+// the progress towards the next step; each step is worth +25% gold and XP.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FX } from '../src/shared/contracts.js';
@@ -67,7 +67,7 @@ test('fervor: three seconds without a kill starts to drain it, and a kill stops 
   assert.equal(rig.ctx.fervor.points, held, 'the kill reset the three seconds');
 });
 
-test('fervor: taking a hit drops one step', () => {
+test('fervor: taking a hit costs the progress towards the next step, never a step', () => {
   const rig = createRig({ stats: stats() });
   rig.place(3000);
   kills(rig, 40);
@@ -75,9 +75,14 @@ test('fervor: taking a hit drops one step', () => {
   rig.horde.spawnShot({ x: rig.h.x + 60, y: GROUND - 30, vx: -380, vy: 0, damage: 10 });
   rig.run(0.5);
   assert.equal(rig.fx(FX.HERO_HURT).length, 1);
-  assert.equal(rig.view.hud.fervorStep, 2);
-  assert.equal(rig.ctx.fervor.points, 20, 'back to the start of the step below');
-  assert.equal(rig.fx(FX.FERVOR_DOWN).length, 1);
+  assert.equal(rig.view.hud.fervorStep, 3, 'the step is kept');
+  assert.equal(rig.ctx.fervor.points, 36, 'back to the start of it');
+  assert.equal(rig.fx(FX.FERVOR_DOWN).length, 0);
+  rig.run(TUNING.hero.hurtImmune);
+  rig.horde.spawnShot({ x: rig.h.x + 60, y: GROUND - 30, vx: -380, vy: 0, damage: 10 });
+  rig.run(0.5);
+  assert.equal(rig.fx(FX.HERO_HURT).length, 2);
+  assert.equal(rig.ctx.fervor.points, 36, 'a second hit costs no more');
 
   const fresh = createRig({ stats: stats() });
   fresh.place(3000);

@@ -139,7 +139,7 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Bulwark | a banner for 8 s: half damage to heroes within 200 px, enemies within 620 px go for it, and a thump of 6 x primary damage over 220 px as it lands |
 | The Warden's shield | stops hostile shots coming from the side she faces, from 55 degrees above level to 55 below; up again 0.15 s after the last throw |
 | Auras | reach 260 px; the strongest of each kind counts |
-| Fervor | steps at 0, 8, 20, 36, 56, 80 chained kills; drains after 3 s without a kill; a hit drops one step; +25% gold and XP and +20% ability charge per step |
+| Fervor | steps at 0, 8, 20, 36, 56, 80 chained kills; drains after 3 s without a kill; a hit costs the progress towards the next step; +25% gold and XP and +20% ability charge per step |
 | Rusher | 10 health, 150 to 190 px/s, 8 contact damage |
 | Shooter | 20 health, holds 260 to 500 px away and in the hero's view, shot every 3.2 s after a 0.4 s tell, 380 px/s, 10 damage; archers take turns, 1.2 s apart at each hero |
 | Flyer | 10 health, sine swoops, 6 contact damage |

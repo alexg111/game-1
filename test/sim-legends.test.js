@@ -191,16 +191,16 @@ test('heavyEcho: the horn sounds twice for one charge', () => {
 // ---------------------------------------------------------------- helms and armor
 
 test('steadyFervor: being hit costs none', () => {
-  const step = (steadyFervor) => {
+  const points = (steadyFervor) => {
     const rig = createRig({ stats: stats({ steadyFervor }) });
-    for (let i = 0; i < 20; i++) rig.horde.hurt(rig.spawn(ENEMY.SHOOTER, 3000 + i, GROUND, { inert: true }), 1e9, { by: 'h1' });
+    for (let i = 0; i < 25; i++) rig.horde.hurt(rig.spawn(ENEMY.SHOOTER, 3000 + i, GROUND, { inert: true }), 1e9, { by: 'h1' });
     rig.run(0.2);
     rig.horde.spawnShot({ x: rig.h.x + 60, y: GROUND - 30, vx: -380, vy: 0, damage: 10 });
     rig.run(0.5);
     assert.ok(rig.h.hp < rig.h.maxHp);
-    return rig.view.hud.fervorStep;
+    return rig.ctx.fervor.points;
   };
-  assert.deepEqual([step(false), step(true)], [1, 2]);
+  assert.deepEqual([points(false), points(true)], [20, 25]);
 });
 
 test('critBlast: the first critical hit of a shot bursts, once', () => {

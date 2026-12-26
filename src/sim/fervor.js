@@ -1,5 +1,5 @@
-// Fervor: chained kills raise a five-step meter. A hit drops one step; a few seconds without a kill starts
-// to drain it. Each step is worth more gold, XP and ability charge (applied where those are earned).
+// Fervor: chained kills raise a five-step meter. A hit costs the progress towards the next step; a few seconds
+// without a kill starts to drain it. Each step is worth more gold, XP and ability charge (applied where those are earned).
 
 import { FX } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
@@ -46,12 +46,11 @@ export function fervorKill(ctx) {
   restep(ctx);
 }
 
-/** The hero took a hit: fall back to the start of the step below. */
+/** The hero took a hit: fall back to the start of this step. Only the drain takes a step away. */
 export function fervorHit(ctx) {
   if (ctx.stats.perks.steadyFervor) return;
   const f = ctx.fervor;
-  f.points = F.steps[Math.max(0, f.step - 1)];
-  restep(ctx);
+  f.points = F.steps[f.step];
 }
 
 /** Per-tick drain once the hero has gone too long without a kill. */
