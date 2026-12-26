@@ -9,8 +9,8 @@ preview, the design canvas) are not in this repository: they are in the plan doc
 
 A single-player slice, playable from title to camp and back, all of it in the look the owner chose:
 
-- one mission, `barrowfields-1`, with three encounters (close the graves, hold out 90 seconds, bring down the
-  Barrow Giant);
+- three missions, the Marches of the Barrowfields, which open in order along a road in the camp;
+- sound effects made by code (`src/audio`), with mute and volume in the camp and on the pause screen;
 - two classes (Fletcher, Reaver) with talents; Hexer and Warden stand in the camp, painted, marked "Later";
 - loot (30 item bases, each with its own painting, and 25 bonuses), a merchant, a camp with loadout, talents,
   merchant and save tabs;
@@ -39,8 +39,9 @@ plan doc's Build briefs tab.
 1. The first mission is settled for now (`docs/DECISIONS.md`, 34 and 35): the owner chose a closer camera (`ZOOM` in
    `src/render/camera.js`) and is content with its length; both may be revisited. The frame rate on a real laptop is
    still to be measured. It runs well on the owner's phone.
-2. Sound effects (Brief 3).
-3. Content to v1 (Brief 4), starting with the rest of the Barrowfields.
+2. Sound effects (Brief 3) are built, by numbers and not by ear. The owner's verdict on them, on a real iPhone, is open.
+3. Content to v1 (Brief 4), starting with the rest of the Barrowfields: the Vigil and the Belfry are being built on
+   `claude/barrowfields`.
 4. After v1: the co-op connection decision, then online co-op (Brief 5).
 
 ## Known rough edges in the art
@@ -53,8 +54,8 @@ plan doc's Build briefs tab.
 
 ## How to work here
 
-- Run before every push: `npm test`, `node test/e2e/play.mjs`, `node test/e2e/ui-camp.mjs`,
-  `node test/e2e/render-gallery.mjs`. Commit only what passes. Run the gallery on its own: it measures draw time.
+- Run before every push: `npm test`, `node test/e2e/play.mjs`, `node test/e2e/ui-camp.mjs`, `node test/e2e/touch.mjs`,
+  `node test/e2e/sound.mjs`, `node test/e2e/render-gallery.mjs`. Commit only what passes. Run the gallery on its own: it measures draw time.
 - Keep to the module lanes in `docs/ARCHITECTURE.md`. `src/shared/contracts.js` changes deliberately.
 - This repository is public. Nothing private goes in it: no personal details, no private links, no local paths.
 - Everything a player sees is original. Another game may be a reference for how real or how gritty something
