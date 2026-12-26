@@ -63,8 +63,8 @@ plan doc's Build briefs tab.
    `docs/DECISIONS.md`, 39 to 47, lists what was decided. Its second batch, the Hexer and the Warden, is built too (48 to
    60), and nobody but a bot has played them. Its third batch, the rest of the items and the 20 legendaries, is built too
    (61 to 75), and has been measured, looked at and tested, but not played by a person. Its fourth batch, the Support and the Thief,
-   keys and chests, and shrines (96 to 104), is built on `claude/thieves-chests-shrines`, and only a bot has played it. The extra
-   gate conditions were left out until the owner says whether they want them (103).
+   keys and chests, and shrines (96 to 104), is on `main` at the owner's word, and only a bot has played it. The extra gate
+   conditions were left out: the owner has been asked twice whether they want them and has not said yet (103).
    Next is Deepwarren. What it needs from this batch: names in `FACTIONS` (`src/data/enemies.js`), painters for its clerk and its
    thief (`src/render/enemy-art.js` picks by kind today, not yet by faction), and a line in `CHEER_LINES` (`src/render/hud.js`).
    Then the Foundry and the difficulty tiers, in the brief's order.
