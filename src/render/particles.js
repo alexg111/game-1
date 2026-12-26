@@ -421,47 +421,32 @@ const RING = [[3.4, 0.05], [2.5, 0.07], [1.7, 0.11], [1, 0.17], [0.45, 0.34]]; /
 const STREAK = [[22, 0.14], [11, 0.3], [3.4, 0.95]];
 
 /**
- * The Toll, as disturbed air: inside three broad rings the picture itself is bent a little, as it is over hot stones,
- * with a faint light along the front of each.
+ * The Toll, as disturbed air: three broad ripples, each a swell of light with a shade behind it, that keep their weight
+ * and fade as they grow. (Truly bending the picture inside them was tried, and looked lovely, but it means copying the
+ * canvas onto itself, which stalls a browser that draws without a graphics card.)
  */
 function drawWaves(g, waves, midX, viewY) {
   const ctx = g.ctx;
-  const S = g.S;
+  g.world();
   for (const w of waves) {
     const u = w.age / w.life;
     const mid = Math.hypot(w.x - midX, w.y - viewY); // from the source to the middle of the view
     const from = Math.max(0, mid - 800);
     const to = mid + 900;
-    const bands = [];
     for (let i = 0; i < 3; i++) {
       const v = clamp01(u * 1.15 - i * 0.09);
       const r = from + (to - from) * easeOut(v);
-      const width = (58 - i * 12) * (1 - 0.3 * v);
-      if (r > width && v < 1) bands.push([r, width, clamp01((1 - v) / 0.55)]);
-    }
-    if (!bands.length) continue;
-    g.dev();
-    ctx.save();
-    const cx = w.x * S + g.ox;
-    const cy = w.y * S + g.oy;
-    ctx.beginPath();
-    for (const [r, width] of bands) { ctx.moveTo(cx + (r + width / 2) * S, cy); ctx.arc(cx, cy, (r + width / 2) * S, 0, TAU); ctx.moveTo(cx + (r - width / 2) * S, cy); ctx.arc(cx, cy, (r - width / 2) * S, 0, TAU, true); }
-    ctx.clip();
-    const far = bands[0][0] * S;
-    const k = 1 + (7 * S * bands[0][2]) / far; // everything in the rings stands 7 px farther out than it should
-    ctx.setTransform(k, 0, 0, k, cx * (1 - k), cy * (1 - k));
-    ctx.drawImage(ctx.canvas, 0, 0);
-    ctx.restore();
-    g.dirty();
-    g.world();
-    for (const [r, width, a] of bands) {
-      for (const [at, wide, col, s] of FRONT) {
-        ctx.globalAlpha = a * s;
+      const width = (62 - i * 12) * (1 - 0.3 * v);
+      const alpha = clamp01((1 - v) / 0.55);
+      if (alpha < 0.03 || r < width) continue;
+      for (const [at, wide, col, strength] of RIPPLE) {
+        ctx.globalAlpha = alpha * strength;
         ctx.strokeStyle = col; ctx.lineWidth = width * wide;
-        ctx.beginPath(); ctx.arc(w.x, w.y, Math.max(1, r + width * at), 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.arc(w.x, w.y, r + width * at, 0, TAU); ctx.stroke();
       }
     }
-    ctx.globalAlpha = 1;
   }
+  ctx.globalAlpha = 1;
 }
-const FRONT = [[0.2, 0.7, '#fff3d0', 0.07], [0.34, 0.42, '#fff6dc', 0.1], [0.44, 0.2, '#fff8e6', 0.14], [0.49, 0.08, '#fffaf0', 0.26], [-0.3, 0.5, '#1c1830', 0.05], [-0.44, 0.24, '#1c1830', 0.07]]; // [where across the band, how wide, colour, strength]
+// [where across the ripple, how wide, colour, strength]
+const RIPPLE = [[0.18, 0.72, '#fff3d0', 0.09], [0.3, 0.44, '#fff6dc', 0.13], [0.42, 0.2, '#fff8e6', 0.17], [0.48, 0.07, '#fffaf0', 0.3], [-0.3, 0.5, '#1c1830', 0.07], [-0.42, 0.26, '#1c1830', 0.09]];
