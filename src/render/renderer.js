@@ -34,7 +34,7 @@ import { createWorld } from './world.js';
 /** Most device pixels drawn per world pixel: the backing store never exceeds 2560 x 1440. */
 const MAX_PIXEL_SCALE = 2;
 const CULL = 180; // world px beyond the view edges that are still drawn
-const SLICE_MS = 12; // how long prepare() bakes before it lets the page breathe
+const SLICE_MS = 24; // how long prepare() bakes before it lets the page breathe
 const lightOf = (mission) => mission.decor && mission.decor.light;
 const NO_VIEW = Object.freeze({});
 const NO_MISSION = Object.freeze({ width: VIEW_W, groundY: 600 });

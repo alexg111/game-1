@@ -22,10 +22,10 @@ const painters = new WeakMap();
 /**
  * @param {string} classId
  * @param {import('../shared/contracts.js').HeroStats['look']} look
- * @param {{pose?:string, ready?:Promise<void>}} [options]  `ready`: resolves once the stylesheet has given the canvas its size
+ * @param {{pose?:string, close?:boolean, ready?:Promise<void>}} [options]  `close`: head and shoulders, for a thumbnail; `ready`: resolves once the stylesheet has given the canvas its size
  * @returns {HTMLElement} a .bb-portrait box; its size comes from CSS
  */
-export function portrait(classId, look, { pose = 'idle', ready } = {}) {
+export function portrait(classId, look, { pose = 'idle', close = false, ready } = {}) {
   const wrap = h('span', { class: 'bb-portrait', 'aria-hidden': 'true' });
   const emblem = () => { wrap.replaceChildren(classEmblem(classId)); };
   const paint = () => {
@@ -37,7 +37,7 @@ export function portrait(classId, look, { pose = 'idle', ready } = {}) {
       wrap.replaceChildren(canvas);
     }
     try {
-      drawPortrait(canvas, { classId, look, pose });
+      drawPortrait(canvas, { classId, look, pose, close });
     } catch {
       emblem();
     }

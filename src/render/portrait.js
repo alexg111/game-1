@@ -1,10 +1,11 @@
 // Portraits for the camp screens: one hero on a transparent background, painted by the same code as in a mission.
 //
-//   drawPortrait(canvas, { classId, look, pose })
+//   drawPortrait(canvas, { classId, look, pose, close })
 //
 //   classId  a CLASS value; anything else is drawn as the Fletcher, as in the game
 //   look     HeroStats.look (what is equipped); may be left out
 //   pose     a HeroView anim: 'idle' (the default), 'run', 'jump', 'fall', 'dodge', 'slide', 'slam', 'glide', 'down'
+//   close    head and shoulders of a standing hero, filling the canvas: for pictures of thumbnail size
 //
 // The caller sizes the canvas with CSS. This sets the canvas's backing store to that size in device pixels, clears
 // it, and draws the hero as large as fits with a small margin. Call it again after the canvas changes size or the
@@ -22,6 +23,7 @@ import { kitFor } from './art/style.js';
 import { paintHero } from './heroes.js';
 import { familyOf } from './names.js';
 import { makeCanvas } from './sprites.js';
+import { table } from './util.js';
 
 const MARGIN = 0.05; // share of the canvas kept clear on every side
 const MAX_PIXEL_RATIO = 4;
@@ -41,6 +43,11 @@ const HANDS = {
   [CLASS.HEXER]: { aim: 20, raise: 0.7 },
   [CLASS.WARDEN]: { aim: 4 },
 };
+
+/** Where the middle of a close portrait is, from the middle of the figure and the ground, and how much it shows (units). */
+const CLOSE = table({
+  [CLASS.FLETCHER]: [-7, -61, 45], [CLASS.REAVER]: [3, -56, 45], [CLASS.HEXER]: [-9, -75, 56], [CLASS.WARDEN]: [2, -57, 45],
+});
 
 const pictures = new Map(); // what is in it -> { img, mid: the middle of the figure, ground: the line it stands on, in its pixels }
 const states = new WeakMap(); // canvas -> { w, h }
@@ -124,16 +131,17 @@ export function drawPortrait(canvas, options) {
   ctx.globalCompositeOperation = 'source-over';
   ctx.clearRect(0, 0, W, H);
 
-  const pose = Object.hasOwn(FRAMES, o.pose) ? o.pose : 'idle';
+  const pose = !o.close && Object.hasOwn(FRAMES, o.pose) ? o.pose : 'idle';
   const [wide, top, bottom] = FRAMES[pose];
   const classId = KNOWN.includes(o.classId) ? o.classId : CLASS.FLETCHER;
   const fit = 1 - 2 * MARGIN;
-  const S = Math.min((W * fit) / wide, (H * fit) / (bottom - top)); // canvas pixels a unit
+  const [closeX, closeY, span] = CLOSE[classId];
+  const S = o.close ? Math.min(W, H) / span : Math.min((W * fit) / wide, (H * fit) / (bottom - top)); // canvas pixels a unit
   if (!(S > 0)) return;
   const over = Math.max(1, Math.ceil(FINE / S)); // painted this many times larger than shown
   const pic = pictureOf(classId, familyOf(o.look && o.look.primary), pose, S * over);
-  const x = Math.round(W / 2 - pic.mid / over);
-  const y = Math.round(H / 2 - (S * (top + bottom)) / 2 - pic.ground / over);
+  const x = Math.round(W / 2 - pic.mid / over - (o.close ? S * closeX : 0));
+  const y = Math.round(H / 2 - S * (o.close ? closeY : (top + bottom) / 2) - pic.ground / over);
   ctx.imageSmoothingEnabled = over > 1;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(pic.img, x, y, pic.img.width / over, pic.img.height / over);

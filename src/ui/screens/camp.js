@@ -86,7 +86,7 @@ export function mountCamp(ctx, { tab } = {}) {
         title: locked ? `${cls.name}: coming later` : cls.blurb,
         onClick: (event) => pickClass(classId, event.currentTarget),
       },
-      portrait(classId, look, { ready: ctx.ready }),
+      portrait(classId, look, { close: true, ready: ctx.ready }),
       h('span', { class: 'bb-class-text' },
         h('span', { class: 'bb-class-name', text: cls.name }),
         h('span', { class: 'bb-class-sub', text: locked ? 'Later' : `Level ${character ? character.level : 1}` })));
