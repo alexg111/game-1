@@ -1,10 +1,11 @@
-// The art-direction prototype: the "Illustrated" (r1) and "Rendered" (r2) looks, painted with Canvas 2D in
-// headless Chromium and written out as PNGs. This is where the game's new art (src/render/art) came from; it is
-// kept so the approved pictures can be made again and the remaining pieces ported. See docs/art/STATUS.md.
+// The art-direction prototype: the looks the owner was shown, painted with Canvas 2D in headless Chromium and written
+// out as PNGs: "Illustrated" (r1), "Rendered" (r2), and the mix of the two they chose, in the afternoon (m1) and at
+// the blue hour (m2). The game's art (src/render/art) grew out of it; it is kept so that the approved pictures can be
+// made again. See docs/art/HOW.md.
 //
 // From the project root:
 //   node tools/art-prototype/render.mjs                      the four boards at twice size
-//   node tools/art-prototype/render.mjs r1 play              one board: level r1|r2, board play|close|rig|cast|bench
+//   node tools/art-prototype/render.mjs r1 play              one board: level m1|m2|r1|r2, board play|close|rig|cast|bench
 //   node tools/art-prototype/render.mjs r1 play --scale 1    at 1280 x 720 (a quick look)
 //   node tools/art-prototype/render.mjs r1 play --crop 250 480 430 160   a region, in 1280 x 720 units
 //   node tools/art-prototype/render.mjs r1 bench --scale 1   bake times, sprite sizes and frame times, printed
@@ -37,7 +38,7 @@ const scale = Number((opt.scale || [2])[0]);
 const crop = opt.crop || null;
 const tag = (opt.tag || [''])[0];
 const NAMES = { r1: 'r1-illustrated', r2: 'r2-rendered' };
-const jobs = plain.length >= 2 ? [[plain[0], plain[1]]] : [['r1', 'play'], ['r1', 'close'], ['r2', 'play'], ['r2', 'close']];
+const jobs = plain.length >= 2 ? [[plain[0], plain[1]]] : [['m1', 'play'], ['m1', 'close'], ['m2', 'play'], ['m2', 'close']];
 
 const TYPES = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css' };
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;

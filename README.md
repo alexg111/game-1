@@ -1,8 +1,8 @@
 # Bellbreakers (working title)
 
-A storybook-comic side-scrolling horde shooter for the browser. Somebody rang a bell over the Barrowfields and
-the residents took it personally. Run, jump and shoot through the crowd, open each gate its own way, and take
-whatever they drop back to camp.
+A side-scrolling horde shooter for the browser, painted like an illustration and narrated by somebody who has seen
+worse. Somebody rang a bell over the Barrowfields and the residents took it personally. Run, jump and shoot through
+the crowd, open each gate its own way, and take whatever they drop back to camp.
 
 **Status:** a single-player slice. One mission, two classes (Fletcher and Reaver), loot, talents, a merchant,
 and saves that stay in your browser with a code to move them. Online co-op and more content come later.
@@ -34,9 +34,12 @@ Node 22 or newer. Nothing to install for the game or its unit tests.
 ```
 npm test                   # unit tests for the simulation and the game logic
 node test/e2e/play.mjs     # the whole game in headless Chromium, played by a bot (needs Playwright)
+node test/e2e/ui-camp.mjs  # every camp screen: layout and click-through checks
+node test/e2e/render-gallery.mjs  # every piece of art, as pictures, with a draw-time check
 ```
 
 - Plain JavaScript modules, no build step, no dependencies, Canvas 2D.
+- Every picture is painted by code when the game starts: there are no image files. `docs/art/README.md` has the look.
 - `docs/ARCHITECTURE.md` explains the structure. `src/shared/contracts.js` defines the shapes the modules share.
 - `docs/DECISIONS.md` and the `docs/decisions-*.md` files list judgment calls made along the way.
 

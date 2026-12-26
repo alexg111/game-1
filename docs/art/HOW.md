@@ -1,0 +1,72 @@
+# How the art is made
+
+`README.md` in this folder says what the game looks like. This says how the code gets there. Everything is painted
+with Canvas 2D, once, into sprites; the game then only copies sprites.
+
+## The kit: one light per mission
+
+- `src/render/art/style.js` holds the materials' colours and a table of lights. A mission picks one with
+  `decor.light` (`LIGHT` in `src/shared/contracts.js`); leaving it out means the afternoon.
+- A light becomes a **kit**: `g.kit.K` paints things, `g.kit.KF` figures built of parts (each part shadows the parts
+  under it), `g.kit.KBIG` the largest figures. `K.level` has the sky, the air, the hills and the vignette.
+- `g.light(name)` switches kits and drops every sprite, because a sprite is baked under a light. Never keep a kit in
+  a module variable.
+- A new hour is a new entry in `LIGHTS` and in `LIGHT`. Nothing else should need to know.
+
+## The painter
+
+- `art/paint.js`: `paint(ctx, K, path, {...})` fills a form with its local colour, lays texture on it, models it with
+  the kit's light, darkens the turn of its edge and lights the rim. Also `strand` (string, wire), `fold` (creases),
+  `spline`, `poly` and friends.
+- `art/tex.js`: eleven seamless textures made from seeded noise, and `MAT`, the stack for each material.
+- `art/parts.js`: joints and limb segments. `sprites.js`: baking, and `castShadow` (use it through `g.shadow`).
+
+## What draws what
+
+| Part of the picture | Files in `src/render` |
+| --- | --- |
+| Sky, clouds, moon, hills, mist | `backdrop.js`; the vignette and the light in the air: `art/air.js` |
+| Ground, ledges, walls, gates, tower, scenery | `world.js` with `art/ground.js`, `art/props.js`, `art/yard.js` |
+| Graves | `spawners.js` |
+| The dead | `enemy-art.js` (poses), `enemies.js` (drawing), `art/skeleton.js`, `knight.js`, `crow.js`, `burster.js`, `marks.js` |
+| Heroes and what they hold | `heroes.js`, `portrait.js`, `art/rig.js`, `art/poses.js` and a file per class |
+| Shots | `projectiles.js`, `weapon-art.js` |
+| Pickups, burning ground, effects | `pickups.js`, `areas.js`, `fx.js`, `particles.js`, `bits.js` |
+| The interface in play | `hud.js` with `art/ui.js` |
+| Item pictures | `item-icons.js` with `art/items*.js` |
+| The camp's world | `src/ui/backdrop.js`, which uses the same painters |
+
+## Baking ahead
+
+Painting is slow and copying is fast, so nothing should be painted for the first time in the middle of a fight. Each
+layer offers `warm(g, mission, hero)`, a list of small jobs that bake what the mission will show, and
+`renderer.prepare(mission, onProgress, hero)` runs them behind the loading card. Whatever was missed is baked when it
+is first drawn. Sprites are kept until the pixel scale or the light changes, so a second run starts at once.
+
+## Looking at it
+
+```
+node tools/art-prototype/render.mjs m1 play        # the boards the game was built to match: m1 afternoon, m2 blue hour; play or close
+node tools/art-prototype/shots.mjs play look --at 6,14 [--light blueHour] [--class reaver] [--scale 2]   # the bot plays the real game
+node tools/art-prototype/shots.mjs gallery look "scene=closeups&page=0&frame=20&light=blueHour" --scale 2
+node test/e2e/render-gallery.mjs                   # every picture, and the draw-time budget
+```
+
+Pictures go to `test/e2e/out-art/` and `test/e2e/out/`, which are not committed. In the browser, `?light=blueHour`
+on the game's address draws any mission at the blue hour.
+
+## Traps
+
+1. **Mirroring flips the light, and any lettering.** `paint()` turns the light into each part's own frame, so a bake
+   that starts with `c.scale(-1, 1)` is lit correctly. A finished sprite drawn mirrored is not.
+2. **`shadowBlur` and `shadowOffset` are device pixels**, untouched by the transform. Use `unitScale(ctx)`. Soft
+   shadows are made by drawing the shape 30,000 px off the canvas, so that only its shadow lands.
+3. **Rim light is drawn per part**, so it also appears on edges inside a figure. Turn it down there (`rim: false`,
+   `rimK`).
+4. **The browser dithers its gradients.** Stretched, the pattern shows. Anything baked small and enlarged is worked
+   out pixel by pixel instead (`backdrop.js`, `art/air.js`).
+5. **Stretching a picture every frame is slow without a graphics card.** Bake at the size drawn, or enlarge once
+   (`enlarge` in `sprites.js`).
+6. **Reading the live canvas back, or drawing it onto itself, is very slow.** Two effects tried it and were rebuilt.
+7. **The gallery test fails on any request off localhost**, so it runs without the web fonts.
+8. **`Math.random` and the clock have no place in a painter**: the same scene must give the same pixels.
