@@ -102,7 +102,8 @@ function onHordeState(ctx, state, was) {
   for (let i = 0; i < state.spawners.length; i++) {
     const s = state.spawners[i];
     const before = was.spawners[i];
-    if (before && s.stage !== before.stage && !s.dead) emit(ctx, FX.SPAWNER_STAGE, s.x, s.y, { value: s.stage });
+    if (!before) emit(ctx, FX.SPAWN, s.x, s.y, { kind: 'spawner' }); // a grave that opens part way through
+    else if (s.stage !== before.stage && !s.dead) emit(ctx, FX.SPAWNER_STAGE, s.x, s.y, { value: s.stage });
   }
   if (state.beat !== was.beat) {
     emit(ctx, FX.BEAT, h.x, h.y, { kind: state.beat });

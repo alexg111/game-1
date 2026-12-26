@@ -51,6 +51,7 @@ async function pickPort() {
 const SHOTS = [
   ['crowd', 'scene=crowd&frame=75'],
   ['mockup', 'scene=mockup&frame=40'],
+  ['mockup-dawn', 'scene=mockup&frame=40&light=dawn'],
   ['closeups-1-enemies', 'scene=closeups&page=0&frame=20'],
   ['closeups-2-elites-statuses', 'scene=closeups&page=1&frame=20'],
   ['closeups-3-heroes', 'scene=closeups&page=2&frame=20'],

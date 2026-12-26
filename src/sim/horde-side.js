@@ -242,8 +242,25 @@ function readHeroes(H) {
   }
 }
 
+/** Everything still up lies down where it stands, and nobody is paid for it. */
+function layToRest(H) {
+  for (const e of H.enemies) {
+    e.rewarded = false;
+    e.canPile = false;
+    e.elite = null; // no parting fire
+    killEnemy(H, e, null, 'other');
+  }
+  sweep(H);
+}
+
 function stepMission(H) {
   if (H.zone >= H.mission.zones.length) {
+    if (!H.mission.end) { // nowhere to walk to: a Vigil is over when its night is
+      layToRest(H);
+      H.state = MISSION_STATE.COMPLETE;
+      H.endTime = H.t;
+      return;
+    }
     for (const s of H.living) {
       if (s.x >= H.mission.end.x) {
         H.state = MISSION_STATE.COMPLETE;
@@ -321,6 +338,15 @@ function publish(H) {
   H.endpoint.publish(pub);
 }
 
+function addSpawner(H, zone, at) {
+  const maxHp = SPAWNER.health * H.healthScale;
+  const s = { id: H.nextId++, x: at.x, y: at.y, zone, hp: maxHp, maxHp, stage: 0, dead: false, dormant: false, timer: SPAWNER.intervals[0], alive: 0, garrison: 0, net: null };
+  s.net = { id: s.id, x: s.x, y: s.y, zone, hp: maxHp, max: maxHp, stage: 0, dead: false };
+  H.spawners.push(s);
+  H.spawnerById.set(s.id, s);
+  return s;
+}
+
 /**
  * Create the horde side for a mission.
  * @param {Object} options
@@ -367,6 +393,15 @@ export function createHordeSide({ mission, endpoint, seed }) {
     pub: null,
     spawn: (type, x, y, opts) => spawn(H, type, x, y, opts),
     hurt: (e, damage, by, cause, raw, element, power) => hurtEnemy(H, e, damage, by, cause, raw, element, power),
+    /** An encounter reaches phase `n`: the graves that were waiting for it open, each with its guard. */
+    openGraves(zone, n) {
+      for (const at of mission.zones[zone].spawners) {
+        if (at.phase !== n) continue;
+        const s = addSpawner(H, zone, at);
+        s.garrison = SPAWNER.garrison;
+        H.pub.spawners.push(s.net);
+      }
+    },
     /** Test hook: apply a damage report as if hero `heroId` had sent it. */
     reportFrom(heroId, report) {
       applyReport(H, { damage: 0, element: null, elementPower: 0, knockX: 0, cause: 'hit', crit: false, fromX: -Infinity, stun: 0, ...report }, heroId);
@@ -391,15 +426,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
       burst(H, e.x, e.y - e.h / 2, e.def, e.killer);
     },
   };
-  mission.zones.forEach((z, zone) => {
-    for (const at of z.spawners) {
-      const maxHp = SPAWNER.health * H.healthScale;
-      const s = { id: H.nextId++, x: at.x, y: at.y, zone, hp: maxHp, maxHp, stage: 0, dead: false, dormant: false, timer: SPAWNER.intervals[0], alive: 0, garrison: 0, net: null };
-      s.net = { id: s.id, x: s.x, y: s.y, zone, hp: maxHp, max: maxHp, stage: 0, dead: false };
-      H.spawners.push(s);
-      H.spawnerById.set(s.id, s);
-    }
-  });
+  mission.zones.forEach((z, zone) => { for (const at of z.spawners) if (!at.phase) addSpawner(H, zone, at); });
   H.pub = {
     t: 0, state: H.state, time: 0, beat: BEAT.BUILD, tollIn: null, zone: 0,
     objective: { lock: 'graves', timeLeft: null, target: null, targetHp: null },

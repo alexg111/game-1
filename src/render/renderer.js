@@ -18,7 +18,7 @@
 // Everything in the world is painted once, under the light the mission asks for (mission.decor.light), into sprites
 // kept in g.cache. A layer may offer warm(g, mission, hero): a list of small functions that each bake a sprite or two.
 
-import { FX, VIEW_H, VIEW_W } from '../shared/contracts.js';
+import { FX, LIGHT, VIEW_H, VIEW_W } from '../shared/contracts.js';
 import { drawAir } from './art/air.js';
 import { warmTextures } from './art/tex.js';
 import { createBackdrop } from './backdrop.js';
@@ -36,6 +36,13 @@ const MAX_PIXEL_SCALE = 2;
 const CULL = 180; // world px beyond the view edges that are still drawn
 const SLICE_MS = 24; // how long prepare() bakes before it lets the page breathe
 const lightOf = (mission) => mission.decor && mission.decor.light;
+/** How much of a holdout's night is over, 0..1: it stays dark for a while, and then it does not. Everywhere else it is day. */
+function dayOf(mission, hud) {
+  const zone = lightOf(mission) === LIGHT.DAWN && list(mission.zones)[0];
+  const o = hud && hud.objective;
+  if (!zone || !zone.lock || !(zone.lock.seconds > 0) || !o || o.gateOpen || typeof o.timeLeft !== 'number') return 1;
+  return clamp((1 - o.timeLeft / zone.lock.seconds - 0.3) / 0.7, 0, 1) ** 1.5;
+}
 const NO_VIEW = Object.freeze({});
 const NO_MISSION = Object.freeze({ width: VIEW_W, groundY: 600 });
 
@@ -136,14 +143,16 @@ export function createRenderer(canvas) {
     const left = camera.x - CULL;
     const right = camera.x + VIEW_W + CULL;
 
-    backdrop.draw(g, camera.x, mission, dt, lbx, lby, shx, shy);
+    const day = dayOf(mission, v.hud);
+
+    backdrop.draw(g, camera.x, mission, dt, lbx, lby, shx, shy, day);
     g.origin(lbx - Math.round(camera.x * S) + shx, lby - Math.round(camera.y * S) + shy);
     world.draw(g, v, camera, dt);
     scene.draw(g, v, left, right, fx);
     fx.draw(g, left, right, camera.y + VIEW_H / 2);
 
     g.origin(lbx, lby);
-    drawAir(g);
+    drawAir(g, day);
     const hp = v.hud && num(v.hud.maxHp) > 0 ? num(v.hud.hp) / v.hud.maxHp : 1;
     fx.drawScreen(g, hp > 0 && hp <= 0.25);
     hud.draw(g, v, dt, camera.x);

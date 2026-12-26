@@ -2,7 +2,7 @@
 // Item, class and talent text comes from src/data; this file holds only what the screens themselves say.
 
 import { CLASSES } from '../data/classes.js';
-import { count, sentenceList, spoken, titleCase, whole } from './format.js';
+import { clock, count, sentenceList, spoken, titleCase, whole } from './format.js';
 
 export const GAME_NAME = 'Bellbreakers';
 export const PITCH = 'Cursed bells are waking the dead. Kindly break the bells.';
@@ -109,8 +109,9 @@ const LOCK_WORDS = {
 };
 
 /** "Three encounters: close the graves, hold out for 75 seconds and bring down a champion." */
-export function encounterLine(locks) {
+export function encounterLine(locks, type) {
   if (locks.length === 0) return '';
+  if (type === 'vigil') return `One arena, held until dawn. The night is ${clock(locks[0].seconds)} long.`;
   const parts = locks.map((lock) => (LOCK_WORDS[lock.type] || (() => 'get through'))(lock));
   const n = locks.length;
   return `${titleCase(spoken(n))} ${n === 1 ? 'encounter' : 'encounters'}: ${sentenceList(parts)}.`;
@@ -124,21 +125,21 @@ export function factionLine(faction) {
   return [weak, resist].filter(Boolean).join(' ');
 }
 
-/** What the results screen says first. */
-export function outcome(view) {
+/** What the results screen says first. `type` is the mission's: march, vigil or belfry. */
+export function outcome(view, type) {
   if (!view.won) {
     return {
       title: 'That could have gone better.',
-      line: 'The bell rings on. What you picked up is yours to keep. The mission chest stays shut.',
+      line: `${type === 'vigil' ? 'The night went on without you.' : 'The bell rings on.'} What you picked up is yours to keep. The mission chest stays shut.`,
     };
   }
   const lines = [
-    'No stars, but the bell is just as broken.',
+    type === 'vigil' ? 'No stars, but the sun came up regardless.' : 'No stars, but the bell is just as broken.',
     'One star. It counts.',
     'Two stars. Respectable.',
     'Three stars. Try not to let it go to your head.',
   ];
-  return { title: 'Bell broken. Everyone back to bed.', line: lines[view.stars] || lines[0] };
+  return { title: type === 'vigil' ? 'Sun up. Everyone back to bed.' : 'Bell broken. Everyone back to bed.', line: lines[view.stars] || lines[0] };
 }
 
 /** "Level 7. You are now slightly harder to kill." */

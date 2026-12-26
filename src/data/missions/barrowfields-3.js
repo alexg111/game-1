@@ -17,7 +17,7 @@ export default {
   type: 'march',
   realm: 'barrowfields',
   faction: 'risen',
-  level: 4,
+  level: 5,
   width: 12800,
   groundY: GROUND,
   platforms: [

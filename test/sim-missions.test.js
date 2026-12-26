@@ -21,7 +21,7 @@ test('missions: every mission has a name, an intro, rising star scores and an ho
 
 test('missions: mixes are mostly rushers, and never quite nothing', () => {
   for (const m of all) {
-    for (const z of m.zones) {
+    for (const z of m.zones.flatMap((zone) => [zone, ...(zone.phases || [])]).filter((part) => part.mix)) {
       const total = Object.values(z.mix).reduce((a, b) => a + b, 0);
       for (const type of Object.keys(z.mix)) assert.ok(Object.values(ENEMY).includes(type) && type !== ENEMY.PILE, `${m.id}: ${type}`);
       assert.ok(z.mix.rusher / total >= 0.5, `${m.id}: ${z.mix.rusher} of ${total}`);
@@ -65,10 +65,27 @@ test('marches: three to five gated encounters, left to right without gaps, with 
   }
 });
 
-test('marches: every ledge can be reached by a hero who jumps once at a time', () => {
+test('the Vigil: one arena between two walls, six to eight minutes of it, more graves as the night goes on, and no bell to walk to', () => {
+  const vigils = all.filter((m) => m.type === 'vigil');
+  assert.equal(vigils.length, 1);
+  const [m] = vigils;
+  assert.equal(m.end, undefined);
+  assert.equal(m.zones.length, 1);
+  const [z] = m.zones;
+  assert.equal(z.lock.type, 'holdout');
+  assert.ok(z.lock.seconds >= 6 * 60 && z.lock.seconds <= 8 * 60, `${z.lock.seconds} s`);
+  assert.ok(m.start.x > z.x0 + 1000 && m.start.x < z.x1 - 1000, 'it starts in the middle');
+  const starts = z.phases.map((p) => p.from);
+  assert.deepEqual(starts, [...starts].sort((a, b) => a - b));
+  assert.ok(starts[0] > 0 && starts.at(-1) < z.lock.seconds);
+  assert.ok(z.phases.every((p, i) => p.tollSize > (i ? z.phases[i - 1] : z).tollSize), 'every watch rings in more of them');
+  for (let n = 0; n <= z.phases.length; n++) assert.ok(z.spawners.some((s) => (s.phase || 0) === n), `watch ${n + 1} opens a grave`);
+});
+
+test('missions: every ledge can be reached by a hero who jumps once at a time', () => {
   const JUMP = 150; // px: a level-1 hero clears 161
   const ACROSS = 190;
-  for (const m of marches) {
+  for (const m of all) {
     const reached = new Set();
     const surfaces = [{ x: 0, y: m.groundY, w: m.width }, ...m.platforms];
     let grew = true;

@@ -67,6 +67,26 @@ const LIGHTS = {
     hills: ['#3b486d', '#2d3b5a', '#25354a'], tree: '#23362b',
     grade: { vignette: 0.42 },
   },
+  // Everything is painted for the minute the sun comes up (sky.disc is its colour). `night` is what lies over that until then: a sky of its own,
+  // and a veil multiplied into the picture. The renderer thins both as the mission's clock runs down.
+  [LIGHT.DAWN]: {
+    light: {
+      dir: [-0.86, -0.5], keyCol: '#ffcf94', keyAmt: 0.62, shadowCol: '#262852', shadowAmt: 0.64, amb: '#efe4ea', bounce: ['#c79aa8', 0.14],
+      farCol: '#23264c', farAmt: 0.5,
+      cast: { col: '#141631', alpha: 0.5, blur: 1.6, dist: 1.7 },
+      ground: { col: '#14152e', alpha: 0.55, blur: 1.5, flat: 0.15, shear: 1.7, passes: 1 },
+      rim: { dir: [-0.7, -0.71], col: '#ffdcae', amt: 0.72, w: 0.32, px: 1.1 },
+    },
+    sky: {
+      top: '#3f6199', high: '#8097bf', mid: '#eab094', low: '#ffd590', sun: [0.12, 0.86, '#ffa64e', 0.8],
+      cloudLit: '#ffcb94', cloudMid: '#a58ba2', cloudDark: '#5a5a84', cover: 0.56,
+      moon: { col: '#f4ecd2', amt: 0.8, halo: 0.22 }, stars: 6, disc: '#fff8dc',
+    },
+    night: { top: '#0a1029', high: '#141f42', mid: '#26315a', low: '#4a4a70', sun: [-0.1, 1.05, '#7d5f80', 0.4], stars: 130, veil: '#98a4da' },
+    air: { haze: '#f3cda8', far: '#98a0b8', amt: 0.5, mist: 0.5, glow: 1 },
+    hills: ['#76869a', '#5f8062', '#4d7242'], tree: '#23362b',
+    grade: { vignette: 0.3 },
+  },
 };
 
 const freeze = (o) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze); } return o; };

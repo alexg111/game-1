@@ -54,6 +54,12 @@ export function crowdCap(H) {
   return TUNING.crowd.base + TUNING.crowd.perExtraHero * (Math.max(1, heroes) - 1);
 }
 
+/** The active zone as it is in its present phase, or undefined past the last one. */
+function zoneNow(H) {
+  const z = H.zones[H.director.zone];
+  return z && z.phases[z.phase];
+}
+
 /** The short beats of a holdout zone whose timer is running, or null for the normal pace. */
 function holdoutPace(H) {
   const z = H.zones[H.director.zone];
@@ -119,7 +125,7 @@ function stepSpawners(H, zone, cap) {
 /** Ring the bell: a wave arrives from both sides over the next few seconds. */
 export function startToll(H) {
   const d = H.director;
-  const zone = H.mission.zones[d.zone];
+  const zone = zoneNow(H);
   let heroes = 0;
   for (const s of H.heroes) if (!s.out) heroes++;
   d.beat = BEAT.TOLL;
@@ -149,7 +155,7 @@ function startBreather(H, zone) {
 /** Advance the beats of the active zone one tick. */
 export function stepDirector(H) {
   const d = H.director;
-  const zone = H.mission.zones[d.zone];
+  const zone = zoneNow(H);
   if (!zone) {
     d.beat = BEAT.BREATHER; // every gate is open: nothing more comes
     d.tollIn = null;
@@ -174,7 +180,7 @@ export function stepDirector(H) {
         spawnArrival(H, zone, d.side, 'trickle');
       }
     }
-    const length = pace ? pace.build : d.buildLen;
+    const length = zone.build || (pace ? pace.build : d.buildLen);
     if (d.beatT >= length) startToll(H);
     else d.tollIn = length - d.beatT;
   } else if (d.beat === BEAT.TOLL) {
@@ -195,7 +201,7 @@ export function stepDirector(H) {
     const max = pace ? pace.tollMax : D.tollMax;
     if ((cleared && d.beatT >= min) || d.beatT >= max) startBreather(H, zone);
   } else {
-    const length = pace ? pace.breather : D.breather;
+    const length = zone.breather || (pace ? pace.breather : D.breather);
     if (d.beatT >= length) {
       d.cycle += 1;
       d.buildLen = buildLength(d.cycle);

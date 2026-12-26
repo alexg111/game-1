@@ -14,7 +14,7 @@ export function mountResults(ctx, { summary }) {
   const { host, state } = ctx;
   const view = resultsView(summary);
   const mission = (summary && summary.mission) || (host.missions && host.missions[view.missionId]) || null;
-  const words = outcome(view);
+  const words = outcome(view, mission ? mission.type : '');
   const opening = words.title.split(' ', view.won ? 2 : 1).join(' '); // set in red
 
   const back = button('Back to camp', {

@@ -14,6 +14,7 @@ import { TAU } from './shapes.js';
 import { num } from './util.js';
 import { clamp, fbm, hash, rng, smooth } from './art/rand.js';
 import { mix, rgb, rgba } from './art/color.js';
+import { glow } from './art/paint.js';
 import { pattern } from './art/tex.js';
 
 const DENSE = 1; // most device pixels baked per view pixel
@@ -27,13 +28,15 @@ const MOON_X = 1150;
 const MOON_Y = 152;
 const MOON_R = 46;
 const MOON_PARALLAX = 0.02;
+const SUN_X = 190;
+const SUN_Y = 392; // where it has got to when the night is over: just clear of the farthest hills
+const SUN_RISE = 210; // how far below that it was at the start
 
 /**
  * The clear sky: a gradient, warmer toward the sun, and stars where it is dark enough for them. Worked out pixel by
  * pixel, because the browser's own gradients are dithered in a pattern that shows once they are stretched.
  */
-function bakeSky(kit) {
-  const { sky } = kit.K.level;
+function bakeSky(sky) {
   const w = VIEW_W * SKY_Q;
   const h = Math.round(HORIZON * SKY_Q);
   const img = makeCanvas(w, h);
@@ -414,6 +417,13 @@ export function createBackdrop() {
   const clouds = (g) => cached(g, 'bd|clouds', () => bakeClouds(g.kit));
   const moonSprite = (g, awake) => { const r = g.kit.K.level.sky.moon.halo > 0.2 ? MOON_R * 3.6 : MOON_R + 2; return g.sprite(`bd|moon${awake}`, -r, -r, r, r, (c) => drawMoon(c, g.kit, awake)); };
 
+  const sunSprite = (g) => g.sprite('bd|sun', -190, -190, 190, 190, (c) => {
+    const { disc, sun } = g.kit.K.level.sky;
+    glow(c, 0, 0, 190, sun[2], 0.9, 'source-over');
+    glow(c, 0, 0, 60, disc, 0.9);
+    c.fillStyle = disc; c.beginPath(); c.arc(0, 0, 27, 0, TAU); c.fill();
+  });
+
   /** One tile of hills, baked a little coarser than the screen: it is a long way off. */
   function hillTile(g, li, seed, i) {
     return cached(g, `bd|hill${li}|${seed}|${i}`, () => {
@@ -429,7 +439,8 @@ export function createBackdrop() {
   }
 
   const enlarged = (g, key, small, w, h) => cached(g, key, () => { const D = Math.min(g.S, DENSE); return enlarge(small, w * D, h * D); });
-  const skyPicture = (g) => g.cache.get('bd|sky') || enlarged(g, 'bd|sky', bakeSky(g.kit), VIEW_W, HORIZON);
+  const skyPicture = (g) => g.cache.get('bd|sky') || enlarged(g, 'bd|sky', bakeSky(g.kit.K.level.sky), VIEW_W, HORIZON);
+  const nightPicture = (g) => g.cache.get('bd|sky|night') || enlarged(g, 'bd|sky|night', bakeSky(g.kit.K.level.night), VIEW_W, HORIZON);
   function cloudPicture(g) {
     const done = g.cache.get('bd|sky|clouds');
     if (done) return done;
@@ -449,7 +460,7 @@ export function createBackdrop() {
     startle() { wake = 1.7; },
 
     warm(g, mission) {
-      const jobs = [() => { skyPicture(g); }, () => { moonSprite(g, 0); moonSprite(g, 1); }];
+      const jobs = [() => { skyPicture(g); if (g.kit.K.level.night) nightPicture(g); if (g.kit.K.level.sky.disc) sunSprite(g); }, () => { moonSprite(g, 0); moonSprite(g, 1); }];
       if (g.kit.K.level.air.mist > 0) jobs.push(() => { cached(g, 'bd|mist', () => bakeMist(g.kit)); });
       const strip = clouds(g);
       for (let i = strip.jobs.length; i > 0; i--) jobs.push(() => { if (strip.jobs.length) strip.jobs.shift()(); });
@@ -466,8 +477,9 @@ export function createBackdrop() {
      * @param mission MissionDef (for the seed)
      * @param lbx,lby device position of the view's top-left corner
      * @param shx,shy screen shake in device pixels (far layers take less of it)
+     * @param {number} [day] under a light that has a night: how much of it is over, 0..1
      */
-    draw(g, camX, mission, dt, lbx, lby, shx, shy) {
+    draw(g, camX, mission, dt, lbx, lby, shx, shy, day = 1) {
       const seed = seedOf(mission);
       wake = Math.max(0, wake - dt);
       const { ctx, S } = g;
@@ -478,6 +490,12 @@ export function createBackdrop() {
       ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       g.origin(lbx, lby);
       ctx.drawImage(skyPicture(g), lbx, lby, Math.round(VIEW_W * S), Math.round(HORIZON * S));
+      if (day < 1) {
+        ctx.globalAlpha = 1 - day;
+        ctx.drawImage(nightPicture(g), lbx, lby, Math.round(VIEW_W * S), Math.round(HORIZON * S));
+        ctx.globalAlpha = 1;
+      }
+      if (sky.disc) g.blit(sunSprite(g), SUN_X - camX * MOON_PARALLAX, SUN_Y + SUN_RISE * (1 - day));
       g.blit(moonSprite(g, wake > 0 ? 1 : 0), MOON_X - camX * MOON_PARALLAX, MOON_Y);
       strip(g, cloudPicture(g), camX * CLOUD_PARALLAX + g.t * CLOUD_DRIFT, 0, CLOUD_W, HORIZON);
 

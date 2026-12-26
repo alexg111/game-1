@@ -47,7 +47,17 @@ function lockOf(ev, view) {
   if (zone) return zone.lock ? zone.lock.type : 'graves';
   return view.hud && view.hud.objective && view.hud.objective.lock;
 }
-const COMPLETE_LINES = ['CRACK! That is the bell done.', 'It will not be missed.'];
+const COMPLETE_LINES = table({
+  march: ['CRACK! That is the bell done.', 'It will not be missed.'],
+  vigil: ['Good morning.', 'They have all gone back to bed. You may not.'],
+});
+const completeLines = (view) => COMPLETE_LINES[view.mission && view.mission.type] || COMPLETE_LINES.march;
+/** What is said as each watch of a Vigil after the first begins. */
+const WATCH_LINES = [
+  ['The second watch.', 'The first lot have told their friends.'],
+  ['The small hours.', 'Nothing good has ever happened in them.'],
+  ['Nearly dawn.', 'They have noticed too.'],
+];
 const FAILED_LINES = ['And down you go.', 'The bell, meanwhile, is fine.'];
 const CHAMPION_LINES = ['Here it comes.', 'It does not look reasonable.'];
 
@@ -122,6 +132,7 @@ export function createHud() {
   let ribbon = ''; // sprite key of the last banner drawn: only one is kept
   let tolls = 0;
   let lastState = MISSION_STATE.PLAYING;
+  let watch = 0; // how many watches of a Vigil have been announced
   let championHere = false; // the slay target has appeared (its health is known)
   let lastMission = null;
   let lastT = 0;
@@ -138,7 +149,7 @@ export function createHud() {
     else if (ev.type === FX.GATE_OPEN) show('gate', GATE_LINES[lockOf(ev, view)] || GATE_LINES.graves);
     else if (ev.type === FX.MISSION_END) {
       if (ev.kind === MISSION_STATE.FAILED) show('failed', FAILED_LINES, Infinity);
-      else show('complete', COMPLETE_LINES, Infinity);
+      else show('complete', completeLines(view), Infinity);
     }
   }
 
@@ -194,7 +205,7 @@ export function createHud() {
     const vt = num(view.t, lastT);
     if (view.mission !== lastMission || vt < lastT - 0.25) { // a new mission, or the same one started again: start clean
       lastMission = view.mission; banner = null; tolls = 0; lastStep = -1; shownHp = -1; lastGold = -1; windsMax = 0;
-      lastObjective = ''; championHere = false; lastState = MISSION_STATE.PLAYING;
+      lastObjective = ''; championHere = false; watch = 0; lastState = MISSION_STATE.PLAYING;
     }
     lastT = vt;
     if (banner) { banner.age += dt; if (banner.age > banner.hold + 0.25) banner = null; }
@@ -209,7 +220,7 @@ export function createHud() {
     const over = state === MISSION_STATE.COMPLETE || state === MISSION_STATE.FAILED;
     if (!over && banner && banner.hold === Infinity) banner = null;
     if (state !== lastState) {
-      if (state === MISSION_STATE.COMPLETE) show('complete', COMPLETE_LINES, Infinity);
+      if (state === MISSION_STATE.COMPLETE) show('complete', completeLines(view), Infinity);
       else if (state === MISSION_STATE.FAILED) show('failed', FAILED_LINES, Infinity);
       lastState = state;
     }
@@ -284,7 +295,14 @@ export function createHud() {
     if (o.gateOpen) text = 'Gate open. Onward.';
     else if (lock === 'holdout') {
       const left = num(o.timeLeft, 0);
-      text = `Hold out: ${clock(left)}`;
+      const vigil = mission.type === 'vigil';
+      text = vigil ? `Dawn in ${clock(left)}` : `Hold out: ${clock(left)}`;
+      if (vigil) {
+        const zone = list(mission.zones)[0] || {};
+        const begun = list(zone.phases).filter((p) => p && zone.lock.seconds - left >= p.from).length;
+        if (begun > watch && WATCH_LINES[begun - 1]) show('watch', WATCH_LINES[begun - 1]);
+        watch = begun;
+      }
       urgent = left > 0 && left <= URGENT;
     } else if (lock === 'slay') {
       // the target is known from the start; its health is null until it has appeared

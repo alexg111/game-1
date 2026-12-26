@@ -5,7 +5,7 @@
 import { VIEW_H, VIEW_W } from '../../shared/contracts.js';
 import { GROUND_SCREEN_Y as FLOOR } from '../camera.js';
 import { enlarge, makeCanvas } from '../sprites.js';
-import { rgb } from './color.js';
+import { mix, rgb } from './color.js';
 import { clamp, hash } from './rand.js';
 
 const Q = 0.25; // size it is baked at
@@ -45,8 +45,11 @@ function bakeAir(kit) {
   return img;
 }
 
-/** Call with the origin at the view's top-left corner. */
-export function drawAir(g) {
+/**
+ * Call with the origin at the view's top-left corner.
+ * @param {number} [day] under a light that has a night (art/style.js): how much of it is over, 0..1
+ */
+export function drawAir(g, day = 1) {
   let img = g.cache.get('air');
   if (!img) {
     const D = Math.min(g.S, 1);
@@ -55,4 +58,10 @@ export function drawAir(g) {
   }
   g.dev();
   g.ctx.drawImage(img, g.ox, g.oy, Math.round(VIEW_W * g.S), Math.round(VIEW_H * g.S));
+  const { night } = g.kit.K.level;
+  if (!night || day >= 1) return;
+  g.ctx.globalCompositeOperation = 'multiply';
+  g.ctx.fillStyle = mix(night.veil, '#ffffff', day);
+  g.ctx.fillRect(g.ox, g.oy, Math.round(VIEW_W * g.S), Math.round(VIEW_H * g.S));
+  g.ctx.globalCompositeOperation = 'source-over';
 }

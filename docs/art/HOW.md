@@ -12,6 +12,9 @@ with Canvas 2D, once, into sprites; the game then only copies sprites.
 - `g.light(name)` switches kits and drops every sprite, because a sprite is baked under a light. Never keep a kit in
   a module variable.
 - A new hour is a new entry in `LIGHTS` and in `LIGHT`. Nothing else should need to know.
+- The dawn is painted for the minute the sun comes up. Its `night` (a second sky, and a colour multiplied into the
+  picture in `art/air.js`) lies over that and thins as a holdout's clock runs down: `dayOf` in `renderer.js`. So one
+  set of sprites serves the whole night.
 
 ## The painter
 

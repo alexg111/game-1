@@ -66,7 +66,7 @@ export function missionsTab(camp) {
     const faction = enemies.FACTIONS ? enemies.FACTIONS[mission.faction] : null;
     const goals = Array.isArray(mission.stars) ? mission.stars.filter((n) => Number.isFinite(n)) : [];
     const facts = [
-      encounterLine(missionLocks(mission)),
+      encounterLine(missionLocks(mission), mission.type),
       faction ? `Against ${faction.name}. ${factionLine(faction)}`.trim() : '',
       goals.length > 0 ? `Stars at a score of ${sentenceList(goals.map((n) => whole(n)))}.` : '',
     ].filter(Boolean);
@@ -81,7 +81,7 @@ export function missionsTab(camp) {
           stars(record ? record.stars : 0),
           h('div', { class: 'bb-record-text' },
             h('span', { class: 'bb-record-best', text: record ? `Best score ${whole(record.bestScore)}` : 'Not finished yet' }),
-            h('span', { class: 'bb-muted', text: record ? `${titleCase(count(record.stars, 'star'))} so far.` : blocker ? missionShut(blocker, host.missions) : 'The bell is still up there.' }))),
+            h('span', { class: 'bb-muted', text: record ? `${titleCase(count(record.stars, 'star'))} so far.` : blocker ? missionShut(blocker, host.missions) : mission.type === 'vigil' ? 'Bring a cushion.' : 'The bell is still up there.' }))),
         h('div', null,
           button('Let\'s go!', { action: 'start-mission', kind: 'main', size: 'big', off: !ready, data: { mission: id }, onClick: (event) => start(id, event.currentTarget) }))));
   }

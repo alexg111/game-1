@@ -2,6 +2,7 @@
 //   graves  (the default): every spawner in the zone is destroyed
 //   holdout: the heroes last `seconds` once one of them is well inside the zone
 //   slay:    the heroes kill the champion that appears when one of them passes the middle of the zone
+// An encounter can change as it goes on: see `phases` on a zone in shared/contracts.js.
 // With holdout and slay the zone's spawners are optional: closing them only slows the flood, and any still
 // standing when the lock is met go dormant at once, for no reward.
 
@@ -17,8 +18,18 @@ const T = TUNING;
 export function createZoneStates(mission) {
   return mission.zones.map((z) => {
     const lock = z.lock || { type: 'graves' };
-    return { lock, started: false, met: false, timeLeft: lock.type === 'holdout' ? lock.seconds : 0, champion: null, slain: false };
+    const phases = [z, ...(z.phases || []).map((p) => ({ ...z, ...p }))]; // the zone as it is in each phase
+    return { lock, phases, phase: 0, started: false, met: false, timeLeft: lock.type === 'holdout' ? lock.seconds : 0, champion: null, slain: false };
   });
+}
+
+/** Move an encounter on to its next phase if that one's time has come. */
+function stepPhase(H, index) {
+  const z = H.zones[index];
+  const next = z.phases[z.phase + 1];
+  if (!next || z.lock.seconds - z.timeLeft < next.from) return;
+  z.phase += 1;
+  H.openGraves(index, z.phase);
 }
 
 /** The lock of a zone is met: open its gate. Spawners that were optional go dormant, unrewarded. */
@@ -81,6 +92,7 @@ export function stepLocks(H) {
           if (z.started && H.spawning && H.director.zone === i && H.director.beat !== BEAT.TOLL) startToll(H);
         } else {
           z.timeLeft -= H.dt;
+          stepPhase(H, i);
           if (z.timeLeft <= 1e-9) {
             z.timeLeft = 0;
             meetLock(H, i);

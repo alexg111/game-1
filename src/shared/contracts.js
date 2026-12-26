@@ -23,7 +23,7 @@ export const SLOT = Object.freeze({
 export const RARITY = Object.freeze(['common', 'fine', 'rare', 'epic', 'legendary']); // index is the rarity number
 export const PICKUP = Object.freeze({ GOLD: 'gold', FOOD: 'food', ITEM: 'item', CHARGE: 'charge', MOTE: 'mote' });
 export const BEAT = Object.freeze({ BUILD: 'build', TOLL: 'toll', BREATHER: 'breather' });
-export const LIGHT = Object.freeze({ AFTERNOON: 'afternoon', BLUE_HOUR: 'blueHour' }); // the hour a mission is drawn at: a low sun, or dusk with a moon and lamps lit
+export const LIGHT = Object.freeze({ AFTERNOON: 'afternoon', BLUE_HOUR: 'blueHour', DAWN: 'dawn' }); // the hour a mission is drawn at: a low sun, dusk with a moon and lamps lit, or a night that turns into morning as a holdout's clock runs down
 export const MISSION_STATE = Object.freeze({ PLAYING: 'playing', COMPLETE: 'complete', FAILED: 'failed' });
 
 // Discrete things the renderer and audio react to. Emitted hero-side in ViewState.events.
@@ -231,6 +231,17 @@ export const FX = Object.freeze({
  */
 
 /**
+ * How an encounter changes as it goes on. Phase 0 is the zone as written; `phases` lists the ones after it, in order,
+ * and whatever a phase does not mention stays as the zone has it.
+ * @typedef {Object} ZonePhase
+ * @property {number} [from]      holdout: seconds into it at which the phase begins
+ * @property {Object<string,number>} [mix]
+ * @property {number} [tollSize]
+ * @property {number} [build]
+ * @property {number} [breather]
+ */
+
+/**
  * @typedef {Object} MissionDef
  * @property {string} id
  * @property {string} name
@@ -242,9 +253,9 @@ export const FX = Object.freeze({
  * @property {number} width       px
  * @property {number} groundY     y of the ground surface; solid everywhere below it
  * @property {{x:number,y:number,w:number,h:number,oneWay:boolean}[]} platforms  (x, y) is the top-left corner
- * @property {{x0:number, x1:number, spawners:{x:number,y:number}[], mix:Object<string,number>, tollSize:number, lock?:ZoneLock}[]} zones  a gate stands at each zone's x1 until the zone's lock is met
+ * @property {{x0:number, x1:number, spawners:{x:number, y:number, phase?:number}[], mix:Object<string,number>, tollSize:number, build?:number, breather?:number, lock?:ZoneLock, phases?:ZonePhase[]}[]} zones  a gate stands at each zone's x1 until the zone's lock is met. A spawner with a phase opens when the zone reaches it. build and breather: seconds, in place of the usual beats
  * @property {{x:number}} start
- * @property {{x:number}} end     reaching it after the last gate completes the mission
+ * @property {{x:number}} [end]   reaching it after the last gate completes the mission; without one the mission is complete as soon as that gate opens
  * @property {number[]} stars     score needed for 1, 2 and 3 stars
  * @property {number} [needsStars]  stars needed from the realm's other missions before this one opens
  * @property {{theme:string, seed:number, light?:string}} decor  light: a LIGHT value, the afternoon when it is left out
