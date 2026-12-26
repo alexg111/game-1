@@ -38,6 +38,14 @@ async function open(name, options, classId) {
     shot: (what) => page.screenshot({ path: resolve(outDir, `${name}-${what}.png`) }),
     /** Every finger on the glass, as [id, x, y]; 'touchEnd' with none lifts them all. */
     fingers: (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) }),
+    /** A tenth of a second from `from` to `to` by the events' own clock, however busy the machine; the finger `held` stays down. */
+    async swipe(held, from, to) {
+      const at = Date.now() / 1000;
+      const send = (type, timestamp, ...points) => cdp.send('Input.dispatchTouchEvent', { type, timestamp, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
+      await send('touchStart', at, held, from);
+      await send('touchMove', at + 0.05, held, to);
+      await send('touchEnd', at + 0.1, to); // lifts only the finger it names
+    },
     shown: () => page.locator('#touch').isVisible(),
     hero: () => page.evaluate(() => { const { x, y, charge } = window.__bb.view.heroes[0]; return { x, y, charge, mode: window.__bb.run.stats.primary.mode }; }),
     /** What the simulation was told on every tick since the last call. */
@@ -61,7 +69,7 @@ async function open(name, options, classId) {
 
 async function phone(name, width, height) {
   const t = await open(name, { viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  const { page, wait, check, fingers, inputs } = t;
+  const { page, wait, check, fingers, inputs, swipe } = t;
   const centre = async (what) => { const r = await page.locator(`#touch ${what}`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
   const stick = [100, height - 90];
   const move = (id, dx, dy) => [id, stick[0] + dx, stick[1] + dy];
@@ -125,6 +133,22 @@ async function phone(name, width, height) {
   ticks = await inputs();
   check(ticks.at(-1).fire && ticks.at(-1).aimX < ticks.at(-1).x, 'dragging off Shoot aims');
   await fingers('touchEnd');
+
+  // the left thumb dodges while the right one goes on shooting: a swipe the other way from the aim
+  await wait(900);
+  await inputs();
+  await fingers('touchStart', [9, sx, sy]);
+  await wait(400);
+  await inputs();
+  await swipe([9, sx, sy], move(10, 0, 0), move(10, 70, 6));
+  await wait(150);
+  ticks = await inputs();
+  const dodges = ticks.filter((i) => i.dodge);
+  check(dodges.length === 1 && dodges[0].moveX === 1 && ticks.at(-1).x - ticks[0].x > 120, 'a swipe on the left dodges that way, once');
+  check(ticks.every((i) => i.fire && !i.jump) && (await t.hero()).charge > 0.5, 'and the shot is held all the while');
+  await t.shot('swipe');
+  await fingers('touchEnd');
+  await wait(100);
 
   const [vx, vy] = await centre('.shove');
   await inputs();
@@ -194,7 +218,7 @@ async function tower() {
   /** So much of the game's own time, and no more: a scripted finger is slow to react, the more so on a busy machine. */
   const play = async (ms) => { await page.evaluate((n) => { window.__left = n; }, Math.ceil(ms * 0.06)); await page.waitForFunction(() => window.__left === 0, null, { timeout: 60000, polling: 16 }); };
   const lean = async (dx, dy, ms) => { await fingers('touchStart', [1, ...stick]); await fingers('touchMove', [1, stick[0] + dx, stick[1] + dy]); await play(ms); await fingers('touchEnd'); };
-  const walkTo = async (x) => { for (let i = 0; i < 60; i++) { const off = x - (await hero()).x; if (Math.abs(off) < 22) return; await lean(off > 0 ? 50 : -50, 0, Math.min(400, Math.abs(off) * 2.4)); await play(100); } };
+  const walkTo = async (x) => { for (let i = 0; i < 60; i++) { const off = x - (await hero()).x; if (Math.abs(off) < 22) return; await lean(off > 0 ? 40 : -40, 0, Math.min(400, Math.abs(off) * 2.4)); await play(100); } };
   for (const [x, dx] of [[290, 0], [410, 45], [745, 45], [830, -45], [610, 0]]) { // the ledges of the first floor, from the ground up
     const from = (await hero()).y;
     for (let tries = 0; tries < 4 && (await hero()).y > from - 60; tries++) { await walkTo(x); await lean(dx, -55, 480); await play(500); }

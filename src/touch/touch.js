@@ -1,9 +1,11 @@
-// Thumbs to HeroInput, for phones. Browser only; the looks are in touch.css, the decisions in aim.js, jump.js and shoot.js.
-// Left half: a stick that appears under the thumb; up jumps, a tap jumps, down drops through a ledge.
+// Thumbs to HeroInput, for phones. Browser only; the looks are in touch.css, the decisions in aim.js, dodge.js, jump.js and shoot.js.
+// Left half: a stick that appears under the thumb; up jumps, a tap jumps, down drops through a ledge,
+// a quick swipe to a side dodges.
 // Right half: buttons. Shoot, or anywhere that is not another button: tap to shoot, hold to charge, drag to aim.
 import { abilityName, itemName } from '../render/names.js';
 import { createTrigger } from './shoot.js';
 import { createThumbAim } from './aim.js';
+import { swipe } from './dodge.js';
 import { createJump, onLedge, stickUp } from './jump.js';
 
 /** Is the player using fingers? It follows what was used last, so keyboard and mouse always work, whatever the device. */
@@ -35,6 +37,7 @@ export function createTouch(before, pause) {
   const held = {};
   const tapped = {}; // a press shorter than a frame still reaches one tick
   const sticks = { move: null, aim: null };
+  let swiped = 0; // -1 or 1 for one tick after a swipe
 
   const engaged = (s) => Math.hypot(s.dx, s.dy) > AIM_START;
   const place = (name) => {
@@ -51,6 +54,7 @@ export function createTouch(before, pause) {
     const { move, aim } = sticks;
     if (move && move.id === e.pointerId) {
       if (e.type === 'pointerup' && e.timeStamp - move.t < TAP_MS && Math.hypot(move.dx, move.dy) < TAP_PX) jump.tap();
+      if (e.type === 'pointerup') swiped = swipe(move.dx, move.dy, e.timeStamp - move.t, REACH);
       sticks.move = null;
       place('move');
     }
@@ -94,9 +98,11 @@ export function createTouch(before, pause) {
       if (move) move.up = up;
       const me = view.heroes.find((h) => h.id === view.me);
       const fire = trigger.read(me.charge);
+      const side = swiped;
+      swiped = 0;
       return {
-        moveX, down, interact: false, fire,
-        jump: jump.read(up) || (down && onLedge(view)), dodge: press('dodge'), shove: press('shove'), ability: press('ability'), heavy: press('heavy'),
+        moveX: side || moveX, down, interact: false, fire,
+        jump: jump.read(up) || (down && onLedge(view)), dodge: press('dodge') || side !== 0, shove: press('shove'), ability: press('ability'), heavy: press('heavy'),
         ...pick(view, stats, drag, moveX, !fire && me.charge === 0),
       };
     },
@@ -106,6 +112,7 @@ export function createTouch(before, pause) {
         pad.hidden = !playing;
         for (const b of BUTTONS) { held[b] = null; tapped[b] = false; $(b).classList.remove('on'); }
         for (const name of ['move', 'aim']) { sticks[name] = null; place(name); }
+        swiped = 0;
         trigger.release();
         $('shoot').classList.remove('on');
       }

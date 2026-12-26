@@ -26,7 +26,7 @@ Shapes and constants live in `src/shared/contracts.js`. Read both before writing
 | `src/game` | hero stats from class + level + talents + gear, item generator, drops, XP, merchant, save | game |
 | `src/render` | Canvas 2D renderer, art, effects, HUD, camera | render |
 | `src/ui` | camp screens (DOM), styles | ui |
-| `src/touch` | the phone's controls: `touch.js` and `touch.css` (fingers, buttons), `aim.js`, `jump.js`, `shoot.js` (what a thumb means; no DOM) | lead |
+| `src/touch` | the phone's controls: `touch.js` and `touch.css` (fingers, buttons), `aim.js`, `dodge.js`, `jump.js`, `shoot.js` (what a thumb means; no DOM) | lead |
 | `src/audio` | sound effects: `sounds.js` (every sound and the event that plays it, as data), `synth.js` (recipe to samples; no browser), `player.js` (Web Audio: how many at once, volume, starting and stopping) | lead |
 | `src/main.js`, `index.html` | boot, loop, input, scene switching | lead |
 | `test` | `sim-*.test.js`, `game-*.test.js`, `e2e/*` | each task its own files |

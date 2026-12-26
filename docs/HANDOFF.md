@@ -34,8 +34,8 @@ the blue hour, or a night that turns into morning).
 4. Models: the owner asked for builders to run on the latest Opus.
 5. "we may want to revisit the fervor concept. It needs careful balancing because it also blocks progression", then "It
    should be more forgiving to taking damage". Done: a hit no longer takes a step away (`docs/DECISIONS.md`, 78).
-6. "On mobile there's no way to keep shooting with right thumb and also dodge with right thumb." Not started: the way to
-   dodge on a phone is still to be agreed with the owner.
+6. "On mobile there's no way to keep shooting with right thumb and also dodge with right thumb." Done: a quick sideways
+   swipe of the left thumb dodges (`docs/DECISIONS.md`, 79). The owner's verdict on a real phone is open.
 
 ## Next steps, in order
 

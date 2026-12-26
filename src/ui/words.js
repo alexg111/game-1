@@ -20,15 +20,15 @@ export const CONTROLS = Object.freeze([
   { action: 'Pause', keys: [['Esc']] },
 ]);
 
-/** The same while the player is using fingers (touch/touch.js). Dodge and Shove are written on their buttons. */
+/** The same while the player is using fingers (touch/touch.js). Shove is written on its button, and so is Dodge, which has one as well. */
 export const TOUCH_CONTROLS = Object.freeze([
   { action: 'Move', keys: [['Drag left thumb']] },
   { action: 'Jump', keys: [['Tap it'], ['Push up']] },
   { action: 'Drop through a ledge', keys: [['Pull down']] },
-  { action: 'Shoot the nearest', keys: [['Tap Shoot']] },
-  { action: 'Bigger shot', keys: [['Hold Shoot']] },
-  { action: 'Aim yourself', keys: [['Drag from Shoot']] },
+  { action: 'Dodge', keys: [['Swipe sideways']] },
   { action: 'Heavy weapon', keys: [['Left of Dodge']] },
+  { action: 'Aim yourself', keys: [['Drag from Shoot']] },
+  { action: 'Shoot the nearest', keys: [['Tap Shoot']], note: 'hold for a bigger shot' },
   { action: 'Class ability', keys: [['Above Shoot']], note: 'ready at 100%' },
 ]);
 
