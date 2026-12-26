@@ -6,6 +6,7 @@ import { ENEMY } from '../shared/contracts.js';
 import { approach, clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMIES, SPAWNER } from '../data/enemies.js';
+import { surelySeen } from '../shared/view.js';
 import { moveBody } from './level.js';
 import { tickStatuses } from './statuses.js';
 import { stepElite } from './elites.js';
@@ -90,6 +91,15 @@ function rusher(H, e, target) {
   if (e.cd <= 0 && e.knockT <= 0 && Math.abs(dx) <= def.reach * far * 0.8 && dy <= def.reachDown && -dy <= def.reachUp * far * 0.7) setState(e, 'windup');
 }
 
+/**
+ * Is an enemy on the screen of the hero it is about to shoot at? Nobody shoots at a hero from out of sight. (A banner has
+ * no screen: anybody's will do.)
+ */
+export function onScreen(H, e, target) {
+  const eyes = 'reports' in target ? [target] : H.heroes;
+  return eyes.some((s) => surelySeen(H.mission, s.x, s.y, e.x, e.y - e.h / 2, e.def.inView));
+}
+
 /** The angle a shooter's shot would leave at, from its bow to its target's chest: what the renderer points the bow along. */
 function lineOfFire(e, dx, dy) {
   return Math.atan2(dy - 30 + e.h * 0.7, dx - e.facing * 14);
@@ -106,6 +116,7 @@ function shooter(H, e, target) {
     e.facing = dx >= 0 ? 1 : -1;
     e.aim = lineOfFire(e, dx, dy);
     if (e.stateT >= def.tell) {
+      if (!onScreen(H, e, target)) { setState(e, 'move'); return; } // the hero has gone: it lowers its bow
       H.fireShot(e, target);
       e.atk += 1;
       setState(e, 'attack');
@@ -119,12 +130,13 @@ function shooter(H, e, target) {
   }
   e.aim = null;
   e.facing = dx >= 0 ? 1 : -1;
+  const seen = onScreen(H, e, target);
   let dir = 0;
   if (d < def.holdMin) dir = -e.facing;
-  else if (d > def.holdMax) dir = e.facing;
+  else if (d > def.holdMax || !seen) dir = e.facing;
   walk(H, e, dir, e.speed);
   if (e.onGround && e.hitWall !== 0 && e.hitWall === dir && e.jumpCd <= 0) hop(H, e);
-  if (e.timer <= 0 && e.knockT <= 0 && d <= def.sightX && Math.abs(dy) <= def.sightY) {
+  if (e.timer <= 0 && e.knockT <= 0 && seen && Math.abs(dy) <= def.sightY) {
     if (H.t < (H.nextShot.get(target.id) || 0)) { // another archer has just had this turn: try again in a moment, not all at once
       e.timer = H.rng.range(0, def.shotGap);
       return;

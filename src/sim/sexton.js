@@ -8,7 +8,7 @@
 // Like every enemy he knows heroes only as the link reports them.
 
 import { ENEMY } from '../shared/contracts.js';
-import { setState, walk } from './enemy-ai.js';
+import { onScreen, setState, walk } from './enemy-ai.js';
 
 const REPERTOIRE = [['throw'], ['throw', 'under'], ['throw', 'under', 'ring']]; // by phase; the spade is always to hand
 
@@ -45,8 +45,9 @@ export function sexton(H, e, target) {
   const begin = (state) => { setState(e, state); e.last = state; e.done = false; };
   const rest = () => { setState(e, 'move'); e.cd = def.rest[phase]; };
   /** Once, `at` seconds into the state. */
-  const once = (at, act) => { if (!e.done && e.stateT >= at) { e.done = true; act(H, e, target); } };
-  if (phase > e.phase && e.state !== 'under' && e.state !== 'fuse') {
+  const once = (at, act) => { if (!e.done && e.stateT >= at) { e.done = true; if (onScreen(H, e, target)) act(H, e, target); } };
+  const seen = onScreen(H, e, target); // out of sight he only comes closer, over the boards or under them
+  if (phase > e.phase && seen && e.state !== 'under' && e.state !== 'fuse') {
     e.phase = phase;
     begin('ring');
   }
@@ -88,8 +89,8 @@ export function sexton(H, e, target) {
       walk(H, e, Math.abs(dx) > def.reach * 0.6 ? e.facing : 0, def.speedMin + (def.speedMax - def.speedMin) * (phase / 2));
       if (e.cd > 0) break;
       if (e.last !== 'windup' && Math.abs(dx) <= def.reach * 0.85 && Math.abs(target.y - e.y) <= def.reachUp) { begin('windup'); break; }
-      const choice = REPERTOIRE[phase].filter((s) => s !== e.last || REPERTOIRE[phase].length === 1);
-      begin(H.rng.pick(choice));
+      const choice = REPERTOIRE[phase].filter((s) => (s !== e.last || REPERTOIRE[phase].length === 1) && (seen || s === 'under'));
+      if (choice.length > 0) begin(H.rng.pick(choice));
     }
   }
 }

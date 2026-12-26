@@ -36,7 +36,7 @@ export const ENEMIES = Object.freeze({
   [ENEMY.SHOOTER]: Object.freeze({
     w: 26, h: 50, health: 20, speedMin: 100, speedMax: 120, accel: 1000, jumpSpeed: 820,
     hitH: 60,
-    holdMin: 350, holdMax: 500, sightX: 760, sightY: 420,
+    holdMin: 260, holdMax: 500, sightY: 420, inView: 50, // it walks in until it is this far inside the hero's screen, and shoots from nowhere else
     shotEvery: 3.2, shotGap: 1.2, tell: 0.4, shotSpeed: 380, shotDamage: 10, shotLife: 3.2, shotSize: 7, attackTime: 0.25,
     gold: 3, xp: 3, killPoints: 2, flies: false,
   }),
@@ -67,7 +67,7 @@ export const ENEMIES = Object.freeze({
   [ENEMY.SEXTON]: Object.freeze({
     w: 46, h: 120, hitW: 74, hitH: 172, lowH: 44, health: 1000, toughness: 0.2, noFreeze: true, speedMin: 95, speedMax: 140, accel: 900,
     rest: Object.freeze([1.5, 1.25, 1]), // seconds between one thing and the next, by phase
-    damage: 22, reach: 128, reachUp: 46, reachDown: 30, front: true, windup: 0.7, attackTime: 0.4, swingWindow: 0.16, heroKnock: 560,
+    damage: 22, reach: 128, reachUp: 46, reachDown: 30, front: true, inView: 50, windup: 0.7, attackTime: 0.4, swingWindow: 0.16, heroKnock: 560,
     clods: 5, clodFan: 0.62, clodSpeed: 400, clodDamage: 8, clodLife: 2.6, clodSize: 9, throwAt: 0.55, throwTime: 0.95,
     sink: 0.6, digSpeed: 420, digTime: 2.4, fuse: 0.85, blastRadius: 115, blastHero: 22, recover: 1.3,
     ringAt: 0.75, ringTime: 1.2, rippleSpeed: 400, rippleDamage: 12, rippleLife: 3.6, rippleSize: 18,

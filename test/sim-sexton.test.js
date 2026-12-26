@@ -122,3 +122,19 @@ test('sexton: only his hat shows while he digs, a shove does not move him, and f
   rig.run(20, () => { if (b.state === 'under' && b.stateT > 0.2 && low === null) low = rig.ctx.seen.enemyById.get(b.id).h; return rig.stand(-330)(); });
   assert.ok(low !== null && low < 50, `${low}`);
 });
+
+test('sexton: out of the hero\'s sight he throws and rings nothing, in any phase, but comes closer', () => {
+  for (const [share, digs] of [[1, false], [0.5, true], [0.2, true]]) {
+    const rig = meet();
+    const b = rig.boss();
+    b.hp = b.maxHp * share;
+    b.x = 1500;
+    const shots = rig.fx(FX.SHOT).length;
+    rig.states.length = 0;
+    const from = b.x;
+    rig.run(1.6, () => { rig.place(b.x - 700); if (rig.states.at(-1) !== b.state) rig.states.push(b.state); return null; });
+    assert.equal(rig.fx(FX.SHOT).length, shots, rig.states.join(' '));
+    assert.ok(b.x < from, `he comes: ${from} to ${b.x}`);
+    assert.ok(digs || !rig.states.includes('under'));
+  }
+});

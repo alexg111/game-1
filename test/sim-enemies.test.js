@@ -69,19 +69,44 @@ test('rusher: drops through a one-way platform to reach a hero below', () => {
   assert.ok(rig.h.hp < 100);
 });
 
-test('shooter: holds 350 to 500 px away', () => {
+test('shooter: comes in until the hero can see it, and keeps its distance', () => {
   const far = createRig({ stats: stats({ maxHealth: 1e6 }) });
+  far.place(2000);
   const a = far.spawn(ENEMY.SHOOTER, far.h.x + 950, GROUND);
-  far.run(6, () => { far.place(400); return null; });
-  const dFar = far.enemy(a).x - far.h.x;
-  assert.ok(dFar >= 345 && dFar <= 505, `closed in to ${dFar} px`);
+  let shots = 0;
+  far.run(12, () => {
+    far.place(2000);
+    const fired = far.fx(FX.SHOT).length;
+    if (fired > shots) assert.ok(far.enemy(a).x - far.h.x < 400, `shot from ${far.enemy(a).x - far.h.x} px away`);
+    shots = fired;
+    return null;
+  });
+  assert.ok(shots > 0, 'it shoots once it is there');
 
   const near = createRig({ stats: stats({ maxHealth: 1e6 }) });
   near.place(2000);
   const b = near.spawn(ENEMY.SHOOTER, near.h.x + 120, GROUND);
   near.run(4, () => { near.place(2000); return null; });
   const dNear = near.enemy(b).x - near.h.x;
-  assert.ok(dNear >= 345 && dNear <= 505, `backed off to ${dNear} px`);
+  assert.ok(dNear >= 255 && dNear <= 400, `backed off to ${dNear} px`);
+});
+
+test('shooter: lowers its bow when the hero gets out of sight while it draws', () => {
+  const rig = createRig({ stats: stats({ maxHealth: 1e6 }) });
+  rig.place(2000);
+  const id = rig.spawn(ENEMY.SHOOTER, 2360, GROUND);
+  until(rig, 5, () => { rig.place(2000); return rig.enemy(id).state === 'windup'; });
+  assert.equal(rig.enemy(id).state, 'windup');
+  rig.run(1, () => { rig.place(1500); return null; });
+  assert.equal(rig.fx(FX.SHOT).length, 0);
+});
+
+test('shooter: at the end of the world the screen shows more to one side, and it may shoot from further', () => {
+  const rig = createRig({ stats: stats({ maxHealth: 1e6 }) });
+  rig.place(30);
+  const id = rig.spawn(ENEMY.SHOOTER, 520, GROUND);
+  until(rig, 5, () => { rig.place(30); return rig.fx(FX.SHOT).length > 0; });
+  assert.ok(rig.fx(FX.SHOT).length > 0 && rig.enemy(id).x - rig.h.x > 450, `from ${rig.enemy(id).x - rig.h.x} px`);
 });
 
 test('shooter: fires a slow, visible shot about every 3.2 s after a 0.4 s tell, for 10 damage', () => {

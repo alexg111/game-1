@@ -39,7 +39,7 @@ v1 is the solo game; online co-op is the first big update after it (`docs/DECISI
 plan doc's Build briefs tab.
 
 1. The first mission is settled for now (`docs/DECISIONS.md`, 34 and 35): the owner chose a closer camera (`ZOOM` in
-   `src/render/camera.js`) and is content with its length; both may be revisited. The frame rate on a real laptop is
+   `src/shared/view.js`) and is content with its length; both may be revisited. The frame rate on a real laptop is
    still to be measured. It runs well on the owner's phone.
 2. Sound effects (Brief 3) are built, by numbers and not by ear. The owner's verdict on them, on a real iPhone, is open.
 3. Content to v1 (Brief 4). Its first batch, the rest of the Barrowfields, is built; the owner has not played it yet.
