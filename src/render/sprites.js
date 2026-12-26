@@ -109,7 +109,7 @@ const OFF = 30000; // far enough off the canvas that only a shape's shadow lands
 export function castShadow(s, S, K, foot = 0, flat = K.light.ground.flat) {
   const G = K.light.ground;
   const q = 0.5;
-  const shear = G.shear * (K.light.dir[0] < 0 ? 1 : -1);
+  const shear = G.shear * (flat / G.flat) * (K.light.dir[0] < 0 ? 1 : -1); // one laid flatter is shorter as well
   const pad = Math.ceil(G.blur * S * q * 1.5) + 2;
   // a point h above the ground lands shear * h along it and flat * h toward us
   const lean = shear * s.oy;
@@ -128,6 +128,7 @@ export function castShadow(s, S, K, foot = 0, flat = K.light.ground.flat) {
     c.fillStyle = g;
     c.fillRect(-foot, -foot, foot * 2, foot * 2);
   }
+  c.imageSmoothingQuality = 'high'; // squashed this far, thin bones would break into dashes
   c.shadowColor = rgba(G.col, G.alpha);
   c.shadowBlur = G.blur * S * q;
   c.shadowOffsetX = OFF;
