@@ -1,0 +1,35 @@
+// Every item base's picture: what paints it, by id. drawItemIcon (render/item-icons.js) puts them on canvases.
+// The painters work in whatever space suits the thing; here each is centred and scaled to fill the same box.
+
+import { kettleHelm } from './props.js';
+import * as weapons from './items-weapons.js';
+import * as worn from './items-worn.js';
+import * as trinkets from './items-trinkets.js';
+
+/** Side of the box every picture is painted in, with (0, 0) in the middle. */
+export const ITEM_BOX = 64;
+
+// how each one sits: the middle of what it paints, and the scale that fills the box
+const PLACED = {
+  shortbow: [0.8, 5.2, 1.08], hedgebow: [0, -0.4, 0.88], longbow: [-2.6, -2.3, 0.87], clatterbow: [-3.8, 3.6, 1],
+  handaxe: [4.2, 1.8, 1.22], hatchets: [-0.2, 4.4, 1.07], greataxe: [3.7, -0.2, 0.97], orchardfeller: [3.7, 1.8, 1.06],
+  firepot: [0.7, -0.9, 0.94], ballistabolt: [-2.2, 2.6, 0.92], thunderhorn: [-2.2, 1.4, 0.97], powderkeg: [0.7, -1.1, 0.97],
+  poachershood: [-1.1, 2, 0.93], tincirclet: [-0.2, -4.4, 1.12], kettlehelm: [-3.8, -1, 1.03],
+  quiltedcoat: [-0.2, 3.5, 0.99], ringmail: [-0.2, 1.2, 0.99], dentedplate: [-0.2, 0.9, 0.97],
+  courierboots: [0.7, 4.6, 1.16], greasedclogs: [0.7, 8.6, 0.98], millstoneboots: [2, 2.7, 1.12],
+  grasshoppercape: [-0.4, 4.1, 0.99], bedsheetcloak: [-0.2, 2.4, 0.95], swallowtailcloak: [-0.6, 4.7, 0.95],
+  sixthbutton: [0, -0.4, 1.12], marrowcharm: [-1.8, -0.6, 1], bramblebrooch: [-0.9, 0.6, 1.08],
+  magpiering: [0.2, 5.8, 0.98], drummersthimble: [0.4, -0.2, 1.04], larderkey: [1.8, 3.7, 1],
+};
+
+const place = (id, painter) => (c, kit) => {
+  const [x, y, k] = PLACED[id] || [0, 0, 1];
+  c.scale(k, k);
+  c.translate(-x, -y);
+  painter(c, kit);
+};
+
+/** Painters of (ctx, kit) by item base id. The kit is a figure's (KF): the parts of a thing shadow each other. */
+export const ITEM_ART = Object.freeze(Object.fromEntries(
+  Object.entries({ ...weapons, ...worn, ...trinkets, kettlehelm: kettleHelm }).map(([id, painter]) => [id, place(id, painter)]),
+));

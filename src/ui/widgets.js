@@ -76,9 +76,16 @@ export function itemTile(item, { press = true, fresh = false, off = false, sold 
   return node;
 }
 
+/** A line of what an item does. A bonus carries its sign out in front: green for more, red for less. */
+function itemLine(line) {
+  const sign = line[0];
+  if (sign !== '+' && sign !== '-') return h('li', { class: 'bb-item-line', text: line });
+  return h('li', { class: 'bb-item-line bb-is-bonus' }, h('span', { class: sign === '+' ? 'bb-plus' : 'bb-minus', text: sign }), h('span', { text: line.slice(1) }));
+}
+
 /**
- * An item written out as on the tone mockup: name in its rarity's colour, a line of small capitals, what
- * it does, a dashed rule, and the narrator's line.
+ * An item written out: its picture, its name, what it is in its rarity's colour, a rule, what it does, and the
+ * narrator's line.
  * @param {import('../shared/contracts.js').Item} item
  * @param {{worth?:Node|string|null, heading?:string}} [options]  `worth`: a closing line about gold
  */
@@ -90,8 +97,9 @@ export function itemCard(item, { worth = null, heading = 'h3' } = {}) {
       h('div', null,
         h(heading, { class: 'bb-item-name', text: info.name }),
         h('div', { class: 'bb-caps bb-item-meta', text: itemMeta(item) }))),
-    info.lines.length > 0 ? h('ul', { class: 'bb-item-lines' }, info.lines.map((line) => h('li', { text: line }))) : null,
-    info.flavor ? [h('hr', { class: 'bb-dash' }), h('p', { class: 'bb-item-flavor', text: info.flavor })] : null,
+    h('hr', { class: 'bb-rule' }),
+    info.lines.length > 0 ? h('ul', { class: 'bb-item-lines' }, info.lines.map(itemLine)) : null,
+    info.flavor ? h('p', { class: 'bb-item-flavor', text: info.flavor }) : null,
     worth ? h('div', { class: 'bb-item-worth' }, icon('coin'), worth) : null);
 }
 
@@ -136,7 +144,7 @@ export function stars(n, of = 3) {
 export function bar(share, label) {
   const pct = Math.round(Math.min(1, Math.max(0, Number(share) || 0)) * 100);
   return h('div', { class: 'bb-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct, 'aria-label': label },
-    h('div', { class: 'bb-bar-fill', style: `width:${pct}%`, 'data-empty': pct === 0 ? '1' : null }));
+    h('div', { class: 'bb-bar-fill', style: `width:${pct}%` }));
 }
 
 /** The controls, as key caps. */
