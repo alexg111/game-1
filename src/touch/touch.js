@@ -1,7 +1,9 @@
 // Thumbs to HeroInput, for phones. Browser only; the looks are in touch.css, the decisions in aim.js, dodge.js, jump.js and shoot.js.
 // Left half: a stick that appears under the thumb; up jumps, a tap jumps, down drops through a ledge,
 // a quick swipe to a side dodges.
-// Right half: buttons. Shoot, or anywhere that is not another button: tap to shoot, hold to charge, drag to aim.
+// Right half: buttons. Shoot, or anywhere that is not another button: tap to shoot, hold to keep shooting (or to draw back,
+// with a weapon that wants it), drag to aim.
+import { FX } from '../shared/contracts.js';
 import { abilityName, itemName } from '../render/names.js';
 import { createTrigger } from './shoot.js';
 import { createThumbAim } from './aim.js';
@@ -97,7 +99,7 @@ export function createTouch(before, pause) {
       if (up && !move.up) jump.flick();
       if (move) move.up = up;
       const me = view.heroes.find((h) => h.id === view.me);
-      const fire = trigger.read(me.charge);
+      const fire = trigger.read(me.charge > 0 || view.events.some((e) => e.type === FX.SHOT && e.hero === view.me));
       const side = swiped;
       swiped = 0;
       return {

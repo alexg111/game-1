@@ -41,14 +41,18 @@ const HEARD = [
   ['bow', { type: FX.SHOT, kind: 'shortbow', ...mine }],
   ['bow', { type: FX.SHOT, kind: 'clatterbow', ...mine }],
   ['axe', { type: FX.SHOT, kind: 'handaxe', ...mine }],
-  ['axe', { type: FX.SHOT, kind: 'orchardfeller', ...mine }],
+  ['axe', { type: FX.SHOT, kind: 'hatchets', ...mine }],
+  ['sweep', { type: FX.SHOT, kind: 'orchardfeller', ...mine }],
+  ['sweep', { type: FX.SHOT, kind: 'boathook', ...mine }],
+  ['knife', { type: FX.SHOT, kind: 'breadknives', ...mine }],
+  ['tome', { type: FX.SHOT, kind: 'unabridged', ...mine }],
   ['hammer', { type: FX.SHOT, kind: 'tentmallet', ...mine }],
   ['wand', { type: FX.SHOT, kind: 'tuningfork', ...mine }],
   ['staff', { type: FX.SHOT, kind: 'weathervane', ...mine }],
   ['censer', { type: FX.SHOT, kind: 'chapelcenser', ...mine }],
   ['javelin', { type: FX.SHOT, kind: 'churchrailing', ...mine }],
   ['dart', { type: FX.SHOT, kind: 'taverndarts', ...mine }],
-  ['harpoon', { type: FX.SHOT, kind: 'boathook', ...mine }],
+  ['harpoon', { type: FX.SHOT, kind: 'harpoon', ...mine }],
   ['shove', { type: FX.EXPLODE, kind: 'bulwark', r: 150, ...mine }],
   ['shove', { type: FX.EXPLODE, kind: 'anvilonastick', r: 115, ...mine }],
   ['shove', { type: FX.EXPLODE, kind: 'dive', r: 95, ...mine }],
@@ -97,7 +101,7 @@ test('an event nobody chose, an unknown one and a broken one are silent', () => 
   const { ctx, sound } = awake();
   sound.react([{ type: FX.LAND }, { type: FX.SPAWN, kind: 'rusher' }, { type: 'yodel' }, {}]);
   sound.react([{ type: FX.SHOT, kind: 'clod', x: 0, y: 0 }, { type: FX.SHOT, kind: 'ripple', x: 0, y: 0 }]); // the Sexton's: no bow
-  sound.react(['hazelwand', 'weathervane', 'pyre', 'rally', 'remark'].map((kind) => ({ type: FX.EXPLODE, kind, r: 40, ...mine }))); // a splash: whoever it hits is heard
+  sound.react(['hazelwand', 'weathervane', 'unabridged', 'pyre', 'rally', 'remark'].map((kind) => ({ type: FX.EXPLODE, kind, r: 40, ...mine }))); // a splash: whoever it hits is heard
   sound.react(undefined);
   assert.equal(ctx.started.length, 0);
 });

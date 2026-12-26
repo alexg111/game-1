@@ -48,7 +48,7 @@ Shapes and constants live in `src/shared/contracts.js`. Read both before writing
 
 - **Latest-state-wins.** Each side publishes one plain JSON-able state object several times a second. A newer state replaces an older one. States can arrive late or not at all.
 - **Things that must arrive ride as rolling lists.** Damage reports, deaths, enemy shots, explosions: each entry has a sequence number, and each published state repeats the recent entries (about 1 second's worth). The receiver applies every sequence number once.
-- **Shooter-side hits.** A hero's projectiles are simulated hero-side against the enemies that hero currently sees. A hit becomes a damage report `{enemyId, damage, element, elementPower, knockX, cause, crit, last, chill, pin}` (and where it came from and how long it stuns). The horde side applies it and decides deaths.
+- **Shooter-side hits.** A hero's projectiles are simulated hero-side against the enemies that hero currently sees. A hit becomes a damage report `{enemyId, damage, element, elementPower, knockX, cause, crit, last, chill, pin, barbs}` (and where it came from and how long it stuns). The horde side applies it and decides deaths.
 - **Victim-side damage.** The hero side decides whether an enemy swing, shot or explosion hurt its own hero, from what it sees. The horde side decides *that* an enemy swings (an attack counter on the enemy), fires (a shot entry) or explodes (an explosion entry).
 - **Per-hero loot.** When a hero side sees a death, it calls its `DropRoller` and spawns its own pickups. Every hero gets their own drops from every death.
 - **Heroes help each other through their states** (`src/sim/allies.js`). A hero publishes its auras, how far it taunts and its banner while one stands. Every hero side works out what that means for its own hero (damage, haste, cover, mending), its own auras and banner included, so nothing about them is different alone. The horde side reads the banner and the taunt when an enemy picks a target. Food shared by The Last Loaf goes to the other heroes as a rolling list, `gifts`, like everything that must arrive once.
@@ -133,7 +133,11 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Ground moves | dash as above; slide 340 px, low; sprint 60% faster for 1.5 s, the cooldown after it; blink 240 px at once; slam 3 x primary damage over 120 px; stomp 2.5 x primary on a head, and a bounce |
 | Air moves | an air jump at 0.92 of a jump; glide at 110 px/s; hover for 1.6 s in all; updraft at 1.25 times a jump, every 4 s; air dash as the dodge; dive at 620 by 900 px/s, 1.5 x primary over 95 px on landing |
 | Shove | reach 70 px, 4 damage, knockback 420 px/s, 0.6 s cooldown, turns hostile shots around |
-| Shortbow (level 1) | auto, straight, 10 damage, 0.22 s interval, 1100 px/s, 0.8 s life |
+| Primary weapons (level 1) | `src/data/items.js`: 28 of them, from 5 damage 8 times a second to 110 in one blow; a common enemy has 10 health. Every weapon also changes its owner's health, damage reduction or speed |
+| A hero's blow | 10, 10, 12 and 13 for the Fletcher, Reaver, Hexer and Warden: what abilities, moves and most perks go by, whatever is in the hand (`HeroStats.blow`) |
+| A swing | lands at once on whoever is in reach (speed x life + size) and inside its arc (`spread`), 1 + pierce of them; knocks hostile shots down; an extra projectile makes it 40% harder; one that comes back is worth half |
+| Barbs, burning ground | darts stay in for 3 s, at most 6 count, each for a share of its hit a second; a censer's cloud leaves a pool where it ends |
+| Chill | by how heavy the hit is against the hero's blow, from 0.4 to 2 times, so that a rapid weapon does not freeze everybody |
 | Volley | 2 s of falling arrows over 600 px ahead, 100 kill points to charge |
 | Whirl, Cataclysm | 3 s of strikes around the hero; 3 s of the weapon's element falling, 11 strikes a second over 540 px to each side, following the hero |
 | Bulwark | a banner for 8 s: half damage to heroes within 200 px, enemies within 620 px go for it, and a thump of 6 x primary damage over 220 px as it lands |
@@ -163,6 +167,7 @@ node test/e2e/ui-camp.mjs         # the camp screens: screenshots and click-thro
 node test/e2e/touch.mjs           # the touch controls on two sizes of phone, and handing over to keyboard and mouse
 node test/e2e/sound.mjs           # sound: every effect and a whole mission by numbers, mute, volume, going out of sight
 node tools/measure-campaign.mjs   # the realm played in order by a stand-in for a person: completion, length, downs, scores. Takes [seeds] [strict|weak] [classes, or class:branch, with commas]
+node tools/measure-weapons.mjs    # every primary weapon by itself, plain, played by the stand-in. Takes [seeds] [missions: 1,3,5] [a class, family or base, with commas] [strict|weak]
 node tools/measure-legendaries.mjs # what each legendary's power changes in one mission. Takes [seeds] [mission] [ids, with commas]
 node tools/serve.js 8080          # static server for the browser build and Playwright
 ```

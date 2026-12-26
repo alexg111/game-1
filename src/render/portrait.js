@@ -21,7 +21,7 @@ import { CLASS } from '../shared/contracts.js';
 import { rgba } from './art/color.js';
 import { kitFor } from './art/style.js';
 import { paintHero } from './heroes.js';
-import { familyOf } from './names.js';
+import { heldAs } from './names.js';
 import { makeCanvas } from './sprites.js';
 import { table } from './util.js';
 
@@ -53,8 +53,8 @@ const pictures = new Map(); // what is in it -> { img, mid: the middle of the fi
 const states = new WeakMap(); // canvas -> { w, h }
 
 /** The figure painted at `unit` pixels a unit, cut to what it covers. */
-function pictureOf(classId, family, pose, unit) {
-  const key = `${classId}|${family}|${pose}|${unit.toFixed(3)}`;
+function pictureOf(classId, held, pose, unit) {
+  const key = `${classId}|${held}|${pose}|${unit.toFixed(3)}`;
   let pic = pictures.get(key);
   if (pic) { pictures.delete(key); pictures.set(key, pic); return pic; } // the ones in use stay
   const kit = kitFor();
@@ -66,7 +66,7 @@ function pictureOf(classId, family, pose, unit) {
   const moving = pose === 'run' || pose === 'dodge' || pose === 'slide';
   const hero = {
     id: 0, classId, vx: moving ? 330 : 0, facing: 1, aim: 0, anim: pose, animT: pose === 'run' ? 0.1 : 1, // mid-stride; flat out when down
-    down: pose === 'down', firing: false, charge: 0, ability: null, look: { primary: family },
+    down: pose === 'down', firing: false, charge: 0, ability: null, look: { primary: held },
   };
   c.save();
   paintHero(c, kit, hero, HANDS[classId]);
@@ -139,7 +139,7 @@ export function drawPortrait(canvas, options) {
   const S = o.close ? Math.min(W, H) / span : Math.min((W * fit) / wide, (H * fit) / (bottom - top)); // canvas pixels a unit
   if (!(S > 0)) return;
   const over = Math.max(1, Math.ceil(FINE / S)); // painted this many times larger than shown
-  const pic = pictureOf(classId, familyOf(o.look && o.look.primary), pose, S * over);
+  const pic = pictureOf(classId, heldAs(o.look && o.look.primary), pose, S * over);
   const x = Math.round(W / 2 - pic.mid / over - (o.close ? S * closeX : 0));
   const y = Math.round(H / 2 - S * (o.close ? closeY : (top + bottom) / 2) - pic.ground / over);
   ctx.imageSmoothingEnabled = over > 1;

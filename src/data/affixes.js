@@ -45,7 +45,7 @@ const element = (id, prefix, suffix) => ({
  * @property {string} suffix      "... of Mild Peril"
  * @property {{stat:string, op:string, value?:*}[]} mods
  * @property {{stat:string, op:string, value?:*}[]} [heavyMods]  used instead of mods when the item is a heavy
- * @property {string} [not]       a WeaponSpec field: the bonus does not come up on a weapon that has any of it
+ * @property {(weapon:import('../shared/contracts.js').WeaponSpec) => boolean} [fits]  whether it is any use on a weapon; without one it always is
  */
 
 /** @type {Affix[]} */
@@ -67,11 +67,11 @@ export const AFFIXES = deepFreeze([
     mods: [{ stat: 'primary.pierce', op: 'add' }] },
   pct('critMult', 'offense', ['primary', 'helm', 'trinket'], 0.12, 0.24, 'Cutting', 'of Old Grudges',
     [{ stat: 'critMult', op: 'add' }]),
-  { id: 'ricochet', group: 'offense', slots: ['primary'], min: 1, max: 1, scale: 'step', step: 1, weight: 1, not: 'blastRadius',
+  { id: 'ricochet', group: 'offense', slots: ['primary'], min: 1, max: 1, scale: 'step', step: 1, weight: 1, fits: (w) => w.blastRadius === 0 && w.path !== 'swing',
     prefix: 'Bouncing', suffix: 'of Second Chances',
     mods: [{ stat: 'primary.ricochet', op: 'add' }] },
   pct('projectileSpeed', 'offense', ['primary'], 0.08, 0.16, 'Punctual', 'of Prompt Delivery',
-    [{ stat: 'primary.speed', op: 'pct' }]),
+    [{ stat: 'primary.speed', op: 'pct' }], { fits: (w) => w.path !== 'swing' }),
 
   // ---------------------------------------------------------------- element: one at most on an item. The first five are the elements
   // themselves, for a weapon; the rest strengthen whatever element there is, from somewhere else

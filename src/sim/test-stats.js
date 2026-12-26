@@ -6,6 +6,7 @@ import { NO_PERKS } from '../shared/contracts.js';
 const BASE = () => ({
   classId: '', level: 1, maxHealth: 100, damageReduction: 0, moveSpeed: 330, jumpSpeed: 880, airJumps: 0,
   groundMove: 'dash', airMove: 'none', dodgeCooldown: 0.9, critChance: 0.05, critMult: 2,
+  blow: undefined, // whatever the primary deals, so that a test need only say what its weapon does
   primary: null, heavy: null, ability: null,
   shoveDamage: 4, shoveKnockback: 420, slamPower: 1, fervorGain: 1, abilityGain: 1, pickupRadius: 110,
   goldFind: 1, xpGain: 1, foodFind: 1, healOnKill: 0, thorns: 0,
@@ -18,7 +19,7 @@ const BASE = () => ({
 const WEAPON = (over) => ({
   id: 'weapon', mode: 'auto', path: 'straight', damage: 10, interval: 0.22, count: 1, spread: 0, speed: 1100, gravity: 0,
   life: 0.8, pierce: 0, ricochet: 0, size: 4, knockback: 60, burstCount: 1, burstGap: 0, chargeTime: 0, chargeMult: 1,
-  blastRadius: 0, grow: 0, pull: 0, pin: 0, chill: 0, element: null, elementPower: 0, ...over,
+  blastRadius: 0, grow: 0, pull: 0, pin: 0, chill: 0, chop: 0, barbs: 0, trail: null, element: null, elementPower: 0, ...over,
 });
 
 const CLASSES = {

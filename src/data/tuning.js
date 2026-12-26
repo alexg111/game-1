@@ -66,6 +66,11 @@ export const TUNING = Object.freeze({
   pull: Object.freeze({ stop: 140, perPx: 2.6 }), // a harpoon leaves its target about this far away, clear of a burster's trigger
   pin: Object.freeze({ rest: 2 }), // an enemy cannot be pinned again for this long
   chargeWiden: 0.6, // how much wider a full charge makes a blast or a cloud
+  // near: whoever is this close is struck wherever the swing is aimed. extra: each projectile more than one makes a blow this much
+  // harder. back: what a swing that comes back is worth, `backAfter` seconds later. chopArc: how wide a thrown weapon chops, degrees
+  swing: Object.freeze({ near: 24, extra: 0.4, back: 0.5, backAfter: 0.16, chopArc: 110 }),
+  barbs: Object.freeze({ time: 3, max: 6 }), // how long they stay in, counted from the last, and how many count
+  chillWeight: Object.freeze([0.4, 2]), // a hit chills by how heavy it is against the hero's blow, between these
 
   heavy: Object.freeze({
     lobSpeed: 900,

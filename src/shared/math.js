@@ -17,5 +17,8 @@ export function circleHitsFeetBox(cx, cy, r, bx, by, bw, bh) {
   return dist2(cx, cy, nx, ny) <= r * r;
 }
 
-/** How far a weapon throws at level ground, px: something lobbed comes down before its time is up. @param {import('./contracts.js').WeaponSpec} w */
-export const weaponReach = (w) => (w.path === 'lob' ? (w.speed * w.speed) / w.gravity : w.speed * w.life);
+/** How far a weapon throws at level ground, or swings, px: something lobbed comes down before its time is up. @param {import('./contracts.js').WeaponSpec} w */
+export function weaponReach(w) {
+  if (w.path === 'lob') return (w.speed * w.speed) / w.gravity;
+  return w.speed * w.life + (w.path === 'swing' ? w.size : 0);
+}

@@ -116,7 +116,7 @@ export function buildView(ctx) {
       id: e.id, type: e.type, x: e.x, y: e.y, vx: e.vx, facing: e.facing,
       hp: e.max > 0 ? Math.max(0, Math.min(1, e.hp / e.max)) : 0,
       state: e.state, stateT: e.stateT + since, elite: e.elite,
-      burn: e.burn, frost: e.frost, shock: e.shock, blight: e.blight,
+      burn: e.burn, frost: e.frost, shock: e.shock, blight: e.blight, barbs: e.barbs,
       flash: e.hurtAt < 0 ? NEVER : t - e.hurtAt,
       scale: e.scale, shield: e.shield, champion: e.champion,
     };

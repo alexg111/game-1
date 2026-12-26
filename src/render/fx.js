@@ -37,7 +37,7 @@ export function createFx() {
     let h = heroInfo.get(id);
     if (!h) {
       if (heroInfo.size > 32) heroInfo.clear(); // a party is four; this is only a guard
-      h = { shot: -99, land: -99, hurt: -99, jump: -99, deed: null, deedAt: -99 };
+      h = { shot: -99, land: -99, hurt: -99, jump: -99, deed: null, deedAt: -99, swung: false, shots: 0 };
       heroInfo.set(id, h);
     }
     return h;
@@ -98,7 +98,7 @@ export function createFx() {
     }
     const el = burnOf(ev.element);
     const family = familyOf(ev.kind);
-    if (family === 'wand' || family === 'staff' || ev.kind === 'cataclysm' || ev.kind === 'pyre') { // spells burst without powder: no quake, and nobody hidden behind it
+    if (family === 'wand' || family === 'staff' || family === 'tome' || ev.kind === 'cataclysm' || ev.kind === 'pyre') { // spells burst without powder: no quake, and nobody hidden behind it
       if (family === 'wand') emit(`ball|${el}`, x, y, 0, 0, 0.3, r / 38, PUFF);
       else fx.blast(x, y, r * 0.86, el);
       ring(x, y, r * 0.3, r, 0.24, elementColor(el)[1], 3 + r / 28);
@@ -211,7 +211,16 @@ export function createFx() {
       case FX.KILL: killed(ev.kind, x, y); break;
       case FX.EXPLODE: exploded(ev, x, y, num(view.mission && view.mission.groundY, 600)); break;
       case FX.SHOT: // the hero's bow arm wants to know
-        if (ev.hero != null) info(ev.hero).shot = now;
+        if (ev.hero != null) {
+          const him = info(ev.hero);
+          him.shot = now;
+          him.swung = num(ev.arc) > 0;
+          him.shots += 1;
+        }
+        if (num(ev.arc) > 0) { // nothing leaves the hand: the air shows where it went
+          const h = heroOf(view, ev.hero);
+          if (h) fx.slash(num(h.x), num(h.y) - TUNING.hero.muzzleY, num(h.vx), num(h.vy), num(h.aim), clamp(num(ev.arc), 10, 360), clamp(num(ev.r, 100), 20, 400), elementColor(ev.element));
+        }
         if (familyOf(ev.kind) === 'censer') { // but a censer gives off more smoke than the one breath that counts
           const h = heroOf(view, ev.hero);
           const aim = h ? num(h.aim) : 0;
@@ -482,6 +491,8 @@ export function createFx() {
       out.sinceJump = h ? now - h.jump : 99;
       out.sinceDeed = h ? now - h.deedAt : 99;
       out.deed = h ? h.deed : null;
+      out.swung = h ? h.swung : false; // the last shot was a blow
+      out.shots = h ? h.shots : 0;
       return out;
     },
     /** Live counts, for tests and the gallery. */

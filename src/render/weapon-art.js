@@ -138,6 +138,63 @@ export function harpoonHeld(ctx, K) {
   harpoon(ctx, K);
 }
 
+/** A boat hook held by its pole, butt at (0, 0): a spike to push with and a hook to pull with, as fitted to boats. */
+export function boathook(ctx, K) {
+  const C = K.pal;
+  const P = new Path2D(); P.moveTo(0, 0); P.lineTo(-70, 0);
+  strand(ctx, K, P, mix(C.wood, C.woodOld, 0.35), 2.2, { dark: mix(C.woodOld, K.light.shadowCol, 0.55) });
+  for (const x of [-26, -27.4, -28.8, -30.2, -40, -41.4, -42.8]) { const w = new Path2D(); w.moveTo(x, -1.2); w.lineTo(x - 0.8, 1.2); strand(ctx, K, w, C.linen, 0.9); } // tarred twine, where the hands go
+  paint(ctx, K, rrect(-73, -1.8, 9, 3.6, 0.8), { col: C.brass, box: [-73, -1.8, -64, 1.8], kind: 'cyl', axis: 'x', tex: MAT.tin, gloss: 0.9, ao: 0.5, detail: (c) => { c.globalAlpha = 0.6; c.fillStyle = pattern(c, 'lichen', 0.12, 2, 5); c.fillRect(-74, -3, 11, 6); c.globalAlpha = 1; } });
+  const head = spline([[-72, -1.6, 0.2], [-78, -1.4], [-85.6, 0, 0.1], [-78, 1.4], [-74.4, 1.8], [-75.6, 5], [-73, 7.4], [-68.4, 6.6], [-66.4, 3.6, 0.1], [-67.2, 8.4], [-72.4, 10.8], [-78, 7.8], [-78.6, 2.6, 0.3], [-72, 1.6, 0.2]], true, 0.55);
+  paint(ctx, K, head, { col: C.iron, box: [-85.6, -1.7, -66, 10.9], kind: 'soft', tex: MAT.iron, gloss: 0.8, ao: 0.5, detail: (c) => rusty(c, K, [-86, -2, -65, 12], 0.8, 4, 1), over: (c) => { c.strokeStyle = rgba('#eef2f4', 0.6); c.lineWidth = 0.6; c.beginPath(); c.moveTo(-84.6, -0.2); c.lineTo(-76, -1); c.stroke(); } });
+}
+
+/** A bread knife held by its handle at (0, 0), its teeth down: longer than bread has ever needed. */
+export function breadKnife(ctx, K) {
+  const C = K.pal;
+  const teeth = [];
+  for (let x = -26; x < -5; x += 1.5) teeth.push([x, 2.5, 0.1], [x + 0.75, 1.7, 0.1]);
+  const P = spline([[-4.6, -1.6, 0.1], [-24, -1.8], [-28.4, -0.4], [-28, 1.8], ...teeth, [-4.6, 2, 0.1]], true, 0.3);
+  paint(ctx, K, P, { col: C.iron, box: [-28.4, -1.9, -4.6, 2.6], kind: 'cyl', axis: 'x', tex: MAT.iron, gloss: 1, ao: 0.4, detail: (c) => rusty(c, K, [-29, -3, -4, 3], 0.35, 2, 4), over: (c) => { c.strokeStyle = rgba('#f4f7f8', 0.8); c.lineWidth = 0.55; c.beginPath(); c.moveTo(-5, 1.5); c.lineTo(-26, 1.7); c.stroke(); } });
+  paint(ctx, K, rrect(-5.4, -2, 9.6, 4.2, 1.6), { col: C.wood, box: [-5.4, -2, 4.2, 2.2], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, ao: 0.5, detail: (c) => { c.fillStyle = C.brass; for (const x of [-3.4, 2.2]) { c.beginPath(); c.arc(x, 0, 0.6, 0, Math.PI * 2); c.fill(); } } });
+}
+
+/** A toasting fork, its handle's end at (0, 0): a yard and a half of twisted iron, and what was for breakfast. */
+export function toastingFork(ctx, K) {
+  const C = K.pal;
+  const S = new Path2D(); S.moveTo(-12, 0); S.lineTo(-62, 0);
+  strand(ctx, K, S, C.iron, 1.8, { dark: mix(C.ironDark, K.light.shadowCol, 0.4) });
+  ctx.strokeStyle = rgba(K.light.shadowCol, 0.5); ctx.lineWidth = 0.4; ctx.beginPath(); for (let x = -58; x < -14; x += 2.2) { ctx.moveTo(x, -0.9); ctx.lineTo(x + 1.4, 0.9); } ctx.stroke();
+  for (const s of [-1, 1]) { const T = spline([[-61, 0], [-63.4, s * 4.6], [-68, s * 5.2], [-80, s * 4.6, 0.1]], false, 0.6); strand(ctx, K, T, C.iron, 1.5, { dark: mix(C.ironDark, K.light.shadowCol, 0.4) }); }
+  const M = new Path2D(); M.moveTo(-60, 0); M.lineTo(-83, 0); strand(ctx, K, M, C.iron, 1.5, { dark: mix(C.ironDark, K.light.shadowCol, 0.4) });
+  paint(ctx, K, rrect(-13, -2, 15, 4, 1.4), { col: C.wood, box: [-13, -2, 2, 2], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, ao: 0.5, detail: (c) => { c.fillStyle = rgba('#24170f', 0.6); c.fillRect(-13, -2, 3, 4); } });
+  paint(ctx, K, rrect(-14.6, -2.3, 2.4, 4.6, 0.6), { col: C.brass, box: [-14.6, -2.3, -12.2, 2.3], kind: 'cyl', axis: 'x', tex: MAT.tin, gloss: 1, ao: 0.4 });
+}
+
+/** A very large book, held by the strap at (0, 0) and hanging along -x: one in calf and brass, or (`borrowed`) one in blue cloth with frost on it. */
+export const tome = (borrowed) => (ctx, K) => {
+  const C = K.pal;
+  const cover = borrowed ? mix('#3f6186', C.plum, 0.2) : mix(C.woolRed, C.leatherDark, 0.4);
+  const strapOf = new Path2D(); strapOf.moveTo(1, -0.6); strapOf.lineTo(-10, -2); strapOf.moveTo(1, 0.6); strapOf.lineTo(-10, 2);
+  strand(ctx, K, strapOf, C.leather, 1.5, { dark: C.leatherDark });
+  paint(ctx, K, rrect(-33.6, -9.6, 24, 20.6, 1), { col: mix(cover, K.light.shadowCol, 0.45), box: [-33.6, -9.6, -9.6, 11], kind: 'flat', face: [0, 1], tex: MAT.leather, ao: 0.4 }); // the back board
+  paint(ctx, K, rrect(-32.4, -9, 22, 18.8, 0.6), { col: C.paper, box: [-32.4, -9, -10.4, 9.8], kind: 'flat', face: [0, 1], ao: 0.4, detail: (c) => { c.strokeStyle = rgba('#7a6a4a', 0.7); c.lineWidth = 0.25; c.beginPath(); for (let y = 8; y < 10; y += 0.4) { c.moveTo(-33, y); c.lineTo(-10, y); } c.stroke(); } });
+  paint(ctx, K, rrect(-33.8, -11, 24.2, 18.6, 1.1), {
+    col: cover, box: [-33.8, -11, -9.6, 7.6], kind: 'soft', tex: borrowed ? MAT.linen : MAT.leather, ao: 0.7, gloss: borrowed ? 0.2 : 0.5,
+    detail: (c) => {
+      c.strokeStyle = rgba(borrowed ? C.linen : C.brass, 0.85); c.lineWidth = 0.6; c.strokeRect(-31.6, -8.8, 19.8, 14.2);
+      if (borrowed) { c.fillStyle = C.paper; c.fillRect(-27, -5.4, 10.6, 6.4); c.fillStyle = rgba(C.woolRed, 0.9); c.fillRect(-26, -4, 8.6, 1.1); c.fillRect(-26, -1.6, 6, 1.1); } else { c.beginPath(); c.arc(-21.7, -1.7, 3.6, 0, Math.PI * 2); c.stroke(); c.fillStyle = rgba(C.brass, 0.9); c.beginPath(); c.arc(-21.7, -1.7, 1.6, 0, Math.PI * 2); c.fill(); }
+      c.globalAlpha = 0.4 * K.wear + 0.15; c.fillStyle = pattern(c, 'grime', 0.13, 3, 5); c.fillRect(-34, -11, 25, 19); c.globalAlpha = 1;
+    },
+  });
+  if (borrowed) { // it has been out in all weathers, one of them its own
+    const rime = ctx.createLinearGradient(-34, 0, -20, 0); rime.addColorStop(0, rgba('#f4fbff', 0.95)); rime.addColorStop(1, rgba('#cfe6f6', 0));
+    ctx.fillStyle = rime; ctx.fill(rrect(-33.8, -11, 16, 18.6, 1.1));
+    paint(ctx, K, poly([[-33.6, -8], [-37, -6.6], [-33.6, -5], [-33.6, -2.6], [-36, -1], [-33.6, 0.4], [-33.6, 2.6], [-36.8, 4.2], [-33.6, 6]]), { col: '#dff0fa', box: [-37, -8, -33.4, 6], kind: 'cyl', axis: 'x', gloss: 1, ao: 0.2, cast: false });
+  } else for (const [x, y] of [[-33.8, -11], [-13.4, -11], [-33.8, 3.8], [-13.4, 3.8]]) paint(ctx, K, rrect(x, y, 3.8, 3.8, 0.7), { col: C.brass, box: [x, y, x + 3.8, y + 3.8], kind: 'ball', tex: MAT.tin, gloss: 1, ao: 0.5 }); // corners that have met other corners
+  glow(ctx, -34, -1, 13, borrowed ? '#bfe6ff' : '#ffe06a', 0.4);
+};
+
 /** A ballista bolt, butt at (0, 0): a young tree with an iron point and wooden vanes. */
 export function spear(ctx, K) {
   const C = K.pal;

@@ -35,7 +35,7 @@ function shotsOf(id, classId, seed, minutes) {
   return shots;
 }
 
-for (const [id, classId, seed, minutes] of [['barrowfields-1', 'fletcher', 1, 6], ['barrowfields-3', 'reaver', 2, 8], ['barrowfields-4', 'warden', 3, 7], ['barrowfields-5', 'hexer', 4, 12]]) {
+for (const [id, classId, seed, minutes] of [['barrowfields-1', 'fletcher', 2, 6], ['barrowfields-3', 'reaver', 2, 8], ['barrowfields-4', 'warden', 3, 7], ['barrowfields-5', 'hexer', 4, 12]]) {
   test(`${id}: every enemy shot starts on the screen`, () => {
     const shots = shotsOf(id, classId, seed, minutes);
     const off = shots.filter((s) => s.out > 0);

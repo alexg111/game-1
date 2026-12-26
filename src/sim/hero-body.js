@@ -6,7 +6,7 @@ import { approach, clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { moveBody, standY } from './level.js';
 import { emit } from './fx.js';
-import { blastAt } from './hero-damage.js';
+import { blastAt, blowOf } from './hero-damage.js';
 import { fervorHit } from './fervor.js';
 
 const T = TUNING;
@@ -296,7 +296,7 @@ function warded(ctx) {
   const h = ctx.hero;
   ctx.wardAt = ctx.t + ward.every;
   h.invulnT = T.hero.hurtImmune;
-  blastAt(ctx, h.x, h.y - h.h / 2, ward.radius, ctx.stats.primary.damage * ward.mult, { knockback: T.shove.wardKnock, kind: 'ward' });
+  blastAt(ctx, h.x, h.y - h.h / 2, ward.radius, blowOf(ctx.stats) * ward.mult, { knockback: T.shove.wardKnock, kind: 'ward' });
   return true;
 }
 

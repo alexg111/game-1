@@ -1,11 +1,10 @@
 // The heavy weapon (four HeavySpec kinds, limited charges) and the class abilities (volley, whirl, cataclysm, bulwark).
 
 import { FX, PICKUP } from '../shared/contracts.js';
-import { clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { segmentBoxEntry, surfaceBelow } from './level.js';
 import { emit } from './fx.js';
-import { blastAt, dealDamage, eachTargetInCircle } from './hero-damage.js';
+import { blastAt, blowOf, dealDamage, eachTargetInCircle, eachTargetInCone } from './hero-damage.js';
 import { addProjectile } from './projectiles.js';
 import { chest, deflectShot, lobVelocity, muzzle } from './hero-attacks.js';
 
@@ -49,21 +48,8 @@ function fireBolt(ctx, spec) {
 /** cone: a short blast in front, as far as blastRadius. */
 function fireCone(ctx, spec) {
   const h = ctx.hero;
-  const x0 = h.x;
-  const y0 = h.y - T.hero.muzzleY;
-  const ax = Math.cos(h.aim);
-  const ay = Math.sin(h.aim);
-  const minDot = Math.cos((T.heavy.coneHalfAngle * Math.PI) / 180);
-  eachTarget(ctx, (e) => {
-    const nx = clamp(x0, e.x - e.w / 2, e.x + e.w / 2) - x0;
-    const ny = clamp(y0, e.y - e.h, e.y) - y0;
-    const near = Math.hypot(nx, ny);
-    if (near > spec.blastRadius) return;
-    const cx = e.x - x0;
-    const cy = e.y - e.h / 2 - y0;
-    const d = Math.hypot(cx, cy);
-    if (near > 1 && (cx * ax + cy * ay) / (d || 1) < minDot) return;
-    dealDamage(ctx, e, spec.damage, heavyOptions(spec, { knockX: (cx >= 0 ? 1 : -1) * spec.knockback, cause: 'blast', fromX: x0 }));
+  eachTargetInCone(ctx, h.x, h.y - T.hero.muzzleY, h.aim, (T.heavy.coneHalfAngle * Math.PI) / 180, spec.blastRadius, 1, (e) => {
+    dealDamage(ctx, e, spec.damage, heavyOptions(spec, { knockX: (e.x >= h.x ? 1 : -1) * spec.knockback, cause: 'blast', fromX: h.x }));
   });
 }
 
@@ -160,7 +146,7 @@ function stepVolley(ctx, spec) {
       vy: (1 / norm) * V.fallSpeed,
       life: 2,
       size: V.size,
-      damage: ctx.stats.primary.damage * spec.power * (crit ? ctx.stats.critMult : 1),
+      damage: blowOf(ctx.stats) * spec.power * (crit ? ctx.stats.critMult : 1),
       crit,
       element: ctx.stats.primary.element,
       power: ctx.stats.primary.elementPower,
@@ -183,7 +169,7 @@ function stepWhirl(ctx, spec) {
   a.tickT += W.tick;
   const primary = ctx.stats.primary;
   eachTargetInCircle(ctx, cx, cy, W.radius, (e) => {
-    dealDamage(ctx, e, primary.damage * spec.power, {
+    dealDamage(ctx, e, blowOf(ctx.stats) * spec.power, {
       element: primary.element, power: primary.elementPower, cause: 'hit', fromX: cx,
       knockX: (e.x >= cx ? 1 : -1) * W.knockback,
     });
@@ -221,7 +207,7 @@ function stepCataclysm(ctx, spec) {
       vy: (1 / norm) * C.fallSpeed,
       life: 2,
       size: C.size,
-      damage: stats.primary.damage * spec.power * (crit ? stats.critMult : 1),
+      damage: blowOf(stats) * spec.power * (crit ? stats.critMult : 1),
       crit,
       blastRadius: C.splash,
       element: stats.primary.element,
@@ -237,7 +223,7 @@ function plantBanner(ctx, spec) {
   const B = T.bulwark;
   ctx.ability.y0 = surfaceBelow(ctx.level, h.x, h.y);
   ctx.ability.tickT = stats.perks.rally ? stats.perks.rally.every : 0;
-  blastAt(ctx, h.x, ctx.ability.y0 - 20, B.plant, stats.primary.damage * spec.power, { element: stats.primary.element, power: stats.primary.elementPower, knockback: B.knockback, kind: 'bulwark' });
+  blastAt(ctx, h.x, ctx.ability.y0 - 20, B.plant, blowOf(stats) * spec.power, { element: stats.primary.element, power: stats.primary.elementPower, knockback: B.knockback, kind: 'bulwark' });
 }
 
 /** Perk rally: while the banner stands it strikes whoever is near it. (The mending is in allies.js: it is for every hero.) */
@@ -249,7 +235,7 @@ function stepBanner(ctx) {
   if (a.tickT > 1e-9) return;
   a.tickT += rally.every;
   const { primary } = ctx.stats;
-  blastAt(ctx, a.x0, a.y0 - 30, T.bulwark.radius, primary.damage * rally.mult, { element: primary.element, power: primary.elementPower, knockback: 0, kind: 'rally' });
+  blastAt(ctx, a.x0, a.y0 - 30, T.bulwark.radius, blowOf(ctx.stats) * rally.mult, { element: primary.element, power: primary.elementPower, knockback: 0, kind: 'rally' });
 }
 
 /** Run the class ability: start it on a press when the meter is full, and drive it while it lasts. */

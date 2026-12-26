@@ -51,6 +51,12 @@ test('a thrown weapon is aimed above a distant target', () => {
   assert.ok(createThumbAim()(view([enemy(1, 1400)]), axe, null, 0).aimY < flat);
 });
 
+test('something to swing is turned towards whoever is coming, though they are out of reach yet', () => {
+  const axe = { primary: { mode: 'auto', path: 'swing', speed: 445, life: 0.2, size: 16, gravity: 0 } };
+  assert.equal(createThumbAim()(view([enemy(1, 760, { vx: 150 })]), axe, null, 1).aimX, 760);
+  assert.equal(createThumbAim()(view([enemy(1, 500)]), axe, null, 1).aimX, 1300, 'but not to somebody at the far end of the screen');
+});
+
 test('a shield turns to the arrow that will arrive first, while the thumb is off Shoot and only then', () => {
   const DOOR = { ...BOW, shield: { arc: 55 } };
   const arrow = (x, vx, more = {}) => ({ id: 1, kind: 'bonearrow', x, y: 570, vx, vy: 0, deflected: false, ...more });

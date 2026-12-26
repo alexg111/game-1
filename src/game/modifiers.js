@@ -69,7 +69,8 @@ export function rollAffixValue(affix, ilvl, t) {
  * @returns {import('../shared/contracts.js').WeaponSpec}
  */
 export function weaponAt(base, ilvl) {
-  return { ...base.weapon, damage: base.weapon.damage * itemScale(clampLevel(ilvl)) };
+  const { weapon } = base;
+  return { ...weapon, damage: weapon.damage * itemScale(clampLevel(ilvl)), trail: weapon.trail && { ...weapon.trail } };
 }
 
 /**
@@ -173,18 +174,28 @@ export function applyMods(stats, mods) {
   return stats;
 }
 
+/** Shots, or swings, a second. Charge weapons are measured at full charge, bursts over the whole burst-and-rest cycle. */
+export function shotRate(weapon) {
+  if (weapon.mode === 'burst') return weapon.burstCount / ((weapon.burstCount - 1) * weapon.burstGap + weapon.interval);
+  return 1 / (weapon.interval + (weapon.mode === 'charge' ? weapon.chargeTime : 0));
+}
+
+/** Damage of one shot or swing: every projectile, at full charge if it charges. What it leaves behind is not in it. */
+export function shotDamage(weapon) {
+  const count = weapon.path === 'swing' ? 1 + (weapon.count - 1) * TUNING.swing.extra : weapon.count;
+  return weapon.damage * count * (weapon.mode === 'charge' ? weapon.chargeMult : 1);
+}
+
 /**
- * Damage per second of a primary against one target, every projectile hitting. Charge weapons are measured
- * at full charge, bursts over the whole burst-and-rest cycle.
+ * Damage per second of a primary against one target that stays put, every projectile hitting, with the barbs left in it and
+ * whatever burns on the ground under it.
  * @param {import('../shared/contracts.js').WeaponSpec} weapon
  */
 export function weaponDps(weapon) {
-  const perShot = weapon.damage * weapon.count;
-  if (weapon.mode === 'burst') {
-    return (perShot * weapon.burstCount) / ((weapon.burstCount - 1) * weapon.burstGap + weapon.interval);
-  }
-  if (weapon.mode === 'charge') return (perShot * weapon.chargeMult) / (weapon.chargeTime + weapon.interval);
-  return perShot / weapon.interval;
+  const rate = shotRate(weapon);
+  const barbs = Math.min(TUNING.barbs.max, rate * weapon.count * TUNING.barbs.time) * weapon.damage * weapon.barbs;
+  const trail = weapon.trail ? shotDamage(weapon) * weapon.trail.share * weapon.trail.duration * rate : 0;
+  return shotDamage(weapon) * rate + barbs + trail;
 }
 
 // ------------------------------------------------------------------------------------------------ wording
@@ -193,7 +204,7 @@ export function weaponDps(weapon) {
 export function plainNumber(value, decimals = 1) {
   return String(roundTo(value, Math.abs(value) >= 100 ? 0 : decimals));
 }
-const percent = (value) => `${plainNumber(Math.abs(value) * 100)}%`;
+export const percent = (value) => `${plainNumber(Math.abs(value) * 100)}%`;
 const signedPercent = (value) => `${value < 0 ? '-' : '+'}${percent(value)}`;
 const plural = (n, one, many) => (n === 1 ? one : many);
 const ORDINALS = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
@@ -220,14 +231,17 @@ const share = (label) => (v) => `${signedPercent(v)} ${label}`;
 /** Wording for each stat and operation the data tables use. null: a detail of the line next to it. */
 const WORDING = {
   'primary.damage|pct': share('primary damage'),
-  'primary.count|add': (v) => `+${v} ${plural(v, 'projectile', 'projectiles')} per shot`,
+  'primary.count|add': (v, w) => {
+    const [more, harder] = [`+${v} ${plural(v, 'projectile', 'projectiles')} per shot`, `wings ${percent(v * TUNING.swing.extra)} harder`];
+    return !w ? `${more}, or s${harder}` : w.path === 'swing' ? `S${harder}` : more;
+  },
   'primary.spread|add': null,
   'primary.pierce|add': (v) => `Pierces ${v} more ${plural(v, 'enemy', 'enemies')}`,
   'primary.ricochet|add': (v) => `Bounces ${v === 1 ? 'once' : `${v} times`} off the ground, towards the nearest enemy`,
-  'primary.size|pct': share('projectile size'),
+  'primary.size|pct': share('projectile and blade size'),
   'primary.knockback|pct': share('knockback'),
   'primary.life|pct': share('range'),
-  'primary.speed|pct': share('projectile speed'),
+  'primary.speed|pct': share('projectile speed and reach'),
   'primary.chargeTime|rate': share('charge speed'),
   'primary.element|set': (v) => `Primary deals ${v} damage`,
   'primary.elementPower|set': (v) => `Element power ${plainNumber(v, 2)}`,
@@ -235,6 +249,7 @@ const WORDING = {
   'heavy.elementPower|pct': null,
   'primary.blastRadius|pct': share('splash and cloud size'),
   'primary.grow|pct': null,
+  'primary.trail.radius|pct': null,
   'primary.pin|add': (v) => `Hits hold their target still for ${plainNumber(v, 2)} s, once every 2 s`,
   'primary.chill|add': (v) => `Every hit chills: ${Math.ceil(1 / v)} quick ones freeze`,
   'attackSpeed|pct': share('attack speed'),
@@ -259,7 +274,7 @@ const WORDING = {
   'shoveKnockback|pct': share('shove knockback'),
   'slamPower|add': share('slam and shockwave damage'),
   'shield.arc|add': (v) => `Shield covers ${plainNumber(v)} degrees more, above and below`,
-  'thornsShare|add': (v) => `Enemies that hit you take ${percent(v)} of primary damage`,
+  'thornsShare|add': (v) => `Enemies that hit you take ${percent(v)} of an ordinary hit`,
   'taunt|add': (v) => `Enemies go for you as if you were ${plainNumber(v)} px nearer`,
   'aura.damage|add': share('damage, for you and every ally near you'),
   'aura.haste|add': share('attack speed, for you and every ally near you'),
@@ -282,7 +297,7 @@ const WORDING = {
   'dmgVsAiling|add': share('damage to anything burning, chilled, shocked or blighted'),
   'elementLast|add': (v) => `Elemental effects last ${percent(v)} longer`,
   'perks.nthShotBlast|perk': (v) => `Every ${ORDINALS[v.n] || `${v.n}th`} shot explodes for ${percent(v.mult)} damage`,
-  'perks.returning|perk': () => 'What you throw or shoot flies back and hits again',
+  'perks.returning|perk': () => 'What you throw or shoot flies back and hits again, and a swing comes back for half as much',
   'perks.splitOnHit|perk': (v) => `Projectiles split into ${v} more on their first hit`,
   'perks.critPierce|perk': () => 'Critical hits pierce every enemy',
   'perks.dodgeBurst|perk': (v) => `Dodging fires ${v} projectiles in a ring`,
@@ -292,11 +307,11 @@ const WORDING = {
   'perks.thunderclap|perk': (v) => `Every ${v.every} s a shove also shocks everything around you and stuns it for ${plainNumber(v.stun)} s`,
   'perks.shieldWall|perk': () => 'The shield stays up while you attack, and sends shots back',
   'perks.pierceGrowth|perk': (v) => `A throw deals ${percent(v)} more with each enemy it goes through`,
-  'perks.rally|perk': (v) => `Every ${v.every === 1 ? 'second' : `${v.every} s`} the banner strikes what is near it for ${percent(v.mult)} of primary damage, and heals heroes near it by ${percent(v.healPct)}`,
+  'perks.rally|perk': (v) => `Every ${v.every === 1 ? 'second' : `${v.every} s`} the banner strikes what is near it for ${percent(v.mult)} of an ordinary hit, and heals heroes near it by ${percent(v.healPct)}`,
   'perks.callDown|perk': (v) => `Every ${ORDINALS[v.n]} shot calls down lightning where it lands, for ${percent(v.mult)} damage`,
   'perks.skips|perk': (v) => `Bounces on and bursts ${times(v.n)} more, for ${percent(v.mult)} of the damage each time`,
-  'perks.lingers|perk': (v) => `Hangs spinning at the end of its flight for ${plainNumber(v.time)} s, dealing ${percent(v.mult)} damage ${plainNumber(1 / v.every)} times a second`,
-  'perks.hearsay|perk': (v) => `A bolt that bursts on somebody goes on to the nearest other enemy, ${times(v.n)}, for ${percent(v.mult)} of the damage each time`,
+  'perks.lingers|perk': (v) => `Every swing leaves another axe spinning at the end of its reach for ${plainNumber(v.time)} s, dealing ${percent(v.mult)} damage ${plainNumber(1 / v.every)} times a second`,
+  'perks.hearsay|perk': (v) => `A bolt that bursts goes on to the nearest enemy, ${times(v.n)}, for ${percent(v.mult)} each time`,
   'perks.drawsIn|perk': (v) => `Bursts reach ${percent(v.reach - 1)} further, and pull enemies in instead of pushing them away`,
   'perks.riposte|perk': (v) => `Every shot your shield stops is answered with a throw, for ${percent(v.mult)} damage`,
   'perks.nthShotFan|perk': (v) => `Every ${ORDINALS[v.n]} throw is ${v.more} more at once, in a wide fan`,
@@ -318,9 +333,10 @@ const WORDING = {
 /**
  * One modifier in plain words, numbers written plainly: "+10% primary damage".
  * @param {{stat:string, op:string, value:*}} mod
+ * @param {import('../shared/contracts.js').WeaponSpec} [weapon]  the weapon it is on, if it is known: some read differently on one that swings
  * @returns {string|null}  null for a modifier that has no line of its own
  */
-export function describeMod(mod) {
+export function describeMod(mod, weapon) {
   const word = WORDING[`${mod.stat}|${mod.op}`];
-  return word ? word(mod.value) : null;
+  return word ? word(mod.value, weapon) : null;
 }

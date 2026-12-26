@@ -7,7 +7,6 @@ import { missions, MISSION_ORDER } from './data/missions/index.js';
 import { createRenderer } from './render/renderer.js';
 import { SEEN_W } from './render/camera.js';
 import { createInput } from './input.js';
-import { withCharge } from './touch/shoot.js';
 import { createTouch, touchMode } from './touch/touch.js';
 import { createUi } from './ui/ui.js';
 import { createSound } from './audio/player.js';
@@ -77,7 +76,7 @@ async function startMission(missionId) {
     heroes: [{ id: HERO, stats }],
     dropRoller: createDropRoller({ missionLevel: mission.level, classId: character.classId }),
   });
-  run = { mission, session, hero: session.hero(HERO), stats, weapons: { keys: stats.primary, touch: withCharge(stats).primary }, seed, view: null, ended: false, endTimer: 0, result: null };
+  run = { mission, session, hero: session.hero(HERO), stats, seed, view: null, ended: false, endTimer: 0, result: null };
   run.view = run.hero.view(); // before the first step, so what the first step does never depends on frame timing
   paused = false;
   acc = 0;
@@ -157,8 +156,6 @@ function frame(now) {
     const t0 = performance.now();
     const frozen = paused || run.result !== null;
     if (!frozen) {
-      // fingers and keys hold the weapon differently; never change it over in the middle of a charge
-      if (!(run.view.heroes.find((h) => h.id === HERO).charge > 0)) run.stats.primary = touchMode.on ? run.weapons.touch : run.weapons.keys;
       acc += frameDt * speed;
       let steps = 0;
       let events = null;

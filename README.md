@@ -21,7 +21,7 @@ Any static file server works: there is no build step.
 | Move | A and D, or the arrow keys |
 | Jump | Space or W |
 | Drop through a ledge | S + Space |
-| Aim and shoot | Mouse, hold the left button |
+| Aim, and shoot or swing | Mouse, hold the left button. Slow weapons are drawn back while it is held and go off when it is let go |
 | Heavy weapon | Right button, or R |
 | Dodge | Shift |
 | Shove | E |
@@ -36,8 +36,8 @@ Screen, and start it from there.
 | Move | Drag the left thumb |
 | Jump | Tap on the left, or push the stick up |
 | Drop through a ledge | Pull the stick down |
-| Shoot the nearest enemy | Tap Shoot |
-| Bigger shot | Hold Shoot, then let go |
+| Shoot or swing at the nearest enemy | Tap Shoot, or hold it to keep going |
+| Slow weapons, such as a longbow | Hold Shoot, then let go |
 | Aim yourself | Drag from Shoot |
 | Everything else | Its own button |
 
@@ -45,7 +45,10 @@ Boots change what Dodge does, and a cloak what a hero can do in the air: the ite
 they are the same buttons: hold the stick up to glide or hover, tap in the air to go up again, and press Dodge in the air
 to dash or dive.
 
-The Warden's shield is up whenever nothing is being thrown. With a mouse it
+What is in your hand decides how you play. There are fast weapons and slow ones, for near and for far, for one enemy or
+for a crowd, and most of them make their owner quicker or tougher, usually at a price. The card says which.
+
+The Warden's shield is up whenever she is not attacking. With a mouse it
 faces the side you aim at; on a phone it turns to meet an arrow by itself.
 
 Keyboard and mouse come first: press a key or move the mouse and the touch controls step aside.

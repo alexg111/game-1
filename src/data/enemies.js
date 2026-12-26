@@ -1,6 +1,7 @@
 // Enemy behaviours, their level-1 numbers, and each faction's skin and elemental profile.
 // Gold and XP are the single source for what a kill pays: the simulation's default drop roller (sim/drops.js)
 // and the game's roller (game/drops.js) both read `gold` and `xp` from ENEMIES and SPAWNER.
+// Hits to kill are of an ordinary one (HeroStats.blow): a rapid weapon takes more of them and a slow one fewer.
 // Health is multiplied by enemyHealthScale(level) and damage by enemyDamageScale(level) (shared/scaling.js).
 // Sizes are the body: w wide, h tall, anchored at the centre of the feet. It is what walks into platforms and
 // what has to touch a hero to hurt them. Where the art stands taller or wider than the body, hitW and hitH

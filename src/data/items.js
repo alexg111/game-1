@@ -1,4 +1,4 @@
-// The 68 item bases. Every item is one of these plus a rarity plus rolled bonuses (data/affixes.js).
+// The 72 item bases. Every item is one of these plus a rarity plus rolled bonuses (data/affixes.js).
 // Numbers are for item level 1. game/modifiers.js scales them: weapon damage, heavy damage and pool damage by
 // itemScale(ilvl); a modifier marked scale 'item' the same way; scale 'pct' gently (2% of itself a level); the rest not at all.
 // Names and flavour lines are in the narrator's voice: dry, understated, one or two short sentences.
@@ -25,7 +25,7 @@ export const SLOT_NAMES = Object.freeze({
 const weapon = (id, fields) => ({
   id, mode: 'auto', path: 'straight', damage: 10, interval: 0.22, count: 1, spread: 0, speed: 1100, gravity: 0, life: 0.8,
   pierce: 0, ricochet: 0, size: 4, knockback: 60, burstCount: 1, burstGap: 0, chargeTime: 0, chargeMult: 1,
-  blastRadius: 0, grow: 0, pull: 0, pin: 0, chill: 0, element: null, elementPower: 0, ...fields,
+  blastRadius: 0, grow: 0, pull: 0, pin: 0, chill: 0, chop: 0, barbs: 0, trail: null, element: null, elementPower: 0, ...fields,
 });
 
 /** A HeavySpec with every field filled. */
@@ -34,8 +34,16 @@ const heavy = (id, fields) => ({
   pool: null, element: null, elementPower: 0, ...fields,
 });
 
-const primary = (id, classId, family, name, flavor, fields, mods = []) => (
-  { id, slot: 'primary', classId, family, name, flavor, weapon: weapon(id, fields), mods });
+const primary = (id, classId, family, name, style, flavor, fields, mods) => (
+  { id, slot: 'primary', classId, family, name, style, flavor, weapon: weapon(id, fields), mods });
+/** The fields of a weapon that is swung: how far it reaches, how thick the head of it is, how many degrees wide it goes. */
+const swung = (reach, size, arc) => ({ path: 'swing', life: 0.2, speed: (reach - size) / 0.2, size, spread: arc });
+/** What carrying a weapon does to whoever carries it, as shares: health, damage reduction, move speed. */
+const body = ({ health, guard, speed }) => [
+  health && { stat: 'maxHealth', op: 'pct', value: health },
+  guard && { stat: 'damageReduction', op: 'add', value: guard },
+  speed && { stat: 'moveSpeed', op: 'pct', value: speed },
+].filter(Boolean);
 /** Bows and crossbows are the weapons of critical hits: holding one adds 5% to the chance. */
 const BOW_EDGE = [{ stat: 'critChance', op: 'add', value: 0.05 }];
 const siege = (id, name, flavor, fields) => (
@@ -50,6 +58,7 @@ const worn = (id, slot, name, flavor, mods) => ({ id, slot, classId: null, famil
  * @property {string} family      weapon family for primaries, the kind for heavies, the slot otherwise
  * @property {string} name
  * @property {string} flavor
+ * @property {string} [style]     how a primary plays, in plain words
  * @property {import('../shared/contracts.js').WeaponSpec} [weapon]  level-1 template, primaries only
  * @property {import('../shared/contracts.js').HeavySpec} [heavy]    level-1 template, heavies only
  * @property {{stat:string, op:string, value:*, scale?:'item'|'pct'}[]} mods  what wearing it changes, at level 1
@@ -57,96 +66,114 @@ const worn = (id, slot, name, flavor, mods) => ({ id, slot, classId: null, famil
 
 /** @type {ItemBase[]} */
 export const BASES = deepFreeze([
+  // What sets the primaries apart, more than their damage: how close they work, how fast, how many they reach at once, what
+  // they do besides hurting, and what carrying one does to its owner (body). A common enemy of level 1 has 10 health, so a
+  // fast weapon needs two hits for one and a slow one flattens several. The first of a family is the plain case of its
+  // style and the second crosses it with another. `style` says it in plain words.
+  // Abilities and moves do not care which is in the hand: they go by the hero's blow (data/classes.js).
   // ------------------------------------------------------------------ Fletcher primaries
-  // Every primary deals at least 10 a projectile, so one hit kills a common enemy of its level, and about
-  // 45 damage a second against one target. They differ in reach, rhythm and how many things a shot goes through.
-  // The starter families (shortbows, hand axes) deal exactly 10: with the class's Might that keeps a brute at
-  // 15 to 20 hits from level 1 to 30.
-  primary('shortbow', CLASS.FLETCHER, 'shortbow', 'Shortbow',
+  primary('shortbow', CLASS.FLETCHER, 'shortbow', 'Shortbow', 'Rapid arrows on the run',
     'The first bow anyone is handed. Hard to get wrong, though people manage.',
-    { damage: 10, interval: 0.22, speed: 1100, life: 0.8 }, BOW_EDGE),
-  primary('hedgebow', CLASS.FLETCHER, 'shortbow', 'Hedge Bow',
+    { damage: 5.5, interval: 0.115, speed: 1100, life: 0.7, knockback: 25 }, [...BOW_EDGE, ...body({ speed: 0.08 })]),
+  primary('hedgebow', CLASS.FLETCHER, 'shortbow', 'Hedge Bow', 'Rapid pairs at short range, for the very quick',
     'Cut from a hedge that was not consulted. Quick, and not fussy about where.',
-    { damage: 10, interval: 0.19, spread: 5, speed: 950, life: 0.6, knockback: 50 }, BOW_EDGE),
-  primary('longbow', CLASS.FLETCHER, 'longbow', 'Longbow',
+    { damage: 5.5, interval: 0.19, count: 2, spread: 9, speed: 950, life: 0.52, knockback: 40 }, [...BOW_EDGE, ...body({ speed: 0.14, health: -0.1 })]),
+  primary('longbow', CLASS.FLETCHER, 'longbow', 'Longbow', 'One huge shot from far away',
     'Takes a moment to draw. Whatever it hits takes longer to get over it.',
-    { mode: 'charge', damage: 14, interval: 0.35, speed: 1500, life: 0.9, size: 5, knockback: 120, chargeTime: 0.65, chargeMult: 3.2 }, BOW_EDGE),
-  primary('tollgatebow', CLASS.FLETCHER, 'longbow', 'Tollgate Bow',
+    { mode: 'charge', damage: 16, interval: 0.3, speed: 1700, life: 0.9, size: 5, knockback: 160, chargeTime: 0.85, chargeMult: 6 },
+    [...BOW_EDGE, { stat: 'critMult', op: 'add', value: 0.4 }, ...body({ speed: -0.06 })]),
+  primary('tollgatebow', CLASS.FLETCHER, 'longbow', 'Tollgate Bow', 'One big shot that stops a whole line',
     'The bar off a toll gate, with a string on it. Nobody gets past for free.',
-    { mode: 'charge', damage: 15, interval: 0.4, speed: 1400, life: 1, pierce: 2, size: 6, knockback: 200, chargeTime: 0.95, chargeMult: 4 }, BOW_EDGE),
-  primary('clatterbow', CLASS.FLETCHER, 'crossbow', 'Clatterbow',
+    { mode: 'charge', damage: 14, interval: 0.35, speed: 1400, life: 1, pierce: 3, size: 8, knockback: 420, pin: 0.8, chargeTime: 1.1, chargeMult: 4.5 },
+    [...BOW_EDGE, ...body({ guard: 0.03, speed: -0.08 })]),
+  primary('clatterbow', CLASS.FLETCHER, 'crossbow', 'Clatterbow', 'Hard bursts at middle range',
     'Three bolts in a hurry, then a short sit-down.',
-    { mode: 'burst', damage: 11, interval: 0.58, speed: 1300, life: 0.7, knockback: 90, burstCount: 3, burstGap: 0.07 }, BOW_EDGE),
-  primary('peppermill', CLASS.FLETCHER, 'crossbow', 'Pepper Mill',
-    'Three turns, to taste. Nobody has ever asked for less.',
-    { mode: 'burst', damage: 10, interval: 0.5, spread: 7, speed: 1150, life: 0.6, knockback: 70, burstCount: 3, burstGap: 0.05 }, BOW_EDGE),
+    { mode: 'burst', damage: 15, interval: 0.7, speed: 1300, life: 0.65, knockback: 180, burstCount: 3, burstGap: 0.07 }, [...BOW_EDGE, ...body({ health: 0.08 })]),
+  primary('peppermill', CLASS.FLETCHER, 'crossbow', 'Pepper Mill', 'A wide blast up close that throws them back',
+    'A good coarse grind, all at once. Nobody has ever asked for less.',
+    { damage: 8.5, interval: 0.72, count: 7, spread: 32, speed: 1050, life: 0.34, knockback: 300 }, [...BOW_EDGE, ...body({ health: 0.18, guard: 0.07 })]),
+  primary('breadknives', CLASS.FLETCHER, 'knife', 'Bread Knives', 'Very fast melee and critical hits',
+    'Long teeth and no conversation. The bread never stood a chance.',
+    { ...swung(95, 12, 90), damage: 7, interval: 0.13, pierce: 1, knockback: 30 },
+    [{ stat: 'critChance', op: 'add', value: 0.12 }, { stat: 'dodgeCooldown', op: 'rate', value: 0.15 }, { stat: 'healOnKill', op: 'add', value: 0.35, scale: 'item' }, ...body({ guard: 0.04, speed: 0.12 })]),
+  primary('toastingfork', CLASS.FLETCHER, 'knife', 'Toasting Fork', 'Long, narrow jabs that keep them off you',
+    'Three points. All of them are about personal space.',
+    { ...swung(175, 10, 24), damage: 22, interval: 0.38, pierce: 2, knockback: 220 }, [{ stat: 'critChance', op: 'add', value: 0.1 }, ...body({ guard: 0.07, speed: 0.05 })]),
 
   // ------------------------------------------------------------------ Reaver primaries
-  // Thrown in an arc, shorter reach, and they go through things. A little less damage a second than a bow at
-  // range; the Reaver's close-range trait more than makes it up.
-  primary('handaxe', CLASS.REAVER, 'handaxe', 'Hand Axe',
+  // The axes are swung, so the Reaver's close-range trait counts for nearly all of it.
+  primary('handaxe', CLASS.REAVER, 'handaxe', 'Hand Axe', 'Fast melee that heals with every kill',
     'For chopping wood, and anything that behaves like wood.',
-    { path: 'arc', damage: 10, interval: 0.26, speed: 820, gravity: 900, life: 0.9, pierce: 1, size: 9, knockback: 140 }),
-  primary('hatchets', CLASS.REAVER, 'handaxe', 'Twin Hatchets',
-    'Two hatchets, thrown together. Nobody could decide which was the spare.',
-    { path: 'arc', damage: 10, interval: 0.5, count: 2, spread: 12, speed: 800, gravity: 900, life: 0.8, pierce: 1, size: 8, knockback: 120 }),
-  primary('greataxe', CLASS.REAVER, 'greataxe', 'Great Axe',
+    { ...swung(105, 16, 110), damage: 10, interval: 0.17, pierce: 1, knockback: 90 },
+    [{ stat: 'healOnKill', op: 'add', value: 0.8, scale: 'item' }, ...body({ health: 0.15, guard: 0.1, speed: 0.06 })]),
+  primary('hatchets', CLASS.REAVER, 'handaxe', 'Twin Hatchets', 'Chops up close, throws at whoever is not',
+    'Two hatchets. One for company, one to send on ahead.',
+    { path: 'arc', damage: 10, interval: 0.42, count: 2, spread: 9, speed: 820, gravity: 900, life: 0.7, pierce: 1, size: 8, knockback: 110, chop: 105 }, body({ health: 0.06, speed: 0.04 })),
+  primary('greataxe', CLASS.REAVER, 'greataxe', 'Great Axe', 'Slow sweeps that hit everybody in front',
     'Great is a measurement, not a review.',
-    { path: 'arc', damage: 24, interval: 0.62, speed: 700, gravity: 1000, life: 0.85, pierce: 3, size: 16, knockback: 280 }),
-  primary('orchardfeller', CLASS.REAVER, 'greataxe', 'Orchard Feller',
+    { ...swung(155, 28, 160), damage: 34, interval: 0.8, pierce: 12, knockback: 340 }, body({ health: 0.18, guard: 0.07, speed: -0.08 })),
+  primary('orchardfeller', CLASS.REAVER, 'greataxe', 'Orchard Feller', 'One enormous blow, wound up first',
     'Retired from forestry after an incident with an orchard.',
-    { path: 'arc', damage: 31, interval: 0.8, speed: 660, gravity: 1000, life: 0.9, pierce: 3, size: 20, knockback: 360 }),
+    { ...swung(170, 32, 120), mode: 'charge', damage: 22, interval: 0.35, pierce: 4, knockback: 480, chargeTime: 0.8, chargeMult: 4.4 }, body({ health: 0.1, guard: 0.1, speed: -0.12 })),
   // Hammers are lobbed at the spot aimed at, over whoever is in between, and burst where they come down.
-  primary('tentmallet', CLASS.REAVER, 'hammer', 'Tent Mallet',
+  primary('tentmallet', CLASS.REAVER, 'hammer', 'Tent Mallet', 'Lobbed bursts that daze a group',
     'For tent pegs. The pegs have stopped complaining.',
-    { path: 'lob', damage: 21, interval: 0.5, speed: 880, gravity: 1600, life: 2, size: 10, knockback: 180, blastRadius: 70 }),
-  primary('anvilonastick', CLASS.REAVER, 'hammer', 'Anvil on a Stick',
+    { path: 'lob', damage: 24, interval: 0.55, speed: 880, gravity: 1600, life: 2, size: 10, knockback: 140, blastRadius: 85, pin: 1.1 }, body({ speed: -0.03 })),
+  primary('anvilonastick', CLASS.REAVER, 'hammer', 'Anvil on a Stick', 'Slow, very wide bursts that daze everybody in them',
     'Somebody was asked to bring a hammer, and did their best.',
-    { path: 'lob', damage: 36, interval: 0.9, speed: 800, gravity: 1600, life: 2, size: 15, knockback: 340, blastRadius: 115 }),
+    { path: 'lob', damage: 50, interval: 1.25, speed: 800, gravity: 1600, life: 2, size: 15, knockback: 380, blastRadius: 140, pin: 1.3 }, body({ health: 0.1, speed: -0.1 })),
 
   // ------------------------------------------------------------------ Hexer primaries
-  // Each comes with an element of its own; a bonus for an element replaces it at full strength. Fire and radiance, which the
-  // Risen are weak to, come at a little over half strength, and storm and frost nearly whole. Bolts splash, and a censer's smoke fills a cone in front. The Hexer gains the least Might, so nothing here
-  // deals less than 12: one hit still kills a common enemy at level 30.
-  primary('hazelwand', CLASS.HEXER, 'wand', 'Hazel Wand',
+  // Each comes with an element of its own; a bonus for an element replaces it at full strength.
+  primary('hazelwand', CLASS.HEXER, 'wand', 'Hazel Wand', 'Rapid bolts that go on to the next one',
     'The first spell anybody learns is fire. So is the second.',
-    { damage: 12, interval: 0.27, speed: 800, life: 0.75, size: 7, knockback: 40, blastRadius: 40, element: ELEMENT.FIRE, elementPower: 0.6 }),
-  primary('tuningfork', CLASS.HEXER, 'wand', 'Tuning Fork',
+    { damage: 8, interval: 0.17, speed: 900, life: 0.7, size: 6, knockback: 20, blastRadius: 30, element: ELEMENT.FIRE, elementPower: 0.6 },
+    [{ stat: 'perks.hearsay', op: 'perk', value: { n: 1, radius: 200, mult: 0.6 } }, ...body({ speed: 0.06 })]),
+  primary('tuningfork', CLASS.HEXER, 'wand', 'Tuning Fork', 'A rapid crackle through a crowd, for the very quick',
     'Made for bells. Hums before a thunderstorm, and throughout.',
-    { damage: 13, interval: 0.24, speed: 1100, life: 0.75, size: 7, knockback: 40, blastRadius: 36, element: ELEMENT.STORM, elementPower: 1 }),
-  primary('lamplighterpole', CLASS.HEXER, 'staff', 'Lamplighter\'s Pole',
+    { damage: 9.8, interval: 0.12, speed: 1150, life: 0.62, size: 6, knockback: 20, blastRadius: 26, element: ELEMENT.STORM, elementPower: 0.9 }, body({ speed: 0.1, health: -0.08 })),
+  primary('lamplighterpole', CLASS.HEXER, 'staff', 'Lamplighter\'s Pole', 'One enormous blast, held back first',
     'Brings light to dark streets. The streets were given notice.',
-    { damage: 32, interval: 0.85, speed: 560, life: 1.2, size: 12, knockback: 160, blastRadius: 110, element: ELEMENT.RADIANT, elementPower: 0.6 }),
-  primary('weathervane', CLASS.HEXER, 'staff', 'Weathervane',
+    { mode: 'charge', damage: 18, interval: 0.35, speed: 620, life: 1.2, size: 13, knockback: 200, blastRadius: 110, chargeTime: 1, chargeMult: 4.5, element: ELEMENT.RADIANT, elementPower: 0.6 },
+    body({ speed: -0.08 })),
+  primary('weathervane', CLASS.HEXER, 'staff', 'Weathervane', 'Wide bursts that freeze a group',
     'Always points north. Lately it has been bringing some of it back.',
-    { damage: 32, interval: 0.62, speed: 700, life: 1, size: 11, knockback: 120, blastRadius: 100, element: ELEMENT.FROST, elementPower: 0.9 }),
-  primary('chapelcenser', CLASS.HEXER, 'censer', 'Chapel Censer',
+    { damage: 22, interval: 0.66, speed: 700, life: 1, size: 11, knockback: 60, blastRadius: 115, element: ELEMENT.FROST, elementPower: 1.7 }, body({ speed: -0.04 })),
+  primary('chapelcenser', CLASS.HEXER, 'censer', 'Chapel Censer', 'Close clouds that push, and leave light on the ground',
     'On loan from a chapel. The chapel has been asking.',
-    { damage: 16, interval: 0.3, speed: 920, life: 0.32, pierce: 12, size: 12, grow: 200, knockback: 150, element: ELEMENT.RADIANT, elementPower: 0.6 }),
-  primary('kippersmoker', CLASS.HEXER, 'censer', 'Kipper Smoker',
+    { damage: 12, interval: 0.42, speed: 920, life: 0.3, pierce: 12, size: 12, grow: 200, knockback: 160, trail: { duration: 1.8, radius: 75, share: 0.5 }, element: ELEMENT.RADIANT, elementPower: 0.6 },
+    body({ health: 0.15 })),
+  primary('kippersmoker', CLASS.HEXER, 'censer', 'Kipper Smoker', 'Sets the ground alight and waits',
     'Swing it at somebody and they are cured by Thursday.',
-    { damage: 26, interval: 0.5, speed: 820, life: 0.4, pierce: 12, size: 14, grow: 170, knockback: 90, element: ELEMENT.FIRE, elementPower: 0.6 }),
+    { damage: 12, interval: 0.55, speed: 820, life: 0.38, pierce: 12, size: 14, grow: 170, knockback: 40, trail: { duration: 3, radius: 95, share: 0.6 }, element: ELEMENT.FIRE, elementPower: 1 },
+    body({ health: 0.1, guard: 0.04, speed: -0.04 })),
+  primary('unabridged', CLASS.HEXER, 'tome', 'Unabridged Edition', 'Heavy melee that bursts with lightning',
+    'Nobody has ever finished it. Plenty have been finished by it.',
+    { ...swung(125, 22, 120), damage: 42, interval: 0.66, pierce: 2, knockback: 260, blastRadius: 70, element: ELEMENT.STORM, elementPower: 0.8 }, body({ health: 0.4, guard: 0.18, speed: -0.06 })),
+  primary('overduebook', CLASS.HEXER, 'tome', 'Overdue Book', 'Quick melee that freezes whoever comes close',
+    'Due back in the autumn. The library sends its coldest regards.',
+    { ...swung(110, 16, 130), damage: 18, interval: 0.3, pierce: 4, knockback: 70, element: ELEMENT.FROST, elementPower: 1.1 },
+    [{ stat: 'healOnKill', op: 'add', value: 0.5, scale: 'item' }, ...body({ health: 0.3, guard: 0.15 })]),
 
   // ------------------------------------------------------------------ Warden primaries
-  // Straight, long, and through things. Darts trade the reach for three at once; a harpoon pulls in what it does not kill.
-  primary('javelin', CLASS.WARDEN, 'javelin', 'Javelin',
+  primary('javelin', CLASS.WARDEN, 'javelin', 'Javelin', 'One heavy throw through a whole line',
     'Throw the end with the point. There is a diagram.',
-    { damage: 13, interval: 0.3, speed: 1000, life: 0.9, pierce: 2, size: 6, knockback: 120 }),
-  primary('churchrailing', CLASS.WARDEN, 'javelin', 'Churchyard Railing',
+    { damage: 36, interval: 0.8, speed: 1150, life: 0.85, pierce: 4, size: 7, knockback: 180 }, body({ guard: 0.04 })),
+  primary('churchrailing', CLASS.WARDEN, 'javelin', 'Churchyard Railing', 'Drawn back first, then through everybody',
     'One of forty. The other thirty-nine are still on duty.',
-    { damage: 13, interval: 0.29, speed: 860, life: 0.85, pierce: 5, size: 9, knockback: 200 }),
-  primary('wardarts', CLASS.WARDEN, 'dart', 'War Darts',
+    { mode: 'charge', damage: 20, interval: 0.35, speed: 1000, life: 0.9, pierce: 5, size: 10, knockback: 360, chargeTime: 0.9, chargeMult: 4.5 }, body({ guard: 0.06, speed: -0.06 })),
+  primary('wardarts', CLASS.WARDEN, 'dart', 'War Darts', 'Quick darts that stay in and go on hurting',
     'Three at a time. Nobody has the patience for one.',
-    { damage: 10, interval: 0.55, count: 3, spread: 9, speed: 1000, life: 0.7, pierce: 2, size: 6, knockback: 90 }),
-  primary('taverndarts', CLASS.WARDEN, 'dart', 'Tavern Darts',
+    { damage: 4, interval: 0.38, count: 3, spread: 10, speed: 1050, life: 0.6, size: 6, knockback: 30, barbs: 0.8 }, body({ speed: 0.08 })),
+  primary('taverndarts', CLASS.WARDEN, 'dart', 'Tavern Darts', 'A wide handful that stays in a whole crowd',
     'Taken in the middle of a game. Somebody still needs a double.',
-    { damage: 11, interval: 0.61, count: 3, spread: 20, speed: 900, life: 0.55, pierce: 1, size: 7, knockback: 120 }),
-  primary('harpoon', CLASS.WARDEN, 'harpoon', 'Harpoon',
+    { damage: 4, interval: 0.62, count: 6, spread: 44, speed: 900, life: 0.45, size: 7, knockback: 60, barbs: 1 }, body({ health: 0.05, speed: 0.05 })),
+  primary('harpoon', CLASS.WARDEN, 'harpoon', 'Harpoon', 'Drags them in and holds them there',
     'Made for whales. It is adapting.',
-    { damage: 18, interval: 0.35, speed: 980, life: 0.75, pierce: 2, size: 7, pull: 900 }),
-  primary('boathook', CLASS.WARDEN, 'harpoon', 'Boat Hook',
+    { damage: 18, interval: 0.5, speed: 1000, life: 0.75, pierce: 1, size: 7, pull: 1000, pin: 0.9 }, body({ guard: 0.06 })),
+  primary('boathook', CLASS.WARDEN, 'harpoon', 'Boat Hook', 'Long melee that hauls a group in',
     'Nobody has mentioned a boat.',
-    { damage: 28, interval: 0.6, speed: 820, life: 0.8, pierce: 3, size: 10, pull: 1100 }),
+    { ...swung(195, 14, 50), damage: 20, interval: 0.5, pierce: 3, pull: 900 }, body({ health: 0.08, guard: 0.08 })),
 
   // ------------------------------------------------------------------ heavies: siege gear anyone can carry
   siege('firepot', 'Firepot',

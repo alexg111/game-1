@@ -45,6 +45,10 @@ The simulation lets a shot go at once, so nothing may wait for a wind-up. The fi
 (`stand` in `heroes.js`): the weapon is up in the same frame, follows through, and is drawn back for the next one. While a
 shot is held, `charge` alone draws it back.
 
+Something that is **swung** never leaves the hand. The shot's event says how wide and how far it went (`arc`, `r`):
+`swingArm` and `jab` in `heroes.js` move the arm, and `slash` in `particles.js` draws the air it went through. The Fletcher's
+two knives take turns. What is in the hand is painted by family, and by itself for the bases in `OWN_LOOK` (`names.js`).
+
 Everything else done with the hands is a **deed**: a heavy (by its kind), the shove, an ability. `fx.js` remembers the last
 one from its event. `DEEDS` in `art/poses.js` says what the body does with it and where the free hand goes, and `own` in
 `heroes.js` which deeds a class does with its weapon. The next shot takes the hands back at once; the body sees the deed

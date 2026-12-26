@@ -26,6 +26,8 @@ const CORNERED = 230; // this close to a wall, backing away stops being an optio
 const TOO_HIGH = 260; // a grave further up than this is climbed to before it is shot at (a heavy axe is not thrown even that high)
 const STEP_UP = 150; // the most one plain jump climbs, with a little to spare
 const STEP_ACROSS = 150;
+const JUMP_REACH = 195; // how high above the feet's ground a hero's chest gets in a plain jump
+const CHASE = 460; // with something to swing in its hand, it goes after anybody this near
 
 /** True if a straight shot from (x0, y0) to (x1, y1) would hit solid ground or a solid platform. */
 function shotBlocked(mission, x0, y0, x1, y1) {
@@ -136,10 +138,10 @@ export function botInput(view, stats) {
   const weapon = stats ? stats.primary : null;
   const shotSpeed = weapon ? weapon.speed : SHOT_SPEED;
   const shotDrop = weapon && weapon.path === 'arc' ? weapon.gravity : 0; // a lobbed weapon is aimed by the simulation itself
-  const range = weapon ? Math.min(RANGE, weaponReach(weapon) * (shotDrop > 0 ? 0.75 : 0.92)) : RANGE;
+  const brawler = Boolean(weapon) && weapon.path === 'swing'; // it has to be close to do anything, so it goes and gets close
+  const range = brawler ? weaponReach(weapon) + 20 : weapon ? Math.min(RANGE, weaponReach(weapon) * (shotDrop > 0 ? 0.75 : 0.92)) : RANGE;
   const standOff = Math.min(STAND_OFF, range * 0.6);
   const falls = weapon && weapon.path !== 'straight' ? weapon.gravity : 0;
-  const tooHigh = falls > 0 ? Math.min(TOO_HIGH, 0.35 * shotSpeed * shotSpeed / falls) : TOO_HIGH;
   const airJump = !stats || stats.airJumps > 0 || stats.airMove === 'updraft'; // without one, a tap in the air would only spoil the next jump
   const tick = Math.round(view.t * 60);
   const press = tick % 4 < 2; // a held button only counts once, so buttons are tapped on this rhythm
@@ -148,6 +150,8 @@ export function botInput(view, stats) {
   const zone = mission.zones[objective.zone];
   const health = me.hp / me.maxHp;
   const floor = zone.floor === undefined ? mission.groundY : zone.floor;
+  const tooHigh = brawler ? (zone.floor === undefined ? JUMP_REACH + range * 0.5 - 12 : 40) // struck from below in open country; in a tower there is always a way up
+    : falls > 0 ? Math.min(TOO_HIGH, 0.35 * shotSpeed * shotSpeed / falls) : TOO_HIGH;
   const onGround = me.anim !== 'jump' && me.anim !== 'fall' && me.anim !== 'glide' && me.anim !== 'slam';
   const gate = view.gates.find((g) => !g.open) || null;
   const wallRight = gate && zone.floor === undefined ? gate.x - 30 : mission.width - 20;
@@ -182,6 +186,8 @@ export function botInput(view, stats) {
   let holdForCharge = false;
   let leapHigh = false;
   let champion = null; // the slay zone's target, once it has appeared
+  let prey = null; // a brawler: whoever is nearest, with nothing solid between, { x, y, d, flies }
+  let through = 0; // a brawler: dodge this way, through a knight that is about to charge
 
   for (const e of view.enemies) {
     const def = ENEMIES[e.type];
@@ -201,9 +207,11 @@ export function botInput(view, stats) {
       hugging++;
       if (dx * me.facing >= 0) frontHug++;
     }
-    if (e.type === ENEMY.BURSTER && d < 200 && (e.state === 'fuse' || d < 125)) runFrom(dx, 2);
+    if (e.type === ENEMY.BURSTER && d < 200 && (e.state === 'fuse' || (d < 125 && !brawler))) runFrom(dx, 2);
+    if (brawler && !pile && d < (prey ? prey.d : CHASE) && !(e.type === ENEMY.BURSTER && e.state === 'fuse') && Math.abs(e.y - me.y) < (e.type === ENEMY.FLYER ? 260 : 130) && !shotBlocked(mission, me.x, eyeY, e.x, cy)) prey = { x: e.x, y: cy, d, flies: e.type === ENEMY.FLYER };
     const inItsPath = onGround ? level : e.y > me.y - 20 && e.y < me.y + 280; // a hero in the air comes down in front of it
     if (e.type === ENEMY.BRUTE && inItsPath && (e.state === 'windup' || e.state === 'charge') && dx * e.facing < 0 && adx < 560) {
+      if (brawler && adx < 200 && (e.state === 'charge' || e.stateT > 0.3)) through = Math.sign(dx) || 1;
       if (dx < 0) { if (adx < chargeLeft) { chargeLeft = adx; chargingLeft = e.state === 'charge'; } }
       else if (adx < chargeRight) { chargeRight = adx; chargingRight = e.state === 'charge'; }
     }
@@ -218,7 +226,7 @@ export function botInput(view, stats) {
     if (shielded) score -= 6000;
     if (d < 170) score += 2000;
     if (e.type === ENEMY.SHOOTER) score += 500;
-    else if (e.type === ENEMY.BURSTER) score += e.state === 'fuse' || d < 140 ? -6000 : d < 480 ? 700 : 100; // never pop one close by
+    else if (e.type === ENEMY.BURSTER) score += e.state === 'fuse' || (d < 140 && !brawler) ? -6000 : d < 480 ? 700 : 100; // never pop one close by
     else if (e.type === ENEMY.FLYER) score += e.state === 'move' ? 400 : 700;
     else if (e.type === ENEMY.BRUTE) score += d < 460 ? 650 : 150; // do not let brutes pile up
     else if (pile) score -= 700;
@@ -237,7 +245,8 @@ export function botInput(view, stats) {
     if (s.dead) continue;
     const cy = s.y - SPAWNER.h / 2;
     const d = Math.hypot(s.x - me.x, cy - eyeY);
-    if (s.zone === objective.zone && (!goalSpawner || Math.abs(s.x - me.x) < Math.abs(goalSpawner.x - me.x))) goalSpawner = s;
+    const way = (g) => Math.abs(g.x - me.x) + (brawler ? 2 * Math.abs(g.y - me.y) : 0); // a brawler has to climb to each of them
+    if (s.zone === objective.zone && (!goalSpawner || way(s) < way(goalSpawner))) goalSpawner = s;
     let score = 900 - d * 0.5; // closing a grave slows the flood, whether or not it is the goal
     if (d > range) score -= 3000;
     else if (shotBlocked(mission, me.x, eyeY, s.x, cy)) score -= 5000;
@@ -254,7 +263,7 @@ export function botInput(view, stats) {
     const both = chargeLeft < Infinity && chargeRight < Infinity;
     const from = chargeLeft < chargeRight ? -1 : 1; // the side the nearer one is on
     const room = from < 0 ? wallRight - me.x : me.x - wallLeft;
-    if (!both && room > 420) runFrom(from, 3);
+    if (!both && room > 420 && !brawler) runFrom(from, 3);
     else holdForCharge = true;
     if ((chargingLeft && chargeLeft < 215) || (chargingRight && chargeRight < 215)) {
       leap = true;
@@ -296,6 +305,10 @@ export function botInput(view, stats) {
     input.aimX = me.x + dx * cos - dy * sin;
     input.aimY = eyeY + dx * sin + dy * cos;
     input.fire = me.charge < 1; // charge weapons: let go at full charge
+  } else if (prey) { // on the way there, winding up already if the weapon wants it
+    input.aimX = prey.x;
+    input.aimY = prey.y;
+    input.fire = weapon.mode === 'charge';
   }
 
   // ---- where to stand
@@ -319,18 +332,24 @@ export function botInput(view, stats) {
     const perch = mission.platforms.find((p) => p.y < floor && p.y > goalSpawner.y - 40 && Math.abs(p.x + p.w / 2 - goalSpawner.x) < 400);
     if (perch) climb = climbTo(mission, me, onGround, perch.x + perch.w / 2, perch.y);
   }
+  if (climb && prey && prey.d < 150) climb = null; // whoever is in the way first
   if (climb) {
     wish = climb.dir;
   } else if (food) {
     wish = Math.abs(food.x - me.x) < 12 ? 0 : food.x > me.x ? 1 : -1;
+  } else if (prey) {
+    wish = band(prey.x, 0, range * 0.6);
+    if (prey.flies && Math.abs(prey.x - me.x) < 60 && prey.d > range) leap = true;
   } else if ((objective.lock === 'graves' || objective.lock === 'bell') && goalSpawner) {
-    wish = band(goalSpawner.x, standOff - 90, standOff + 90);
+    wish = brawler ? band(goalSpawner.x, 0, range * (goalSpawner.y < me.y - 40 ? 0.3 : 0.7)) : band(goalSpawner.x, standOff - 90, standOff + 90);
+    if (brawler && wish === 0 && goalSpawner.y < me.y - 40) leap = true; // up on a ledge: jump, and strike it from below
   } else if (objective.lock === 'holdout' && !objective.gateOpen) {
     const post = zone.x0 + Math.min(1100, (zone.x1 - zone.x0) / 2); // hold a spot well inside the zone
     wish = Math.abs(post - me.x) > 260 ? (post > me.x ? 1 : -1) : 0;
   } else if (objective.lock === 'slay' && !objective.gateOpen) {
     // press on to the middle, where the champion appears; then let it come, and keep out of its charge
     if (!champion) wish = 1;
+    else if (brawler) wish = band(champion.x, 0, range * 0.7);
     else if (Math.abs(champion.x - me.x) < CHAMPION_NEAR) wish = champion.x > me.x ? -1 : 1;
   } else if (target && !target.spawner && target.d < 300) {
     wish = 0; // finish what is in front first
@@ -342,7 +361,7 @@ export function botInput(view, stats) {
   let away = 0;
   if (holdForCharge && flee === 0) wish = 0;
   if (flee !== 0) away = flee;
-  else if (closeLeft + closeRight >= (health < 0.4 ? 1 : 2) || hugging > 0) away = closeRight + midRight * 0.3 >= closeLeft + midLeft * 0.3 ? -1 : 1;
+  else if (brawler ? health < 0.3 && closeLeft + closeRight >= 3 : closeLeft + closeRight >= (health < 0.4 ? 1 : 2) || hugging > 0) away = closeRight + midRight * 0.3 >= closeLeft + midLeft * 0.3 ? -1 : 1;
   if (away !== 0) {
     move = away; // back off from the heavier side
     const room = away < 0 ? roomLeft : roomRight;
@@ -358,7 +377,7 @@ export function botInput(view, stats) {
     leap = leap || climb.jump;
   } else if (wish !== 0) {
     const inTheWay = wish > 0 ? midRight : midLeft;
-    move = inTheWay >= HOLD_COUNT ? sway : wish; // hold and shoot until the way thins out
+    move = inTheWay >= HOLD_COUNT && !brawler ? sway : wish; // hold and shoot until the way thins out
   } else {
     move = sway;
   }
@@ -379,6 +398,11 @@ export function botInput(view, stats) {
     const under = standingOn(mission, me);
     if (under && under.oneWay) drop = true;
     else if (under) move = me.x - under.x < under.x + under.w - me.x ? -1 : 1;
+  }
+
+  if (brawler && !prey && onGround && goalSpawner && goalSpawner.y > me.y + 30 && Math.abs(goalSpawner.x - me.x) <= 60 && (objective.lock === 'graves' || objective.lock === 'bell')) {
+    const under = standingOn(mission, me);
+    if (under && under.oneWay) drop = true;
   }
 
   // walls: the edges of the level, a closed gate, and blocks to hop over
@@ -413,13 +437,17 @@ export function botInput(view, stats) {
     input.shove = press;
     input.aimX = batAt.x; // face the shot to bat it
     input.aimY = batAt.y;
-  } else if (breakShield || frontHug >= 2 || (hugging >= 2 && frontHug >= 1)) {
+  } else if (breakShield || (!brawler && (frontHug >= 2 || (hugging >= 2 && frontHug >= 1)))) {
     input.shove = press;
-  } else if (hugging >= 2) {
+  } else if (hugging >= 2 && !brawler) {
     input.shove = press;
     input.aimX = me.x - me.facing * 100; // turn on whoever is behind
   }
-  if (onGround && (hugging >= 4 || flee !== 0)) input.dodge = press;
+  if (onGround && ((hugging >= 4 && !brawler) || flee !== 0)) input.dodge = press;
+  if (onGround && through !== 0) {
+    input.moveX = through;
+    input.dodge = press;
+  }
   if (hud.ability >= 1) {
     const side = crowdRight >= crowdLeft ? 1 : -1;
     const crowd = Math.max(crowdLeft, crowdRight);

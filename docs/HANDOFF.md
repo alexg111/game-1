@@ -12,9 +12,11 @@ A single-player slice, playable from title to camp and back, all of it in the lo
 - the Barrowfields: three Marches, a Vigil held until dawn, and a bell tower to climb with the Sexton at the top. They
   open in order, and the tower wants 8 stars from the others;
 - sound effects made by code (`src/audio`), with mute and volume in the camp and on the pause screen;
-- four classes (Fletcher, Reaver, Hexer, Warden), each with a trait, an ability, three families of weapon and three
+- four classes (Fletcher, Reaver, Hexer, Warden), each with a trait, an ability, three or four families of weapon and three
   branches of talents;
-- loot (68 item bases, each with its own painting, 40 bonuses and 20 legendaries), a merchant, a camp with loadout, talents,
+- 28 primary weapons that each play their own way: at least one in every class is swung, not thrown or shot
+  (`docs/DECISIONS.md`, 80 to 88);
+- loot (72 item bases, each with its own painting, 40 bonuses and 20 legendaries), a merchant, a camp with loadout, talents,
   merchant and save tabs;
 - saves in the browser, with export and import codes.
 
@@ -36,6 +38,9 @@ the blue hour, or a night that turns into morning).
    should be more forgiving to taking damage". Done: a hit no longer takes a step away (`docs/DECISIONS.md`, 78).
 6. "On mobile there's no way to keep shooting with right thumb and also dodge with right thumb." Done: a quick sideways
    swipe of the left thumb dodges (`docs/DECISIONS.md`, 79). The owner's verdict on a real phone is open.
+7. "The primary weapons aren't varied enough. They should have a major impact on the way a character plays and affect the
+   build." Asked, they chose that on a phone each weapon goes its own way (holding Shoot no longer charges everything), and
+   that all four classes get melee. Done: `docs/DECISIONS.md`, 80 to 88. Measured and looked at, not yet played by a person.
 
 ## Next steps, in order
 
@@ -69,6 +74,9 @@ plan doc's Build briefs tab.
 - This repository is public. Nothing private goes in it: no personal details, no private links, no local paths.
 - Everything a player sees is original. Another game may be a reference for how real or how gritty something
   feels, never for what is drawn.
+- A new primary has to play like no other of its class: `test/game-data.test.js` checks. `node tools/measure-weapons.mjs`
+  says how it does. One that is swung is drawn in the hand by its family, or by itself if it is in `OWN_LOOK`
+  (`src/render/names.js`).
 - A new item base needs a row in `src/data/items.js`, a painter named after its id in one of `src/render/art/items-*.js`,
   and a line in `PLACED` in `art/items.js`. In play it looks and sounds like its family, unless `projectiles.js` and
   `sounds.js` say otherwise.

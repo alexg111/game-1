@@ -20,7 +20,7 @@ import { stepPools } from './pools.js';
 import { addShot, onExplosion, stepHazards, stepShots, stepSwings } from './hostiles.js';
 import { rollDrops, spawnPickup, stepPickups } from './pickups.js';
 import { blendSeen, createSeen, receiveHeroes, receiveHorde } from './seen.js';
-import { blastAt } from './hero-damage.js';
+import { blastAt, blowOf } from './hero-damage.js';
 import { buildView } from './hero-view.js';
 
 const T = TUNING;
@@ -86,7 +86,7 @@ function onDeath(ctx, death) {
   if (frenzy && h.hp < h.maxHp * frenzy.below) heal += h.maxHp * frenzy.healPct;
   if (heal > 0) healHero(ctx, heal);
   const pyre = stats.perks.killBlast;
-  if (pyre) blastAt(ctx, death.x, death.y, pyre.radius, stats.primary.damage * pyre.mult, { element: ELEMENT.FIRE, power: 1, knockback: 0, kind: 'pyre' });
+  if (pyre) blastAt(ctx, death.x, death.y, pyre.radius, blowOf(stats) * pyre.mult, { element: ELEMENT.FIRE, power: 1, knockback: 0, kind: 'pyre' });
   // a radiant kill can leave a small healing mote; the roll is seeded per death and hero
   if (death.element === ELEMENT.RADIANT && death.power > 0) {
     const roll = hash32(ctx.seed, 'mote', death.seq, ctx.heroId) / 4294967296;
@@ -131,7 +131,7 @@ function onHordeState(ctx, state, was) {
 
 function slamLanding(ctx) {
   const h = ctx.hero;
-  const damage = ctx.stats.primary.damage * T.slam.damageMult * slamPower(ctx.stats);
+  const damage = blowOf(ctx.stats) * T.slam.damageMult * slamPower(ctx.stats);
   blastAt(ctx, h.x, h.y - 10, T.slam.radius, damage, { knockback: T.slam.knockback, kind: 'slam' });
   const { shockwave, slamWave } = ctx.stats.perks;
   for (const dir of [-1, 1]) {

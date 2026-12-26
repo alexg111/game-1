@@ -101,6 +101,7 @@ export function itemCard(item, { worth = null, heading = 'h3' } = {}) {
         h('div', { class: 'bb-caps bb-item-meta', text: itemMeta(item) }))),
     h('hr', { class: 'bb-rule' }),
     info.power ? h('p', { class: 'bb-item-power', text: info.power }) : null,
+    info.style ? h('p', { class: 'bb-item-style', text: info.style }) : null,
     info.lines.length > 0 ? h('ul', { class: 'bb-item-lines' }, info.lines.map(itemLine)) : null,
     info.flavor ? h('p', { class: 'bb-item-flavor', text: info.flavor }) : null,
     worth ? h('div', { class: 'bb-item-worth' }, icon('coin'), worth) : null);

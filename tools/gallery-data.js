@@ -846,6 +846,7 @@ export const CLOSEUPS = [
         { label: 'frozen', zoom: 2, make: () => one(E(ENEMY.RUSHER, { state: 'frozen', frost: 1 }, 3)) },
         { label: 'shock', zoom: 2, make: (t) => one(E(ENEMY.RUSHER, { ...walk(t, 150), shock: 1 })) },
         { label: 'blight', zoom: 2, make: (t) => one(E(ENEMY.RUSHER, { ...walk(t, 150), blight: 1 })) },
+        { label: 'full of darts', zoom: 2, make: (t) => one(E(ENEMY.RUSHER, { ...walk(t, 150), barbs: 0.67 })) },
         { label: 'hit flash', zoom: 2, make: (t) => one(E(ENEMY.RUSHER, { ...walk(t, 150), flash: (t % 0.3) < 0.15 ? 0.02 : 0.5 })) },
         { label: 'burning shooter', zoom: 2, make: () => one(E(ENEMY.SHOOTER, { burn: 0.5 })) },
         { label: 'shocked flyer', zoom: 2, lift: 46, make: () => one(E(ENEMY.FLYER, { shock: 1, vx: -90 })) },
@@ -878,7 +879,7 @@ export const CLOSEUPS = [
         { label: 'longbow, half drawn', zoom: 1.1, dx: -20, make: () => H(CLASS.FLETCHER, { look: { ...LOOKS[CLASS.FLETCHER], primary: 'longbow' }, charge: 0.55, aim: -0.3 }) },
         { label: 'clatterbow', zoom: 1.1, dx: -20, make: () => H(CLASS.FLETCHER, { look: { ...LOOKS[CLASS.FLETCHER], primary: 'clatterbow' }, aim: -0.1 }) },
         { label: 'greataxe', zoom: 1.1, dx: -20, make: () => H(CLASS.REAVER, { look: { ...LOOKS[CLASS.REAVER], primary: 'greataxe' }, aim: -0.2 }) },
-        { label: 'reaver: throwing', zoom: 1.1, dx: -20, make: () => H(CLASS.REAVER, { firing: true, aim: -0.3 }) },
+        { label: 'reaver: chopping', zoom: 1.1, dx: -20, make: () => H(CLASS.REAVER, { firing: true, aim: -0.3 }) },
         { label: 'reaver: with a hammer', zoom: 1.1, dx: -20, make: () => H(CLASS.REAVER, { look: { ...LOOKS[CLASS.REAVER], primary: 'tentmallet' }, aim: -0.3 }) },
         { label: 'aim: straight up', zoom: 1.1, dx: -10, make: () => H(CLASS.FLETCHER, { aim: -Math.PI / 2 + 0.2 }) },
         { label: 'aim: down, falling', zoom: 1.1, dx: -16, lift: 30, make: (t) => H(CLASS.FLETCHER, { anim: 'fall', animT: t, aim: 1.1 }) },
@@ -886,6 +887,8 @@ export const CLOSEUPS = [
         { label: 'hexer: glide', zoom: 1.1, dx: -10, lift: 20, make: (t) => H(CLASS.HEXER, { anim: 'glide', animT: t, aim: 0.5 }) },
         { label: 'warden: slam', zoom: 1.1, dx: -16, lift: 26, make: (t) => H(CLASS.WARDEN, { anim: 'slam', animT: t, aim: 0.8 }) },
       ],
+      [[CLASS.REAVER, 'greataxe'], [CLASS.FLETCHER, 'breadknives'], [CLASS.FLETCHER, 'toastingfork'], [CLASS.HEXER, 'unabridged'], [CLASS.HEXER, 'overduebook'], [CLASS.WARDEN, 'boathook']].map(([classId, primary]) => (
+        { label: `${primary}, swung`, zoom: 1.1, dx: -20, make: () => H(classId, { look: { ...LOOKS[classId], primary }, firing: true, aim: -0.1 }) })),
     ],
   },
   {

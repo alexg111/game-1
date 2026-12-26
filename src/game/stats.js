@@ -40,6 +40,7 @@ export const STAT_LIMITS = deepFreeze({
   dodgeCooldown: [0.5, 2],
   critChance: [0, 0.75],
   critMult: [1, 5],
+  blow: [1, 100000],
   shoveDamage: [0, 100000],
   shoveKnockback: [0, 1500],
   slamPower: [0.5, 3],
@@ -64,10 +65,11 @@ export const STAT_LIMITS = deepFreeze({
   taunt: [0, 1000],
   aura: { damage: [0, 1], haste: [0, 1], guard: [0, 0.5] },
   primary: {
-    damage: [1, 100000], interval: [0.06, 5], count: [1, 8], spread: [0, 90], speed: [200, 3000], gravity: [0, 4000],
+    damage: [1, 100000], interval: [0.06, 5], count: [1, 12], spread: [0, 200], speed: [200, 3000], gravity: [0, 4000],
     life: [0.1, 3], pierce: [0, 12], ricochet: [0, 5], size: [1, 60], knockback: [0, 2000], burstCount: [1, 6],
     burstGap: [0, 0.5], chargeTime: [0, 2], chargeMult: [1, 10], blastRadius: [0, 400],
-    grow: [0, 400], pull: [0, 2000], pin: [0, 3], chill: [0, 1], elementPower: [0, 5],
+    grow: [0, 400], pull: [0, 2000], pin: [0, 3], chill: [0, 1], chop: [0, 300], barbs: [0, 3], elementPower: [0, 5],
+    trail: { duration: [0.5, 10], radius: [10, 300], share: [0, 3] },
   },
   heavy: {
     damage: [1, 1000000], blastRadius: [0, 600], charges: [1, 6], cooldown: [0.2, 10], fuse: [0, 5], stun: [0, 6],
@@ -177,6 +179,7 @@ export function computeHeroStats(character, save) {
   const carried = wornIn(SLOT.HEAVY);
   const heavy = carried ? heavyAt(carried.base, carried.ilvl) : null;
   const { ability } = cls;
+  const drawn = primary.damage; // before anything raises it
 
   const stats = {
     classId: cls.id,
@@ -191,6 +194,7 @@ export function computeHeroStats(character, save) {
     dodgeCooldown: HERO_BASE.dodgeCooldown,
     critChance: HERO_BASE.critChance,
     critMult: HERO_BASE.critMult,
+    blow: 0, // worked out below, once it is known how much everything has raised the weapon
     primary,
     heavy,
     ability: { id: ability.id, power: ability.power, duration: ability.duration, chargeNeeded: ability.chargeNeeded },
@@ -218,7 +222,7 @@ export function computeHeroStats(character, save) {
     shield: cls.traits.shield && { ...cls.traits.shield },
     taunt: 0,
     aura: { damage: 0, haste: 0, guard: 0 },
-    thornsShare: 0, // of primary damage: folded into thorns below
+    thornsShare: 0, // of the hero's blow: folded into thorns below
     perks: { ...NO_PERKS },
     look: {
       primary: primary.id, heavy: heavy ? heavy.id : null,
@@ -248,7 +252,8 @@ export function computeHeroStats(character, save) {
   }
   stats.ability.power *= abilityPower;
   stats.shoveDamage *= damage;
-  stats.thorns += stats.thornsShare * primary.damage;
+  stats.blow = cls.blow * itemScale(held.ilvl) * (primary.damage / drawn);
+  stats.thorns += stats.thornsShare * stats.blow;
   delete stats.thornsShare;
 
   tidy(stats, STAT_LIMITS);

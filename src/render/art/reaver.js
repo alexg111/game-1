@@ -6,7 +6,7 @@ import { rgba, mix, mul, lighten, darken } from './color.js';
 import { MAT, pattern } from './tex.js';
 import { localDir, paint, strand, spline, poly, rrect, fold, ellipse } from './paint.js';
 import { RAD, ik, limb } from './parts.js';
-import { bone, clamp, layDown, legs, lerp, lerp2, turn } from './rig.js';
+import { bone, clamp, layDown, legs, lerp, lerp2, turn, within } from './rig.js';
 import { axe, greatAxe, hammer } from '../weapon-art.js';
 import { freeHand } from './poses.js';
 
@@ -326,6 +326,7 @@ export function reaver(pen, p, act) {
     handN = lerp2([shN[0] - 8 - 5 * p.arms, shN[1] + 15 - 13 * p.arms], [shN[0] + av[0] * 21.5, shN[1] + av[1] * 21.5], ready);
     handN = freeHand(act, handN, shN, turn(headC, nod, -8, 4), 22.5);
     haft = lerp(52, aim + act.swing - 85, clamp(ready * 1.2, 0, 1));
+    if (act.swung && act.family === 'greataxe' && ready > 0.5) handN = within(shN, turn(handF, haft, 0, 11), UPPER + FORE - 1); // it takes both hands
   }
   const elbowF = ik(shF, handF, UPPER, FORE, p.low > 0.5 || (ready > 0.5 && act.swing > 60 && act.swing < 175) ? 1 : -1);
   const elbowN = ik(shN, handN, UPPER, FORE, -1);

@@ -19,6 +19,11 @@ export function familyOf(id) {
   return base && typeof base.family === 'string' ? base.family : typeof id === 'string' ? id : '';
 }
 
+/** Bases that look like nothing else in their family in the hand, and swing: the rest are held as their family is. */
+const OWN_LOOK = new Set(['boathook', 'toastingfork', 'overduebook']);
+/** What a weapon is drawn as in the hand: a family, or one of the bases above. */
+export const heldAs = (id) => (OWN_LOOK.has(id) ? id : familyOf(id));
+
 /** Display name of an item base id ("Thunder Horn"); an unknown id is tidied up ("Thunderhorn"). */
 export function itemName(id) {
   const base = own(BASE_BY_ID, id);

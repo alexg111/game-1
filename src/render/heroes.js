@@ -7,10 +7,11 @@
 // gallery's cells, portraits) the same view always gives the same picture.
 
 import { CLASSES as CLASS_DATA } from '../data/classes.js';
+import { BASE_BY_ID } from '../data/items.js';
 import { smallStar } from './bits.js';
 import { textStyle } from './gfx.js';
 import { display } from './palette.js';
-import { familyOf } from './names.js';
+import { familyOf, heldAs } from './names.js';
 import { clamp, clamp01, easeOut, frac, idNum, list, num, table } from './util.js';
 import { rgba } from './art/color.js';
 import * as FLETCHER from './art/fletcher.js';
@@ -26,7 +27,7 @@ const TAU = Math.PI * 2;
 const SPIN = 15; // radians a second a whirling hero turns
 const DEG = 180 / Math.PI;
 const KEY_STYLE = textStyle(display(800, 13), INK);
-const NO_INFO = Object.freeze({ sinceShot: 99, sinceLand: 99, sinceHurt: 99, sinceJump: 99, sinceDeed: 99, deed: null });
+const NO_INFO = Object.freeze({ sinceShot: 99, sinceLand: 99, sinceHurt: 99, sinceJump: 99, sinceDeed: 99, deed: null, swung: false, shots: 0 });
 const SKYWARD = table({ volley: 66, cataclysm: 80 }); // abilities that come down from above are sent up there first: degrees
 
 // ---- what each class does with its hands -----------------------------------------------------------------------
@@ -34,8 +35,35 @@ const SKYWARD = table({ volley: 66, cataclysm: 80 }); // abilities that come dow
 /** Seconds since the last shot. Firing with no shot seen (another player's hero): he goes through the motions, one every `every`. */
 const sinceShot = (a, every) => (a.since < 5 || !a.firing ? a.since : frac(a.clock / every) * every);
 
+/** How a weapon goes: WeaponSpec.path, or undefined for something the data does not know. */
+const pathOf = (id) => (BASE_BY_ID[id] && BASE_BY_ID[id].weapon ? BASE_BY_ID[id].weapon.path : undefined);
+const RAISED = 118; // degrees round the shoulder from the line of the blow: where something about to be swung waits
+/**
+ * A blow with something that stays in the hand: over the top and down through the aim, then up again for the next one.
+ * swing, reach, follow as in art/reaver.js. `beat`: how long it takes, against a hand axe held in one place.
+ */
+function swingArm(a, beat) {
+  if (a.charge > 0) return { swing: RAISED + 46 * a.charge, reach: 0.3 + 0.5 * a.charge, loaded: true, follow: -0.5 * a.charge };
+  const still = { swing: RAISED, reach: 0.3, loaded: true, follow: 0 };
+  if (!a.firing && a.since > 0.4) return still;
+  const s = sinceShot(a, 0.3 * beat) / beat;
+  if (s < 0.06) return { ...still, swing: RAISED - 188 * easeOut(s / 0.06), reach: 1, follow: s / 0.06 };
+  if (s < 0.13) return { ...still, swing: RAISED - 188, reach: 0.95, follow: 1 - (s - 0.06) * 6 };
+  const k = easeOut(clamp01((s - 0.13) / 0.12));
+  return { ...still, swing: RAISED - 188 * (1 - k), reach: 0.95 - 0.65 * k, follow: 0.58 * (1 - k) };
+}
+
+/** Something long, jabbed: out along the aim at once, there for a moment, and drawn back. -1 drawn back, 1 all the way out. */
+function jab(a) {
+  if (a.charge > 0) return -a.charge;
+  const s = sinceShot(a, 0.4);
+  if (s < 0.05) return -0.4 + 1.4 * easeOut(s / 0.05);
+  return 1 - (1 + 0.4 * a.raise) * easeOut(clamp01((s - 0.12) / 0.14));
+}
+
 /** The bow between two shots: loosed, a new arrow on the string, drawn again. `s`: seconds since the last one left. */
 function bowArm(a) {
+  if (a.family === 'knife') return { ...swingArm(a, 0.6), push: jab(a), pull: 0, hand: 0, loaded: false, kick: 0 };
   if (a.deedW > 0) return { pull: 0.16 * (1 - a.deedW), hand: 0.16, loaded: a.deedW < 0.5, kick: 0 }; // his hand is wanted elsewhere
   if (a.charge > 0) return { pull: a.charge, hand: a.charge, loaded: true, kick: 0 };
   if (a.family === 'crossbow') return { pull: 0, hand: 1, loaded: !a.firing || a.since > 0.05, kick: clamp01(1 - a.since / 0.09) };
@@ -53,6 +81,7 @@ function bowArm(a) {
 /** An axe between two throws: over the top, down past his knee, round behind for the next one, and up by his ear. Held, it goes further back. */
 function axeArm(a) {
   if (a.whirl) return { whirl: true, loaded: true, swing: 0, reach: 1, follow: 0 };
+  if (a.swung) return swingArm(a, a.family === 'greataxe' ? 1.6 : 0.75);
   if (a.charge > 0) return { swing: 122 + 44 * a.charge, reach: 0.3 + 0.5 * a.charge, loaded: true, follow: -0.5 * a.charge };
   const still = { swing: 122, reach: 0.3, loaded: true, follow: 0 };
   if (!a.firing && a.since > 0.4) return still;
@@ -66,6 +95,7 @@ function axeArm(a) {
 
 /** A wand is thrust out, and drawn back for the next one; a staff and a censer are swung, and take longer to come back. */
 function wandArm(a) {
+  if (a.family === 'tome') return { push: 0, ...swingArm(a, a.held === 'overduebook' ? 1 : 1.5) };
   if (a.charge > 0) return { push: -a.charge };
   const s = sinceShot(a, 0.3) / (a.family === 'staff' ? 2 : a.family === 'censer' ? 1.5 : 1);
   return { push: 1 - (1 + 0.5 * a.raise) * easeOut(clamp01((s - 0.05) / 0.12)) };
@@ -73,6 +103,7 @@ function wandArm(a) {
 
 /** A javelin drawn back, thrown, and the next one brought up. */
 function javelinArm(a) {
+  if (a.held === 'boathook') { const s = sinceShot(a, 0.5); return { push: jab(a), loaded: true, sweep: a.firing || a.since < 0.3 ? 30 - 60 * easeOut(clamp01(s / 0.12)) * (1 - clamp01((s - 0.16) / 0.2)) : 0 }; }
   if (a.charge > 0) return { push: -a.charge, loaded: true };
   const s = sinceShot(a, 0.4);
   return { push: clamp01(1 - (s - 0.1) / 0.1) - 0.4 * a.raise * clamp01((s - 0.12) / 0.16), loaded: s > 0.16 && !(a.deedW > 0.5 && a.deed !== 'shove') };
@@ -187,7 +218,7 @@ export function stand(h, info, m, clock) {
 
   const level = whirl ? 0 : Math.atan2(-Math.sin(aim), Math.cos(aim) * face) * DEG; // degrees above level
   const act = {
-    aim: sky === undefined ? level : level + (sky - level) * handsW, raise, guard, clock, family: familyOf(h.look && h.look.primary),
+    aim: sky === undefined ? level : level + (sky - level) * handsW, raise, guard, clock, family: familyOf(h.look && h.look.primary), held: heldAs(h.look && h.look.primary), swung: !!info.swung || pathOf(h.look && h.look.primary) === 'swing', shots: num(info.shots),
     deed: info.deed, deedT, deedW: own ? 0 : handsW,
   };
   Object.assign(act, cls.arm({ ...act, firing, charge: handsW > 0 ? 0 : clamp01(num(h.charge)), since: own ? deedT : shot, whirl }));
@@ -207,8 +238,10 @@ export function paintHero(ctx, kit, h, act) {
  */
 export function warmHero(g, hero) {
   const jobs = [];
+  const base = BASE_BY_ID[hero.look && hero.look.primary];
+  const swung = !!base && !!base.weapon && (base.weapon.path === 'swing' || base.weapon.chop > 0);
   const add = (more, sinceShot = 0.3, info = {}) => jobs.push(() => {
-    const s = stand({ ...hero, id: 0, vx: 0, animT: 1, firing: true, ...more }, { ...NO_INFO, sinceShot, ...info }, null, more.clock || 0);
+    const s = stand({ ...hero, id: 0, vx: 0, animT: 1, firing: true, ...more }, { ...NO_INFO, swung, sinceShot, ...info }, null, more.clock || 0);
     const pen = penFor(g);
     pen.begin(s.cls.id, s.face > 0 ? -1 : 1);
     s.cls.draw(pen, s.pose, s.act);
@@ -216,7 +249,8 @@ export function warmHero(g, hero) {
   for (const facing of [1, -1]) {
     const at = (deg) => (facing > 0 ? 0 : Math.PI) - (facing * deg * Math.PI) / 180;
     for (let deg = -90; deg <= 90; deg += 15) {
-      for (const since of [0, 0.11, 0.125, 0.145, 0.3]) add({ anim: 'idle', facing, aim: at(deg) }, since);
+      if (base && base.weapon.chop > 0) add({ anim: 'idle', facing, aim: at(deg) }, 0, { swung: false }); // it is thrown as well
+      for (const since of swung ? [0, 0.02, 0.05, 0.1, 0.16, 0.2, 0.3] : [0, 0.11, 0.125, 0.145, 0.3]) add({ anim: 'idle', facing, aim: at(deg) }, since);
       add({ anim: 'idle', facing, aim: at(deg), firing: false }, 99);
     }
     for (const way of [1, -1]) {

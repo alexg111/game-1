@@ -149,6 +149,7 @@ export function createParticles(rng) {
   const arcs = [];
   const bolts = [];
   const cones = [];
+  const slashes = [];
   const waves = [];
   let spriteCache = null;
   const sprites = new Map();
@@ -254,6 +255,12 @@ export function createParticles(rng) {
       if (bolts.length < 6) bolts.push({ x, y, dx, dy, color, age: 0, life: 0.24 });
     },
 
+    /** The air a blade has been through: from its first edge to its last, `arc` degrees about the angle `a`, out to r, going along with whoever swung it. */
+    slash(x, y, vx, vy, a, arc, r, color) {
+      if (slashes.length >= 8) slashes.shift();
+      slashes.push({ x, y, vx, vy, a, half: (arc * Math.PI) / 360, r, color: color ? color[1] : '#fff8e6', age: 0, life: arc < 40 ? 0.15 : 0.2 });
+    },
+
     /** Three gusts blown out from (x, y) around the angle `a`, `half` radians to each side, as far as r: a horn's blast. */
     cone(x, y, a, half, r) {
       if (cones.length < 6) cones.push({ x, y, a, half, r, age: 0, life: 0.34 });
@@ -281,7 +288,7 @@ export function createParticles(rng) {
           if (p.vy > 90 && !p.sway) { p.vy *= -0.35; p.vx *= 0.6; p.vr *= 0.5; } else { p.vy = 0; p.vx = 0; p.vr = 0; p.ay = 0; p.sway = false; }
         }
       }
-      for (const arr of [numbers, rings, blasts, lines, arcs, bolts, cones, waves]) {
+      for (const arr of [numbers, rings, blasts, lines, arcs, bolts, cones, waves, slashes]) {
         for (let i = arr.length - 1; i >= 0; i--) { arr[i].age += dt; if (arr[i].age >= arr[i].life) arr.splice(i, 1); }
       }
     },
@@ -322,7 +329,7 @@ export function createParticles(rng) {
       fade(1);
 
       // --- light ---
-      if (glowing || blasts.length || rings.length || bolts.length || arcs.length || cones.length || lines.length) {
+      if (glowing || blasts.length || rings.length || bolts.length || arcs.length || cones.length || lines.length || slashes.length) {
         ctx.globalCompositeOperation = 'lighter';
         for (const b of blasts) {
           const u = b.age / b.life;
@@ -337,7 +344,7 @@ export function createParticles(rng) {
         pass(true);
         fade(1);
         ctx.globalCompositeOperation = 'source-over';
-        drawAirs(g);
+        drawAirs(g, floor);
       }
 
       for (const n of numbers) {
@@ -365,7 +372,7 @@ export function createParticles(rng) {
   };
 
   /** Rings of light, gusts and streaks: air that has been moved. */
-  function drawAirs(g) {
+  function drawAirs(g, floor) {
     const ctx = g.ctx;
     g.world();
     ctx.lineCap = 'round';
@@ -375,6 +382,39 @@ export function createParticles(rng) {
       circ(ctx, r.x, r.y, r.r0 + (r.r1 - r.r0) * easeOutCubic(u));
       ctx.strokeStyle = r.color;
       for (const [wide, a] of RING) { ctx.globalAlpha = a * (1 - u); ctx.lineWidth = w * wide; ctx.stroke(); }
+    }
+    for (const s of slashes) {
+      const u = s.age / s.life;
+      const x = s.x + s.vx * s.age;
+      const y = s.y + s.vy * s.age;
+      ctx.fillStyle = s.color;
+      if (s.half < 0.35) { // a jab: a long thin wedge, its tail catching up with its point
+        const tip = s.r * (0.55 + 0.45 * easeOut(clamp01(u * 2)));
+        const tail = s.r * (0.2 + 0.6 * u);
+        for (const [w, k] of [[7, 0.2], [3.6, 0.35], [1.4, 0.8]]) {
+          const [cx, cy] = [Math.cos(s.a), Math.sin(s.a)];
+          const m = tail + (tip - tail) * 0.7;
+          ctx.globalAlpha = k * (1 - u);
+          ctx.beginPath(); ctx.moveTo(x + cx * tail, y + cy * tail); ctx.lineTo(x + cx * m - cy * w, y + cy * m + cx * w); ctx.lineTo(x + cx * tip, y + cy * tip); ctx.lineTo(x + cx * m + cy * w, y + cy * m - cx * w); ctx.closePath(); ctx.fill();
+        }
+        continue;
+      }
+      // a crescent, thickest behind the blade and gone to nothing where it began: downwards, whichever way he faces
+      const down = Math.cos(s.a) < 0 ? -1 : 1;
+      const from = s.a - down * s.half;
+      const head = 2 * s.half * easeOutCubic(clamp01(u * 1.9));
+      const tail = 2 * s.half * easeOut(clamp01((u - 0.3) / 0.7)) * 0.9;
+      if (head - tail < 0.02) continue;
+      const n = Math.max(8, Math.ceil((head - tail) * 10));
+      const point = (b, q) => ctx.lineTo(x + Math.cos(b) * q, Math.min(y + Math.sin(b) * q, floor)); // it does not go into the ground
+      const at = (i) => from + down * (tail + ((head - tail) * i) / n);
+      for (const [thick, k] of [[0.62, 0.2], [0.36, 0.3], [0.12, 0.8]]) {
+        ctx.globalAlpha = k * (1 - u * u);
+        ctx.beginPath();
+        for (let i = 0; i <= n; i++) point(at(i), s.r);
+        for (let i = n; i >= 0; i--) { const f = i / n; point(at(i), s.r * (1 - thick * 0.75 * f * Math.sqrt(1 - f ** 5))); }
+        ctx.closePath(); ctx.fill();
+      }
     }
     for (const b of bolts) {
       const u = b.age / b.life;

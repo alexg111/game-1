@@ -4,6 +4,7 @@
 //   storm:   arcs to the nearest few enemies
 //   blight:  a stacking damage over time that also strips toughness
 //   radiant: bonus damage (its healing motes are the hero side's business)
+// Barbs are no element: what a thrown weapon leaves in its target, a stacking damage over time.
 // A faction weakness adds 50% and a resistance removes 50% (data/enemies.js).
 
 import { ELEMENT } from '../shared/contracts.js';
@@ -14,7 +15,7 @@ const E = TUNING.elements;
 
 /** The status fields every enemy starts with. */
 export function freshStatuses() {
-  return { burnT: 0, burnDps: 0, burnBy: null, burnFor: 0, chill: 0, chillLast: 1, frozenT: 0, shockT: 0, blightStacks: 0, blightDps: 0, blightT: 0, blightBy: null };
+  return { burnT: 0, burnDps: 0, burnBy: null, burnFor: 0, chill: 0, chillLast: 1, frozenT: 0, shockT: 0, blightStacks: 0, blightDps: 0, blightT: 0, blightBy: null, barbStacks: 0, barbDps: 0, barbT: 0, barbBy: null };
 }
 
 /** The share of every hit an enemy shrugs off: its toughness, unless blight has stripped it. */
@@ -38,6 +39,14 @@ export function addBlightStack(e, by, last = 1) {
   e.blightStacks = Math.min(E.blightMaxStacks, e.blightStacks + 1);
   e.blightT = E.blightTime * last;
   e.blightBy = by;
+}
+
+/** Something stays in an enemy and hurts it, `dps` a second each: the worst one counts for all of them. */
+export function addBarb(e, dps, by) {
+  e.barbStacks = Math.min(TUNING.barbs.max, e.barbStacks + 1);
+  e.barbDps = Math.max(e.barbDps, dps);
+  e.barbT = TUNING.barbs.time;
+  e.barbBy = by;
 }
 
 /** Slow an enemy; enough of it freezes one solid. `last` stretches both. */
@@ -135,6 +144,16 @@ export function tickStatuses(H, e) {
       e.blightT = 0;
       e.blightStacks = 0;
       e.blightDps = 0;
+    }
+  }
+  if (e.barbT > 0) {
+    e.barbT -= dt;
+    H.hurt(e, e.barbStacks * e.barbDps * dt, e.barbBy, 'status', true);
+    if (e.dead) return;
+    if (e.barbT <= 0) {
+      e.barbT = 0;
+      e.barbStacks = 0;
+      e.barbDps = 0;
     }
   }
   if (e.frozenT > 0) {

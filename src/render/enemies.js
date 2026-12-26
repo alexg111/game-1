@@ -16,6 +16,7 @@ import { ART, BRUTE, BRUTE_STRIDE, BURSTER, ENEMY_ART, FLYER, PILE, RUSHER, RUSH
 import { aura, barCrown, barFill, barFrame, dress, earth, eliteStud, ice, mote, shaft, veil, wasp } from './art/marks.js';
 import { bang, bubble, flame, smallStar, snow, zap } from './bits.js';
 import { bake, makeCanvas } from './sprites.js';
+import { dart } from './weapon-art.js';
 import { clamp, clamp01, easeOut, easeOutBack, frac, hash2, idNum, list, num, table } from './util.js';
 
 const FLASH_TIME = 0.09;
@@ -461,7 +462,7 @@ export function createEnemies(options = {}) {
   /** Whether anything is drawn over this one at all: most have nothing. */
   const marked = (o) => o.skin || o.k === ART.BRUTE || o.e.champion === true || o.e.state === 'stun' || o.e.state === 'frozen' ||
     (o.e.state === 'windup' && (o.k === ART.SHOOTER || o.art.flies)) ||
-    num(o.e.burn) > 0.05 || num(o.e.frost) > 0.05 || num(o.e.shock) > 0.05 || num(o.e.blight) > 0.05;
+    num(o.e.burn) > 0.05 || num(o.e.frost) > 0.05 || num(o.e.shock) > 0.05 || num(o.e.blight) > 0.05 || num(o.e.barbs) > 0;
 
   function healthBar(g, x, top, w, h, hp) {
     const inner = h - 5;
@@ -505,6 +506,14 @@ export function createEnemies(options = {}) {
         const r = hash2(id * 3 + i, tick);
         if (r % 3 === 0) continue;
         g.blit(zap(g, (r >>> 4) % 3), x + (((r >>> 8) % 100) / 50 - 1) * w, y - (((r >>> 16) % 100) / 100) * h);
+      }
+    }
+    if (num(e.barbs) > 0) { // darts, still in it: always in the same places, and more of them the fuller it is
+      const n = Math.ceil(num(e.barbs) * 6 - 0.01);
+      for (let i = 0; i < n; i++) {
+        const left = (i + id) % 3 !== 0;
+        const s = g.sprite(`ov|barb${left ? 'l' : 'r'}`, -20, -14, 20, 14, (c) => { c.scale(left ? -0.72 : 0.72, 0.72); c.rotate(-0.42); c.translate(14, 0); dart(c, g.kit.K); });
+        g.blit(s, x + (left ? 1 : -1) * w * 0.35, y - h * (0.3 + 0.55 * frac(id * 0.37 + i * 0.381)));
       }
     }
     if (num(e.blight) > 0.05) {

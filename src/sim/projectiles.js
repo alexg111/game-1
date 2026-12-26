@@ -4,7 +4,7 @@
 import { ELEMENT } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
 import { solidAt, oneWayLanding, segmentBoxEntry } from './level.js';
-import { blastAt, dealDamage, eachTargetInCircle, shieldBlocks } from './hero-damage.js';
+import { blastAt, blowOf, dealDamage, eachTargetInCircle, shieldBlocks } from './hero-damage.js';
 import { addPool } from './pools.js';
 
 const T = TUNING;
@@ -27,7 +27,7 @@ export function addProjectile(ctx, p) {
     id: ctx.nextId++, kind: 'arrow', x: 0, y: 0, vx: 0, vy: 0,
     gravity: 0, life: 1, size: 4, grow: 0,
     damage: 0, crit: false, pierce: 0, ricochet: 0, knockback: 0,
-    blastRadius: 0, element: null, power: 0, stun: 0, pull: 0, pin: 0, chill: 0, pool: null, cause: 'hit',
+    blastRadius: 0, element: null, power: 0, stun: 0, pull: 0, pin: 0, chill: 0, barbs: 0, pool: null, trail: null, cause: 'hit',
     worsens: 0, // perk: this share more damage for each enemy it has gone through
     lands: false, // lobbed: comes down on one-way platforms too
     fuse: -1, // >= 0: a placed charge that sits and waits
@@ -81,7 +81,7 @@ function firstHit(ctx, p, x0, y0) {
 }
 
 /** Perk: on its first hit a projectile throws off extra ones, fanned around its line of flight. */
-function splitOff(ctx, p, target, x, y) {
+export function splitOff(ctx, p, target, x, y) {
   const n = p.split;
   p.split = 0;
   const base = Math.atan2(p.vy, p.vx);
@@ -110,7 +110,7 @@ function seekFrom(ctx, p) {
 }
 
 /** Powers callDown and critBlast: what a projectile's first hit, or its landing, sets off besides. */
-function setOff(ctx, p, x, y, target) {
+export function setOff(ctx, p, x, y, target) {
   const { calls, critBlast } = p;
   if (calls) {
     p.calls = null;
@@ -152,8 +152,12 @@ function burst(ctx, p, x, y, target) {
   }
 }
 
-/** The end of a projectile's flight: it hangs there (power lingers), turns back (perk returning), or is done. Returns whether there is more of it. */
-function flightOver(p, afterHit) {
+/** The end of a projectile's flight: it leaves its trail, if it has one; and it hangs there (power lingers), turns back (perk returning), or is done. Returns whether there is more of it. */
+function flightOver(ctx, p, afterHit) {
+  if (p.trail) {
+    addPool(ctx, p.x, p.y, { duration: p.trail.duration, radius: p.trail.radius, dps: p.damage * p.trail.share }, p.element, p.power);
+    p.trail = null;
+  }
   if (p.lingers && !p.returning && p.hangT === 0) {
     p.hangT = p.lingers.time;
     p.tickT = p.lingers.every;
@@ -178,7 +182,7 @@ function stepHanging(ctx, p) {
   }
   if (p.hangT > 1e-9) return true;
   p.lingers = null;
-  return flightOver(p, false);
+  return flightOver(ctx, p, false);
 }
 
 /** Power orbitGold: one more coin goes round the hero; with as many as there may be, the oldest starts its time again. */
@@ -189,7 +193,7 @@ export function orbitCoin(ctx, power) {
     return;
   }
   const angle = coins.length > 0 ? coins[coins.length - 1].orbit + (Math.PI * 2) / power.max : 0;
-  addProjectile(ctx, { kind: 'orbitgold', x: ctx.hero.x, y: ctx.hero.y, orbit: angle, reach: power.radius, life: power.time, size: ORBIT.size, damage: ctx.stats.primary.damage * power.mult, tickT: ORBIT.every });
+  addProjectile(ctx, { kind: 'orbitgold', x: ctx.hero.x, y: ctx.hero.y, orbit: angle, reach: power.radius, life: power.time, size: ORBIT.size, damage: blowOf(ctx.stats) * power.mult, tickT: ORBIT.every });
 }
 
 function stepOrbit(ctx, p) {
@@ -222,14 +226,14 @@ function turnBack(p, afterHit) {
 }
 
 /** The push a projectile gives what it hits: away, or, with a rope on it, in to about arm's length. */
-function pushOf(ctx, p, target) {
+export function pushOf(ctx, p, target) {
   if (!p.pull) return (p.vx >= 0 ? 1 : -1) * p.knockback;
   const gap = target.x - ctx.hero.x;
   return -Math.sign(gap) * Math.min(p.pull, Math.max(0, Math.abs(gap) - T.pull.stop) * T.pull.perPx);
 }
 
 function explode(ctx, p, x, y) {
-  blastAt(ctx, x, y, p.blastRadius, p.damage, { element: p.element, power: p.power, knockback: p.knockback, stun: p.stun, chill: p.chill, crit: p.crit, kind: p.kind });
+  blastAt(ctx, x, y, p.blastRadius, p.damage, { element: p.element, power: p.power, knockback: p.knockback, stun: p.stun, pin: p.pin, chill: p.chill, crit: p.crit, kind: p.kind });
   if (p.pool) addPool(ctx, x, y, p.pool, p.element, p.power);
 }
 
@@ -285,18 +289,18 @@ function stepOne(ctx, p) {
     if (p.blastRadius > 0) {
       burst(ctx, p, hx, hy, target);
       p.hits = [target.id];
-      return flightOver(p, true);
+      return flightOver(ctx, p, true);
     }
     const blocked = shieldBlocks(target, x0, p.cause);
     dealDamage(ctx, target, p.damage, {
-      element: p.element, power: p.power, stun: p.stun, pin: p.pin, chill: p.chill, crit: p.crit, cause: p.cause,
+      element: p.element, power: p.power, stun: p.stun, pin: p.pin, chill: p.chill, barbs: p.barbs, crit: p.crit, cause: p.cause,
       knockX: pushOf(ctx, p, target), fromX: x0, x: hx, y: hy,
     });
     if (p.hits === null) p.hits = [];
     p.hits.push(target.id);
     setOff(ctx, p, hx, hy, target);
     if (p.split > 0 && !blocked) splitOff(ctx, p, target, hx, hy);
-    if (p.pierce <= 0 || blocked) return flightOver(p, true);
+    if (p.pierce <= 0 || blocked) return flightOver(ctx, p, true);
     p.pierce -= 1;
     p.damage *= 1 + p.worsens;
   }
@@ -317,7 +321,7 @@ function stepOne(ctx, p) {
       if (p.blastRadius > 0 || p.ricochet <= 0) {
         p.x = x0;
         p.y = y0;
-        return flightOver(p, false);
+        return flightOver(ctx, p, false);
       }
       if (fromAbove) p.vy = -Math.abs(p.vy);
       else if (y0 >= solid.y1) p.vy = Math.abs(p.vy);
@@ -331,7 +335,7 @@ function stepOne(ctx, p) {
     }
   }
 
-  if (p.life <= 0 && !flightOver(p, false)) return false;
+  if (p.life <= 0 && !flightOver(ctx, p, false)) return false;
   return p.x > -80 && p.x < level.width + 80 && p.y > -3000;
 }
 

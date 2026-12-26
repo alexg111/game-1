@@ -6,9 +6,10 @@ import { rgba, mix, lighten } from './color.js';
 import { MAT, pattern } from './tex.js';
 import { paint, strand, spline, poly, rrect, fold } from './paint.js';
 import { RAD, along, frame, ik, limb } from './parts.js';
-import { bone, clamp, layDown, legs, lerp, lerp2, turn } from './rig.js';
+import { bone, clamp, layDown, legs, lerp, lerp2, turn, within } from './rig.js';
 import { bow, bowTips, crossbow } from './bows.js';
 import { freeHand } from './poses.js';
+import { breadKnife, toastingFork } from '../weapon-art.js';
 
 /** His proportions, for the poses. */
 export const BUILD = Object.freeze({ leg: 34.4, ankle: 3.2, hip: 36.5, settle: -1.2, stance: [10.8, -11.4], tall: 80 });
@@ -286,7 +287,9 @@ export function fletcher(pen, p, act) {
   const up = Math.max(0, aim);
   const dn = Math.max(0, -aim);
   const ready = act.raise * (1 - p.low);
-  const lean = p.lean - (4 + up * 0.15 - dn * 0.24 + 5 * act.kick) * lerp(0.5, 1, ready) * (1 - p.low); // he bends at the waist to aim up or down
+  const blades = act.family === 'knife';
+  const into = !blades ? 0 : act.held === 'toastingfork' ? 15 * Math.max(0, act.push) : 14 * act.follow; // he goes in after a blow
+  const lean = p.lean + into * ready - (4 + up * 0.15 - dn * 0.24 + 5 * act.kick) * lerp(0.5, 1, ready) * (1 - p.low); // he bends at the waist to aim up or down
   const hip = [-p.u, -p.h];
   const back = (x, y) => turn(hip, -lean, x, y);
   const neck = back(0, -TORSO);
@@ -302,7 +305,7 @@ export function fletcher(pen, p, act) {
   const [ka, kb] = legs(pen, p, lean, LEGS);
 
   // the arms, from the arrow back to the shoulders
-  const A = aimArms(act, { neck, tilt, shBow, shDraw, headC, nod, ready, p });
+  const A = (blades && p.low < 0.5 ? knifeArms : aimArms)(act, { neck, tilt, shBow, shDraw, headC, nod, ready, p });
   bone(pen, 'armB', shBow, A.elbowBow, UPPER, 4, upperArm(0));
   bone(pen, 'armD', shDraw, A.elbowDraw, UPPER, 4, upperArm(0.25));
 
@@ -315,7 +318,7 @@ export function fletcher(pen, p, act) {
   }
   const wrist = along(A.elbowBow, A.fist, Math.hypot(A.fist[0] - A.elbowBow[0], A.fist[1] - A.elbowBow[1]) - 3.2);
   bone(pen, 'foreB', A.elbowBow, wrist, 10.4, 4, bowForearm, true);
-  if (act.family !== 'crossbow') {
+  if (blades) { if (p.low < 0.5) A.near(pen); } else if (act.family !== 'crossbow') {
     const tall = act.family === 'longbow';
     const q = Math.round(act.pull * 4) / 4;
     pen.part(`${tall ? 'long' : 'short'}bow${q}`, A.nockTo, A.turn, [-4, -36, 13, 36], (c, K) => { bow(tall, q)(c, K); fist(c, K); });
@@ -326,7 +329,8 @@ export function fletcher(pen, p, act) {
   pen.part('plume', turn(headC, nod, 1.2, -5.2), nod + 34 + p.wind * 26 - p.lift * 20, [-2, -13, 2, 1.5], plume);
   pen.part(p.low > 0.5 ? 'headOut' : 'head', headC, nod, [-7.5, -8, 9.5, 9.5], head(p.low > 0.5), true);
 
-  if (act.family !== 'crossbow' && p.low < 0.5) { // the string runs behind the fingers
+  if (blades && p.low < 0.5) A.far(pen);
+  if (act.family !== 'crossbow' && !blades && p.low < 0.5) { // the string runs behind the fingers
     const [ta, tb] = bowTips(act.family === 'longbow', act.pull).map((q) => turn(A.nockTo, A.turn, q[0], q[1]));
     const dark = rgba(mix(pen.K.pal.linen, pen.K.light.shadowCol, 0.5), 0.95);
     const mid = act.kick > 0 ? turn(A.string, A.turn, Math.sin(act.clock * 190) * 1.5 * act.kick, 0) : A.string; // it hums
@@ -336,6 +340,38 @@ export function fletcher(pen, p, act) {
   }
   bone(pen, 'foreD', A.elbowDraw, A.hand, FORE, 4, drawForearm, true);
   return A.nockTo;
+}
+
+/**
+ * With cutlery: a knife in each hand, taking turns, the one that waits held up in front of him; or both hands on a long fork.
+ * near, far: draw what each hand holds, before the forearm that holds it.
+ */
+function knifeArms(act, { neck, tilt, shBow, shDraw, headC, nod, ready, p }) {
+  const { aim } = act;
+  const av = [-Math.cos(aim * RAD), -Math.sin(aim * RAD)];
+  const nothing = () => {};
+  const joints = (fistC, hand) => ({ turn: aim, nockTo: fistC, fist: fistC, grip: null, string: hand, hand, elbowBow: ik(shBow, fistC, UPPER, FORE, -1), elbowDraw: ik(shDraw, hand, UPPER, FORE, -1) });
+  if (act.held === 'toastingfork') {
+    const point = lerp(52, aim, ready);
+    const dir = [-Math.cos(point * RAD), -Math.sin(point * RAD)];
+    const chest = turn(neck, tilt * 0.6, 1, 11 - 5 * p.arms);
+    const rear = freeHand(act, within(shDraw, [chest[0] + av[0] * 13 * act.push * ready, chest[1] + av[1] * 13 * act.push * ready], UPPER + FORE - 1), shDraw, turn(headC, nod, -7, 3), 23);
+    const butt = [rear[0] - dir[0] * 5, rear[1] - dir[1] * 5];
+    const fore = within(shBow, [butt[0] + dir[0] * 25, butt[1] + dir[1] * 25], UPPER + 13);
+    return { ...joints(fore, rear), nockTo: [butt[0] + dir[0] * 60, butt[1] + dir[1] * 60], near: (pen) => { pen.part('toastingfork', butt, point, [-85, -7, 4, 7], toastingFork); pen.part('fist', fore, point, [-3, -2, 3, 6], fist); }, far: nothing };
+  }
+  const blow = (sh) => { const a = (aim + act.swing) * RAD; const r = lerp(13, 24, act.reach); return [sh[0] - Math.cos(a) * r, sh[1] - Math.sin(a) * r]; };
+  const wait = (sh, out) => [sh[0] + av[0] * out - 1, sh[1] + av[1] * out + 7 - 9 * p.arms];
+  const left = act.shots % 2 === 1; // whose turn it is
+  const rest = [[shBow[0] - 5, shBow[1] + 18 - 14 * p.arms], [shDraw[0] + 5, shDraw[1] + 18 - 14 * p.arms]];
+  const fore = lerp2(rest[0], left ? wait(shBow, 15) : blow(shBow), ready);
+  const back = freeHand(act, lerp2(rest[1], left ? blow(shDraw) : wait(shDraw, 17), ready), shDraw, turn(headC, nod, -7, 3), 23);
+  const knife = (pen, at, striking) => pen.part('breadknife', at, lerp(-58, striking ? aim + act.swing : aim + 48, ready), [-31, -5, 6, 6], breadKnife);
+  return {
+    ...joints(fore, back), nockTo: left ? back : fore,
+    near: (pen) => { knife(pen, fore, !left); pen.part('fist', fore, lerp(-58, left ? aim + 48 : aim + act.swing, ready), [-3, -2, 3, 6], fist); },
+    far: (pen) => knife(pen, back, left),
+  };
 }
 
 /** The fist round the grip of a bow, just under where the arrow crosses it at (0, 0). */

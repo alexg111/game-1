@@ -9,7 +9,7 @@ import { BASE_BY_ID } from '../data/items.js';
 import { TALENT_TREES } from '../data/talents.js';
 import { itemPower, sellValue } from '../game/items.js';
 import { priceOf } from '../game/merchant.js';
-import { describeMod, plainNumber, weaponDps } from '../game/modifiers.js';
+import { describeMod, plainNumber, shotDamage, shotRate, weaponDps } from '../game/modifiers.js';
 import { LEVEL_CAP, describeTalent, rankUpBlocker, respecCost, talentPoints, xpToNext } from '../game/progression.js';
 import { EQUIP_LEVELS_ABOVE, STASH_CAP, activeCharacter, buy, equip, respecTalents, sell, unequip } from '../game/save.js';
 import { findItem, unequippedCount } from '../game/stash.js';
@@ -22,19 +22,17 @@ const TRINKET_SLOTS = [SLOT.TRINKET1, SLOT.TRINKET2];
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const className = (classId) => (CLASSES[classId] ? CLASSES[classId].name : titleCase(classId));
 
-/** Damage of one pull of the string: every projectile, and the full charge of a weapon that charges. */
-const perShot = (w) => w.damage * w.count * (w.mode === 'charge' ? w.chargeMult : 1);
-/** Shots a second over the weapon's whole rhythm (game/modifiers.js weaponDps is the measure of that). */
-const shotRate = (w) => (perShot(w) > 0 ? weaponDps(w) / perShot(w) : 0);
 
 const MOVE_WORDS = { dash: 'Dash', slide: 'Slide', slam: 'Slam', none: 'None', glide: 'Glide', airDash: 'Air dash', sprint: 'Sprint', blink: 'Blink', stomp: 'Stomp', hover: 'Hover', updraft: 'Updraft', dive: 'Dive' };
-const PATH_WORDS = { straight: 'Straight', arc: 'Thrown in an arc', lob: 'Lobbed' };
+const PATH_WORDS = { straight: 'Straight', arc: 'Thrown in an arc', lob: 'Lobbed', swing: 'Swung' };
 const moveWord = (value) => MOVE_WORDS[value] || titleCase(value);
 const fireWord = (w) => {
-  if (w.mode === 'charge') return 'Hold to charge, release to loose';
+  if (w.mode === 'charge') return `Hold to charge, release to ${w.path === 'swing' ? 'strike' : 'loose'}`;
   if (w.mode === 'burst') return `Bursts of ${w.burstCount}`;
-  return 'Hold to keep firing';
+  return `Hold to keep ${w.path === 'swing' ? 'swinging' : 'firing'}`;
 };
+/** What one go with a weapon is called. */
+const goOf = (s) => `${s.primary.mode === 'charge' ? 'charged ' : ''}${s.primary.path === 'swing' ? 'swing' : 'shot'}`;
 const baseName = (id) => (id && BASE_BY_ID[id] ? BASE_BY_ID[id].name : null);
 
 /**
@@ -50,8 +48,8 @@ const heavy = (get) => (s) => (s.heavy ? get(s.heavy) : null);
 
 const ROWS = [
   row('maxHealth', 'Health', (s) => s.maxHealth, 'whole', 1, { lead: true }),
-  row('shot', (s) => (s.primary.mode === 'charge' ? 'Damage per charged shot' : 'Damage per shot'), (s) => perShot(s.primary), 'dec1', 1, { lead: true }),
-  row('rate', (s) => (s.primary.mode === 'charge' ? 'Charged shots per second' : 'Shots per second'), (s) => shotRate(s.primary), 'dec2', 1, { lead: true }),
+  row('shot', (s) => `Damage per ${goOf(s)}`, (s) => shotDamage(s.primary), 'dec1', 1, { lead: true }),
+  row('rate', (s) => titleCase(`${goOf(s)}s per second`), (s) => shotRate(s.primary), 'dec2', 1, { lead: true }),
   row('dps', 'Damage per second', (s) => weaponDps(s.primary), 'dec1', 1, { lead: true }),
   row('critChance', 'Critical chance', (s) => s.critChance, 'pct', 1, { lead: true }),
   row('critMult', 'Critical damage', (s) => s.critMult, 'mult', 1),
@@ -59,7 +57,7 @@ const ROWS = [
   row('damageReduction', 'Damage reduction', (s) => s.damageReduction, 'pct', 1, { lead: true }),
 
   row('primary.mode', 'How it fires', (s) => fireWord(s.primary), 'text', 0),
-  row('primary.path', 'Flight', (s) => PATH_WORDS[s.primary.path] || titleCase(s.primary.path), 'text', 0),
+  row('primary.path', 'Delivery', (s) => PATH_WORDS[s.primary.path] || titleCase(s.primary.path), 'text', 0),
   row('primary.count', 'Projectiles per shot', (s) => s.primary.count, 'whole', 1, { rest: 1 }),
   row('primary.pierce', 'Enemies pierced', (s) => s.primary.pierce, 'whole', 1, { rest: 0 }),
   row('primary.ricochet', 'Bounces', (s) => s.primary.ricochet, 'whole', 1, { rest: 0 }),
@@ -70,6 +68,10 @@ const ROWS = [
   row('primary.spread', 'Spread', (s) => s.primary.spread, 'dec1', 0),
   row('primary.blastRadius', 'Blast radius', (s) => s.primary.blastRadius, 'whole', 1, { rest: 0 }),
   row('primary.pull', 'Pull', (s) => s.primary.pull, 'whole', 1, { rest: 0 }),
+  row('primary.chop', 'Swung within', (s) => s.primary.chop, 'whole', 1, { rest: 0 }),
+  row('primary.barbs', 'Damage again each second', (s) => s.primary.barbs, 'pct', 1, { rest: 0 }),
+  row('primary.trail', 'Ground left burning', (s) => (s.primary.trail ? s.primary.trail.duration : 0), 'secs', 1, { rest: 0 }),
+  row('primary.trail.radius', 'Burning ground reaches', (s) => (s.primary.trail ? s.primary.trail.radius : null), 'whole', 1),
   row('primary.pin', 'Hits hold for', (s) => s.primary.pin, 'secs', 1, { rest: 0 }),
   row('primary.chill', 'Chill per hit', (s) => s.primary.chill, 'pct', 1, { rest: 0 }),
   row('primary.chargeTime', 'Time to full charge', (s) => (s.primary.mode === 'charge' ? s.primary.chargeTime : null), 'secs', -1),
@@ -89,6 +91,7 @@ const ROWS = [
   row('heavy.pool.radius', 'Pool size', heavy((x) => (x.pool ? x.pool.radius : null)), 'whole', 1, { part: 'heavy' }),
   row('heavy.elementPower', 'Heavy element power', heavy((x) => (x.element ? x.elementPower : null)), 'dec2', 1, { part: 'heavy' }),
 
+  row('blow', 'An ordinary hit, which abilities and moves go by', (s) => s.blow, 'dec1', 1),
   row('ability.power', 'Ability power', (s) => s.ability.power, 'mult', 1),
   row('ability.duration', 'Ability lasts', (s) => s.ability.duration, 'secs', 1),
   row('ability.chargeNeeded', 'Kill points to charge the ability', (s) => s.ability.chargeNeeded, 'whole', -1),
@@ -128,7 +131,7 @@ const ROWS = [
 
 /** HeroStats fields the lines above already speak for, or that are not worth a line (ids, raw timings). */
 const SPOKEN_FOR = new Set([
-  'classId', 'level', 'maxHealth', 'damageReduction', 'moveSpeed', 'jumpSpeed', 'airJumps', 'groundMove', 'airMove', 'dodgeCooldown',
+  'classId', 'level', 'blow', 'maxHealth', 'damageReduction', 'moveSpeed', 'jumpSpeed', 'airJumps', 'groundMove', 'airMove', 'dodgeCooldown',
   'critChance', 'critMult', 'shoveDamage', 'shoveKnockback', 'slamPower', 'fervorGain', 'abilityGain', 'pickupRadius', 'goldFind',
   'xpGain', 'foodFind', 'healOnKill', 'thorns', 'dmgVsSpawner', 'dmgVsElite', 'dmgAirborne', 'dmgFullHealth', 'dmgHighFervor', 'dmgLowHealth',
   'closeRangeBonus', 'attackWhileDodging', 'dmgVsAiling', 'elementLast', 'shield', 'shield.arc', 'taunt', 'aura', 'aura.damage', 'aura.haste', 'aura.guard',
@@ -136,6 +139,7 @@ const SPOKEN_FOR = new Set([
   'primary.speed', 'primary.gravity', 'primary.life', 'primary.pierce', 'primary.ricochet', 'primary.size', 'primary.knockback',
   'primary.burstCount', 'primary.burstGap', 'primary.chargeTime', 'primary.chargeMult', 'primary.blastRadius', 'primary.element',
   'primary.elementPower', 'primary.grow', 'primary.pull', 'primary.pin', 'primary.chill',
+  'primary.chop', 'primary.barbs', 'primary.trail', 'primary.trail.duration', 'primary.trail.radius', 'primary.trail.share',
   'heavy.id', 'heavy.kind', 'heavy.damage', 'heavy.blastRadius', 'heavy.charges', 'heavy.cooldown', 'heavy.fuse', 'heavy.stun',
   'heavy.knockback', 'heavy.element', 'heavy.elementPower', 'heavy.pool.duration', 'heavy.pool.dps', 'heavy.pool.radius',
   'ability.id', 'ability.power', 'ability.duration', 'ability.chargeNeeded',

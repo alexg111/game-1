@@ -13,7 +13,7 @@ import { createRollingList, createRollingReader } from './rolling.js';
 import { setState, stepEnemy } from './enemy-ai.js';
 import { createDirector, stepDirector } from './director.js';
 import { createZoneStates, stepLocks, writeObjective } from './locks.js';
-import { addBlightStack, addChill, applyStatus, elementalDamage, freshStatuses, spreadFire, toughnessOf } from './statuses.js';
+import { addBarb, addBlightStack, addChill, applyStatus, elementalDamage, freshStatuses, spreadFire, toughnessOf } from './statuses.js';
 import { leech, makeElite, onEliteDeath, rollElite, stepHazards } from './elites.js';
 
 const T = TUNING;
@@ -32,7 +32,7 @@ const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']
  * @property {{lock:string, timeLeft:number|null, target:string|null, targetHp:number|null}} objective  the active zone's lock; targetHp stays null until the champion has appeared
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
  * @property {Object[]} spawners {id, x, y, zone, hp, max, stage, dead}
- * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, atk, burn, frost, shock, blight, shield, scale, champion, aim}
+ * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, atk, burn, frost, shock, blight, barbs, shield, scale, champion, aim}
  * @property {import('../shared/contracts.js').DeathInfo[]} deaths  rolling list
  * @property {Object[]} shots       rolling list: {seq, id, kind, x, y, vx, vy, damage, life, size, ownerId}
  * @property {Object[]} explosions  rolling list: {seq, x, y, r, damage, kind, element}
@@ -79,7 +79,7 @@ function spawn(H, type, x, y, opts = {}) {
   }
   e.net = {
     id: e.id, type, x, y, vx: 0, facing: -1, hp: e.hp, max: e.maxHp, state, stateT: 0, elite: e.elite, atk: 0,
-    burn: 0, frost: 0, shock: 0, blight: 0, shield: e.shield, scale: 1, champion: false, aim: null,
+    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: e.shield, scale: 1, champion: false, aim: null,
   };
   H.enemies.push(e);
   H.byId.set(e.id, e);
@@ -187,7 +187,7 @@ function applyReport(H, report, heroId) {
   if (H.state !== MISSION_STATE.PLAYING) return;
   const spawner = H.spawnerById.get(report.enemyId);
   if (spawner) {
-    hurtSpawner(H, spawner, report.damage, heroId);
+    hurtSpawner(H, spawner, report.damage + (report.barbs || 0), heroId); // a second's worth of whatever stays in a grave, at once
     return;
   }
   const e = H.byId.get(report.enemyId);
@@ -227,6 +227,7 @@ function applyReport(H, report, heroId) {
     e.stunT = Math.max(e.stunT, report.pin);
   }
   if (report.chill > 0) addChill(e, report.chill, report.last);
+  if (report.barbs > 0) addBarb(e, report.barbs, heroId);
   if (element && power > 0) applyStatus(H, e, element, power, dealt, heroId, report.last);
   hurtEnemy(H, e, dealt, heroId, DEATH_CAUSE[cause] || 'other', true, element, power);
 }
@@ -350,6 +351,7 @@ function publish(H) {
     n.frost = e.frozenT > 0 ? 1 : e.chill;
     n.shock = e.shockT > 0 ? Math.min(1, e.shockT / E.shockTime) : 0;
     n.blight = e.blightStacks / E.blightMaxStacks;
+    n.barbs = e.barbStacks / T.barbs.max;
     n.shield = e.shield;
     n.scale = e.scale;
     n.champion = e.champion;

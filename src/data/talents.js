@@ -2,6 +2,8 @@
 // fifth is a one-rank capstone that changes how the class plays. A talent needs at least one rank in the one
 // before it. A full branch costs 13 points; a level-30 character has 29.
 //
+// Talents bend whatever is in the hand: a range is a reach and an extra projectile a harder blow for a weapon that swings.
+//
 // mods are modifiers on HeroStats or WeaponSpec fields (see game/modifiers.js). `value` is per rank: three
 // ranks give three times as much. Capstones grant a HeroPerks behaviour with the 'perk' operation.
 // The plain effect text is generated from the mods (game/progression.js describeTalent); `flavor` is the narrator.
@@ -98,7 +100,7 @@ export const TALENT_TREES = deepFreeze(Object.assign(Object.create(null), {
 
   [CLASS.REAVER]: [
     {
-      id: 'butcher', name: 'Butcher', theme: 'Bigger axes that pierce more.',
+      id: 'butcher', name: 'Butcher', theme: 'Bigger axes that go through more.',
       talents: [
         talent('backIntoIt', 'Put Your Back Into It',
           'The same throw, with more of you behind it.',
@@ -109,11 +111,11 @@ export const TALENT_TREES = deepFreeze(Object.assign(Object.create(null), {
         talent('andTheNextOne', 'And the Next One',
           'An axe that stops at the first thing it meets is not really trying.',
           [{ stat: 'primary.pierce', op: 'add', value: 1 }]),
-        talent('longThrow', 'Long Throw',
-          'Further than seems polite.',
+        talent('longThrow', 'Long Arm',
+          'Further than seems polite, thrown or not.',
           [{ stat: 'primary.life', op: 'pct', value: 0.1 }, { stat: 'primary.speed', op: 'pct', value: 0.05 }]),
         capstone('manyHappyReturns', 'Many Happy Returns',
-          'Thrown axes come back, hitting again on the way. Catching them is your business.',
+          'Whatever goes out comes back, hitting again on the way. Catching it is your business.',
           [{ stat: 'perks.returning', op: 'perk', value: true }]),
       ],
     },
@@ -169,7 +171,7 @@ export const TALENT_TREES = deepFreeze(Object.assign(Object.create(null), {
           [{ stat: 'primary.damage', op: 'pct', value: 0.05 }]),
         talent('roomForError', 'Room for Error',
           'A wider splash. The margins of the book were always generous.',
-          [{ stat: 'primary.blastRadius', op: 'pct', value: 0.12 }, { stat: 'primary.grow', op: 'pct', value: 0.12 }]),
+          [{ stat: 'primary.blastRadius', op: 'pct', value: 0.12 }, { stat: 'primary.grow', op: 'pct', value: 0.12 }, { stat: 'primary.trail.radius', op: 'pct', value: 0.12 }]),
         talent('wrongPage', 'The Wrong Page',
           'Now and then the wrong spell comes out. It is usually a bigger one.',
           [{ stat: 'critChance', op: 'add', value: 0.03 }, { stat: 'critMult', op: 'add', value: 0.1 }]),
@@ -239,12 +241,12 @@ export const TALENT_TREES = deepFreeze(Object.assign(Object.create(null), {
           'Moved only by appointment. It does wonders for the aim.',
           [{ stat: 'damageReduction', op: 'add', value: 0.02 }, { stat: 'primary.damage', op: 'pct', value: 0.05 }]),
         capstone('notTodayThankYou', 'Not Today, Thank You',
-          'The door stays up while you throw. Arrows go back to their sender, unread.',
+          'The door stays up while you work. Arrows go back to their sender, unread.',
           [{ stat: 'perks.shieldWall', op: 'perk', value: true }]),
       ],
     },
     {
-      id: 'lancer', name: 'Lancer', theme: 'Throws that pin, stagger and keep going.',
+      id: 'lancer', name: 'Lancer', theme: 'Points that pin, stagger and keep going.',
       talents: [
         talent('fromTheShoulder', 'From the Shoulder',
           'And from the hip, and a fair amount of the leg.',

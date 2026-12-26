@@ -202,7 +202,7 @@ test('progression: a talent reads plainly at each rank', () => {
   assert.deepEqual(one.lines, ['+4% critical chance']);
   assert.deepEqual(describeTalent('squint', 3).lines, ['+12% critical chance']);
   assert.deepEqual(describeTalent('squint', 0).lines, ['+4% critical chance'], 'an unlearned talent shows its first rank');
-  assert.deepEqual(describeTalent('oneForLuck', 2).lines, ['+2 projectiles per shot', '-16% attack speed']);
+  assert.deepEqual(describeTalent('oneForLuck', 2).lines, ['+2 projectiles per shot, or swings 80% harder', '-16% attack speed']);
   assert.deepEqual(describeTalent('lastNerve', 1).lines, ['Below 35% health: 60% faster attacks, kills heal 3% of max health']);
   assert.deepEqual(describeTalent('straightThrough', 1).lines, ['Critical hits pierce every enemy', '+50% critical damage']);
   for (const id of Object.keys(TALENT_BY_ID)) {

@@ -112,7 +112,8 @@ test('items: a weapon that bursts on what it hits is never told to bounce', () =
   const rng = createRng(77);
   const bounces = (base) => Array.from({ length: 400 }, () => generateItem({ ilvl: 5, classId: 'reaver', rng, base, rarity: 3 })).filter((item) => item.affixes.some((a) => a.id === 'ricochet')).length;
   for (const base of ['tentmallet', 'anvilonastick', 'hazelwand', 'weathervane']) assert.equal(bounces(base), 0, base);
-  for (const base of ['shortbow', 'handaxe', 'chapelcenser', 'harpoon']) assert.ok(bounces(base) > 0, base);
+  for (const base of ['handaxe', 'boathook']) assert.equal(bounces(base), 0, `${base}: there is nothing to bounce`);
+  for (const base of ['shortbow', 'hatchets', 'chapelcenser', 'harpoon']) assert.ok(bounces(base) > 0, base);
 });
 
 test('items: boots and cloaks say which button their move is on', () => {
@@ -240,13 +241,14 @@ test('items: names combine the base with bonus fragments', () => {
 test('items: descriptions are plain, complete and in the item\'s own words', () => {
   const shortbow = generateItem({ ilvl: 1, classId: 'fletcher', rng: createRng(3), base: 'shortbow', rarity: 0 });
   const plain = describeItem(shortbow);
-  assert.deepEqual(Object.keys(plain).sort(), ['flavor', 'lines', 'name', 'power', 'rarityName', 'slotName']);
+  assert.deepEqual(Object.keys(plain).sort(), ['flavor', 'lines', 'name', 'power', 'rarityName', 'slotName', 'style']);
+  assert.equal(plain.style, BASE_BY_ID.shortbow.style);
   assert.equal(plain.power, null);
   assert.equal(plain.name, 'Shortbow');
   assert.equal(plain.rarityName, 'Common');
   assert.equal(plain.slotName, 'Primary');
   assert.equal(plain.flavor, BASE_BY_ID.shortbow.flavor);
-  assert.ok(plain.lines.some((line) => /\b10 damage\b/.test(line)), plain.lines.join(' | '));
+  assert.ok(plain.lines.some((line) => /\b5\.5 damage\b/.test(line)), plain.lines.join(' | '));
   assert.deepEqual([...RARITY_NAMES], ['Common', 'Fine', 'Rare', 'Epic', 'Legendary']);
 
   for (const item of generateMany(3000, 16)) {
@@ -265,7 +267,7 @@ test('items: descriptions are plain, complete and in the item\'s own words', () 
   }
   // Level shows: the same base reads stronger at a higher item level.
   const strong = describeItem(generateItem({ ilvl: 30, classId: 'fletcher', rng: createRng(3), base: 'shortbow', rarity: 0 }));
-  assert.ok(strong.lines.some((line) => /\b93(\.\d+)? damage\b/.test(line)), strong.lines.join(' | '));
+  assert.ok(strong.lines.some((line) => /\b51(\.\d+)? damage\b/.test(line)), strong.lines.join(' | '));
   // A bonus is spelled out with its number.
   const keen = { ...shortbow, rarity: 1, affixes: [{ id: 'damage', value: 0.1 }] };
   assert.ok(describeItem(keen).lines.includes('+10% primary damage'), describeItem(keen).lines.join(' | '));
@@ -313,7 +315,7 @@ test('items: sale value grows with level and rarity', () => {
 });
 
 test('items: every modifier in the data tables can be put into plain words', () => {
-  const hidden = new Set(['primary.spread|add', 'heavy.pool.dps|pct', 'primary.grow|pct', 'heavy.elementPower|pct']); // details of the line next to them
+  const hidden = new Set(['primary.spread|add', 'heavy.pool.dps|pct', 'primary.grow|pct', 'primary.trail.radius|pct', 'heavy.elementPower|pct']); // details of the line next to them
   const check = (mod, value, where) => {
     const text = describeMod({ ...mod, value });
     if (hidden.has(`${mod.stat}|${mod.op}`)) return assert.equal(text, null, `${where}: ${mod.stat} is folded into its neighbour`);
@@ -331,7 +333,9 @@ test('items: every modifier in the data tables can be put into plain words', () 
   assert.equal(check({ stat: 'moveSpeed', op: 'pct' }, -0.05, 'example'), '-5% move speed');
   assert.equal(check({ stat: 'attackSpeed', op: 'pct' }, 0.123, 'example'), '+12.3% attack speed');
   assert.equal(check({ stat: 'maxHealth', op: 'add' }, 12, 'example'), '+12 max health');
-  assert.equal(check({ stat: 'primary.count', op: 'add' }, 1, 'example'), '+1 projectile per shot');
+  const count = { stat: 'primary.count', op: 'add', value: 1 };
+  assert.equal(describeMod(count), '+1 projectile per shot, or swings 40% harder');
+  assert.deepEqual(['shortbow', 'handaxe'].map((id) => describeMod(count, BASE_BY_ID[id].weapon)), ['+1 projectile per shot', 'Swings 40% harder']);
   assert.equal(describeMod({ stat: 'no.such.stat', op: 'add', value: 1 }), null);
 });
 
@@ -389,7 +393,7 @@ test('legendaries: worth more than an epic of the same rolls, and a base without
 test('items: names that happen to be object built-ins are not bases or bonuses', () => {
   for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf']) {
     const odd = { uid: 'o', base: name, slot: 'primary', classId: null, rarity: 1, ilvl: 5, affixes: [{ id: name, value: 1 }], legendary: null, name: 'Odd' };
-    assert.deepEqual(describeItem(odd), { name: 'Odd', rarityName: 'Common', slotName: '', lines: [], power: null, flavor: '' });
+    assert.deepEqual(describeItem(odd), { name: 'Odd', rarityName: 'Common', slotName: '', style: null, lines: [], power: null, flavor: '' });
     assert.equal(itemPower(odd), 0);
     assert.equal(sellValue(odd), 0);
     const bow = { ...odd, base: 'shortbow' };

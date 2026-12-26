@@ -35,7 +35,7 @@ function enemyRecord(wire) {
     x: wire.x, y: wire.y, px: wire.x, py: wire.y, cx: wire.x, cy: wire.y,
     vx: wire.vx, facing: wire.facing, hp: wire.hp, max: wire.max, state: wire.state, stateT: wire.stateT,
     elite: wire.elite, atk: wire.atk, atkSeen: wire.atk, swingT: 0,
-    burn: 0, frost: 0, shock: 0, blight: 0, shield: false, scale: 1, champion: false, aim: null,
+    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: false, scale: 1, champion: false, aim: null,
     hurtAt: -99, bornAt: 0,
   };
 }
@@ -91,6 +91,7 @@ export function receiveHorde(seen, peers, t, dt, onNewEnemy) {
     rec.frost = wire.frost || 0;
     rec.shock = wire.shock || 0;
     rec.blight = wire.blight || 0;
+    rec.barbs = wire.barbs || 0;
     rec.shield = wire.shield === true;
     rec.champion = wire.champion === true;
     rec.aim = typeof wire.aim === 'number' ? wire.aim : null;

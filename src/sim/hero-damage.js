@@ -2,12 +2,15 @@
 // The hero side shows the hit at once; the horde side applies it and decides deaths.
 
 import { FX } from '../shared/contracts.js';
-import { circleHitsFeetBox } from '../shared/math.js';
+import { circleHitsFeetBox, clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { emit } from './fx.js';
 
 const CLOSE2 = TUNING.closeRange * TUNING.closeRange;
 const HIGH_FERVOR = TUNING.fervor.highStep;
+
+/** HeroStats.blow: what abilities, moves and most perks go by. Older fixtures leave it out: that means the primary's damage. */
+export const blowOf = (stats) => (stats.blow === undefined ? stats.primary.damage : stats.blow);
 
 /**
  * @typedef {Object} DamageReport  one entry of HeroState.reports
@@ -24,6 +27,7 @@ const HIGH_FERVOR = TUNING.fervor.highStep;
  * @property {number} last           multiplier on how long the element's effect lasts
  * @property {number} pin            seconds the hit holds its target still, if it has not been held lately
  * @property {number} chill          how far towards frozen the hit takes its target, whatever its element
+ * @property {number} barbs          damage a second from what the hit leaves in its target
  */
 
 /**
@@ -63,7 +67,7 @@ export function shieldBlocks(target, fromX, cause) {
  * @param {Object} ctx     hero-side context
  * @param {Object} target  a seen enemy or spawner record
  * @param {number} amount  damage before the hero's conditional multipliers and the horde side's own (toughness, weakness, statuses)
- * @param {Object} o       { element, power, knockX, cause, crit, fromX, stun, pin, chill, x, y }
+ * @param {Object} o       { element, power, knockX, cause, crit, fromX, stun, pin, chill, barbs (a share of the damage), x, y }
  * @returns {number} the damage reported
  */
 export function dealDamage(ctx, target, amount, o) {
@@ -83,6 +87,7 @@ export function dealDamage(ctx, target, amount, o) {
     last: ctx.stats.elementLast,
     chill: o.chill || 0,
     pin: o.pin || 0,
+    barbs: damage * (o.barbs || 0),
   }, ctx.t);
   const x = o.x === undefined ? target.x : o.x;
   const y = o.y === undefined ? target.y - target.h / 2 : o.y;
@@ -103,7 +108,7 @@ export function reportStruck(ctx, enemyId) {
   const thorns = ctx.stats.thorns;
   const enemy = ctx.seen.enemyById.get(enemyId);
   if (!enemy || (thorns <= 0 && enemy.elite !== 'leeching')) return;
-  ctx.reports.push({ enemyId, damage: thorns, element: null, elementPower: 0, knockX: 0, cause: 'struck', crit: false, fromX: ctx.hero.x, stun: 0, last: 1, chill: 0, pin: 0 }, ctx.t);
+  ctx.reports.push({ enemyId, damage: thorns, element: null, elementPower: 0, knockX: 0, cause: 'struck', crit: false, fromX: ctx.hero.x, stun: 0, last: 1, chill: 0, pin: 0, barbs: 0 }, ctx.t);
   if (thorns > 0) {
     enemy.hurtAt = ctx.t;
     emit(ctx, FX.HIT, enemy.x, enemy.y - enemy.h / 2, { value: thorns, kind: enemy.type, element: null, hero: ctx.heroId });
@@ -127,20 +132,39 @@ export function eachTargetInCircle(ctx, x, y, r, fn) {
 }
 
 /**
+ * Call fn(target, distance) for every enemy and live spawner this hero sees within `reach` of (x, y) and `half` radians of
+ * `aim` to either side. Whoever is within `near` px counts whichever side they are on.
+ */
+export function eachTargetInCone(ctx, x, y, aim, half, reach, near, fn) {
+  const minDot = Math.cos(Math.min(half, Math.PI));
+  const visit = (e) => {
+    const d = Math.hypot(clamp(x, e.x - e.w / 2, e.x + e.w / 2) - x, clamp(y, e.y - e.h, e.y) - y);
+    if (d > reach) return;
+    const cx = e.x - x;
+    const cy = e.y - e.h / 2 - y;
+    if (d > near && (cx * Math.cos(aim) + cy * Math.sin(aim)) / (Math.hypot(cx, cy) || 1) < minDot) return;
+    fn(e, d);
+  };
+  for (const e of ctx.seen.enemies) visit(e);
+  for (const s of ctx.seen.spawners) if (!s.dead) visit(s);
+}
+
+/**
  * An explosion of the hero's own: full damage to everything in the radius.
  * @param {Object} ctx
  * @param {number} x
  * @param {number} y
  * @param {number} r
  * @param {number} amount
- * @param {Object} o  { element, power, knockback (below zero it pulls), stun, chill, crit, kind }
+ * @param {Object} o  { element, power, knockback (below zero it pulls), stun, pin, chill, crit, kind, spared (ids of those it leaves alone) }
  */
 export function blastAt(ctx, x, y, r, amount, o) {
   const knock = o.knockback || 0;
   eachTargetInCircle(ctx, x, y, r, (target) => {
+    if (o.spared && o.spared.includes(target.id)) return;
     const push = knock < 0 ? Math.max(knock, -Math.abs(target.x - x) * TUNING.pull.perPx) : knock; // a pull never drags anybody past the middle
     dealDamage(ctx, target, amount, {
-      element: o.element, power: o.power, stun: o.stun, chill: o.chill, crit: o.crit,
+      element: o.element, power: o.power, stun: o.stun, pin: o.pin, chill: o.chill, crit: o.crit,
       knockX: (target.x >= x ? 1 : -1) * push,
       cause: 'blast', fromX: x,
     });

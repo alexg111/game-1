@@ -6,7 +6,7 @@ import { MAT, pattern } from './tex.js';
 import { paint, spline, poly, rrect, fold, ellipse } from './paint.js';
 import { RAD, ik, limb } from './parts.js';
 import { bone, clamp, layDown, legs, lerp, lerp2, turn, within } from './rig.js';
-import { darts, harpoonHeld, javelin } from '../weapon-art.js';
+import { boathook, darts, harpoonHeld, javelin } from '../weapon-art.js';
 import { freeHand } from './poses.js';
 
 export const BUILD = Object.freeze({ leg: 31, ankle: 3.6, hip: 33.8, settle: -0.4, stance: [9.4, -9.8], tall: 78 });
@@ -159,6 +159,7 @@ const HELD = {
   javelin: ['javelin', (c, K) => javelin(c, K, OCHRE), [-58, -5, 2, 7], [34, 26]],
   dart: ['darts', darts, [-24, -12, 13, 12], [0, 0]],
   harpoon: ['harpoon', harpoonHeld, [-63, -9, 2, 16], [34, 27]],
+  boathook: ['boathook', boathook, [-87, -9, 2, 5], [40, 26]],
 };
 
 /**
@@ -189,8 +190,8 @@ export function warden(pen, p, act) {
     handF = lerp2([shF[0] + 9.5, shF[1] + 15 - 6 * p.arms], within(shF, [shF[0] + 4 + av[0] * far, shF[1] - 11 + 5 * Math.max(0, act.push) + av[1] * far], UPPER + FORE), ready);
     if (!bash) handF = freeHand(act, handF, shF, turn(headC, nod, -7, 4), 22.5);
   }
-  const [part, draw, box, [slack, taut]] = HELD[act.family] || HELD.javelin;
-  const point = lerp(part === 'darts' ? 40 : 84, aim, ready); // the way it points
+  const [part, draw, box, [slack, taut]] = HELD[act.held] || HELD[act.family] || HELD.javelin;
+  const point = lerp(part === 'darts' ? 40 : 84, aim + (act.sweep || 0), ready); // the way it points
   const along = [-Math.cos(point * RAD), -Math.sin(point * RAD)];
   const grip = lerp(slack, taut, ready);
   const elbowF = ik(shF, handF, UPPER, FORE, 1);

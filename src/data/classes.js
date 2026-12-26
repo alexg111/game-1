@@ -62,6 +62,7 @@ export const HERO_BASE = deepFreeze({
  * @property {{might:number, guard:number, haste:number, arcana:number}} growth  attribute points gained per level
  * @property {{attackWhileDodging:boolean, airJumps:number, closeRangeBonus:number, elementLast:number, shield:null|{arc:number}, text:string}} traits
  * @property {{id:string, name:string, text:string, power:number, duration:number, chargeNeeded:number}} ability
+ * @property {number} blow       HeroStats.blow at level 1: what abilities, moves and most perks go by
  * @property {string} starterPrimary  base id of the class's plain weapon: what a hero with no primary equipped throws
  * @property {string[]} starterGear  base ids of the common items a new character starts with, one a slot
  * @property {string[]} families   primary weapon families, for the loadout screen
@@ -80,18 +81,20 @@ export const CLASSES = deepFreeze(Object.assign(Object.create(null), {
     growth: { might: 3, guard: 2, haste: 5, arcana: 2 },
     traits: { attackWhileDodging: true, airJumps: 1, closeRangeBonus: 1, elementLast: 1, shield: null, text: 'Can attack while dodging. One extra air jump.' },
     ability: { id: 'volley', name: 'Volley', text: 'Arrows rain on everything ahead for 2 seconds.', power: 2, duration: 2, chargeNeeded: 100 },
+    blow: 10,
     starterPrimary: 'shortbow',
     starterGear: ['shortbow', 'firepot'],
-    families: ['shortbow', 'longbow', 'crossbow'],
+    families: ['shortbow', 'longbow', 'crossbow', 'knife'],
   },
   [CLASS.REAVER]: {
     id: CLASS.REAVER,
     name: 'Reaver',
     archetype: 'Warrior',
-    blurb: 'Throws axes at problems. Most problems do not come back.',
+    blurb: 'Takes an axe to problems. Most problems do not come back.',
     growth: { might: 5, guard: 3, haste: 2, arcana: 2 },
     traits: { attackWhileDodging: false, airJumps: 0, closeRangeBonus: 1.3, elementLast: 1, shield: null, text: '30% more damage to enemies within arm\'s reach.' },
     ability: { id: 'whirl', name: 'Whirl', text: 'Spin for 3 seconds, hitting everything close and knocking shots away.', power: 1.2, duration: 3, chargeNeeded: 100 },
+    blow: 10,
     starterPrimary: 'handaxe',
     starterGear: ['handaxe', 'powderkeg'],
     families: ['handaxe', 'greataxe', 'hammer'],
@@ -104,9 +107,10 @@ export const CLASSES = deepFreeze(Object.assign(Object.create(null), {
     growth: { might: 2, guard: 2, haste: 3, arcana: 5 },
     traits: { attackWhileDodging: false, airJumps: 0, closeRangeBonus: 1, elementLast: 1.5, shield: null, text: 'Elemental effects last 50% longer.' },
     ability: { id: 'cataclysm', name: 'Cataclysm', text: 'For 3 seconds your weapon\'s element comes down all over the screen.', power: 1, duration: 3, chargeNeeded: 100 },
+    blow: 12,
     starterPrimary: 'hazelwand',
     starterGear: ['hazelwand', 'thunderhorn'],
-    families: ['wand', 'staff', 'censer'],
+    families: ['wand', 'staff', 'censer', 'tome'],
   },
   [CLASS.WARDEN]: {
     id: CLASS.WARDEN,
@@ -114,8 +118,9 @@ export const CLASSES = deepFreeze(Object.assign(Object.create(null), {
     archetype: 'Shield-bearer',
     blurb: 'Stands in the way, professionally.',
     growth: { might: 3, guard: 5, haste: 2, arcana: 2 },
-    traits: { attackWhileDodging: false, airJumps: 0, closeRangeBonus: 1, elementLast: 1, shield: { arc: 55 }, text: 'A shield stops shots from the front, except while you throw or hold a throw.' },
+    traits: { attackWhileDodging: false, airJumps: 0, closeRangeBonus: 1, elementLast: 1, shield: { arc: 55 }, text: 'A shield stops shots from the front, except while you attack or hold an attack.' },
     ability: { id: 'bulwark', name: 'Bulwark', text: 'Plant a banner with a thump that flattens whatever is close. For 8 seconds you and your allies take half damage near it, and the dead go for it instead of you.', power: 6, duration: 8, chargeNeeded: 100 },
+    blow: 13,
     starterPrimary: 'javelin',
     starterGear: ['javelin', 'ballistabolt'],
     families: ['javelin', 'dart', 'harpoon'],

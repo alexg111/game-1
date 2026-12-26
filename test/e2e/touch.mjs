@@ -47,7 +47,9 @@ async function open(name, options, classId) {
       await send('touchEnd', at + 0.1, to); // lifts only the finger it names
     },
     shown: () => page.locator('#touch').isVisible(),
-    hero: () => page.evaluate(() => { const { x, y, charge } = window.__bb.view.heroes[0]; return { x, y, charge, mode: window.__bb.run.stats.primary.mode }; }),
+    hero: () => page.evaluate(() => { const { x, y, charge } = window.__bb.view.heroes[0]; return { x, y, charge, shots: window.__bb.run.hero.debug.weapon.shots }; }),
+    /** Put another weapon in the hero's hand, as it is at level 1. */
+    give: (id) => page.evaluate(async (base) => { const { BASE_BY_ID } = await import('/src/data/items.js'); window.__bb.run.stats.primary = { ...BASE_BY_ID[base].weapon }; }, id),
     /** What the simulation was told on every tick since the last call. */
     inputs: () => page.evaluate(() => {
       if (window.__ticks) return window.__ticks.splice(0);
@@ -87,11 +89,23 @@ async function phone(name, width, height) {
 
   await fingers('touchStart', move(1, 0, 0));
   await fingers('touchMove', move(1, 50, 0));
+  const quiet = await t.hero();
   await fingers('touchStart', move(1, 50, 0), [2, sx, sy]);
-  await wait(400);
+  await wait(500);
   let ticks = await inputs();
   check(ticks.at(-1).moveX === 1 && ticks.at(-1).x - ticks[0].x > 60, 'the stick runs');
-  check(ticks.at(-1).fire && (await t.hero()).charge > 0.2, 'holding Shoot charges at the same time');
+  check(ticks.at(-1).fire && (await t.hero()).shots >= quiet.shots + 3, 'holding Shoot keeps a rapid bow going at the same time');
+  await t.shot('rapid');
+  await fingers('touchEnd');
+  await t.give('longbow');
+  await wait(300);
+  const slow = await t.hero();
+  await inputs();
+  await fingers('touchStart', move(1, 0, 0));
+  await fingers('touchMove', move(1, 50, 0));
+  await fingers('touchStart', move(1, 50, 0), [2, sx, sy]);
+  await wait(500);
+  check((await t.hero()).charge > 0.2 && (await t.hero()).shots === slow.shots, 'and draws back one that wants drawing');
   await t.shot('charge');
   await fingers('touchEnd');
   await wait(150);
@@ -272,7 +286,8 @@ async function everything() {
   const t = await open('finger, keys and mouse', { viewport: { width: 1280, height: 720 }, hasTouch: true });
   const { page, wait, check } = t;
   await t.start();
-  check(await t.shown() && (await t.hero()).mode === 'charge', 'a finger gets the touch controls');
+  check(await t.shown(), 'a finger gets the touch controls');
+  await t.give('longbow');
   const [x, y] = await page.locator('#touch .shoot').boundingBox().then((r) => [r.x + 40, r.y + 40]);
   await t.fingers('touchStart', [1, x, y]);
   await wait(200);
@@ -281,7 +296,8 @@ async function everything() {
   await wait(500);
   const keys = await t.hero();
   check(before.charge > 0 && !(await t.shown()) && keys.x - before.x > 60, 'a key takes over at once, even in the middle of a charge');
-  check(keys.mode === 'auto' && keys.charge === 0, 'with the weapon as it is on a computer');
+  check(keys.charge === 0, 'and the shot is let go');
+  await t.give('shortbow');
   await page.keyboard.up('KeyD');
   await t.fingers('touchEnd');
   await page.mouse.move(900, 400);
@@ -291,7 +307,7 @@ async function everything() {
   await page.mouse.up();
   await page.touchscreen.tap(300, 500);
   await wait(200);
-  check(await t.shown() && (await t.hero()).mode === 'charge', 'and a finger takes it back');
+  check(await t.shown(), 'and a finger takes it back');
   check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
 }
 

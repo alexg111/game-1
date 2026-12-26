@@ -57,11 +57,11 @@ export const FX = Object.freeze({
  * @typedef {Object} WeaponSpec
  * @property {string} id            base id, used for drawing and naming
  * @property {'auto'|'charge'|'burst'} mode  auto: fires every `interval` while held; charge: hold up to chargeTime, release to fire; burst: burstCount shots burstGap apart, then `interval`
- * @property {'straight'|'arc'|'lob'} path   straight: no gravity; arc: thrown, light gravity; lob: heavy gravity, lands
+ * @property {'straight'|'arc'|'lob'|'swing'} path   straight: no gravity; arc: thrown, light gravity; lob: heavy gravity, lands; swing: nothing leaves the hand: whoever is in front, as far as speed x life + size and `spread` degrees wide, is struck at once, the nearest first, `pierce` more than one
  * @property {number} damage        per projectile, before crits and multipliers
  * @property {number} interval      seconds between shots (auto) or between bursts / charge shots
- * @property {number} count         projectiles per shot
- * @property {number} spread        total fan in degrees when count > 1, plus random scatter
+ * @property {number} count         projectiles per shot; for a swing, each one more than the first makes the blow harder (TUNING.swing.extra)
+ * @property {number} spread        total fan in degrees when count > 1, plus random scatter; for a swing, how wide it goes
  * @property {number} speed         px/s
  * @property {number} gravity       px/s^2 on the projectile
  * @property {number} life          seconds
@@ -78,6 +78,9 @@ export const FX = Object.freeze({
  * @property {number} pull          > 0: a hit drags its target in to arm's length instead of pushing it away, at up to this many px/s; nothing as heavy as a knight
  * @property {number} pin           seconds a hit holds its target still, at most once in a while for each enemy; nothing as heavy as a knight
  * @property {number} chill         how far any hit takes its target towards frozen, whatever the element; 1 freezes
+ * @property {number} chop          > 0: something thrown that is swung instead at whoever is this close, px
+ * @property {number} barbs         > 0: a hit stays in its target and goes on hurting it, for this share of its damage a second; TUNING.barbs says how long and how many
+ * @property {null|{duration:number, radius:number, share:number}} trail  what a projectile leaves on the ground where its flight ends, dealing this share of its damage a second
  * @property {string|null} element  one of ELEMENT or null
  * @property {number} elementPower  strength of the element's status effect; 1 is the baseline
  */
@@ -101,7 +104,7 @@ export const FX = Object.freeze({
 /**
  * @typedef {Object} AbilitySpec
  * @property {'volley'|'whirl'|'cataclysm'|'bulwark'} id
- * @property {number} power        multiplier on primary weapon damage
+ * @property {number} power        multiplier on the hero's blow
  * @property {number} duration     seconds
  * @property {number} chargeNeeded kill points to fill the meter
  */
@@ -122,6 +125,7 @@ export const FX = Object.freeze({
  * @property {number} dodgeCooldown    seconds
  * @property {number} critChance       0..1
  * @property {number} critMult
+ * @property {number} blow             what an ordinary hit of this hero is worth, whatever weapon is in the hand: abilities, moves and most perks go by it, so that a fast weapon does not spoil them
  * @property {WeaponSpec} primary
  * @property {HeavySpec|null} heavy
  * @property {AbilitySpec} ability
@@ -157,20 +161,20 @@ export const FX = Object.freeze({
  * Special behaviours the simulation implements. Talents and items may only use these.
  * @typedef {Object} HeroPerks
  * @property {null|{n:number, radius:number, mult:number}} nthShotBlast  every nth primary shot explodes on impact
- * @property {boolean} returning       primary projectiles fly back to the hero at the end of their range and hit again
+ * @property {boolean} returning       primary projectiles fly back to the hero at the end of their range and hit again; a swing comes back the other way (TUNING.swing.back)
  * @property {number} splitOnHit       a projectile splits into this many extra projectiles on its first hit
  * @property {boolean} critPierce      critical hits pierce every enemy
  * @property {number} dodgeBurst       dodging fires this many primary projectiles in a ring
  * @property {null|{below:number, haste:number, healPct:number}} lowHealthFrenzy  under `below` health fraction: attack speed x(1+haste), kills heal healPct of max health
  * @property {boolean} shockwave       shove and slam send a damaging wave along the ground
- * @property {null|{radius:number, mult:number}} killBlast  whatever the hero kills goes up in flames, for `mult` x primary damage
+ * @property {null|{radius:number, mult:number}} killBlast  whatever the hero kills goes up in flames, for `mult` x the hero's blow
  * @property {null|{radius:number, mult:number, stun:number, every:number}} thunderclap  a shove also stuns and shocks everything around, at most every `every` seconds
  * @property {boolean} shieldWall      the shield stays up while attacking, and sends shots back
  * @property {number} pierceGrowth     a primary projectile deals this share more with each enemy it has gone through
- * @property {null|{every:number, mult:number, healPct:number}} rally  every `every` seconds a Bulwark's banner strikes whoever is near it for `mult` x primary damage, and gives the heroes near it healPct of max health
+ * @property {null|{every:number, mult:number, healPct:number}} rally  every `every` seconds a Bulwark's banner strikes whoever is near it for `mult` x the hero's blow, and gives the heroes near it healPct of max health
  * @property {boolean} seeking         every strike of Cataclysm falls on an enemy, and its kills charge the next one
  *
- * The rest come from legendary items (data/legendaries.js). `mult` is always a share of what the hero's primary deals.
+ * The rest come from legendary items (data/legendaries.js). `mult` is a share of what the shot deals where a shot sets it off, and of the hero's blow everywhere else.
  * @property {null|{n:number, radius:number, mult:number}} callDown  every nth primary shot brings lightning down on the first thing it meets
  * @property {null|{n:number, mult:number}} skips  a lobbed primary bounces on from where it burst, n more times, each for `mult` of the damage of the last
  * @property {null|{time:number, every:number, mult:number}} lingers  at the end of its flight a primary projectile hangs there for `time`, hitting what touches it every `every` seconds
@@ -384,6 +388,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} frost
  * @property {number} shock
  * @property {number} blight
+ * @property {number} barbs     0..1 how full of barbs it is
  * @property {number} flash     seconds since last damaged (for hit flash), large if never
  * @property {number} scale     size relative to normal, for drawing and for its hit box; 1 for ordinary enemies
  * @property {boolean} shield   true while a shielded elite's shield is still up
@@ -417,6 +422,7 @@ export const NO_PERKS = Object.freeze({
  * @property {string} [kind]    enemy type, pickup kind, weapon id or ability id; for a dodge or a jump, the move (HeroStats.groundMove, airMove)
  * @property {string|null} [element]
  * @property {number} [r]       radius for explosions; for 'heavy', how far the weapon reaches (a bolt's length, otherwise its blast radius)
+ * @property {number} [arc]     for the shot of a weapon that swings: how wide it went, in degrees; `r` is then how far it reached
  * @property {string} [hero]    hero id involved
  * @property {number} [zone]    for 'gateOpen': the encounter that has been won
  */

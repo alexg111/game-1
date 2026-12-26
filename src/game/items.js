@@ -6,7 +6,9 @@ import { itemScale, rewardScale } from '../shared/scaling.js';
 import { BASES, BASE_BY_ID, ITEM_SLOTS, SLOT_NAMES } from '../data/items.js';
 import { AFFIXES, AFFIX_BY_ID } from '../data/affixes.js';
 import { LEGENDARIES, LEGENDARY_BY_ID } from '../data/legendaries.js';
-import { affixMods, affixRange, baseMods, clampLevel, describeMod, heavyAt, plainNumber, rollAffixValue, weaponAt } from './modifiers.js';
+import { TUNING } from '../data/tuning.js';
+import { weaponReach } from '../shared/math.js';
+import { affixMods, affixRange, baseMods, clampLevel, describeMod, heavyAt, percent, plainNumber, rollAffixValue, weaponAt } from './modifiers.js';
 import { SELL_BASE } from './pacing.js';
 
 /** Baseline share of gear drops by rarity index (the plan's table): common, fine, rare, epic, legendary. */
@@ -62,7 +64,7 @@ function pickBase(rng, slot, classId) {
 
 /** `count` different bonuses allowed on `base`, never two of the element group. */
 function pickAffixes(rng, base, count) {
-  let pool = AFFIXES.filter((affix) => affix.slots.includes(base.slot) && !(affix.not && base.weapon[affix.not]));
+  let pool = AFFIXES.filter((affix) => affix.slots.includes(base.slot) && !(affix.fits && !affix.fits(base.weapon)));
   const picked = [];
   while (picked.length < count && pool.length > 0) {
     const weights = {};
@@ -156,20 +158,27 @@ function knownAffixes(item, base) {
 /** `replaced`: a rolled bonus puts another element on it, and says so itself. */
 function weaponLines(w, replaced) {
   const damage = plainNumber(w.damage);
+  const swings = w.path === 'swing';
   const lines = [w.count > 1 ? `${w.count} x ${damage} damage` : `${damage} damage`];
   if (w.mode === 'burst') {
     lines.push(`Bursts of ${w.burstCount}, ${plainNumber(1 / ((w.burstCount - 1) * w.burstGap + w.interval))} bursts a second`);
   } else if (w.mode === 'charge') {
-    lines.push(`Hold to charge: x${plainNumber(w.chargeMult)} damage after ${plainNumber(w.chargeTime, 2)} s, piercing 3 more`);
+    lines.push(`Hold to charge: x${plainNumber(w.chargeMult)} damage after ${plainNumber(w.chargeTime, 2)} s, ${swings ? 'striking' : 'piercing'} 3 more`);
   } else {
-    lines.push(`${plainNumber(1 / w.interval)} shots a second`);
+    lines.push(`${plainNumber(1 / w.interval)} ${swings ? 'swings' : 'shots'} a second`);
   }
-  if (w.path === 'lob') lines.push('Lobbed, and bursts where it lands');
+  if (swings) lines.push(`Reaches ${Math.round(weaponReach(w))} px, ${Math.round(w.spread)} degrees wide`, 'Knocks arrows out of the air');
+  else if (w.path === 'lob') lines.push('Lobbed, and bursts where it lands');
   else if (w.path !== 'straight') lines.push('Thrown in an arc');
   if (w.element && !replaced) lines.push(`Deals ${w.element} damage`);
+  if (w.chop > 0) lines.push(`Swung at whoever is within ${w.chop} px`);
   if (w.blastRadius > 0) lines.push(`Splashes ${w.blastRadius} px around`);
+  if (w.barbs > 0) lines.push(`Stays in: ${percent(w.barbs)} of the damage again every second for ${TUNING.barbs.time} s, up to ${TUNING.barbs.max} at once`);
+  if (w.trail) lines.push(`Leaves the ground ${w.element === 'fire' ? 'burning' : 'alight'} for ${plainNumber(w.trail.duration)} s: ${percent(w.trail.share)} of the damage a second`);
+  if (w.pin > 0) lines.push(`Holds what it hits for ${plainNumber(w.pin)} s, once every ${TUNING.pin.rest} s`);
   if (w.pull > 0) lines.push('Pulls in what it does not kill');
   if (w.grow > 0) lines.push(`Hits everything in front, as far as ${Math.round((w.speed + w.grow) * w.life + w.size)} px`);
+  else if (swings) lines.push(w.pierce >= 12 ? 'Strikes everybody in reach' : w.pierce > 0 ? `Strikes up to ${w.pierce + 1} at once` : 'Strikes one at a time');
   else if (w.pierce > 0) lines.push(`Pierces ${w.pierce} ${w.pierce === 1 ? 'enemy' : 'enemies'}`);
   return lines;
 }
@@ -191,23 +200,24 @@ function heavyLines(h) {
 /** Does this bonus put an element on the weapon? (The others of the element group strengthen whatever is there.) */
 const setsElement = (affix) => affix.mods[0].stat === 'primary.element';
 /** One line per rolled bonus; an element and its power share a line. */
-function affixLines(affix, value, slot) {
+function affixLines(affix, value, base) {
   if (setsElement(affix)) return [`Primary deals ${affix.id} damage, power ${plainNumber(value, 2)}`];
-  return affixMods(affix, value, slot).map(describeMod).filter(Boolean);
+  return affixMods(affix, value, base.slot).map((mod) => describeMod(mod, base.weapon)).filter(Boolean);
 }
 
 /**
  * Everything a card for an item shows, numbers written plainly. Never throws: something that is not an
  * item this build knows comes back with a name and no lines.
  * @param {import('../shared/contracts.js').Item} item
- * @returns {{name:string, rarityName:string, slotName:string, lines:string[], power:string|null, flavor:string}}
+ * @returns {{name:string, rarityName:string, slotName:string, style:string|null, lines:string[], power:string|null, flavor:string}}
+ *   style: how a primary plays
  *   power: what a legendary does that nothing else does
  */
 export function describeItem(item) {
   const base = item && typeof item === 'object' ? BASE_BY_ID[item.base] : undefined;
   if (!base) {
     const name = item && typeof item.name === 'string' && item.name ? item.name : 'Unknown item';
-    return { name, rarityName: RARITY_NAMES[0], slotName: '', lines: [], power: null, flavor: '' };
+    return { name, rarityName: RARITY_NAMES[0], slotName: '', style: null, lines: [], power: null, flavor: '' };
   }
   const ilvl = clampLevel(item.ilvl);
   const lines = [];
@@ -218,14 +228,15 @@ export function describeItem(item) {
     const line = describeMod(mod);
     if (line) lines.push(line);
   }
-  for (const [affix, value] of known) lines.push(...affixLines(affix, value, base.slot));
+  for (const [affix, value] of known) lines.push(...affixLines(affix, value, base));
   const legendary = legendaryOf(item);
   return {
     name: typeof item.name === 'string' && item.name ? item.name : base.name,
     rarityName: RARITY_NAMES[clampRarity(item.rarity)],
     slotName: SLOT_NAMES[base.slot],
+    style: base.style || null,
     lines,
-    power: legendary && legendary.mods.map(describeMod).join('. '),
+    power: legendary && legendary.mods.map((mod) => describeMod(mod)).join('. '),
     flavor: (legendary || base).flavor,
   };
 }

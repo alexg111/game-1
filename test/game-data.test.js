@@ -8,7 +8,7 @@ import { BASES, BASE_BY_ID, ITEM_SLOTS } from '../src/data/items.js';
 import { AFFIXES, AFFIX_BY_ID, AFFIX_GROUPS } from '../src/data/affixes.js';
 import { TALENT_BY_ID, TALENT_TREES } from '../src/data/talents.js';
 import { weaponReach } from '../src/shared/math.js';
-import { weaponDps } from '../src/game/modifiers.js';
+import { shotDamage, shotRate, weaponDps } from '../src/game/modifiers.js';
 
 const contractSrc = readFileSync(new URL('../src/shared/contracts.js', import.meta.url), 'utf8');
 
@@ -38,6 +38,7 @@ const VALID_STATS = new Set([
   'heavy.pool.duration', 'heavy.pool.dps', 'heavy.pool.radius',
   ...ABILITY_FIELDS.map((f) => `ability.${f}`),
   ...PERK_FIELDS.map((f) => `perks.${f}`),
+  'primary.trail.radius', 'primary.trail.duration', 'primary.trail.share',
   'shield.arc', 'aura.damage', 'aura.haste', 'aura.guard',
   'thornsShare', // a share of primary damage, folded into thorns
   'attackSpeed', // shorthand for the primary's interval, burstGap and chargeTime together
@@ -158,13 +159,13 @@ test('classes: a new character starts with a primary and a heavy, so every butto
 
 // ------------------------------------------------------------------------------------------------ bases
 
-test('bases: 68 of them, split as the plan says', () => {
-  assert.equal(BASES.length, 68);
-  assert.equal(new Set(BASES.map((b) => b.id)).size, 68, 'ids are unique');
-  assert.equal(new Set(BASES.map((b) => b.name)).size, 68, 'names are unique');
+test('bases: 72 of them, 28 to fight with', () => {
+  assert.equal(BASES.length, 72);
+  assert.equal(new Set(BASES.map((b) => b.id)).size, 72, 'ids are unique');
+  assert.equal(new Set(BASES.map((b) => b.name)).size, 72, 'names are unique');
   assert.deepEqual([...ITEM_SLOTS], ['primary', 'heavy', 'helm', 'armor', 'boots', 'cloak', 'trinket']);
   const per = Object.fromEntries(ITEM_SLOTS.map((slot) => [slot, count(BASES, (b) => b.slot === slot)]));
-  assert.deepEqual(per, { primary: 24, heavy: 8, helm: 6, armor: 6, boots: 6, cloak: 6, trinket: 12 });
+  assert.deepEqual(per, { primary: 28, heavy: 8, helm: 6, armor: 6, boots: 6, cloak: 6, trinket: 12 });
   for (const base of BASES) {
     assert.equal(BASE_BY_ID[base.id], base);
     assert.ok(/^[a-z]+$/.test(base.id), `${base.id}: ids are plain lower-case words`);
@@ -180,98 +181,116 @@ test('bases: 68 of them, split as the plan says', () => {
   }
 });
 
+const PRIMARIES = BASES.filter((b) => b.slot === 'primary');
+const COMMON = 10; // health of a common enemy of level 1
+/** What carrying a base adds to one number, 0 when it does not touch it. */
+const adds = (base, stat) => base.mods.filter((mod) => mod.stat === stat).reduce((sum, mod) => sum + mod.value, 0);
+
 test('bases: the basic shortbow is exactly the architecture\'s starting weapon', () => {
   const w = BASE_BY_ID.shortbow.weapon;
   assert.equal(BASE_BY_ID.shortbow.classId, 'fletcher');
   assert.deepEqual(
     { mode: w.mode, path: w.path, damage: w.damage, interval: w.interval, speed: w.speed, life: w.life, count: w.count, pierce: w.pierce, gravity: w.gravity },
-    { mode: 'auto', path: 'straight', damage: 10, interval: 0.22, speed: 1100, life: 0.8, count: 1, pierce: 0, gravity: 0 },
+    { mode: 'auto', path: 'straight', damage: 5.5, interval: 0.115, speed: 1100, life: 0.7, count: 1, pierce: 0, gravity: 0 },
   );
 });
 
-test('bases: the primaries are in the right families, each a complete weapon', () => {
-  const primaries = BASES.filter((b) => b.slot === 'primary');
-  const of = (classId, family) => primaries.filter((b) => b.classId === classId && b.family === family);
+test('bases: every primary is a complete weapon of one of its class\'s families, two to a family', () => {
+  assert.deepEqual(CLASS_IDS.map((id) => CLASSES[id].families.length), [4, 3, 4, 3]);
   for (const classId of CLASS_IDS) {
-    assert.equal(CLASSES[classId].families.length, 3, `${classId}: three families`);
-    for (const family of CLASSES[classId].families) assert.equal(of(classId, family).length, 2, `two bases of ${family}`);
+    for (const family of CLASSES[classId].families) assert.equal(count(PRIMARIES, (b) => b.classId === classId && b.family === family), 2, `two bases of ${family}`);
   }
-
-  const shortbows = of('fletcher', 'shortbow');
-  assert.equal(shortbows.length, 2);
-  for (const b of shortbows) assert.deepEqual([b.weapon.mode, b.weapon.path], ['auto', 'straight']);
-  for (const { weapon: w } of of('fletcher', 'longbow')) {
-    assert.equal(w.mode, 'charge');
-    assert.ok(w.chargeTime > 0 && w.chargeMult > 1);
-  }
-  for (const { weapon: w } of of('fletcher', 'crossbow')) {
-    assert.deepEqual([w.mode, w.burstCount], ['burst', 3]);
-    assert.ok(w.burstGap > 0);
-  }
-
-  const handaxes = of('reaver', 'handaxe');
-  const greataxes = of('reaver', 'greataxe');
-  assert.equal(handaxes.length, 2);
-  assert.equal(greataxes.length, 2);
-  for (const b of handaxes) assert.deepEqual([b.weapon.mode, b.weapon.path, b.weapon.pierce], ['auto', 'arc', 1]);
-  for (const b of greataxes) {
-    assert.deepEqual([b.weapon.mode, b.weapon.path, b.weapon.pierce], ['auto', 'arc', 3]);
-    for (const hand of handaxes) {
-      assert.ok(b.weapon.interval > hand.weapon.interval, 'great axes are slower than hand axes');
-      assert.ok(b.weapon.size > hand.weapon.size, 'and bigger');
-      assert.ok(b.weapon.damage > hand.weapon.damage, 'and hit harder');
-    }
-  }
-
-  for (const { weapon: w } of of('reaver', 'hammer')) {
-    assert.deepEqual([w.mode, w.path], ['auto', 'lob']);
-    assert.ok(w.blastRadius > 0 && weaponReach(w) >= 380 && weaponReach(w) < 600, `${w.id}: lobbed ${weaponReach(w)} px, and bursts on landing`);
-  }
-
-  const hexer = (family) => of('hexer', family).map((b) => b.weapon);
-  for (const family of CLASSES.hexer.families) assert.equal(hexer(family).length, 2, `two bases of ${family}`);
-  for (const w of [...hexer('wand'), ...hexer('staff')]) assert.ok(w.blastRadius > 0 && w.path === 'straight', `${w.id}: a bolt that splashes`);
-  for (const w of hexer('wand')) for (const s of hexer('staff')) assert.ok(s.interval > 2 * w.interval && s.blastRadius > 2 * w.blastRadius, 'staves are slow and wide');
-  for (const w of hexer('censer')) {
-    const reach = w.speed * w.life;
-    assert.ok(w.grow > 0 && w.pierce >= 12 && reach < 350, `${w.id}: a short cone that hits everybody in it`);
-  }
-
-  const warden = (family) => of('warden', family).map((b) => b.weapon);
-  for (const family of CLASSES.warden.families) assert.equal(warden(family).length, 2, `two bases of ${family}`);
-  for (const w of warden('javelin')) assert.ok(w.path === 'straight' && w.pierce >= 2 && w.speed * w.life >= 700, `${w.id}: straight, long and piercing`);
-  for (const w of warden('dart')) assert.deepEqual([w.count, w.path], [3, 'straight'], `${w.id}: three at once`);
-  for (const w of primaries.map((b) => b.weapon)) assert.equal(w.pull > 0, warden('harpoon').includes(w), `${w.id}: harpoons pull, and nothing else does`);
-
-  for (const base of primaries) {
+  for (const base of PRIMARIES) {
     const w = base.weapon;
+    assert.ok(CLASSES[base.classId].families.includes(base.family));
     assert.deepEqual(Object.keys(w).sort(), [...WEAPON_FIELDS].sort(), `${base.id} fills every WeaponSpec field`);
     assert.equal(w.id, base.id);
     assert.equal(w.element !== null, base.classId === 'hexer', `${base.id}: elements come from bonuses, but for the Hexer's`);
     assert.equal(w.elementPower > 0, w.element !== null);
     for (const field of WEAPON_FIELDS) {
-      if (['id', 'mode', 'path', 'element'].includes(field)) continue;
+      if (['id', 'mode', 'path', 'element', 'trail'].includes(field)) continue;
       assert.ok(Number.isFinite(w[field]) && w[field] >= 0, `${base.id}.${field} is a number`);
     }
-    assert.equal(w.gravity > 0, w.path !== 'straight', `${base.id}: only thrown weapons fall`);
-    assert.ok(w.damage >= 10, `${base.id}: one hit kills a level-1 common enemy`);
+    assert.equal(w.gravity > 0, w.path === 'arc' || w.path === 'lob', `${base.id}: only thrown weapons fall`);
+    assert.equal(w.chargeMult > 1 && w.chargeTime > 0, w.mode === 'charge');
+    assert.ok(base.style && base.style.length <= 60 && !base.style.endsWith('.'), `${base.id} says how it plays, in a few words`);
   }
 });
 
-test('bases: bows and crossbows carry the Fletcher\'s edge in critical hits', () => {
-  for (const base of BASES.filter((b) => b.slot === 'primary')) {
-    const expected = base.classId === 'fletcher' ? [{ stat: 'critChance', op: 'add', value: 0.05 }] : [];
-    assert.deepEqual(base.mods, expected, `${base.id}: what holding it changes besides the weapon itself`);
+// The point of there being so many: they play differently. These hold that in place, whatever the numbers are tuned to.
+
+test('primaries: every class can fight hand to hand, and from a distance', () => {
+  for (const id of CLASS_IDS) {
+    const mine = PRIMARIES.filter((b) => b.classId === id).map((b) => b.weapon);
+    const melee = mine.filter((w) => w.path === 'swing');
+    assert.ok(melee.length >= 1, `${id} has something to swing`);
+    for (const w of melee) assert.ok(weaponReach(w) >= 90 && weaponReach(w) <= 200 && w.spread >= 20, `${w.id} reaches ${weaponReach(w)} px`);
+    assert.ok(mine.some((w) => w.path !== 'swing' && weaponReach(w) >= 390), `${id} has something to throw or shoot`);
   }
 });
 
-test('bases: every primary is balanced around the shortbow\'s damage per second', () => {
-  const reference = weaponDps(BASE_BY_ID.shortbow.weapon);
-  assert.ok(Math.abs(reference - 10 / 0.22) < 1e-9);
-  for (const base of BASES.filter((b) => b.slot === 'primary')) {
-    const ratio = weaponDps(base.weapon) / reference;
-    assert.ok(ratio >= 0.8 && ratio <= 1.2, `${base.id} deals ${(ratio * 100).toFixed(0)}% of the shortbow's damage per second`);
+test('primaries: a blow is anything from half a common enemy to many of them, and the pace varies as much', () => {
+  const blows = PRIMARIES.map((b) => shotDamage(b.weapon) / b.weapon.count);
+  assert.ok(Math.min(...blows) <= 0.6 * COMMON && Math.max(...blows) >= 9 * COMMON);
+  const rates = PRIMARIES.map((b) => shotRate(b.weapon));
+  assert.ok(Math.max(...rates) >= 8 * Math.min(...rates));
+  for (const id of CLASS_IDS) {
+    const mine = PRIMARIES.filter((b) => b.classId === id).map((b) => shotRate(b.weapon));
+    assert.ok(Math.max(...mine) >= 3 * Math.min(...mine), `${id} has fast ones and slow ones`);
   }
+});
+
+test('primaries: single targets, crowds, lasting damage and crowd control all have weapons of their own', () => {
+  const ids = (fn) => PRIMARIES.filter(({ weapon: w }) => fn(w)).map((b) => b.id);
+  assert.ok(ids((w) => w.pierce === 0 && w.blastRadius === 0 && w.count === 1).length >= 3, 'one at a time');
+  assert.ok(ids((w) => w.blastRadius >= 80 || w.pierce >= 5 || w.count >= 5).length >= 8, 'a crowd at once');
+  assert.ok(ids((w) => w.barbs > 0 || w.trail).length >= 4, 'damage that goes on');
+  assert.ok(ids((w) => w.pin > 0 || w.pull > 0 || w.element === 'frost').length >= 6, 'holding, dragging and freezing');
+  assert.ok(ids((w) => w.mode === 'charge').length >= 5, 'worth holding back');
+  assert.deepEqual(ids((w) => w.chop > 0), ['hatchets'], 'and one that does both');
+});
+
+test('primaries: what is in the hand changes whoever holds it: quick weapons make quick heroes, heavy ones sturdy and slow ones', () => {
+  for (const base of PRIMARIES) assert.ok(base.mods.length > 0, `${base.id} does something to its owner`);
+  for (const id of CLASS_IDS) {
+    const mine = PRIMARIES.filter((b) => b.classId === id);
+    const speeds = mine.map((b) => adds(b, 'moveSpeed'));
+    assert.ok(Math.max(...speeds) >= 0.05 && Math.min(...speeds) <= -0.04, `${id}: some to run with and some to stand with`);
+    const tough = (b) => adds(b, 'maxHealth') + 2 * adds(b, 'damageReduction');
+    const toughness = mine.map(tough);
+    assert.ok(Math.max(...toughness) - Math.min(...toughness) >= 0.14, `${id}: some protect more than others`);
+    for (const b of mine) if (b.weapon.path === 'swing') assert.ok(tough(b) > 0, `${b.id}: whoever stands that close needs it`);
+  }
+  for (const b of PRIMARIES) assert.ok(adds(b, 'moveSpeed') * (adds(b, 'maxHealth') + adds(b, 'damageReduction')) < 0.03, `${b.id} is not both very quick and very tough`);
+});
+
+test('primaries: no two of a class play alike', () => {
+  const traits = ({ weapon: w, mods }) => [
+    w.path === 'swing' ? 'swung' : w.path === 'lob' ? 'lobbed' : weaponReach(w) < 540 ? 'near' : 'far',
+    w.mode, shotRate(w) >= 3.5 ? 'fast' : shotRate(w) <= 1.6 ? 'slow' : 'middling',
+    w.count > 1 && 'several', w.pierce >= 3 && 'through', w.blastRadius >= 60 && 'bursts', w.barbs > 0 && 'barbed', w.trail && 'burns', w.pin > 0 && 'pins', w.pull > 0 && 'pulls', w.chop > 0 && 'chops',
+    w.element, mods.some((m) => m.stat === 'healOnKill') && 'heals', mods.some((m) => m.stat === 'moveSpeed' && m.value < 0) && 'heavy',
+  ].filter(Boolean);
+  for (const id of CLASS_IDS) {
+    const mine = PRIMARIES.filter((b) => b.classId === id);
+    for (const a of mine) for (const b of mine) {
+      if (a.id >= b.id) continue;
+      const [x, y] = [traits(a), traits(b)];
+      const apart = x.filter((t) => !y.includes(t)).length + y.filter((t) => !x.includes(t)).length;
+      assert.ok(apart >= 2, `${a.id} and ${b.id} are ${apart} apart: ${x} against ${y}`);
+    }
+  }
+});
+
+test('primaries: against one target that stands still none is worth three of another of its class', () => {
+  for (const id of CLASS_IDS) {
+    const mine = PRIMARIES.filter((b) => b.classId === id).map((b) => weaponDps(b.weapon));
+    assert.ok(Math.max(...mine) < 3 * Math.min(...mine), `${id}: ${mine.map(Math.round)}`);
+  }
+});
+
+test('bases: bows, crossbows and the Fletcher\'s cutlery carry an edge in critical hits', () => {
+  for (const base of PRIMARIES) assert.equal(adds(base, 'critChance') >= 0.05, base.classId === 'fletcher', base.id);
 });
 
 test('bases: eight heavies, two of each kind', () => {

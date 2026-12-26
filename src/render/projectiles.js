@@ -57,7 +57,7 @@ const LOOKS = {
 // their family. An id the data does not know is read as a family, then as a look, then drawn plainly.
 const FAMILY_LOOK = new Map(Object.entries({
   shortbow: 'arrow', longbow: 'arrow', crossbow: 'bolt', handaxe: 'axe', greataxe: 'greataxe', hammer: 'hammer',
-  wand: 'orb', staff: 'orb', censer: 'smoke', javelin: 'javelin', dart: 'dart', harpoon: 'harpoon',
+  knife: 'arrow', tome: 'orb', wand: 'orb', staff: 'orb', censer: 'smoke', javelin: 'javelin', dart: 'dart', harpoon: 'harpoon',
   lob: 'pot', bolt: 'spear', placed: 'keg',
   volley: 'rain', wave: 'wave', cataclysm: 'strike', bonearrow: 'bone',
   jarofjanuary: 'jar', beehive: 'hive', orbitgold: 'coin',
