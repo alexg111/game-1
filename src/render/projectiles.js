@@ -24,7 +24,8 @@ const GILT = '#ffc23a';
 
 // look: how a thing in flight is drawn. Everything is painted facing left. turn: faces its velocity, `tip` units ahead of
 // its nock; spin: radians per second; flip: faces left or right only; grow: scales with `size` (the size it is drawn for).
-// box: what it covers, the way it is painted. streak: how far behind it the air is drawn out, and how wide.
+// `least`: the smallest it is drawn, against that size. thins: it fades as it swells. box: what it covers, the way it is
+// painted. streak: how far behind it the air is drawn out, and how wide.
 const LOOKS = {
   arrow: { box: [-36, -3, 1, 3], turn: true, tip: 34.6, streak: [60, 1.5], draw: (c, K, col) => arrow(c, K, 30, { fletch: col && col[0] }) },
   rain: { box: [-36, -3, 1, 3], turn: true, tip: 34.6, streak: [96, 1.7], draw: (c, K, col) => arrow(c, K, 30, { fletch: col && col[0] }) },
@@ -37,7 +38,9 @@ const LOOKS = {
   hammer: { box: [-13, -21, 12, 16], spin: 9, grow: 10, sweep: 16, draw: (c, K) => W.hammer(c, K) },
   pot: { box: [-19, -32, 19, 12], spin: 5, grow: 9, draw: (c, K, col) => W.firepot(c, K, col) },
   keg: { box: [-13, -28, 19, 14], draw: (c, K) => W.keg(c, K) },
-  orb: { box: [-15, -15, 28, 15], turn: true, tip: 0, grow: 8, draw: (c, K, col) => W.orb(c, K, col) },
+  orb: { box: [-15, -15, 28, 15], turn: true, tip: 0, grow: 8, draw: (c, K, col, element) => W.orb(c, K, col, element) },
+  smoke: { box: [-36, -36, 36, 36], spin: 1.2, grow: 34, least: 0.3, thins: true, draw: (c, K, col) => W.smoke(c, K, col) },
+  strike: { box: [-26, -26, 152, 26], turn: true, tip: 0, draw: (c, K, col, element) => W.strike(c, K, col, element) },
   clod: { box: [-12, -11, 12, 11], spin: 7, draw: (c, K) => W.clod(c, K) },
   ripple: { box: [-24, -30, 40, 22], flip: true, draw: (c, K) => W.ripple(c, K) },
   wave: { box: [-30, -30, 40, 28], flip: true, grow: 22, draw: (c, K) => W.crest(c, K) },
@@ -50,7 +53,7 @@ const FAMILY_LOOK = new Map(Object.entries({
   shortbow: 'arrow', longbow: 'arrow', crossbow: 'bolt', handaxe: 'axe', greataxe: 'greataxe',
   lob: 'pot', bolt: 'spear', placed: 'keg',
   volley: 'rain', wave: 'wave', bonearrow: 'bone',
-  hammer: 'hammer', javelin: 'javelin', wand: 'orb', staff: 'orb',
+  hammer: 'hammer', javelin: 'javelin', wand: 'orb', staff: 'orb', censer: 'smoke', cataclysm: 'strike',
 }));
 const lookByKind = new Map();
 function lookOf(kind, hostile) {
@@ -122,8 +125,8 @@ function sprite(g, look, element, danger, step, steps, left, trail) {
     }
     if (col && look.turn && look.tip) { // its element, gathered at the point
       glow(c, -look.tip + 2, 0, 9, col[0], 0.8, 'source-over'); glow(c, -look.tip + 10, 0, 20, col[0], 0.5, 'source-over', 0.2);
-    } else if (col && look.spin && look.name !== 'pot') glow(c, 0, -look.box[3] * 0.4, 16, col[0], 0.6, 'source-over');
-    c.save(); look.draw(c, K, col); c.restore();
+    } else if (col && look.spin && look.name !== 'pot' && look.name !== 'smoke') glow(c, 0, -look.box[3] * 0.4, 16, col[0], 0.6, 'source-over');
+    c.save(); look.draw(c, K, col, element); c.restore();
   };
   const box = [Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1];
   s = bake(g.S, ...box, paintIt(trail && !danger));
@@ -215,8 +218,10 @@ export function drawProjectiles(g, projectiles, left, right) {
   for (const p of list(projectiles)) {
     if (!p || !(p.x > left && p.x < right)) continue;
     const look = lookOf(p.kind, false);
-    const k = look.grow && p.size > 0 ? clamp(p.size / look.grow, 0.8, 2.2) : 1;
-    place(g, look, p, idNum(p.id), Math.abs(k - 1) < 0.06 ? 1 : k, p.element, null, look !== LOOKS.rain && look !== LOOKS.wave && look !== LOOKS.keg);
+    const k = look.grow && p.size > 0 ? clamp(p.size / look.grow, look.least || 0.8, 2.2) : 1;
+    if (look.thins) g.ctx.globalAlpha = clamp(1.25 - 0.45 * k, 0.3, 1);
+    place(g, look, p, idNum(p.id), Math.abs(k - 1) < 0.06 ? 1 : k, p.element, null, look !== LOOKS.rain && look !== LOOKS.strike && look !== LOOKS.wave && look !== LOOKS.keg);
+    if (look.thins) g.ctx.globalAlpha = 1;
   }
 }
 

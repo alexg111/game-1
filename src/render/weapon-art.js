@@ -4,7 +4,10 @@
 
 import { mix, rgba, lighten } from './art/color.js';
 import { MAT, pattern } from './art/tex.js';
-import { ellipse, fold, glow, paint, poly, rrect, spline, strand } from './art/paint.js';
+import { ellipse, fold, glow, paint, poly, rrect, spline, strand, unitScale } from './art/paint.js';
+import { billow, fireball, soft } from './bits.js';
+import { BURN } from './particles.js';
+import { makeCanvas } from './sprites.js';
 
 /** Rust eating in from the edges, for a part's `detail`. */
 function rusty(c, K, box, amount, dx = 0, dy = 0) {
@@ -156,19 +159,145 @@ export function keg(ctx, K) {
   ctx.stroke();
 }
 
-/** A bolt of magic heading for -x, centred: a bright heart in a shell of its colour, unravelling behind. */
-export function orb(ctx, K, col) {
+/** A wizard's staff held at (0, 0) and pointing along -x: old ash, shod with iron, and a light caught in three prongs. */
+export const staff = (bright) => (ctx, K) => {
+  const C = K.pal;
+  const prong = (s, far) => paint(ctx, K, spline([[-24, s * 0.4, 0.2], [-28.4, s * 3.4], [-33.6, s * 6.2], [-41.6, s * 3.6, 0.1], [-35, s * 4.3], [-29.4, s * 1.4]], true, 0.6), {
+    col: C.ironDark, box: [-41.6, Math.min(0, s * 6.2), -24, Math.max(0, s * 6.2)], kind: 'cyl', axis: 'x', tex: MAT.iron, far, ao: 0.5, gloss: 0.7, detail: (c) => rusty(c, K, [-42, -7, -23, 7], 0.9, s * 4, 2),
+  });
+  const P = spline([[31, -1.2, 0.2], [14, -1.7], [2, -1.3], [-12, -1.8], [-26, -1.3, 0.2], [-26, 1.3, 0.2], [-13, 1.4], [0, 1.7], [15, 1.3], [31, 1.4, 0.2]], true, 0.5);
+  paint(ctx, K, P, {
+    col: mix(C.wood, C.woodOld, 0.5), box: [-26, -1.8, 31, 1.8], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, ao: 0.5,
+    detail: (c) => {
+      c.fillStyle = rgba('#2a1d14', 0.7); for (const [x, y] of [[20, -0.4], [9, 0.5], [-9, -0.6]]) { c.beginPath(); c.ellipse(x, y, 1.1, 0.5, 0, 0, Math.PI * 2); c.fill(); } // knots
+      c.fillStyle = C.leatherDark; c.fillRect(-3.4, -3, 7.6, 6);
+      c.strokeStyle = rgba(C.leather, 0.9); c.lineWidth = 0.4; c.beginPath(); for (let x = -3; x < 4.4; x += 1.3) { c.moveTo(x, -3); c.lineTo(x + 0.8, 3); } c.stroke();
+    },
+  });
+  paint(ctx, K, rrect(26, -1.9, 5.6, 3.8, 0.6), { col: C.iron, box: [26, -1.9, 31.6, 1.9], kind: 'cyl', axis: 'x', tex: MAT.iron, gloss: 0.6, ao: 0.5, detail: (c) => rusty(c, K, [26, -2, 32, 2], 0.9, 2, 1) });
+  prong(-1, 0.4);
+  glow(ctx, -34.4, 0, 13 + 6 * bright, '#ffd778', 0.7);
+  const stone = ctx.createRadialGradient(-35.4, -1, 0.3, -34.4, 0, 4.6);
+  stone.addColorStop(0, '#ffffff'); stone.addColorStop(0.4, '#fff1c2'); stone.addColorStop(0.8, '#f0b84e'); stone.addColorStop(1, '#a8692a');
+  ctx.fillStyle = stone; ctx.fill(spline([[-39, 0], [-36.4, -3.4, 0.3], [-32.4, -3.2, 0.3], [-29.8, 0], [-32.6, 3.2, 0.3], [-36.6, 3.2, 0.3]], true, 0.4));
+  glow(ctx, -34.4, 0, 5 + 3 * bright, '#fffbe6', 0.8);
+  prong(1, 0);
+  paint(ctx, K, rrect(-27.6, -2.3, 4, 4.6, 0.8), { col: C.brass, box: [-27.6, -2.3, -23.6, 2.3], kind: 'cyl', axis: 'x', tex: MAT.tin, gloss: 0.9, ao: 0.5 });
+};
+
+/** A censer on its chain, held at (0, 0) and hanging along -x: brass, pierced, alight inside, and overdue a polish. */
+export function censer(ctx, K) {
+  const C = K.pal;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) { // the chain
+    const x = -1 - i * 2.4;
+    ctx.strokeStyle = mix(C.brass, K.light.shadowCol, i % 2 ? 0.6 : 0.35); ctx.lineWidth = i % 2 ? 0.8 : 0.6;
+    ctx.beginPath(); if (i % 2) { ctx.moveTo(x + 0.9, 0); ctx.lineTo(x - 1.5, 0); } else ctx.ellipse(x - 0.3, 0, 1.5, 1, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  const tarnish = (c) => { c.globalAlpha = 0.65; c.fillStyle = pattern(c, 'lichen', 0.12, 3, 5); c.fillRect(-36, -9, 24, 18); };
+  const holes = (c, r) => { for (const [x, y] of r) { c.fillStyle = '#ff9a34'; c.beginPath(); c.arc(x, y, 0.95, 0, Math.PI * 2); c.fill(); c.fillStyle = '#fff1b4'; c.beginPath(); c.arc(x, y, 0.45, 0, Math.PI * 2); c.fill(); } };
+  paint(ctx, K, spline([[-31.4, -2.2, 0.2], [-34.4, -4, 0.2], [-34.8, 4, 0.2], [-31.4, 2.2, 0.2]], true, 0.3), { col: C.brass, box: [-34.8, -4, -31.4, 4], kind: 'cyl', axis: 'x', tex: MAT.tin, gloss: 0.7, ao: 0.6, detail: tarnish });
+  paint(ctx, K, spline([[-23.4, -7, 0.2], [-28.4, -6.4], [-32, -2.4, 0.4], [-32, 2.4, 0.4], [-28.4, 6.4], [-23.4, 7, 0.2]], true, 0.6), { col: C.brass, box: [-32, -7, -23.4, 7], kind: 'ball', tex: MAT.tin, gloss: 1, ao: 0.6, detail: tarnish, over: (c) => holes(c, [[-26.6, -3.6], [-27, 0], [-26.6, 3.6]]) });
+  paint(ctx, K, spline([[-23, -6.4, 0.2], [-19.4, -4.8], [-16.4, -1.6, 0.4], [-14.4, 0, 0.2], [-16.4, 1.6, 0.4], [-19.4, 4.8], [-23, 6.4, 0.2]], true, 0.6), { col: mix(C.brass, C.copper, 0.25), box: [-23, -6.4, -14.4, 6.4], kind: 'ball', tex: MAT.tin, gloss: 1, ao: 0.6, detail: tarnish, over: (c) => holes(c, [[-20.6, -2.6], [-20.6, 2.6]]) });
+  paint(ctx, K, rrect(-24.4, -7.6, 1.8, 15.2, 0.8), { col: C.brass, box: [-24.4, -7.6, -22.6, 7.6], kind: 'cyl', axis: 'x', tex: MAT.tin, gloss: 1, ao: 0.4 });
+  glow(ctx, -26, 0, 14, '#ff9a34', 0.3);
+}
+
+/** Light drawn out behind something heading for -x: soft at the front, gone `len` behind it. */
+function wake(ctx, len, w, col, a) {
+  const g = ctx.createLinearGradient(-w * 0.6, 0, len, 0);
+  g.addColorStop(0, rgba(col, 0)); g.addColorStop(0.14, rgba(col, a)); g.addColorStop(0.5, rgba(col, a * 0.4)); g.addColorStop(1, rgba(col, 0));
+  ctx.fillStyle = g;
+  ctx.fill(spline([[-w * 0.6, 0], [0, -w * 0.5], [len * 0.4, -w * 0.3], [len, 0, 0.1], [len * 0.4, w * 0.3], [0, w * 0.5]], true, 0.6));
+}
+const tiles = new Map(); // what is made of noise, by what it is and how dense: it can only be painted upright, and is slow
+/** Draw something made of noise, `r` to each side of (0, 0), whichever way the picture is turned. */
+function noisy(ctx, name, r, draw) {
+  const dens = Math.max(0.5, unitScale(ctx));
+  const key = `${name}|${dens.toFixed(2)}`;
+  let tile = tiles.get(key);
+  if (!tile) {
+    if (tiles.size > 60) tiles.clear();
+    tile = makeCanvas(r * 2 * dens, r * 2 * dens);
+    const c = tile.getContext('2d');
+    c.setTransform(dens, 0, 0, dens, r * dens, r * dens);
+    draw(c);
+    tiles.set(key, tile);
+  }
+  ctx.drawImage(tile, -r, -r, r * 2, r * 2);
+}
+/** A ball of an element about `r` across the middle: the same stuff its explosions are made of. */
+function ball(ctx, r, element, seed) {
+  const cols = BURN[element] || BURN.radiant;
+  const body = ctx.createRadialGradient(-r * 0.2, -r * 0.1, 0, 0, 0, r * 1.05);
+  for (const [t, i, a] of [[0, 5, 1], [0.3, 4, 1], [0.62, 3, 0.95], [0.85, 2, 0.7], [1, 1, 0]]) body.addColorStop(t, rgba(cols[i], a));
+  ctx.fillStyle = body; ctx.fill(ellipse(0, 0, r * 1.05, r * 1.05));
+  ctx.save(); ctx.globalAlpha = 0.6; ctx.scale(r / 19, r / 19); noisy(ctx, `ball${element}${seed}`, 32, (c) => fireball(c, seed, cols, 0.12)); ctx.restore();
+}
+
+/** A breath of a censer's smoke, 34 in radius: thick, coloured by what is burning, with sparks of it inside. */
+export const smoke = (ctx, K, col) => noisy(ctx, `smoke${col && col[0]}`, 40, (c) => breath(c, K, col));
+function breath(ctx, K, col) {
+  const main = col ? col[0] : '#b9b0ba';
+  const light = col ? col[1] : '#f0eaf0';
+  glow(ctx, 0, 0, 34, main, 0.42, 'source-over');
+  for (let i = 0; i < 9; i++) {
+    const a = i < 8 ? 0.5 + 0.1 * (i % 3) : 0.7;
+    const [x, y, k, seed] = i < 8 ? [Math.cos(i * 0.785) * 18, Math.sin(i * 0.785) * 18, 1 + 0.12 * (i % 3), i * 3 + 2] : [0, 0, 1.6, 23];
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); billow(ctx, K, mix(main, '#cfc6c4', 0.42), seed, a, true); ctx.restore();
+  }
+  for (const [x, y, r] of [[-13, 3, 4], [6, -14, 3.4], [12, 7, 4.4], [-3, 13, 3.4], [-6, -8, 5]]) { glow(ctx, x, y, r * 1.6, light, 0.6); glow(ctx, x, y, r * 0.5, '#ffffff', 0.7); }
+  ctx.globalCompositeOperation = 'destination-in';
+  const round = ctx.createRadialGradient(0, 0, 0, 0, 0, 35);
+  round.addColorStop(0, '#000'); round.addColorStop(0.6, 'rgba(0,0,0,0.92)'); round.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = round; ctx.fillRect(-40, -40, 80, 80);
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/**
+ * One strike of a Cataclysm coming down along -x, its head at (0, 0). Every element has its own: a falling coal, an
+ * icicle, a fork of lightning, a gob of something, a shaft of light.
+ */
+export function strike(ctx, K, col, element) {
   const main = col ? col[0] : '#b070cf';
   const light = col ? col[1] : '#f3d9ff';
-  const g = ctx.createLinearGradient(0, 0, 26, 0);
-  g.addColorStop(0, rgba(main, 0.75)); g.addColorStop(1, rgba(main, 0));
-  ctx.fillStyle = g;
-  ctx.fill(spline([[-3, -6.4], [6, -5], [15, -1.6], [26, -2.6, 0.2], [17, 0.6], [25, 2.8, 0.2], [13, 3], [5, 5.6], [-3, 6.4]], true, 0.6));
-  glow(ctx, 0, 0, 14, main, 0.8);
-  const b = ctx.createRadialGradient(-1.4, -1.4, 0.4, 0, 0, 7);
-  b.addColorStop(0, '#ffffff'); b.addColorStop(0.35, light); b.addColorStop(0.75, main); b.addColorStop(1, rgba(mix(main, '#1b1230', 0.45), 0.9));
-  ctx.fillStyle = b; ctx.fill(ellipse(0, 0, 7, 7));
-  ctx.strokeStyle = rgba(light, 0.8); ctx.lineWidth = 0.6; ctx.beginPath(); ctx.arc(0, 0, 4.4, 2.4, 4.8); ctx.stroke();
+  if (element === 'storm') {
+    const fork = [[-4, 0], [12, 7], [20, -4], [44, 5], [54, -6], [82, 4], [92, -4], [128, 2]];
+    const P = new Path2D(); fork.forEach(([x, y], i) => (i ? P.lineTo(x, y) : P.moveTo(x, y)));
+    const Q = new Path2D(); Q.moveTo(44, 5); Q.lineTo(30, 15); Q.lineTo(24, 12); Q.lineTo(12, 20);
+    glow(ctx, 0, 0, 22, main, 0.8);
+    soft(ctx, P, main, 0.8, 6, 8); soft(ctx, P, light, 1, 1.4, 4); soft(ctx, Q, light, 0.9, 1, 2);
+    ctx.strokeStyle = '#ffffff'; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = 2; ctx.stroke(P); ctx.lineWidth = 1; ctx.stroke(Q);
+    return;
+  }
+  if (element === 'radiant') {
+    wake(ctx, 150, 24, main, 0.7); wake(ctx, 150, 11, light, 0.95); wake(ctx, 130, 4, '#ffffff', 1);
+    glow(ctx, 0, 0, 24, main, 0.9); glow(ctx, 0, 0, 9, '#ffffff', 1);
+    return;
+  }
+  wake(ctx, 104, 26, main, 0.75); wake(ctx, 74, 13, light, 0.85);
+  if (element === 'frost') {
+    const P = poly([[-20, 0], [-6, -5.6], [12, -6.4], [27, -2], [22, 1.4], [30, 3.6], [10, 6.4], [-5, 5.2]]);
+    glow(ctx, 0, 0, 24, main, 0.6);
+    paint(ctx, { ...K, wear: 0 }, P, { col: '#a9d8ef', box: [-20, -6.4, 30, 6.4], kind: 'cyl', axis: 'x', gloss: 1, ao: 0.2, cast: false, tex: [['mottle', 0.2, 'overlay', 0.4]], detail: (c) => { c.fillStyle = 'rgba(255,255,255,0.6)'; c.fill(poly([[-20, 0], [-6, -5.6], [12, -6.4], [27, -2]])); c.strokeStyle = 'rgba(38,92,140,0.4)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-18, 0); c.lineTo(22, 1); c.moveTo(-4, 5); c.lineTo(8, 0.6); c.stroke(); } });
+    glow(ctx, -12, -1, 9, '#ffffff', 0.7);
+    return;
+  }
+  // fire, blight and anything else: a lump of it, coming apart behind
+  glow(ctx, 0, 0, 26, main, 0.8);
+  for (const [x, y, r, seed] of [[38, -3, 5, 5], [25, 4, 7, 4], [12, -2, 10, 3], [0, 0, 14, 2]]) { ctx.save(); ctx.translate(x, y); ball(ctx, r, element, seed); ctx.restore(); }
+  glow(ctx, -3, 0, 9, '#ffffff', 0.8, 'source-over');
+}
+
+/** A bolt of magic heading for -x, centred: a knot of its element with a bright heart, coming apart behind. */
+export function orb(ctx, K, col, element) {
+  const main = col ? col[0] : '#ffe98a';
+  const light = col ? col[1] : '#fffdf0';
+  wake(ctx, 27, 13, main, 0.85); wake(ctx, 18, 7, light, 0.9);
+  glow(ctx, 0, 0, 14, main, 0.7);
+  ctx.save(); ctx.translate(8, 1.5); ball(ctx, 4.4, element, 4); ctx.restore();
+  ball(ctx, 7.4, element, 2);
+  glow(ctx, -1.4, -0.6, 4.4, '#ffffff', 0.8, 'source-over');
 }
 
 /** A shockwave rolling toward -x, about 44 tall, centred: a curl of hard-pressed air, and the turf it takes with it. */

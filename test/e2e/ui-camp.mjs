@@ -25,7 +25,8 @@ import os from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { CLASS_IDS } from '../../src/data/classes.js';
+import { CLASSES, CLASS_IDS } from '../../src/data/classes.js';
+import { BASES } from '../../src/data/items.js';
 import { generateItem, sellValue } from '../../src/game/items.js';
 import { priceOf } from '../../src/game/merchant.js';
 import { respecCost, talentPoints, xpToNext } from '../../src/game/progression.js';
@@ -203,7 +204,7 @@ function checkModel() {
   let lines = 0;
   for (const level of [1, 9, 30]) {
     const loot = [];
-    for (let i = 0; i < 70; i++) loot.push(generateItem({ ilvl: 1 + ((i * 7 + level) % 30), classId: i % 2 ? 'fletcher' : 'reaver', rng }));
+    for (let i = 0; i < 70; i++) loot.push(generateItem({ ilvl: 1 + ((i * 7 + level) % 30), classId: CLASS_IDS[i % CLASS_IDS.length], rng }));
     let xp = 0;
     for (let l = 1; l < level; l++) xp += xpToNext(l);
     const banked = applyMissionResult(newSave({ seed: level }), { missionId: 'barrowfields-1', state: 'complete', time: 300, kills: 500, gold: 4000, xp, downs: 0, score: 4000, stars: 3, items: loot, fervorPeak: 5 }, []);
@@ -379,9 +380,8 @@ try {
       shots.push(['rich-camp-start-over', 'state=rich&screen=camp&tab=save', size, ['[data-action="start-over"]']]);
       shots.push(['new-camp-save-warning', 'state=new&screen=camp&tab=missions&status=unreadable', size]);
       shots.push(['rich-camp-no-storage', 'state=rich&screen=camp&tab=save&status=no-storage', size]);
-      shots.push(['hexer-camp-loadout', 'state=rich&screen=camp&tab=loadout&class=hexer', size]);
-      shots.push(['hexer-camp-talents', 'state=rich&screen=camp&tab=talents&class=hexer', size]);
-      shots.push(['hexer-camp-missions', 'state=new&screen=camp&tab=missions&class=warden', size]);
+      for (const cls of ['hexer', 'warden']) for (const tab of ['loadout', 'talents', 'missions']) shots.push([`${cls}-camp-${tab}`, `state=rich&screen=camp&tab=${tab}&class=${cls}`, size]);
+      shots.push(['hexer-camp-talents-learned', 'state=rich&screen=camp&tab=talents&class=hexer&cap=1', size]);
       shots.push(['cap-camp-talents', 'state=rich&screen=camp&tab=talents&cap=1', size]);
       shots.push(['cap-camp-loadout', 'state=full&screen=camp&tab=loadout&cap=1', size]);
     }
@@ -493,8 +493,8 @@ try {
         return { base: canvas.parentElement.dataset.base, width, height, shown: canvas.clientWidth, share: painted / (width * height), hash };
       }));
       const large = pictures.filter((one) => one.shown > 100);
-      assert.equal(large.length, 30);
-      assert.equal(new Set(large.map((one) => one.hash)).size, 30, 'no two bases share a picture');
+      assert.equal(large.length, BASES.length);
+      assert.equal(new Set(large.map((one) => one.hash)).size, BASES.length, 'no two bases share a picture');
       for (const one of pictures) {
         assert.ok(Math.abs(one.width - one.shown) <= 1 && one.width === one.height, `${one.base}: ${one.width} px of picture in ${one.shown} px`);
         assert.ok(one.share > 0.12, `${one.base} at ${one.shown} px: only ${(one.share * 100).toFixed(0)}% of the tile is painted`);
@@ -577,11 +577,11 @@ try {
     });
 
     flow('missions: a class that is not playable yet cannot set out, and says why', async () => {
-      const page = await open('state=new&screen=camp&tab=missions&class=hexer');
+      const page = await open('state=new&screen=camp&tab=missions&class=warden');
       await press(page, '[data-action="start-mission"]');
       const { calls } = await hostOf(page);
       assert.deepEqual(calls, []);
-      assert.match(await toastText(page), /Hexer is not ready/);
+      assert.match(await toastText(page), /Warden is not ready/);
       await page.close();
     });
 
@@ -741,17 +741,17 @@ try {
     });
 
     flow('loadout: another class\'s weapon is refused in plain words, and can be handed over', async () => {
-      const page = await open('state=new&screen=results'); // a first mission: mixed loot, some of it the Reaver's
+      const page = await open('state=new&screen=results'); // a first mission: mixed loot, some of it for other classes
       await page.click('[data-action="back-to-camp"]');
       const before = await hostOf(page);
-      const axe = before.save.stash.find((item) => item.classId === 'reaver' && !equippedUids(before.save).has(item.uid));
-      assert.ok(axe, 'the seeded mission dropped a Reaver weapon');
-      await page.click(`.bb-grid-wrap [data-uid="${axe.uid}"]`);
-      assert.match(await page.locator('.bb-plan .bb-reason').first().textContent(), /Only the Reaver can use this/);
+      const theirs = before.save.stash.find((item) => item.classId && item.classId !== 'fletcher' && !equippedUids(before.save).has(item.uid));
+      assert.ok(theirs, "the seeded mission dropped somebody else's weapon");
+      await page.click(`.bb-grid-wrap [data-uid="${theirs.uid}"]`);
+      assert.match(await page.locator('.bb-plan .bb-reason').first().textContent(), new RegExp(`Only the ${CLASSES[theirs.classId].name} can use this`));
       assert.equal(await page.locator('[data-action="equip"]').count(), 0);
       await page.click('[data-action="give"]');
       const after = await hostOf(page);
-      assert.equal(after.save.characters.reaver.equipped.primary, axe.uid);
+      assert.equal(after.save.characters[theirs.classId].equipped.primary, theirs.uid);
       assert.equal(after.save.activeClass, 'fletcher');
       await page.close();
     });
@@ -860,11 +860,11 @@ try {
       assert.equal(now.save.activeClass, 'reaver');
       assert.equal(await page.locator('[data-class="reaver"]').getAttribute('aria-pressed'), 'true');
       assert.equal(await page.locator('.bb-hero .bb-card-title').textContent(), 'Reaver');
-      await press(page, '[data-class="hexer"]');
+      await press(page, '[data-class="warden"]');
       now = await hostOf(page);
       assert.equal(now.save.activeClass, 'reaver');
       assert.equal(now.calls.length, 1);
-      assert.match(await toastText(page), /Hexer is not ready/);
+      assert.match(await toastText(page), /Warden is not ready/);
       await page.close();
     });
 
@@ -1203,7 +1203,7 @@ try {
           if (tab === 'merchant') for (let i = 0; i < await page.locator('.bb-ware').count(); i++) await page.locator('.bb-ware').nth(i).click();
         }
         if (query.includes('cap=1')) assert.match(await page.locator('.bb-level-xp').textContent(), /Top level/);
-        if (query.includes('hexer')) {
+        if (query.includes('warden')) {
           await page.click('[data-tab="talents"]');
           assert.match(await page.locator('.bb-talents .bb-empty').textContent(), /no talents to learn yet/);
         }

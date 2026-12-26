@@ -128,7 +128,7 @@ test('items: bonus ranges scale with item level', () => {
 });
 
 test('items: three in four primaries are for the class asked for', () => {
-  for (const classId of ['fletcher', 'reaver']) {
+  for (const classId of ['fletcher', 'reaver', 'hexer']) {
     const rng = createRng(classId === 'fletcher' ? 21 : 22);
     const primaries = [];
     for (let i = 0; i < 4000; i++) primaries.push(generateItem({ ilvl: 5, classId, rng, slot: 'primary' }));
@@ -136,7 +136,7 @@ test('items: three in four primaries are for the class asked for', () => {
     assert.ok(Math.abs(own - 0.75) < 0.03, `${classId}: ${(own * 100).toFixed(1)}% of primaries are their own`);
     for (const item of primaries) assert.equal(item.slot, 'primary');
     const bases = new Set(primaries.map((item) => item.base));
-    assert.equal(bases.size, 8, 'every primary base turns up');
+    assert.equal(bases.size, BASES.filter((base) => base.slot === 'primary').length, 'every primary base turns up');
   }
   // The same holds for primaries among ordinary mixed drops.
   const drops = [];
@@ -146,8 +146,8 @@ test('items: three in four primaries are for the class asked for', () => {
   assert.ok(primaries.length > 2000);
   assert.ok(Math.abs(share(primaries, (item) => item.classId === 'reaver') - 0.75) < 0.03);
   // A class with no weapons of its own yet gets whatever there is.
-  const hexerRng = createRng(24);
-  for (let i = 0; i < 50; i++) assert.ok(generateItem({ ilvl: 1, classId: 'hexer', rng: hexerRng, slot: 'primary' }).classId);
+  const other = createRng(24);
+  for (let i = 0; i < 50; i++) assert.ok(generateItem({ ilvl: 1, classId: 'warden', rng: other, slot: 'primary' }).classId);
 });
 
 test('items: mixed drops cover every slot and every base', () => {
@@ -294,7 +294,7 @@ test('items: sale value grows with level and rarity', () => {
 });
 
 test('items: every modifier in the data tables can be put into plain words', () => {
-  const hidden = new Set(['primary.spread|add', 'heavy.pool.dps|pct']); // details of the line next to them
+  const hidden = new Set(['primary.spread|add', 'heavy.pool.dps|pct', 'primary.grow|pct']); // details of the line next to them
   const check = (mod, value, where) => {
     const text = describeMod({ ...mod, value });
     if (hidden.has(`${mod.stat}|${mod.op}`)) return assert.equal(text, null, `${where}: ${mod.stat} is folded into its neighbour`);

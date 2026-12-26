@@ -1,4 +1,4 @@
-// The heavy weapon (four HeavySpec kinds, limited charges) and the class abilities (volley, whirl).
+// The heavy weapon (four HeavySpec kinds, limited charges) and the class abilities (volley, whirl, cataclysm).
 
 import { FX } from '../shared/contracts.js';
 import { clamp } from '../shared/math.js';
@@ -107,7 +107,7 @@ export function createAbility() {
 /** Add kill points to the meter (already multiplied by Fervor and abilityGain). */
 export function chargeAbility(ctx, points) {
   const ability = ctx.ability;
-  if (ability.activeT > 0) return;
+  if (ability.activeT > 0 && !ctx.stats.perks.seeking) return;
   ability.points = Math.min(ctx.stats.ability.chargeNeeded, ability.points + points);
 }
 
@@ -162,6 +162,47 @@ function stepWhirl(ctx, spec) {
   });
 }
 
+/** Somebody on the hero's screen for the seeking perk's next strike: each in turn. Null when there is nobody. */
+function nextSought(ctx) {
+  const h = ctx.hero;
+  const near = (e) => !e.dead && Math.abs(e.x - h.x) <= T.cataclysm.reach && Math.abs(e.y - h.y) <= T.cataclysm.reach;
+  const all = ctx.seen.enemies.filter(near).concat(ctx.seen.spawners.filter(near));
+  return all.length > 0 ? all[ctx.ability.count % all.length] : null;
+}
+
+/** cataclysm: the primary's element comes down all over the screen, and splashes where it lands. It keeps up with the hero. */
+function stepCataclysm(ctx, spec) {
+  const a = ctx.ability;
+  const C = T.cataclysm;
+  const { stats, hero } = ctx;
+  a.debt += C.strikesPerSecond * ctx.dt;
+  while (a.debt >= 1) {
+    a.debt -= 1;
+    a.count += 1;
+    const sought = stats.perks.seeking ? nextSought(ctx) : null;
+    const landX = sought ? sought.x + (sought.vx || 0) * (C.height / C.fallSpeed) : hero.x + (((a.count * GOLDEN) % 1) * 2 - 1) * C.reach;
+    const landY = sought ? sought.y - sought.h / 2 : hero.y;
+    const lean = a.dir * C.slant;
+    const norm = Math.hypot(lean, 1);
+    const crit = ctx.rng.next() < stats.critChance;
+    addProjectile(ctx, {
+      kind: 'cataclysm',
+      x: landX - lean * C.height,
+      y: landY - C.height,
+      vx: (lean / norm) * C.fallSpeed,
+      vy: (1 / norm) * C.fallSpeed,
+      life: 2,
+      size: C.size,
+      damage: stats.primary.damage * spec.power * (crit ? stats.critMult : 1),
+      crit,
+      blastRadius: C.splash,
+      element: stats.primary.element,
+      power: stats.primary.elementPower,
+      cause: 'blast',
+    });
+  }
+}
+
 /** Run the class ability: start it on a press when the meter is full, and drive it while it lasts. */
 export function stepAbility(ctx, input) {
   const spec = ctx.stats.ability;
@@ -171,6 +212,7 @@ export function stepAbility(ctx, input) {
     if (!h.down && !ctx.over) {
       if (spec.id === 'volley') stepVolley(ctx, spec);
       else if (spec.id === 'whirl') stepWhirl(ctx, spec);
+      else if (spec.id === 'cataclysm') stepCataclysm(ctx, spec);
     }
     a.activeT -= ctx.dt;
     if (a.activeT <= 1e-9) a.activeT = 0;
@@ -198,5 +240,6 @@ export function abilityArea(ctx) {
     return { id: a.areaId, kind: 'volley', x: a.x0 + (a.dir * T.volley.reach) / 2, y: a.y0, r: T.volley.reach / 2, ttl: a.activeT, element: ctx.stats.primary.element };
   }
   const h = ctx.hero;
+  if (spec.id === 'cataclysm') return { id: a.areaId, kind: 'cataclysm', x: h.x, y: h.y, r: T.cataclysm.reach, ttl: a.activeT, element: ctx.stats.primary.element };
   return { id: a.areaId, kind: 'whirl', x: h.x, y: h.y - h.h / 2, r: T.whirl.radius, ttl: a.activeT, element: ctx.stats.primary.element };
 }

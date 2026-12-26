@@ -138,7 +138,8 @@ function knownAffixes(item, base) {
   return out;
 }
 
-function weaponLines(w) {
+/** `replaced`: a rolled bonus puts another element on it, and says so itself. */
+function weaponLines(w, replaced) {
   const damage = plainNumber(w.damage);
   const lines = [w.count > 1 ? `${w.count} x ${damage} damage` : `${damage} damage`];
   if (w.mode === 'burst') {
@@ -149,7 +150,10 @@ function weaponLines(w) {
     lines.push(`${plainNumber(1 / w.interval)} shots a second`);
   }
   if (w.path !== 'straight') lines.push('Thrown in an arc');
-  if (w.pierce > 0) lines.push(`Pierces ${w.pierce} ${w.pierce === 1 ? 'enemy' : 'enemies'}`);
+  if (w.element && !replaced) lines.push(`Deals ${w.element} damage`);
+  if (w.blastRadius > 0) lines.push(`Splashes ${w.blastRadius} px around`);
+  if (w.grow > 0) lines.push(`Hits everything in front, as far as ${Math.round((w.speed + w.grow) * w.life + w.size)} px`);
+  else if (w.pierce > 0) lines.push(`Pierces ${w.pierce} ${w.pierce === 1 ? 'enemy' : 'enemies'}`);
   return lines;
 }
 
@@ -187,13 +191,14 @@ export function describeItem(item) {
   }
   const ilvl = clampLevel(item.ilvl);
   const lines = [];
-  if (base.weapon) lines.push(...weaponLines(weaponAt(base, ilvl)));
+  const known = knownAffixes(item, base);
+  if (base.weapon) lines.push(...weaponLines(weaponAt(base, ilvl), known.some(([affix]) => affix.group === 'element')));
   if (base.heavy) lines.push(...heavyLines(heavyAt(base, ilvl)));
   for (const mod of baseMods(base, ilvl)) {
     const line = describeMod(mod);
     if (line) lines.push(line);
   }
-  for (const [affix, value] of knownAffixes(item, base)) lines.push(...affixLines(affix, value, base.slot));
+  for (const [affix, value] of known) lines.push(...affixLines(affix, value, base.slot));
   return {
     name: typeof item.name === 'string' && item.name ? item.name : base.name,
     rarityName: RARITY_NAMES[clampRarity(item.rarity)],

@@ -1,9 +1,9 @@
 // The primary weapon, driven entirely by its WeaponSpec, and the shove.
 
-import { FX } from '../shared/contracts.js';
+import { ELEMENT, FX } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
 import { emit } from './fx.js';
-import { dealDamage } from './hero-damage.js';
+import { blastAt, dealDamage } from './hero-damage.js';
 import { addProjectile } from './projectiles.js';
 
 const T = TUNING;
@@ -62,6 +62,7 @@ export function spawnPrimary(ctx, x, y, angle, charge = 0, blast = null) {
   const damage = spec.damage * (1 + (spec.chargeMult - 1) * charge) * (crit ? stats.critMult : 1) * (blast ? blast.mult : 1);
   let pierce = spec.pierce + (charge >= 1 ? 3 : 0);
   if (crit && perks.critPierce) pierce = PIERCE_ALL;
+  const wide = 1 + T.chargeWiden * charge;
   return addProjectile(ctx, {
     kind: spec.id,
     x, y,
@@ -70,12 +71,14 @@ export function spawnPrimary(ctx, x, y, angle, charge = 0, blast = null) {
     gravity: spec.path === 'straight' ? 0 : spec.gravity,
     life: spec.life,
     size: spec.size,
+    grow: (spec.grow || 0) * wide,
     damage,
     crit,
     pierce,
     ricochet: spec.ricochet,
     knockback: spec.knockback,
-    blastRadius: blast ? blast.radius : spec.blastRadius,
+    blastRadius: blast ? blast.radius : spec.blastRadius * wide,
+    chill: spec.chill,
     element: spec.element,
     power: spec.elementPower,
     lands: spec.path === 'lob',
@@ -226,4 +229,11 @@ export function stepShove(ctx, input) {
   }
   emit(ctx, FX.SHOVE, h.x + dir * 30, h.y - h.h / 2, { hero: ctx.heroId });
   if (stats.perks.shockwave) sendWave(ctx, dir);
+  const clap = stats.perks.thunderclap;
+  if (clap && ctx.t >= ctx.clapAt) {
+    ctx.clapAt = ctx.t + clap.every;
+    blastAt(ctx, h.x, h.y - h.h / 2, clap.radius, stats.primary.damage * clap.mult, {
+      element: ELEMENT.STORM, power: 1, stun: clap.stun, knockback: T.shockwave.knockback, kind: 'thunderclap',
+    });
+  }
 }

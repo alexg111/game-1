@@ -48,7 +48,7 @@ Shapes and constants live in `src/shared/contracts.js`. Read both before writing
 
 - **Latest-state-wins.** Each side publishes one plain JSON-able state object several times a second. A newer state replaces an older one. States can arrive late or not at all.
 - **Things that must arrive ride as rolling lists.** Damage reports, deaths, enemy shots, explosions: each entry has a sequence number, and each published state repeats the recent entries (about 1 second's worth). The receiver applies every sequence number once.
-- **Shooter-side hits.** A hero's projectiles are simulated hero-side against the enemies that hero currently sees. A hit becomes a damage report `{enemyId, damage, element, elementPower, knockX, cause, crit}`. The horde side applies it and decides deaths.
+- **Shooter-side hits.** A hero's projectiles are simulated hero-side against the enemies that hero currently sees. A hit becomes a damage report `{enemyId, damage, element, elementPower, knockX, cause, crit, last, chill}` (and where it came from and how long it stuns). The horde side applies it and decides deaths.
 - **Victim-side damage.** The hero side decides whether an enemy swing, shot or explosion hurt its own hero, from what it sees. The horde side decides *that* an enemy swings (an attack counter on the enemy), fires (a shot entry) or explodes (an explosion entry).
 - **Per-hero loot.** When a hero side sees a death, it calls its `DropRoller` and spawns its own pickups. Every hero gets their own drops from every death.
 - **Interpolation.** The hero side draws enemies and other heroes between the two most recent states it has. With the solo link settings there is no added delay.

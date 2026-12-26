@@ -55,11 +55,14 @@ export const STAT_LIMITS = deepFreeze({
   dmgAirborne: [0.5, 3],
   dmgFullHealth: [0.5, 3],
   dmgHighFervor: [0.5, 3],
+  dmgVsAiling: [0.5, 3],
   closeRangeBonus: [1, 2],
+  elementLast: [0.5, 3],
   primary: {
     damage: [1, 100000], interval: [0.06, 5], count: [1, 8], spread: [0, 90], speed: [200, 3000], gravity: [0, 4000],
     life: [0.1, 3], pierce: [0, 12], ricochet: [0, 5], size: [1, 60], knockback: [0, 2000], burstCount: [1, 6],
-    burstGap: [0, 0.5], chargeTime: [0, 2], chargeMult: [1, 10], blastRadius: [0, 400], elementPower: [0, 5],
+    burstGap: [0, 0.5], chargeTime: [0, 2], chargeMult: [1, 10], blastRadius: [0, 400],
+    grow: [0, 400], chill: [0, 1], elementPower: [0, 5],
   },
   heavy: {
     damage: [1, 1000000], blastRadius: [0, 600], charges: [1, 6], cooldown: [0.2, 10], fuse: [0, 5], stun: [0, 6],
@@ -72,6 +75,8 @@ export const STAT_LIMITS = deepFreeze({
     dodgeBurst: [0, 16],
     nthShotBlast: { n: [2, 12], radius: [20, 300], mult: [0.5, 5] },
     lowHealthFrenzy: { below: [0.05, 0.9], haste: [0, 2], healPct: [0, 0.2] },
+    killBlast: { radius: [20, 300], mult: [0, 5] },
+    thunderclap: { radius: [20, 400], mult: [0, 5], stun: [0, 4], every: [1, 60] },
   },
 });
 
@@ -82,7 +87,7 @@ const WHOLE = new Set(['maxHealth', 'airJumps', 'count', 'pierce', 'ricochet', '
 const UNARMED = Object.freeze({
   id: 'unarmed', mode: 'auto', path: 'straight', damage: 10, interval: 0.3, count: 1, spread: 0, speed: 800, gravity: 0, life: 0.5,
   pierce: 0, ricochet: 0, size: 5, knockback: 80, burstCount: 1, burstGap: 0, chargeTime: 0, chargeMult: 1,
-  blastRadius: 0, element: null, elementPower: 0,
+  blastRadius: 0, grow: 0, chill: 0, element: null, elementPower: 0,
 });
 
 const SLOT_ORDER = [SLOT.PRIMARY, SLOT.HEAVY, SLOT.HELM, SLOT.ARMOR, SLOT.BOOTS, SLOT.CLOAK, SLOT.TRINKET1, SLOT.TRINKET2];
@@ -205,9 +210,11 @@ export function computeHeroStats(character, save) {
     dmgAirborne: HERO_BASE.dmgAirborne,
     dmgFullHealth: HERO_BASE.dmgFullHealth,
     dmgHighFervor: HERO_BASE.dmgHighFervor,
+    dmgVsAiling: HERO_BASE.dmgVsAiling,
     closeRangeBonus: cls.traits.closeRangeBonus,
     attackWhileDodging: cls.traits.attackWhileDodging,
-    perks: { nthShotBlast: null, returning: false, splitOnHit: 0, critPierce: false, dodgeBurst: 0, lowHealthFrenzy: null, shockwave: false },
+    elementLast: cls.traits.elementLast,
+    perks: { nthShotBlast: null, returning: false, splitOnHit: 0, critPierce: false, dodgeBurst: 0, lowHealthFrenzy: null, shockwave: false, killBlast: null, thunderclap: null, seeking: false },
     look: {
       primary: primary.id, heavy: heavy ? heavy.id : null,
       helm: lookOf(SLOT.HELM), armor: lookOf(SLOT.ARMOR), boots: lookOf(SLOT.BOOTS), cloak: lookOf(SLOT.CLOAK),

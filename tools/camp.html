@@ -14,7 +14,7 @@
     &outcome=complete|failed    results: how the mission ended (default: complete)
     &stars=0..3                 results: stars earned (default: 3)
     &status=loaded|new|unreadable|no-storage   what the host says about where the save came from (default: loaded)
-    &class=hexer|warden         play a class that is not playable yet (no game action leads here; the screens must cope)
+    &class=reaver|hexer|warden  play that class; the Warden is not playable yet (no game action leads there; the screens must cope)
     &cap=1                      the active character at the level cap
     &freeze=0                   do not deep-freeze the saves handed to the screens (they are frozen by default, so
                                 any screen that writes to a save throws)
@@ -249,9 +249,7 @@ async function start() {
   if (params.get('cap') === '1') {
     save = must(applyMissionResult(save, mission({ xp: xpFor(LEVEL_CAP) + 5000, gold: 90000, score: 5050, stars: 3 }), []), 'reaching the level cap');
   }
-  if (CLASSES[params.get('class')] && !CLASSES[params.get('class')].available) {
-    save = { ...save, activeClass: params.get('class') }; // no game action leads here; see the note at the top
-  }
+  if (CLASSES[params.get('class')]) save = { ...save, activeClass: params.get('class') }; // for the Warden no game action leads here; see the note at the top
   const summary = screen === 'results' ? seedResults(save) : null;
   if (summary) save = summary.banked.save;
 

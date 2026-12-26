@@ -21,11 +21,14 @@ const HIGH_FERVOR = TUNING.fervor.highStep;
  * @property {boolean} crit
  * @property {number} fromX          where the damage came from, to tell front from behind
  * @property {number} stun           seconds
+ * @property {number} last           multiplier on how long the element's effect lasts
+ * @property {number} chill          how far towards frozen the hit takes its target, whatever its element
  */
 
 /**
  * The hero's conditional damage multipliers against one target, multiplied together:
- * against spawners or elites, while airborne, at full health, at high Fervor, and at close range.
+ * against spawners or elites, against whoever is burning, chilled, shocked or blighted, while airborne, at full health,
+ * at high Fervor, and at close range.
  */
 export function damageMultiplier(ctx, target) {
   const stats = ctx.stats;
@@ -33,6 +36,7 @@ export function damageMultiplier(ctx, target) {
   let m = 1;
   if (target.spawner) m *= stats.dmgVsSpawner;
   else if (target.elite) m *= stats.dmgVsElite;
+  if (target.burn > 0 || target.frost > 0 || target.shock > 0 || target.blight > 0) m *= stats.dmgVsAiling;
   if (!h.onGround) m *= stats.dmgAirborne;
   if (h.hp >= h.maxHp) m *= stats.dmgFullHealth;
   if (ctx.fervor.step >= HIGH_FERVOR) m *= stats.dmgHighFervor;
@@ -57,7 +61,7 @@ export function shieldBlocks(target, fromX, cause) {
  * @param {Object} ctx     hero-side context
  * @param {Object} target  a seen enemy or spawner record
  * @param {number} amount  damage before the hero's conditional multipliers and the horde side's own (toughness, weakness, statuses)
- * @param {Object} o       { element, power, knockX, cause, crit, fromX, stun, x, y }
+ * @param {Object} o       { element, power, knockX, cause, crit, fromX, stun, chill, x, y }
  * @returns {number} the damage reported
  */
 export function dealDamage(ctx, target, amount, o) {
@@ -74,6 +78,8 @@ export function dealDamage(ctx, target, amount, o) {
     crit: o.crit === true,
     fromX,
     stun: o.stun || 0,
+    last: ctx.stats.elementLast,
+    chill: o.chill || 0,
   }, ctx.t);
   const x = o.x === undefined ? target.x : o.x;
   const y = o.y === undefined ? target.y - target.h / 2 : o.y;
@@ -94,7 +100,7 @@ export function reportStruck(ctx, enemyId) {
   const thorns = ctx.stats.thorns;
   const enemy = ctx.seen.enemyById.get(enemyId);
   if (!enemy || (thorns <= 0 && enemy.elite !== 'leeching')) return;
-  ctx.reports.push({ enemyId, damage: thorns, element: null, elementPower: 0, knockX: 0, cause: 'struck', crit: false, fromX: ctx.hero.x, stun: 0 }, ctx.t);
+  ctx.reports.push({ enemyId, damage: thorns, element: null, elementPower: 0, knockX: 0, cause: 'struck', crit: false, fromX: ctx.hero.x, stun: 0, last: 1, chill: 0 }, ctx.t);
   if (thorns > 0) {
     enemy.hurtAt = ctx.t;
     emit(ctx, FX.HIT, enemy.x, enemy.y - enemy.h / 2, { value: thorns, kind: enemy.type, element: null, hero: ctx.heroId });
@@ -124,12 +130,12 @@ export function eachTargetInCircle(ctx, x, y, r, fn) {
  * @param {number} y
  * @param {number} r
  * @param {number} amount
- * @param {Object} o  { element, power, knockback, stun, crit, kind }
+ * @param {Object} o  { element, power, knockback, stun, chill, crit, kind }
  */
 export function blastAt(ctx, x, y, r, amount, o) {
   eachTargetInCircle(ctx, x, y, r, (target) => {
     dealDamage(ctx, target, amount, {
-      element: o.element, power: o.power, stun: o.stun, crit: o.crit,
+      element: o.element, power: o.power, stun: o.stun, chill: o.chill, crit: o.crit,
       knockX: (target.x >= x ? 1 : -1) * (o.knockback || 0),
       cause: 'blast', fromX: x,
     });

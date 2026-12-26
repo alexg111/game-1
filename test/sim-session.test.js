@@ -140,7 +140,10 @@ test('testHeroStats: fills every HeroStats field for the Fletcher and the Reaver
   assert.equal(reaver.ability.id, 'whirl');
   assert.equal(reaver.closeRangeBonus, 1.3, 'the Reaver trait: 30% more damage up close');
   assert.notEqual(testHeroStats('fletcher'), fletcher, 'a fresh object every call');
-  assert.throws(() => testHeroStats('hexer'), /fletcher|reaver/);
+  const hexer = testHeroStats('hexer');
+  assert.equal(hexer.ability.id, 'cataclysm');
+  assert.equal(hexer.elementLast, 1.5, 'the Hexer trait: elemental effects last half as long again');
+  assert.throws(() => testHeroStats('bard'), /fletcher/);
 });
 
 test('tuning: the climb out of the ground lasts the contract\'s SPAWN_TIME', async () => {

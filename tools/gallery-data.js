@@ -38,7 +38,7 @@ const deepFreeze = (o) => {
 const LOOKS = {
   [CLASS.FLETCHER]: { primary: 'shortbow', heavy: 'firepot', helm: 'poachershood', armor: 'quiltedcoat', boots: 'courierboots', cloak: null },
   [CLASS.REAVER]: { primary: 'handaxe', heavy: 'powderkeg', helm: 'kettlehelm', armor: 'ringmail', boots: null, cloak: null },
-  [CLASS.HEXER]: { primary: 'wand', heavy: 'thunderhorn', helm: null, armor: null, boots: null, cloak: null },
+  [CLASS.HEXER]: { primary: 'hazelwand', heavy: 'thunderhorn', helm: null, armor: null, boots: null, cloak: null },
   [CLASS.WARDEN]: { primary: 'javelin', heavy: 'ballistabolt', helm: 'kettlehelm', armor: 'dentedplate', boots: null, cloak: null },
 };
 
@@ -927,6 +927,18 @@ export const CLOSEUPS = [
         { label: 'pool: storm', zoom: 1.2, w: 1.3, make: () => ({ areas: [{ id: 7, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.STORM }] }) },
         { label: 'pool: radiant', zoom: 1.2, w: 1.3, make: () => ({ areas: [{ id: 8, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.RADIANT }] }) },
       ],
+    ],
+  },
+  {
+    title: 'The Hexer at work',
+    rows: [
+      ['hazelwand', 'weathervane', 'chapelcenser'].flatMap((primary) => [
+        { label: `${primary}: at rest`, zoom: 1.1, dx: -20, make: () => H(CLASS.HEXER, { look: { ...LOOKS[CLASS.HEXER], primary }, aim: 0 }) },
+        { label: 'casting', zoom: 1.1, dx: -20, make: (t) => H(CLASS.HEXER, { look: { ...LOOKS[CLASS.HEXER], primary }, aim: -0.3, firing: true }) },
+      ]),
+      [ELEMENT.FIRE, ELEMENT.FROST, ELEMENT.STORM, ELEMENT.BLIGHT, ELEMENT.RADIANT].map((el) => ({ label: `bolts: ${el}`, zoom: 1.8, dx: 10, make: () => ({ projectiles: [...proj('hazelwand', el, { size: 7, y: -44 }).projectiles, ...proj('weathervane', el, { id: 2, size: 12, y: -14 }).projectiles] }) })),
+      [ELEMENT.FIRE, ELEMENT.FROST, ELEMENT.RADIANT].flatMap((el) => [{ label: `smoke: ${el}`, zoom: 1.1, w: 1.5, make: (t) => ({ projectiles: [0, 1, 2].flatMap((i) => proj('chapelcenser', el, { id: i + 1, x: -80 + i * 70, y: -40, size: 16 + i * 24 }).projectiles) }) }]),
+      [ELEMENT.FIRE, ELEMENT.FROST, ELEMENT.STORM, ELEMENT.BLIGHT, ELEMENT.RADIANT].map((el) => ({ label: `Cataclysm: ${el}`, zoom: 0.9, make: () => proj('cataclysm', el, { vx: 200, vy: 1300, y: -14 }) })),
     ],
   },
   {

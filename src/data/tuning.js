@@ -51,6 +51,8 @@ export const TUNING = Object.freeze({
 
   volley: Object.freeze({ reach: 600, arrowsPerSecond: 18, fallSpeed: 1500, height: 660, slant: 0.12, size: 5 }),
   whirl: Object.freeze({ radius: 95, tick: 0.25, knockback: 160 }),
+  cataclysm: Object.freeze({ reach: 540, strikesPerSecond: 11, fallSpeed: 1300, height: 620, slant: 0.16, size: 9, splash: 75 }), // reach: to the edge of the screen
+  chargeWiden: 0.6, // how much wider a full charge makes a blast or a cloud
 
   heavy: Object.freeze({
     lobSpeed: 900,

@@ -47,6 +47,20 @@ export function validMissionId(id) {
   return typeof id === 'string' && id.length > 0 && id.length <= 64 && id !== '__proto__';
 }
 
+/** Put a class's starter gear in the stash and on a character who wears nothing. Returns the next free id. */
+function giveStarterGear(character, stash, nextUid) {
+  for (const starter of starterGear(character.classId)) {
+    const uid = stashUid(nextUid);
+    nextUid += 1;
+    stash.push({
+      uid, base: starter.id, slot: starter.slot, classId: starter.classId,
+      rarity: 0, ilvl: 1, affixes: [], legendary: null, name: starter.name,
+    });
+    character.equipped[starter.slot] = uid;
+  }
+  return nextUid;
+}
+
 /**
  * A brand-new save: all four characters at level 1, the playable ones with their class's starter gear
  * equipped (a common starter primary), some gold, and a first shelf at the merchant.
@@ -59,17 +73,8 @@ export function newSave({ seed = DEFAULT_SEED } = {}) {
   const characters = {};
   let nextUid = 1;
   for (const classId of CLASS_IDS) {
-    const character = newCharacter(classId);
-    for (const starter of starterGear(classId)) {
-      const item = {
-        uid: stashUid(nextUid), base: starter.id, slot: starter.slot, classId: starter.classId,
-        rarity: 0, ilvl: 1, affixes: [], legendary: null, name: starter.name,
-      };
-      nextUid += 1;
-      stash.push(item);
-      character.equipped[starter.slot] = item.uid;
-    }
-    characters[classId] = character;
+    characters[classId] = newCharacter(classId);
+    nextUid = giveStarterGear(characters[classId], stash, nextUid);
   }
   const activeClass = firstPlayable();
   const merchantSeed = hash32('camp', seed);
@@ -221,6 +226,8 @@ export function sanitizeSave(data) {
   const taken = new Set();
   const rawCharacters = isRecord(data.characters) ? data.characters : {};
   for (const classId of CLASS_IDS) characters[classId] = sanitizeCharacter(rawCharacters[classId], classId, items, taken);
+  // Nothing in the game takes a primary off, so whoever wears nothing at all is from a save older than their class.
+  for (const character of Object.values(characters)) if (SLOTS.every((slot) => !character.equipped[slot])) nextUid = giveStarterGear(character, stash, nextUid);
 
   const wanted = typeof data.activeClass === 'string' ? CLASSES[data.activeClass] : undefined;
   const activeClass = wanted && wanted.available ? wanted.id : firstPlayable();

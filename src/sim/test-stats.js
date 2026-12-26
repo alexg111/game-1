@@ -1,7 +1,7 @@
-// Baseline HeroStats for the two slice classes, so the simulation, its tests and smoke tools run without
+// Baseline HeroStats for each class, so the simulation, its tests and smoke tools run without
 // src/game. The game task computes real stats of the same shape from class, level, talents and gear.
 
-const PERKS = () => ({ nthShotBlast: null, returning: false, splitOnHit: 0, critPierce: false, dodgeBurst: 0, lowHealthFrenzy: null, shockwave: false });
+const PERKS = () => ({ nthShotBlast: null, returning: false, splitOnHit: 0, critPierce: false, dodgeBurst: 0, lowHealthFrenzy: null, shockwave: false, killBlast: null, thunderclap: null, seeking: false });
 
 const BASE = () => ({
   classId: '', level: 1, maxHealth: 100, damageReduction: 0, moveSpeed: 330, jumpSpeed: 880, airJumps: 0,
@@ -10,7 +10,7 @@ const BASE = () => ({
   shoveDamage: 4, shoveKnockback: 420, slamPower: 1, fervorGain: 1, abilityGain: 1, pickupRadius: 110,
   goldFind: 1, xpGain: 1, foodFind: 1, healOnKill: 0, thorns: 0,
   dmgVsSpawner: 1, dmgVsElite: 1, dmgAirborne: 1, dmgFullHealth: 1, dmgHighFervor: 1, closeRangeBonus: 1,
-  attackWhileDodging: false,
+  attackWhileDodging: false, elementLast: 1, dmgVsAiling: 1,
   perks: PERKS(),
   look: null,
 });
@@ -18,7 +18,7 @@ const BASE = () => ({
 const WEAPON = (over) => ({
   id: 'weapon', mode: 'auto', path: 'straight', damage: 10, interval: 0.22, count: 1, spread: 0, speed: 1100, gravity: 0,
   life: 0.8, pierce: 0, ricochet: 0, size: 4, knockback: 60, burstCount: 1, burstGap: 0, chargeTime: 0, chargeMult: 1,
-  blastRadius: 0, element: null, elementPower: 0, ...over,
+  blastRadius: 0, grow: 0, chill: 0, element: null, elementPower: 0, ...over,
 });
 
 const CLASSES = {
@@ -52,15 +52,28 @@ const CLASSES = {
     ability: { id: 'whirl', power: 1.2, duration: 3, chargeNeeded: 100 },
     look: { primary: 'handaxe', heavy: 'powderkeg', helm: null, armor: null, boots: null, cloak: null },
   }),
+  // Elemental bolts that splash. Trait: elemental effects last 50% longer.
+  hexer: () => ({
+    ...BASE(),
+    classId: 'hexer',
+    elementLast: 1.5,
+    primary: WEAPON({ id: 'hazelwand', damage: 12, interval: 0.27, speed: 800, life: 0.75, size: 7, knockback: 40, blastRadius: 40, element: 'fire', elementPower: 0.6 }),
+    heavy: {
+      id: 'thunderhorn', kind: 'cone', damage: 25, blastRadius: 260, charges: 3, cooldown: 1.5, fuse: 0, stun: 2, knockback: 640,
+      pool: null, element: null, elementPower: 0,
+    },
+    ability: { id: 'cataclysm', power: 1, duration: 3, chargeNeeded: 100 },
+    look: { primary: 'hazelwand', heavy: 'thunderhorn', helm: null, armor: null, boots: null, cloak: null },
+  }),
 };
 
 /**
  * Baseline level-1 stats with every HeroStats field filled. A fresh object on every call.
- * @param {'fletcher'|'reaver'} [classId]
+ * @param {'fletcher'|'reaver'|'hexer'} [classId]
  * @returns {import('../shared/contracts.js').HeroStats}
  */
 export function testHeroStats(classId = 'fletcher') {
   const make = CLASSES[classId];
-  if (!make) throw new Error(`testHeroStats: no baseline for "${classId}" (only fletcher and reaver)`);
+  if (!make) throw new Error(`testHeroStats: no baseline for "${classId}" (only ${Object.keys(CLASSES).join(', ')})`);
   return make();
 }

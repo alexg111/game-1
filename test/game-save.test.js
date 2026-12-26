@@ -192,10 +192,10 @@ test('save: a new save has four level-1 characters, starter weapons and some gol
     const worn = SLOTS.filter((slot) => c.equipped[slot] !== null).map((slot) => save.stash.find((it) => it.uid === c.equipped[slot]).base);
     assert.deepEqual(worn, [...CLASSES[classId].starterGear], `${classId} wears the class's starter gear and nothing else`);
   }
-  assert.deepEqual(save.stash.map((item) => `${item.uid}:${item.base}`), ['i1:shortbow', 'i2:firepot', 'i3:handaxe', 'i4:powderkeg']);
+  assert.deepEqual(save.stash.map((item) => `${item.uid}:${item.base}`), ['i1:shortbow', 'i2:firepot', 'i3:handaxe', 'i4:powderkeg', 'i5:hazelwand', 'i6:thunderhorn']);
   assert.ok(save.stash.every((item) => item.rarity === 0 && item.ilvl === 1 && item.affixes.length === 0), 'all common, all level 1');
   assert.equal(unequippedCount(save), 0);
-  assert.equal(save.nextUid, 5);
+  assert.equal(save.nextUid, 7);
   assert.deepEqual(newSave(), newSave(), 'deterministic');
   assert.notEqual(newSave().stash, newSave().stash, 'and fresh each time');
   assert.notEqual(newSave({ seed: 1 }).merchant.seed, newSave({ seed: 2 }).merchant.seed);
@@ -353,7 +353,7 @@ test('save: selling removes an item and pays its value', () => {
   assert.equal(sold.save.gold, save.gold + sellValue(helm));
   assert.ok(!sold.save.stash.some((item) => item.uid === helm.uid));
   assert.equal(sold.save.stash.length, save.stash.length - 1);
-  assert.equal(save.stash.length, 6, 'the save passed in is untouched');
+  assert.equal(save.stash.length, newSave().stash.length + 2, 'the save passed in is untouched');
   assert.equal(sell(save, 'nope').error, 'no-item');
   assert.equal(sell(sold.save, helm.uid).error, 'no-item', 'it can only be sold once');
 
@@ -407,10 +407,10 @@ test('save: switching class picks another playable character', () => {
   assert.deepEqual([reaver.ok, reaver.error], [true, null]);
   assert.equal(reaver.save.activeClass, 'reaver');
   assert.equal(save.activeClass, 'fletcher');
-  assert.deepEqual([switchClass(save, 'hexer').ok, switchClass(save, 'hexer').error], [false, 'unavailable']);
-  assert.equal(switchClass(save, 'warden').error, 'unavailable');
+  assert.equal(switchClass(save, 'hexer').save.activeClass, 'hexer');
+  assert.deepEqual([switchClass(save, 'warden').ok, switchClass(save, 'warden').error], [false, 'unavailable']);
   assert.equal(switchClass(save, 'bard').error, 'no-class');
-  assert.equal(switchClass(save, 'hexer').save, save);
+  assert.equal(switchClass(save, 'warden').save, save);
   assert.equal(switchClass(save, 'fletcher').ok, true);
   assertValidSave(reaver.save);
 });
@@ -457,8 +457,8 @@ test('save: a mission result adds gold, XP, items and stars, restocks the mercha
   assert.equal(done.added.length, 5);
   assert.deepEqual(done.added, after.stash.slice(-5));
   assert.deepEqual(done.added.map((item) => ({ ...item, uid: null })), [...found, ...chest].map((item) => ({ ...item, uid: null })), 'the same items');
-  assert.deepEqual(done.added.map((item) => item.uid), ['i5', 'i6', 'i7', 'i8', 'i9'], 'with ids of the save\'s own');
-  assert.equal(after.nextUid, 10);
+  assert.deepEqual(done.added.map((item) => item.uid), [0, 1, 2, 3, 4].map((n) => `i${save.nextUid + n}`), 'with ids of the save\'s own');
+  assert.equal(after.nextUid, save.nextUid + 5);
   assert.deepEqual(done.autoSold, []);
 
   assert.deepEqual(after.missions, { 'barrow-1': { stars: 2, bestScore: 1480 } });
@@ -466,7 +466,7 @@ test('save: a mission result adds gold, XP, items and stars, restocks the mercha
   assert.notEqual(after.merchant.seed, save.merchant.seed, 'the merchant restocks');
   assert.deepEqual(after.merchant.items, rollStock({ seed: after.merchant.seed, level: 3, classId: 'fletcher' }), 'for the hero\'s new level');
   assert.equal(save.gold, STARTING_GOLD, 'the save passed in is untouched');
-  assert.equal(save.stash.length, 4);
+  assert.deepEqual(save.stash, newSave().stash);
 });
 
 test('save: stars and best score only ever go up', () => {
@@ -550,7 +550,7 @@ test('save: the stash holds 80 loose items; overflow is sold and reported', () =
   for (const kept of junk) assert.ok(done.save.stash.some((item) => item.uid === kept.uid), 'nothing already owned is sold');
 
   // Worn items do not count against the 80.
-  assert.equal(done.save.stash.length, STASH_CAP + 4);
+  assert.equal(done.save.stash.length, STASH_CAP + newSave().stash.length);
   // Among equals, the more powerful item is kept.
   const twins = [generateItem({ ilvl: 1, classId: 'fletcher', rng, rarity: 0 }), generateItem({ ilvl: 9, classId: 'fletcher', rng, rarity: 0 })];
   const full = applyMissionResult({ ...nearlyFull, stash: [...nearlyFull.stash, { ...junk[0], uid: 'x0' }, { ...junk[1], uid: 'x1' }] }, missionResult({ items: twins }), []);
@@ -748,7 +748,7 @@ test('save: a damaged save is repaired rather than thrown away', () => {
   damaged.characters.fletcher.talents = { squint: 77, backIntoIt: 2, nonsense: 1 };
   damaged.characters.reaver.xp = -5;
   delete damaged.characters.warden;
-  damaged.activeClass = 'hexer';
+  damaged.activeClass = 'bard';
   damaged.gold = 1234.9;
   damaged.missions['barrow-1'].stars = 12;
   damaged.nextUid = 1;
@@ -773,6 +773,23 @@ test('save: a damaged save is repaired rather than thrown away', () => {
   assert.equal(save.stash.find((item) => item.uid === good.stash[0].uid).base, good.stash[0].base);
   assert.equal(save.characters.reaver.level, good.characters.reaver.level);
   assert.deepEqual(save.merchant, good.merchant);
+});
+
+test('save: a save from before a class could be played gives it its starting gear, once', () => {
+  const now = playedSave();
+  const old = JSON.parse(JSON.stringify(now));
+  const theirs = Object.values(old.characters.hexer.equipped);
+  old.stash = old.stash.filter((item) => !theirs.includes(item.uid));
+  for (const slot of SLOTS) old.characters.hexer.equipped[slot] = null;
+  const loaded = loadSave(memoryStorage({ [SAVE_KEY]: JSON.stringify(old) })).save;
+  assertValidSave(loaded, 'an old save');
+  const { equipped } = loaded.characters.hexer;
+  const base = (slot) => loaded.stash.find((item) => item.uid === equipped[slot]).base;
+  assert.deepEqual([base('primary'), base('heavy')], CLASSES.hexer.starterGear);
+  assert.equal(equipped.helm, null);
+  assert.deepEqual({ ...loaded, stash: loaded.stash.slice(0, -2), nextUid: old.nextUid, characters: old.characters }, old, 'and nothing else has moved');
+  assert.deepEqual(loadSave(memoryStorage({ [SAVE_KEY]: JSON.stringify(loaded) })).save, loaded, 'loading it again adds nothing');
+  assert.equal(importSave(exportSave(old)).save.stash.length, loaded.stash.length, 'an old code likewise');
 });
 
 test('save: gear a character could not wear comes off on load', () => {

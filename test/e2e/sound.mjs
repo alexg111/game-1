@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const CLASSES = ['fletcher', 'reaver', 'hexer'];
 const { chromium } = createRequire(import.meta.url)('playwright');
 const at = process.argv.indexOf('--port');
 const port = at > 0 ? Number(process.argv[at + 1]) : 8151;
@@ -82,6 +83,7 @@ async function measure({ classId, sound }) {
   }
   const heard = {
     bow: { type: FX.SHOT, kind: 'shortbow', hero: 'h' }, archer: { type: FX.SHOT, kind: 'bonearrow' }, axe: { type: FX.SHOT, kind: 'handaxe', hero: 'h' },
+    wand: { type: FX.SHOT, kind: 'hazelwand', hero: 'h' }, staff: { type: FX.SHOT, kind: 'weathervane', hero: 'h' }, censer: { type: FX.SHOT, kind: 'chapelcenser', hero: 'h' },
     hit: { type: FX.HIT, kind: 'rusher' }, crit: { type: FX.CRIT, kind: 'rusher' }, kill: { type: FX.KILL, kind: 'rusher' }, boom: { type: FX.EXPLODE, kind: 'firepot' },
     jump: { type: FX.JUMP }, dodge: { type: FX.DODGE, kind: 'dash' }, shove: { type: FX.SHOVE }, coin: { type: FX.PICKUP, kind: 'gold' },
     pocket: { type: FX.PICKUP, kind: 'item' }, hurt: { type: FX.HERO_HURT }, toll: { type: FX.TOLL },
@@ -98,14 +100,15 @@ async function numbers() {
   const page = await browser.newPage();
   await page.goto(`http://localhost:${port}/src/audio/sounds.js`); // any page from here will do
   const full = { volume: 1, muted: false };
-  const [each, muted, fletcher, reaver] = await Promise.all([{ sound: full }, { sound: { volume: 1, muted: true } }, { classId: 'fletcher', sound: full }, { classId: 'reaver', sound: full }].map((o) => page.evaluate(measure, o)));
+  const [each, muted, ...runs] = await Promise.all([{ sound: full }, { sound: { volume: 1, muted: true } }, ...CLASSES.map((classId) => ({ classId, sound: full }))].map((o) => page.evaluate(measure, o)));
   const { crush, ...sounds } = each;
   check(crush.peak < 1, `every sound at its limit at once, 39 times over, does not clip (peak ${crush.peak.toFixed(2)}, ${crush.most} at once)`);
   for (const [name, { peak, max }] of Object.entries(sounds)) check(peak > 0.05 && peak < 1, `${name} is heard, and does not clip (peak ${peak.toFixed(2)}, ${max} dB)`);
   const { far } = each.archer;
   check(far.left > far.right * 2 && far.right > 0.05, `an archer off to the left is heard from the left (${far.left.toFixed(2)} against ${far.right.toFixed(2)})`);
   check(Object.values(muted).every(({ peak }) => peak === 0), 'mute silences every one of them');
-  for (const [who, m] of Object.entries({ fletcher, reaver })) {
+  for (const [i, m] of runs.entries()) {
+    const who = CLASSES[i];
     check(m.peak < 1, `a ${who}'s whole mission at full volume does not clip (peak ${m.peak.toFixed(2)}, at most ${m.most} sounds at once)`);
     check(m.max - m.busy < 12 && m.busy > -26 && m.busy < -10, `and stays even: usually ${m.median} dB, busy ${m.busy} dB, loudest ${m.max} dB`);
   }

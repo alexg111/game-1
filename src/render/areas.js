@@ -299,6 +299,55 @@ function whirl(g, a, id, front) {
   }
 }
 
+/** A bank of cloud about 90 to each side, black on top and lit from underneath by what it is about to let go of. */
+const thunderhead = (g, el, v) => softSprite(g, `area|cloud${el}${v}`, -104, -50, 104, 54, (c) => {
+  const [main, pale] = elementColor(el) || elementColor('storm');
+  const { K } = g.kit;
+  haze(c, 0, -14, 100, '#1a1524', 1, 0.34);
+  for (let i = 0; i < 8; i++) {
+    const x = -62 + i * 17 + rand2(i, v) * 12;
+    const y = -12 - Math.sin((i / 7) * Math.PI) * 10 + rand2(i, v + 5) * 16;
+    c.save(); c.translate(x, y); c.scale(2.9, 2.1); billow(c, K, '#352d44', i + v * 13, 0.8, true); c.restore();
+  }
+  c.globalCompositeOperation = 'source-atop'; // the light under it
+  const lit = c.createLinearGradient(0, -6, 0, 26);
+  lit.addColorStop(0, rgba(main, 0)); lit.addColorStop(0.7, rgba(main, 0.38)); lit.addColorStop(1, rgba(pale, 0.55));
+  c.fillStyle = lit; c.fillRect(-104, -50, 208, 104);
+});
+
+/** The Hexer's Cataclysm: the sky closes over the whole screen, and flickers. The strikes themselves are projectiles. */
+function cataclysm(g, a, id) {
+  const { ctx } = g;
+  const el = elementColor(a.element) ? a.element : 'storm';
+  const [main] = elementColor(el);
+  const ttl = num(a.ttl, 1);
+  const k = Math.min(clamp01(num(a.age, 1) / 0.35), clamp01(ttl / 0.5));
+  g.dev();
+  const { width, height } = ctx.canvas;
+  const veil = ctx.createLinearGradient(0, 0, 0, height * 0.75);
+  veil.addColorStop(0, `rgba(16,11,28,${0.78 * k})`); veil.addColorStop(0.45, `rgba(20,14,34,${0.42 * k})`); veil.addColorStop(1, 'rgba(20,14,34,0)');
+  ctx.fillStyle = veil; ctx.fillRect(0, 0, width, height);
+  const top = -g.oy / g.S;
+  const x0 = -g.ox / g.S;
+  const wide = width / g.S;
+  for (const [row, dy, size, speed] of [[0, 16, 1.5, 26], [1, 52, 1.15, -34]]) {
+    const step = 128 * size;
+    const n = Math.ceil(wide / step) + 2;
+    const drift = frac((g.t * speed) / (n * step)) * n * step;
+    for (let i = 0; i < n; i++) {
+      const s = thunderhead(g, el, (i + row) % 3);
+      ctx.globalAlpha = k * (row ? 0.95 : 0.9);
+      g.blitK(s, x0 - step + ((i * step + drift) % (n * step)), top + dy - (1 - k) * 60 + Math.sin(g.t * 1.4 + i * 2) * 4, size * s.up);
+    }
+  }
+  if (hash2(Math.floor(g.t * 16), id) % 3 === 0) { // something moves inside it
+    const l = light(g, main);
+    ctx.globalAlpha = 0.8 * k;
+    g.blitXY(l, x0 + rand2(Math.floor(g.t * 16), 3) * wide, top + 50, 2.6 * l.up, 1.6 * l.up);
+  }
+  ctx.globalAlpha = 1;
+}
+
 /** Something this renderer has not been told about: a pale light where it is. */
 function unknown(g, a) {
   const l = light(g, '#fff0cc');
@@ -338,6 +387,7 @@ export function createAreas() {
         else if (a.kind === 'telegraph') aboveGround(g, groundY, () => telegraphFill(g, a, progressOf(a)));
         else if (a.kind === 'volley') volleyMark(g, a, id);
         else if (a.kind === 'whirl') whirl(g, a, id, false);
+        else if (a.kind === 'cataclysm') cataclysm(g, { ...a, age: progressOf(a) * firstTtl.get(a.id) }, id);
         else unknown(g, a);
       }
     },

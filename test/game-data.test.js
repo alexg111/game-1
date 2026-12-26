@@ -50,17 +50,18 @@ function assertMods(mods, where) {
   }
 }
 
+const PLAYABLE = CLASS_IDS.filter((id) => CLASSES[id].available);
 const sentences = (text) => (text.match(/[.!?](\s|$)/g) || []).length;
 const count = (list, fn) => list.filter(fn).length;
 
 // ---------------------------------------------------------------------------------------------- classes
 
-test('classes: the four classes of the plan, two of them playable', () => {
+test('classes: the four classes of the plan, three of them playable', () => {
   assert.deepEqual([...CLASS_IDS].sort(), Object.values(CLASS).sort());
   assert.deepEqual(Object.keys(CLASSES).sort(), Object.values(CLASS).sort());
   assert.equal(CLASSES.fletcher.available, true);
   assert.equal(CLASSES.reaver.available, true);
-  assert.equal(CLASSES.hexer.available, false);
+  assert.equal(CLASSES.hexer.available, true);
   assert.equal(CLASSES.warden.available, false);
   for (const id of CLASS_IDS) {
     const cls = CLASSES[id];
@@ -122,7 +123,9 @@ test('classes: traits and abilities', () => {
   assert.equal(CLASSES.reaver.ability.id, 'whirl');
   assert.equal(CLASSES.fletcher.ability.duration, 2, 'volley: 2 s of falling arrows');
   assert.equal(CLASSES.reaver.ability.duration, 3, 'whirl: spin for 3 seconds');
-  for (const id of ['fletcher', 'reaver']) {
+  assert.equal(CLASSES.hexer.ability.id, 'cataclysm');
+  assert.deepEqual(CLASS_IDS.map((id) => CLASSES[id].traits.elementLast), CLASS_IDS.map((id) => (id === 'hexer' ? 1.5 : 1)), 'the Hexer\'s effects last 50% longer');
+  for (const id of PLAYABLE) {
     const ability = CLASSES[id].ability;
     assert.deepEqual(Object.keys(ability).sort(), [...ABILITY_FIELDS, 'name', 'text'].sort());
     assert.equal(ability.chargeNeeded, 100);
@@ -131,7 +134,7 @@ test('classes: traits and abilities', () => {
 });
 
 test('classes: each playable class starts with a primary of its own', () => {
-  for (const id of ['fletcher', 'reaver']) {
+  for (const id of PLAYABLE) {
     const base = BASE_BY_ID[CLASSES[id].starterPrimary];
     assert.ok(base, `${id} has a starter primary`);
     assert.equal(base.slot, 'primary');
@@ -144,23 +147,24 @@ test('classes: each playable class starts with a primary of its own', () => {
 test('classes: a new character starts with a primary and a heavy, so every button does something', () => {
   assert.deepEqual(CLASSES.fletcher.starterGear, ['shortbow', 'firepot']);
   assert.deepEqual(CLASSES.reaver.starterGear, ['handaxe', 'powderkeg']);
-  for (const id of ['fletcher', 'reaver']) {
+  assert.deepEqual(CLASSES.hexer.starterGear, ['hazelwand', 'thunderhorn']);
+  for (const id of PLAYABLE) {
     assert.equal(CLASSES[id].starterGear[0], CLASSES[id].starterPrimary);
     const slots = CLASSES[id].starterGear.map((baseId) => BASE_BY_ID[baseId].slot);
     assert.deepEqual(slots, ['primary', 'heavy'], `${id}: one starter item a slot`);
   }
-  for (const id of ['hexer', 'warden']) assert.deepEqual([CLASSES[id].starterPrimary, CLASSES[id].starterGear], [null, []]);
+  for (const id of ['warden']) assert.deepEqual([CLASSES[id].starterPrimary, CLASSES[id].starterGear], [null, []]);
 });
 
 // ------------------------------------------------------------------------------------------------ bases
 
-test('bases: 30 of them, split as the brief says', () => {
-  assert.equal(BASES.length, 30);
-  assert.equal(new Set(BASES.map((b) => b.id)).size, 30, 'ids are unique');
-  assert.equal(new Set(BASES.map((b) => b.name)).size, 30, 'names are unique');
+test('bases: 36 of them, split as the plan says', () => {
+  assert.equal(BASES.length, 36);
+  assert.equal(new Set(BASES.map((b) => b.id)).size, 36, 'ids are unique');
+  assert.equal(new Set(BASES.map((b) => b.name)).size, 36, 'names are unique');
   assert.deepEqual([...ITEM_SLOTS], ['primary', 'heavy', 'helm', 'armor', 'boots', 'cloak', 'trinket']);
   const per = Object.fromEntries(ITEM_SLOTS.map((slot) => [slot, count(BASES, (b) => b.slot === slot)]));
-  assert.deepEqual(per, { primary: 8, heavy: 4, helm: 3, armor: 3, boots: 3, cloak: 3, trinket: 6 });
+  assert.deepEqual(per, { primary: 14, heavy: 4, helm: 3, armor: 3, boots: 3, cloak: 3, trinket: 6 });
   for (const base of BASES) {
     assert.equal(BASE_BY_ID[base.id], base);
     assert.ok(/^[a-z]+$/.test(base.id), `${base.id}: ids are plain lower-case words`);
@@ -185,7 +189,7 @@ test('bases: the basic shortbow is exactly the architecture\'s starting weapon',
   );
 });
 
-test('bases: eight primaries in the right families, each a complete weapon', () => {
+test('bases: the primaries are in the right families, each a complete weapon', () => {
   const primaries = BASES.filter((b) => b.slot === 'primary');
   const of = (classId, family) => primaries.filter((b) => b.classId === classId && b.family === family);
   assert.equal(count(primaries, (b) => b.classId === 'fletcher'), 4);
@@ -218,11 +222,21 @@ test('bases: eight primaries in the right families, each a complete weapon', () 
     }
   }
 
+  const hexer = (family) => of('hexer', family).map((b) => b.weapon);
+  for (const family of CLASSES.hexer.families) assert.equal(hexer(family).length, 2, `two bases of ${family}`);
+  for (const w of [...hexer('wand'), ...hexer('staff')]) assert.ok(w.blastRadius > 0 && w.path === 'straight', `${w.id}: a bolt that splashes`);
+  for (const w of hexer('wand')) for (const s of hexer('staff')) assert.ok(s.interval > 2 * w.interval && s.blastRadius > 2 * w.blastRadius, 'staves are slow and wide');
+  for (const w of hexer('censer')) {
+    const reach = w.speed * w.life;
+    assert.ok(w.grow > 0 && w.pierce >= 12 && reach < 350, `${w.id}: a short cone that hits everybody in it`);
+  }
+
   for (const base of primaries) {
     const w = base.weapon;
     assert.deepEqual(Object.keys(w).sort(), [...WEAPON_FIELDS].sort(), `${base.id} fills every WeaponSpec field`);
     assert.equal(w.id, base.id);
-    assert.equal(w.element, null, `${base.id}: elements come from bonuses`);
+    assert.equal(w.element !== null, base.classId === 'hexer', `${base.id}: elements come from bonuses, but for the Hexer's`);
+    assert.equal(w.elementPower > 0, w.element !== null);
     for (const field of WEAPON_FIELDS) {
       if (['id', 'mode', 'path', 'element'].includes(field)) continue;
       assert.ok(Number.isFinite(w[field]) && w[field] >= 0, `${base.id}.${field} is a number`);
@@ -357,16 +371,17 @@ test('bonuses: every slot has enough different bonuses for an epic', () => {
 
 // ---------------------------------------------------------------------------------------------- talents
 
-test('talents: Fletcher and Reaver have three branches of five with the plan\'s themes', () => {
+test('talents: every playable class has three branches of five with the plan\'s themes', () => {
   assert.deepEqual(TALENT_TREES.fletcher.map((b) => b.id), ['volley', 'deadeye', 'skirmisher']);
   assert.deepEqual(TALENT_TREES.reaver.map((b) => b.id), ['butcher', 'berserk', 'juggernaut']);
   assert.deepEqual(TALENT_TREES.fletcher.map((b) => b.name), ['Volley', 'Deadeye', 'Skirmisher']);
   assert.deepEqual(TALENT_TREES.reaver.map((b) => b.name), ['Butcher', 'Berserk', 'Juggernaut']);
-  assert.deepEqual(TALENT_TREES.hexer, []);
+  assert.deepEqual(TALENT_TREES.hexer.map((b) => b.id), ['pyre', 'tempest', 'ruin']);
+  assert.deepEqual(TALENT_TREES.hexer.map((b) => b.name), ['Pyre', 'Tempest', 'Ruin']);
   assert.deepEqual(TALENT_TREES.warden, []);
   const names = new Set();
   let total = 0;
-  for (const classId of ['fletcher', 'reaver']) {
+  for (const classId of PLAYABLE) {
     for (const branch of TALENT_TREES[classId]) {
       assert.ok(branch.theme.length > 5, `${branch.id} says what it is about`);
       assert.equal(branch.talents.length, 5);
@@ -390,9 +405,9 @@ test('talents: Fletcher and Reaver have three branches of five with the plan\'s 
       assert.equal(cost, 13, 'a full branch costs 13 points');
     }
   }
-  assert.equal(total, 30);
-  assert.equal(Object.keys(TALENT_BY_ID).length, 30, 'talent ids are unique');
-  assert.equal(names.size, 30, 'talent names are unique');
+  assert.equal(total, 15 * PLAYABLE.length);
+  assert.equal(Object.keys(TALENT_BY_ID).length, total, 'talent ids are unique');
+  assert.equal(names.size, total, 'talent names are unique');
 });
 
 test('talents: the capstones change how the class plays', () => {
@@ -410,7 +425,11 @@ test('talents: the capstones change how the class plays', () => {
   assert.deepEqual(perk(capstone('reaver', 'berserk'), 'lowHealthFrenzy'), { below: 0.35, haste: 0.6, healPct: 0.03 });
   assert.equal(perk(capstone('reaver', 'juggernaut'), 'shockwave'), true);
 
-  for (const classId of ['fletcher', 'reaver']) {
+  assert.ok(perk(capstone('hexer', 'pyre'), 'killBlast').radius > 0);
+  assert.ok(perk(capstone('hexer', 'tempest'), 'thunderclap').stun > 0);
+  assert.equal(perk(capstone('hexer', 'ruin'), 'seeking'), true);
+
+  for (const classId of PLAYABLE) {
     for (const branch of TALENT_TREES[classId]) {
       for (const talent of branch.talents.slice(0, 4)) {
         assert.ok(talent.mods.every((m) => m.op !== 'perk'), `${talent.id}: only capstones grant perks`);

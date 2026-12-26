@@ -40,7 +40,7 @@ export const NUMBER = {
 // ---- what can be thrown ----------------------------------------------------------------------------------------
 
 /** What each element burns like: from the coolest to the hottest, and the light it throws. */
-const BURN = table({
+export const BURN = table({
   fire: ['#23100c', '#a8300f', '#e8641a', '#ff9a2e', '#ffd267', '#fff7d6'],
   frost: ['#7f9db4', '#9dbdd3', '#bcd6e6', '#d8eaf4', '#eef8fd', '#ffffff'],
   storm: ['#3a2f3c', '#a5761e', '#efbb34', '#ffe06a', '#fff4b8', '#ffffff'],
@@ -354,8 +354,8 @@ export function createParticles(rng) {
       }
     },
 
-    /** Small jobs that bake what a fight will throw, for the renderer's prepare(). */
-    warm: (g) => Object.keys(SPRITES).filter((name) => SPRITES[name].draw && !/frost|storm|blight|radiant/.test(name)).map((name) => () => {
+    /** Small jobs that bake what a fight will throw, for the renderer's prepare(). `element`: the hero's, if any; fire is always about. */
+    warm: (g, element) => Object.keys(SPRITES).filter((name) => SPRITES[name].draw && (!/frost|storm|blight|radiant/.test(name) || name.endsWith(`|${element}`))).map((name) => () => {
       const def = SPRITES[name];
       for (let v = 0; v < (def.n || 1); v++) for (let i = 0; i < (def.rot || 1); i++) bakeOne(g, name, v, i);
     }),

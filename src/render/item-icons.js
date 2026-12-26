@@ -1,4 +1,4 @@
-// Pictures of items for the camp: one painting for each of the 30 bases in src/data/items.js.
+// Pictures of items for the camp: one painting for each of the bases in src/data/items.js.
 //
 //   drawItemIcon(canvas, baseId, { rarity, size })
 //

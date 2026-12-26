@@ -57,7 +57,8 @@ function axeArm(a) {
   return { swing: 204 - 82 * k, reach: 0.8 - 0.5 * k, loaded: true, follow: 0 };
 }
 
-const wandArm = (a) => ({ push: a.firing ? 1 - clamp01((a.since < 5 ? a.since : frac(a.clock / 0.3) * 0.3) / 0.14) : 0 });
+/** A wand is flicked; a staff and a censer are swung, and take longer to come back. */
+const wandArm = (a) => ({ push: a.firing ? 1 - clamp01((a.since < 5 ? a.since : frac(a.clock / 0.3) * 0.3) / (a.family === 'staff' ? 0.3 : a.family === 'censer' ? 0.22 : 0.14)) : 0 });
 
 /** A javelin drawn back, thrown, and the next one brought up. */
 function javelinArm(a) {

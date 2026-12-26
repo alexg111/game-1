@@ -21,9 +21,9 @@ let hitT = 0; // where along its step the last firstHit() struck
 export function addProjectile(ctx, p) {
   const full = {
     id: ctx.nextId++, kind: 'arrow', x: 0, y: 0, vx: 0, vy: 0,
-    gravity: 0, life: 1, size: 4,
+    gravity: 0, life: 1, size: 4, grow: 0,
     damage: 0, crit: false, pierce: 0, ricochet: 0, knockback: 0,
-    blastRadius: 0, element: null, power: 0, stun: 0, pool: null, cause: 'hit',
+    blastRadius: 0, element: null, power: 0, stun: 0, chill: 0, pool: null, cause: 'hit',
     lands: false, // lobbed: comes down on one-way platforms too
     fuse: -1, // >= 0: a placed charge that sits and waits
     hits: null,
@@ -79,7 +79,7 @@ function splitOff(ctx, p, target, x, y) {
     addProjectile(ctx, {
       kind: p.kind, x, y, vx: Math.cos(angle) * p.speed, vy: Math.sin(angle) * p.speed, gravity: p.gravity,
       life: SPLIT_LIFE, size: p.size, damage: p.damage, crit: p.crit, knockback: p.knockback,
-      element: p.element, power: p.power, cause: p.cause, hits: [target.id],
+      element: p.element, power: p.power, chill: p.chill, cause: p.cause, hits: [target.id],
     });
   }
 }
@@ -94,7 +94,7 @@ function turnBack(p, afterHit) {
 }
 
 function explode(ctx, p, x, y) {
-  blastAt(ctx, x, y, p.blastRadius, p.damage, { element: p.element, power: p.power, knockback: p.knockback, stun: p.stun, crit: p.crit, kind: p.kind });
+  blastAt(ctx, x, y, p.blastRadius, p.damage, { element: p.element, power: p.power, knockback: p.knockback, stun: p.stun, chill: p.chill, crit: p.crit, kind: p.kind });
   if (p.pool) addPool(ctx, x, y, p.pool, p.element, p.power);
 }
 
@@ -137,6 +137,7 @@ function stepOne(ctx, p) {
   p.x += p.vx * dt;
   p.y += p.vy * dt;
   p.life -= dt;
+  p.size += p.grow * dt;
 
   // enemies and spawners, nearest first
   for (let guard = 0; guard < 16; guard++) {
@@ -150,7 +151,7 @@ function stepOne(ctx, p) {
     }
     const blocked = shieldBlocks(target, x0, p.cause);
     dealDamage(ctx, target, p.damage, {
-      element: p.element, power: p.power, stun: p.stun, crit: p.crit, cause: p.cause,
+      element: p.element, power: p.power, stun: p.stun, chill: p.chill, crit: p.crit, cause: p.cause,
       knockX: (p.vx >= 0 ? 1 : -1) * p.knockback, fromX: x0, x: hx, y: hy,
     });
     if (p.hits === null) p.hits = [];
@@ -214,6 +215,7 @@ export function stepProjectiles(ctx) {
       n.y = p.y;
       n.vx = p.vx;
       n.vy = p.vy;
+      n.size = p.size;
       list[kept++] = p;
     }
   }

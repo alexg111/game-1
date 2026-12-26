@@ -12,8 +12,8 @@ A single-player slice, playable from title to camp and back, all of it in the lo
 - the Barrowfields: three Marches, a Vigil held until dawn, and a bell tower to climb with the Sexton at the top. They
   open in order, and the tower wants 8 stars from the others;
 - sound effects made by code (`src/audio`), with mute and volume in the camp and on the pause screen;
-- two classes (Fletcher, Reaver) with talents; Hexer and Warden stand in the camp, painted, marked "Later";
-- loot (30 item bases, each with its own painting, and 25 bonuses), a merchant, a camp with loadout, talents,
+- three classes (Fletcher, Reaver, Hexer) with talents; the Warden stands in the camp, painted, marked "Later";
+- loot (36 item bases, each with its own painting, and 25 bonuses), a merchant, a camp with loadout, talents,
   merchant and save tabs;
 - saves in the browser, with export and import codes.
 

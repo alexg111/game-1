@@ -33,6 +33,23 @@ export const SOUNDS = {
   bow: { level: 0.16, max: 2, layers: string(205) },
   archer: { level: 0.16, max: 1, placed: true, layers: string(140) },
   axe: { level: 0.12, max: 2, layers: [{ hz: [600, 1000], q: 1.6, decay: 0.24, attack: 0.03, strikes: 2, over: 0.16 }, { hz: [190, 120], decay: 0.1, level: 0.3 }] },
+  wand: { level: 0.13, max: 2, layers: [ // a spark struck, a short bright note, and what is left of it fizzing off
+    { hz: [1500, 620], decay: 0.16, level: 0.8 },
+    { hz: [3010, 1240], decay: 0.1, level: 0.45 },
+    { hz: [2600, 5200], q: 1.4, decay: 0.2, attack: 0.01, level: 0.8 },
+    { hz: 5200, q: 3, decay: 0.03, strikes: 6, over: 0.18, at: 0.03, stray: 0.4, level: 0.5 },
+  ] },
+  staff: { level: 0.16, max: 1, layers: [ // a pole brought down, and a good deal of air sent on its way
+    { hz: [320, 900], q: 0.8, decay: 0.55, attack: 0.05 },
+    { hz: [240, 400], decay: 0.4, attack: 0.02, level: 0.5 },
+    { hz: 523, decay: 0.5, level: 0.35 }, { hz: 789, decay: 0.4, level: 0.25 },
+    { hz: 1050, q: 1, decay: 0.05, level: 0.7 },
+  ] },
+  censer: { level: 0.16, max: 1, layers: [ // a chain running out, the lid of it, and a breath of smoke
+    { hz: 3300, decay: 0.05, strikes: 6, over: 0.16, stray: 0.25, level: 0.6 },
+    { hz: 1660, decay: 0.22, at: 0.12, level: 0.5 }, { hz: 2440, decay: 0.16, at: 0.12, level: 0.35 },
+    { hz: [700, 1500], q: 0.7, decay: 0.42, attack: 0.09, at: 0.05 },
+  ] },
   hit: { level: 0.3, max: 2, layers: bone },
   crit: { level: 0.34, max: 1, layers: [...bone, ...pan(0, 0.6)] },
   kill: { level: 0.4, max: 3, layers: [ // bones going down in a heap, and last of all the saucepan
@@ -85,16 +102,22 @@ export const SOUNDS = {
   ] },
 };
 
-/** By event, or by event and what it was about: a weapon's family, an enemy, a pickup. */
+/** By event, or by event and what it was about: a weapon's family, an enemy, a pickup. Null: silent, whatever the event usually sounds like. */
 const HEARD = {
   [FX.SHOT]: 'bow',
   [`${FX.SHOT}:handaxe`]: 'axe',
   [`${FX.SHOT}:greataxe`]: 'axe',
+  [`${FX.SHOT}:wand`]: 'wand',
+  [`${FX.SHOT}:staff`]: 'staff',
+  [`${FX.SHOT}:censer`]: 'censer',
   [FX.HIT]: 'hit',
   [FX.CRIT]: 'crit',
   [FX.KILL]: 'kill',
   [`${FX.KILL}:spawner`]: 'boom', // a grave falling in
   [FX.EXPLODE]: 'boom',
+  [`${FX.EXPLODE}:wand`]: null, // a splash is heard by whom it hits
+  [`${FX.EXPLODE}:staff`]: null,
+  [`${FX.EXPLODE}:pyre`]: null,
   [FX.JUMP]: 'jump',
   [FX.DODGE]: 'dodge',
   [FX.SHOVE]: 'shove',
@@ -108,5 +131,6 @@ const HEARD = {
 export function soundFor({ type, kind, hero }) {
   if (type === FX.SHOT && (kind === 'clod' || kind === 'ripple')) return undefined; // the Sexton's spade and handbell: no sound of their own yet, and not a bow's
   if (type === FX.SHOT && !hero) return 'archer'; // nobody's hero shot it, so the horde did
-  return HEARD[`${type}:${familyOf(kind)}`] || HEARD[type];
+  const own = HEARD[`${type}:${familyOf(kind)}`];
+  return own === undefined ? HEARD[type] : own || undefined;
 }

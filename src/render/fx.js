@@ -96,6 +96,25 @@ export function createFx() {
       return;
     }
     const el = burnOf(ev.element);
+    const family = familyOf(ev.kind);
+    if (family === 'wand' || family === 'staff' || ev.kind === 'cataclysm' || ev.kind === 'pyre') { // spells burst without powder: no quake, and nobody hidden behind it
+      if (family === 'wand') emit(`ball|${el}`, x, y, 0, 0, 0.3, r / 38, PUFF);
+      else fx.blast(x, y, r * 0.86, el);
+      ring(x, y, r * 0.3, r, 0.24, elementColor(el)[1], 3 + r / 28);
+      spray(`ember|${el}`, x, y, some(Math.round(2 + r / 30)), r * 4, 0.45, 0.8, DEBRIS, 300, 0.4);
+      if (el === 'frost' && !busy()) spray('shard', x, y, 2, r * 3, 0.5, 0.45, DEBRIS, 800, 0.5);
+      if (el === 'storm') spray('zap', x, y, some(2), r * 1.4, 0.18, 0.7 + r / 200, POP);
+      if (family !== 'wand') shake(0.05);
+      return;
+    }
+    if (ev.kind === 'thunderclap') {
+      ring(x, y, 20, r, 0.3, elementColor(el)[1], 16);
+      ring(x, y, 10, r * 0.7, 0.4, '#ffffff', 8);
+      for (let i = 0; i < some(12); i++) { const a = (i / 12) * Math.PI * 2; emit('zap', x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.45, Math.cos(a) * 160, Math.sin(a) * 120, 0.26, 1.4, POP); }
+      shake(0.3);
+      flash = Math.max(flash, 0.12);
+      return;
+    }
     fx.blast(x, y, r, el);
     ring(x, y, r * 0.35, r * 1.05, 0.36, elementColor(el)[1], Math.min(12, 4 + r / 24));
     spray(`fume|${el}`, x, y - r * 0.1, some(Math.round(3 + r / 34)), r * 2, 0.85, 0.8 + r / 70, PUFF, -90, 0.2);
@@ -137,8 +156,18 @@ export function createFx() {
         break;
       case FX.KILL: killed(ev.kind, x, y); break;
       case FX.EXPLODE: exploded(ev, x, y, num(view.mission && view.mission.groundY, 600)); break;
-      case FX.SHOT: // nothing to draw, but the hero's bow arm wants to know
+      case FX.SHOT: // the hero's bow arm wants to know
         if (ev.hero != null) info(ev.hero).shot = now;
+        if (familyOf(ev.kind) === 'censer') { // but a censer gives off more smoke than the one breath that counts
+          const h = heroOf(view, ev.hero);
+          const aim = h ? num(h.aim) : 0;
+          for (let i = 0; i < some(5); i++) {
+            const a = aim + jitter() * 0.7;
+            const v = 380 + rng.next() * 620;
+            emit(`fume|${burnOf(ev.element)}`, x + Math.cos(a) * 14, y + Math.sin(a) * 14, Math.cos(a) * v, Math.sin(a) * v, 0.45, 0.8 + rng.next() * 0.9, PUFF, -30);
+          }
+          spray(`ember|${burnOf(ev.element)}`, x + Math.cos(aim) * 30, y + Math.sin(aim) * 30, some(3), 220, 0.4, 0.8, DEBRIS, 120, 0.3);
+        }
         break;
       case FX.DEFLECT:
         ring(x, y, 6, 30, 0.22, '#e8f1ff', 6);
@@ -313,7 +342,7 @@ export function createFx() {
     /** Everything in world space; call with the world origin set. */
     draw(g, left, right, viewY) { fx.draw(g, left, right, viewY, ground); },
     /** Small jobs that bake what a fight throws about, lies about in and leaves behind, for the renderer's prepare(). */
-    warm: (g) => [...fx.warm(g), ...warmAreas(g), ...warmPickups(g)],
+    warm: (g, mission, hero) => [...fx.warm(g, hero && hero.element), ...warmAreas(g), ...warmPickups(g)],
     /** Screen-space flashes; call with the origin at the view's top-left corner. */
     drawScreen(g, lowHealth) {
       const ctx = g.ctx;

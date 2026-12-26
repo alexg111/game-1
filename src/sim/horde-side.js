@@ -13,7 +13,7 @@ import { createRollingList, createRollingReader } from './rolling.js';
 import { setState, stepEnemy } from './enemy-ai.js';
 import { createDirector, stepDirector } from './director.js';
 import { createZoneStates, stepLocks, writeObjective } from './locks.js';
-import { addBlightStack, applyStatus, elementalDamage, freshStatuses, spreadFire, toughnessOf } from './statuses.js';
+import { addBlightStack, addChill, applyStatus, elementalDamage, freshStatuses, spreadFire, toughnessOf } from './statuses.js';
 import { leech, makeElite, onEliteDeath, rollElite, stepHazards } from './elites.js';
 
 const T = TUNING;
@@ -213,7 +213,7 @@ function applyReport(H, report, heroId) {
   }
 
   let dealt = elementalDamage(H, e, report.damage, element, power);
-  if (element === ELEMENT.BLIGHT && power > 0) addBlightStack(e, heroId);
+  if (element === ELEMENT.BLIGHT && power > 0) addBlightStack(e, heroId, report.last);
   const tough = toughnessOf(e);
   if (tough) dealt *= 1 - tough;
   if (report.knockX && !tough) {
@@ -222,7 +222,8 @@ function applyReport(H, report, heroId) {
     if (Math.abs(report.knockX) >= 200 && e.state === 'windup') setState(e, 'move'); // a shove breaks a wind-up
   }
   if (report.stun > 0) e.stunT = Math.max(e.stunT, report.stun);
-  if (element && power > 0) applyStatus(H, e, element, power, dealt, heroId);
+  if (report.chill > 0) addChill(e, report.chill, report.last);
+  if (element && power > 0) applyStatus(H, e, element, power, dealt, heroId, report.last);
   hurtEnemy(H, e, dealt, heroId, DEATH_CAUSE[cause] || 'other', true, element, power);
 }
 

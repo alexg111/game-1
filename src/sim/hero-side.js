@@ -79,6 +79,8 @@ function onDeath(ctx, death) {
   let heal = stats.healOnKill;
   if (frenzy && h.hp < h.maxHp * frenzy.below) heal += h.maxHp * frenzy.healPct;
   if (heal > 0) healHero(ctx, heal);
+  const pyre = stats.perks.killBlast;
+  if (pyre) blastAt(ctx, death.x, death.y, pyre.radius, stats.primary.damage * pyre.mult, { element: ELEMENT.FIRE, power: 1, knockback: 0, kind: 'pyre' });
   // a radiant kill can leave a small healing mote; the roll is seeded per death and hero
   if (death.element === ELEMENT.RADIANT && death.power > 0) {
     const roll = hash32(ctx.seed, 'mote', death.seq, ctx.heroId) / 4294967296;
@@ -224,6 +226,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     ability: createAbility(),
     fervor: createFervor(),
     shoveCd: 0,
+    clapAt: 0, // when the thunderclap perk is next ready
     totals: { gold: 0, xp: 0, kills: 0, downs: 0, items: [], deathsSeen: 0, hurtBy: { shot: 0, blast: 0 } }, // hurtBy counts hits taken, by source, for tuning
     enemyDamage: enemyDamageScale(mission.level),
     enemyHealth: enemyHealthScale(mission.level),

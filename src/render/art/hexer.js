@@ -1,11 +1,12 @@
-// The Hexer: a thin scholar in a robe that has been on fire, with a tall bent hat that still is, slightly. Not playable
-// yet: seen in the camp and nowhere else, so built from fewer parts than the others. See rig.js; faces left.
+// The Hexer: a thin scholar in a robe that has been on fire, with a tall bent hat that still is, slightly. See rig.js;
+// faces left.
 
 import { rgba, mix, darken, lighten } from './color.js';
 import { MAT } from './tex.js';
 import { paint, strand, spline, rrect, fold, ellipse, glow } from './paint.js';
 import { RAD, frame, ik, limb } from './parts.js';
 import { bone, clamp, layDown, legs, lerp, lerp2, turn } from './rig.js';
+import { censer, staff } from '../weapon-art.js';
 
 export const BUILD = Object.freeze({ leg: 33, ankle: 3.2, hip: 35.4, settle: -0.6, stance: [7, -7.6], tall: 100 });
 const TORSO = 22;
@@ -82,6 +83,13 @@ const wand = (bright) => (ctx, K) => {
   ctx.stroke();
 };
 
+/** What he casts with, in the hand at `at`. A staff leans back over his shoulder and is brought down; a censer hangs, and is swung out. */
+function hold(pen, family, at, { aim, push, clock }, ready) {
+  if (family === 'staff') pen.part(`staff${push > 0.4 ? 1 : 0}`, at, lerp(82, aim + 46 * (1 - push), ready), [-56, -20, 33, 20], staff(push > 0.4 ? 1 : 0));
+  else if (family === 'censer') pen.part('censer', at, lerp(-90 + 7 * Math.sin(clock * 3), aim, Math.sin(push * Math.PI * 0.5) * ready), [-41, -15, 3, 15], censer);
+  else pen.part(`wand${push > 0.4 ? 1 : 0}`, at, aim, [-34, -14, 7, 14], wand(push > 0.4 ? 1 : 0));
+}
+
 /** The head, centre at (0, 0): spectacles, a singed beard, and the hat. */
 const head = (out) => (ctx, K) => {
   const C = K.pal;
@@ -127,7 +135,7 @@ function spectacles(ctx, K) {
   ctx.restore();
 }
 
-/** Draw him. act: aim, raise, push 0..1 (a spell just cast), clock. Returns where the spell leaves the wand. */
+/** Draw him. act: aim, raise, push 0..1 (a spell just cast), family of the weapon, clock. Returns where the spell leaves the wand. */
 export function hexer(pen, p, act) {
   const { aim } = act;
   const ready = (0.45 + 0.55 * act.raise) * (1 - p.low);
@@ -161,7 +169,7 @@ export function hexer(pen, p, act) {
   const handN = p.low > 0.5 ? turn(neck, tilt, -6, 15) : lerp2([shN[0] - 9, shN[1] + 13], [shN[0] + av[0] * (20 + 3 * act.push), shN[1] + av[1] * (20 + 3 * act.push)], ready);
   const elbowN = ik(shN, handN, UPPER, FORE, -1);
   bone(pen, 'armN', shN, elbowN, UPPER, 4, upperArm(0));
-  if (p.low < 0.5) pen.part(`wand${act.push > 0.4 ? 1 : 0}`, handN, aim, [-34, -14, 7, 14], wand(act.push > 0.4 ? 1 : 0));
+  if (p.low < 0.5) hold(pen, act.family, handN, act, ready);
   bone(pen, 'foreN', elbowN, handN, FORE, 5.4, forearm(0), true);
   pen.part(p.low > 0.5 ? 'headOut' : 'head', headC, nod, [-15, -50, 24, 11], head(p.low > 0.5), true);
   return [handN[0] + av[0] * 19, handN[1] + av[1] * 19];

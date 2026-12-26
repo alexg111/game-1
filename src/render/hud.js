@@ -123,6 +123,12 @@ const markOf = (g, id) => g.sprite(`hud|mark|${id}`, -16, -16, 16, 16, (c) => {
     }
     return;
   }
+  if (id === 'cataclysm') { // a cloud, and what is coming out of it
+    c.beginPath(); c.moveTo(-9, -1); c.arc(-5.6, -3.4, 4, 2.4, 5); c.arc(0.4, -6, 4.6, 3.6, 6); c.arc(6.4, -2.8, 3.8, 4.6, 7.8); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(1.6, 0.6); c.lineTo(-2.6, 6); c.lineTo(1, 5.6); c.lineTo(-1.4, 11.6); c.lineTo(5, 3.8); c.lineTo(1.4, 4.2); c.lineTo(4, 0.6); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(-6, 2.4); c.lineTo(-8, 7); c.moveTo(8, 2.4); c.lineTo(6.4, 6.6); c.stroke();
+    return;
+  }
   const n = id === 'whirl' ? 2 : 4; // blades chasing each other round; anything without a mark of its own gets a star
   for (let i = 0; i < n; i++) {
     c.save(); c.rotate((i / n) * TAU);
@@ -446,7 +452,7 @@ export function createHud() {
       () => { for (const c of ['', BLOOD, GREEN, '#fff6d8', null]) { studOf(g, 8, c); studOf(g, 7, c); } },
       () => { heartOf(g, 12.5); heartOf(g, 7.5, '#e9b541'); heartOf(g, 7.5, null); chargeOf(g, true); chargeOf(g, false); ringOf(g); bellOf(g); crownOf(g); },
       () => { for (const c of ['#ffd873', '#e0492f']) for (const r of [26, 40, 44]) halo(g, c, r); },
-      () => { for (const id of ['volley', 'whirl']) markOf(g, id); pointerOf(g, -1); pointerOf(g, 1); },
+      () => { for (const id of ['volley', 'whirl', 'cataclysm']) markOf(g, id); pointerOf(g, -1); pointerOf(g, 1); },
       () => { for (let w = 120; w <= 184; w += 8) blankTag(g, w, 29); },
       () => ribbonOf(g, TOLL_LINES[0][0]),
     ];

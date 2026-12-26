@@ -71,8 +71,10 @@ export const FX = Object.freeze({
  * @property {number} burstCount
  * @property {number} burstGap
  * @property {number} chargeTime    seconds to full charge
- * @property {number} chargeMult    damage multiplier at full charge (also adds 3 pierce)
+ * @property {number} chargeMult    damage multiplier at full charge (also adds 3 pierce, and widens a blast or a cloud)
  * @property {number} blastRadius   > 0: explodes on impact for full damage in this radius
+ * @property {number} grow          px/s the projectile's radius widens by as it flies: a censer's smoke, which fills a cone
+ * @property {number} chill         how far any hit takes its target towards frozen, whatever the element; 1 freezes
  * @property {string|null} element  one of ELEMENT or null
  * @property {number} elementPower  strength of the element's status effect; 1 is the baseline
  */
@@ -95,7 +97,7 @@ export const FX = Object.freeze({
 
 /**
  * @typedef {Object} AbilitySpec
- * @property {'volley'|'whirl'} id
+ * @property {'volley'|'whirl'|'cataclysm'} id
  * @property {number} power        multiplier on primary weapon damage
  * @property {number} duration     seconds
  * @property {number} chargeNeeded kill points to fill the meter
@@ -138,6 +140,8 @@ export const FX = Object.freeze({
  * @property {number} dmgHighFervor    multiplier while Fervor is at step 4 or 5
  * @property {number} closeRangeBonus  multiplier against targets within 120 px (Reaver trait)
  * @property {boolean} attackWhileDodging  (Fletcher trait)
+ * @property {number} elementLast      multiplier on how long the hero's elemental effects last (Hexer trait)
+ * @property {number} dmgVsAiling      multiplier against enemies that are burning, chilled, shocked or blighted
  * @property {HeroPerks} perks
  * @property {{primary:string, heavy:string|null, helm:string|null, armor:string|null, boots:string|null, cloak:string|null}} look  base ids, for drawing only
  */
@@ -152,6 +156,9 @@ export const FX = Object.freeze({
  * @property {number} dodgeBurst       dodging fires this many primary projectiles in a ring
  * @property {null|{below:number, haste:number, healPct:number}} lowHealthFrenzy  under `below` health fraction: attack speed x(1+haste), kills heal healPct of max health
  * @property {boolean} shockwave       shove and slam send a damaging wave along the ground
+ * @property {null|{radius:number, mult:number}} killBlast  whatever the hero kills goes up in flames, for `mult` x primary damage
+ * @property {null|{radius:number, mult:number, stun:number, every:number}} thunderclap  a shove also stuns and shocks everything around, at most every `every` seconds
+ * @property {boolean} seeking         every strike of Cataclysm falls on an enemy, and its kills charge the next one
  */
 
 /**
@@ -291,9 +298,9 @@ export const FX = Object.freeze({
  * @property {SpawnerView[]} spawners
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
  * @property {{id:number, kind:string, x:number, y:number, vx:number, vy:number, deflected:boolean}[]} shots  hostile projectiles; kind names the look ('bonearrow', or the Sexton's 'clod' and 'ripple')
- * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), the ability id ('volley'), or 'wave' for the shockwave perk
+ * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), the ability id ('volley', 'cataclysm'), or 'wave' for the shockwave perk
  * @property {{id:number, kind:string, x:number, y:number, amount:number, rarity:number, ttl:number}[]} pickups  this hero's own pickups; (x, y) is the centre of a 12 px box, so 6 px above what it rests on
- * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null}[]} areas  lingering areas. 'telegraph' (a blast about to happen) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'volley': the middle of the strip at ground height, r is half its length
+ * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null}[]} areas  lingering areas. 'telegraph' (a blast about to happen) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'volley' and 'cataclysm': the middle of the strip at ground height, r is half its length
  * @property {FxEvent[]} events   everything that happened since the previous view() call
  * @property {HudView} hud
  */

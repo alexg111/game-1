@@ -1,4 +1,4 @@
-// The 30 item bases. Every item is one of these plus a rarity plus rolled bonuses (data/affixes.js).
+// The 36 item bases. Every item is one of these plus a rarity plus rolled bonuses (data/affixes.js).
 // Numbers are for item level 1. game/modifiers.js scales them: weapon damage, heavy damage and pool damage by
 // itemScale(ilvl); a modifier marked scale 'item' the same way; scale 'pct' gently (2% of itself a level); the rest not at all.
 // Names and flavour lines are in the narrator's voice: dry, understated, one or two short sentences.
@@ -25,7 +25,7 @@ export const SLOT_NAMES = Object.freeze({
 const weapon = (id, fields) => ({
   id, mode: 'auto', path: 'straight', damage: 10, interval: 0.22, count: 1, spread: 0, speed: 1100, gravity: 0, life: 0.8,
   pierce: 0, ricochet: 0, size: 4, knockback: 60, burstCount: 1, burstGap: 0, chargeTime: 0, chargeMult: 1,
-  blastRadius: 0, element: null, elementPower: 0, ...fields,
+  blastRadius: 0, grow: 0, chill: 0, element: null, elementPower: 0, ...fields,
 });
 
 /** A HeavySpec with every field filled. */
@@ -90,6 +90,29 @@ export const BASES = deepFreeze([
   primary('orchardfeller', CLASS.REAVER, 'greataxe', 'Orchard Feller',
     'Retired from forestry after an incident with an orchard.',
     { path: 'arc', damage: 31, interval: 0.8, speed: 660, gravity: 1000, life: 0.9, pierce: 3, size: 20, knockback: 360 }),
+
+  // ------------------------------------------------------------------ Hexer primaries
+  // Each comes with an element of its own, at a little over half strength; a bonus for an element replaces it at full
+  // strength. Bolts splash, and a censer's smoke fills a cone in front. The Hexer gains the least Might, so nothing here
+  // deals less than 12: one hit still kills a common enemy at level 30.
+  primary('hazelwand', CLASS.HEXER, 'wand', 'Hazel Wand',
+    'The first spell anybody learns is fire. So is the second.',
+    { damage: 12, interval: 0.27, speed: 800, life: 0.75, size: 7, knockback: 40, blastRadius: 40, element: ELEMENT.FIRE, elementPower: 0.6 }),
+  primary('tuningfork', CLASS.HEXER, 'wand', 'Tuning Fork',
+    'Made for bells. Hums before a thunderstorm, and throughout.',
+    { damage: 12, interval: 0.25, speed: 950, life: 0.65, size: 6, knockback: 30, blastRadius: 30, element: ELEMENT.STORM, elementPower: 0.6 }),
+  primary('lamplighterpole', CLASS.HEXER, 'staff', 'Lamplighter\'s Pole',
+    'Brings light to dark streets. The streets were given notice.',
+    { damage: 32, interval: 0.85, speed: 560, life: 1.2, size: 12, knockback: 160, blastRadius: 110, element: ELEMENT.RADIANT, elementPower: 0.6 }),
+  primary('weathervane', CLASS.HEXER, 'staff', 'Weathervane',
+    'Always points north. Lately it has been bringing some of it back.',
+    { damage: 28, interval: 0.7, speed: 640, life: 1, size: 11, knockback: 120, blastRadius: 95, element: ELEMENT.FROST, elementPower: 0.6 }),
+  primary('chapelcenser', CLASS.HEXER, 'censer', 'Chapel Censer',
+    'On loan from a chapel. The chapel has been asking.',
+    { damage: 15, interval: 0.3, speed: 900, life: 0.28, pierce: 12, size: 12, grow: 200, knockback: 150, element: ELEMENT.RADIANT, elementPower: 0.6 }),
+  primary('kippersmoker', CLASS.HEXER, 'censer', 'Kipper Smoker',
+    'Swing it at somebody and they are cured by Thursday.',
+    { damage: 26, interval: 0.5, speed: 820, life: 0.4, pierce: 12, size: 14, grow: 170, knockback: 90, element: ELEMENT.FIRE, elementPower: 0.6 }),
 
   // ------------------------------------------------------------------ heavies: siege gear anyone can carry
   siege('firepot', 'Firepot',

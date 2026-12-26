@@ -14,7 +14,7 @@ const E = TUNING.elements;
 
 /** The status fields every enemy starts with. */
 export function freshStatuses() {
-  return { burnT: 0, burnDps: 0, burnBy: null, chill: 0, frozenT: 0, shockT: 0, blightStacks: 0, blightDps: 0, blightT: 0, blightBy: null };
+  return { burnT: 0, burnDps: 0, burnBy: null, burnFor: 0, chill: 0, chillLast: 1, frozenT: 0, shockT: 0, blightStacks: 0, blightDps: 0, blightT: 0, blightBy: null };
 }
 
 /** The share of every hit an enemy shrugs off: its toughness, unless blight has stripped it. */
@@ -34,10 +34,21 @@ export function elementalDamage(H, e, damage, element, power) {
 }
 
 /** Blight lands before toughness is counted, so the blighting hit already bites in full. */
-export function addBlightStack(e, by) {
+export function addBlightStack(e, by, last = 1) {
   e.blightStacks = Math.min(E.blightMaxStacks, e.blightStacks + 1);
-  e.blightT = E.blightTime;
+  e.blightT = E.blightTime * last;
   e.blightBy = by;
+}
+
+/** Slow an enemy; enough of it freezes one solid. `last` stretches both. */
+export function addChill(e, amount, last = 1) {
+  if (e.frozenT > 0) return;
+  e.chill += amount;
+  e.chillLast = last;
+  if (e.chill >= 1) {
+    e.chill = 1;
+    if (!e.def.noFreeze) e.frozenT = E.freezeTime * last;
+  }
 }
 
 /**
@@ -48,25 +59,21 @@ export function addBlightStack(e, by) {
  * @param {number} power  elementPower of the hit; 1 is the baseline
  * @param {number} dealt  damage the hit did, after every multiplier
  * @param {string|null} by  hero id credited with what the status goes on to do
+ * @param {number} [last]   how much longer than usual it lasts
  */
-export function applyStatus(H, e, element, power, dealt, by) {
+export function applyStatus(H, e, element, power, dealt, by, last = 1) {
   if (element === ELEMENT.FIRE) {
     const dps = dealt * E.burnShare * power;
     if (dps >= e.burnDps) {
       e.burnDps = dps;
       e.burnBy = by;
     }
-    e.burnT = E.burnTime;
+    e.burnFor = E.burnTime * last;
+    e.burnT = e.burnFor;
   } else if (element === ELEMENT.FROST) {
-    if (e.frozenT <= 0) {
-      e.chill += E.chillPerHit * power;
-      if (e.chill >= 1) {
-        e.chill = 1;
-        if (!e.def.noFreeze) e.frozenT = E.freezeTime;
-      }
-    }
+    addChill(e, E.chillPerHit * power, last);
   } else if (element === ELEMENT.STORM) {
-    e.shockT = E.shockTime;
+    e.shockT = E.shockTime * last;
     const near = [];
     const enemies = H.enemies;
     for (let i = 0; i < enemies.length; i++) {
@@ -103,7 +110,8 @@ export function spreadFire(H, e) {
       o.burnDps = dps;
       o.burnBy = e.burnBy;
     }
-    o.burnT = E.burnTime;
+    o.burnFor = e.burnFor;
+    o.burnT = e.burnFor;
   }
 }
 
@@ -136,7 +144,7 @@ export function tickStatuses(H, e) {
       e.chill = 0;
     }
   } else if (e.chill > 0) {
-    e.chill = Math.max(0, e.chill - E.chillDecay * dt);
+    e.chill = Math.max(0, e.chill - (E.chillDecay * dt) / e.chillLast);
   }
   if (e.shockT > 0) e.shockT -= dt;
   e.slow = e.frozenT > 0 ? 0 : 1 - E.chillSlow * e.chill;

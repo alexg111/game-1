@@ -36,7 +36,7 @@ const PERK_FIELDS = contractFields('HeroPerks');
 
 const SLOTS = Object.values(SLOT);
 const EMPTY = Object.fromEntries(SLOTS.map((slot) => [slot, null]));
-const PLAYABLE = ['fletcher', 'reaver'];
+const PLAYABLE = ['fletcher', 'reaver', 'hexer'];
 
 let made = 0;
 /** A hand-made item: `affixes` is a list of [id, value] pairs. */
@@ -80,12 +80,13 @@ const HERO_BOUNDS = {
   airJumps: [0, 3], dodgeCooldown: [0.45, 0.9], critChance: [0.05, 0.8], critMult: [1.5, 6],
   shoveDamage: [4, 1e5], shoveKnockback: [420, 2000], slamPower: [1, 3], fervorGain: [1, 3], abilityGain: [1, 3], pickupRadius: [60, 500],
   goldFind: [1, 5], xpGain: [1, 3], foodFind: [1, 5], healOnKill: [0, 100], thorns: [0, 1e4],
-  dmgVsSpawner: [1, 3], dmgVsElite: [1, 3], dmgAirborne: [1, 3], dmgFullHealth: [1, 3], dmgHighFervor: [1, 3], closeRangeBonus: [1, 2],
+  dmgVsSpawner: [1, 3], dmgVsElite: [1, 3], dmgAirborne: [1, 3], dmgFullHealth: [1, 3], dmgHighFervor: [1, 3], dmgVsAiling: [1, 3], closeRangeBonus: [1, 2],
+  elementLast: [1, 3],
 };
 const WEAPON_BOUNDS = {
   damage: [10, 1e5], interval: [0.05, 2], count: [1, 8], spread: [0, 90], speed: [300, 3000], gravity: [0, 3000], life: [0.2, 3],
   pierce: [0, 12], ricochet: [0, 5], size: [2, 60], knockback: [0, 2000], burstCount: [1, 6], burstGap: [0, 0.5],
-  chargeTime: [0, 2], chargeMult: [1, 10], blastRadius: [0, 400], elementPower: [0, 5],
+  chargeTime: [0, 2], chargeMult: [1, 10], blastRadius: [0, 400], grow: [0, 400], chill: [0, 1], elementPower: [0, 5],
 };
 const HEAVY_BOUNDS = {
   damage: [10, 1e6], blastRadius: [0, 600], charges: [1, 6], cooldown: [0.2, 10], fuse: [0, 5], stun: [0, 6], knockback: [0, 3000], elementPower: [0, 5],
@@ -94,6 +95,10 @@ const POOL_BOUNDS = { duration: [0.5, 15], dps: [1, 1e5], radius: [10, 400] };
 const ABILITY_BOUNDS = { power: [0.5, 20], duration: [1, 10], chargeNeeded: [20, 500] };
 const BLAST_BOUNDS = { n: [2, 12], radius: [20, 300], mult: [0.5, 5] };
 const FRENZY_BOUNDS = { below: [0.05, 0.9], haste: [0, 2], healPct: [0, 0.2] };
+const OBJECT_PERKS = {
+  killBlast: { radius: [20, 300], mult: [0.1, 5] },
+  thunderclap: { radius: [20, 400], mult: [0.1, 5], stun: [0.1, 4], every: [1, 60] },
+};
 const WHOLE = new Set(['level', 'maxHealth', 'airJumps', 'count', 'pierce', 'ricochet', 'burstCount', 'charges', 'splitOnHit', 'dodgeBurst', 'n']);
 
 function assertNumbers(object, bounds, where, skip = []) {
@@ -140,12 +145,12 @@ function assertComplete(stats, where) {
   }
 
   assert.deepEqual(Object.keys(stats.ability).sort(), ABILITY_FIELDS, `${where}: exactly the AbilitySpec fields`);
-  assert.ok(['volley', 'whirl'].includes(stats.ability.id));
+  assert.ok(['volley', 'whirl', 'cataclysm'].includes(stats.ability.id));
   assertNumbers(stats.ability, ABILITY_BOUNDS, `${where}.ability`, ['id']);
 
   const perks = stats.perks;
   assert.deepEqual(Object.keys(perks).sort(), PERK_FIELDS, `${where}: exactly the HeroPerks fields`);
-  for (const flag of ['returning', 'critPierce', 'shockwave']) assert.equal(typeof perks[flag], 'boolean', `${where}.perks.${flag}`);
+  for (const flag of ['returning', 'critPierce', 'shockwave', 'seeking']) assert.equal(typeof perks[flag], 'boolean', `${where}.perks.${flag}`);
   assertNumbers({ splitOnHit: perks.splitOnHit, dodgeBurst: perks.dodgeBurst }, { splitOnHit: [0, 4], dodgeBurst: [0, 16] }, `${where}.perks`);
   if (perks.nthShotBlast !== null) {
     assert.deepEqual(Object.keys(perks.nthShotBlast).sort(), ['mult', 'n', 'radius']);
@@ -154,6 +159,11 @@ function assertComplete(stats, where) {
   if (perks.lowHealthFrenzy !== null) {
     assert.deepEqual(Object.keys(perks.lowHealthFrenzy).sort(), ['below', 'haste', 'healPct']);
     assertNumbers(perks.lowHealthFrenzy, FRENZY_BOUNDS, `${where}.perks.lowHealthFrenzy`);
+  }
+  for (const [key, bounds] of Object.entries(OBJECT_PERKS)) {
+    if (perks[key] === null) continue;
+    assert.deepEqual(Object.keys(perks[key]).sort(), Object.keys(bounds).sort());
+    assertNumbers(perks[key], bounds, `${where}.perks.${key}`);
   }
 
   assert.deepEqual(Object.keys(stats.look).sort(), ['armor', 'boots', 'cloak', 'heavy', 'helm', 'primary']);
@@ -217,7 +227,7 @@ test('stats: a level-1 Fletcher with starter gear is the hero the architecture d
     { mode: s.primary.mode, path: s.primary.path, damage: s.primary.damage, interval: s.primary.interval, speed: s.primary.speed, life: s.primary.life },
     { mode: 'auto', path: 'straight', damage: 10, interval: 0.22, speed: 1100, life: 0.8 },
   );
-  assert.deepEqual(s.perks, { nthShotBlast: null, returning: false, splitOnHit: 0, critPierce: false, dodgeBurst: 0, lowHealthFrenzy: null, shockwave: false });
+  assert.deepEqual(s.perks, { nthShotBlast: null, returning: false, splitOnHit: 0, critPierce: false, dodgeBurst: 0, lowHealthFrenzy: null, shockwave: false, killBlast: null, thunderclap: null, seeking: false });
   assert.deepEqual(s.look, { primary: 'shortbow', heavy: 'firepot', helm: null, armor: null, boots: null, cloak: null });
   for (const one of ['fervorGain', 'abilityGain', 'goldFind', 'xpGain', 'foodFind', 'dmgVsSpawner', 'dmgVsElite', 'dmgAirborne', 'dmgFullHealth', 'dmgHighFervor']) {
     assert.equal(s[one], 1, `${one} starts at 1`);
@@ -401,6 +411,15 @@ test('stats: an element bonus sets the primary\'s element, and Arcana strengthen
   assert.equal(pot.primary.elementPower, 0);
 });
 
+test('stats: a Hexer\'s weapon has an element of its own, which a bonus for an element replaces', () => {
+  const plain = statsWith('hexer', 1, [item('hazelwand')]);
+  assert.deepEqual([plain.primary.element, plain.primary.elementPower], ['fire', 0.6]);
+  const cold = statsWith('hexer', 1, [item('hazelwand', 1, [['frost', 1.1]])]);
+  assert.deepEqual([cold.primary.element, cold.primary.elementPower], ['frost', 1.1]);
+  assert.equal(plain.elementLast, 1.5);
+  assert.equal(statsWith('hexer', 30, [item('hazelwand')], { nastyDraught: 1, longWinter: 3 }).elementLast, 1.8);
+});
+
 test('stats: every rolled bonus changes something on every slot it can appear on', () => {
   for (const affix of Object.values(AFFIX_BY_ID)) {
     for (const slot of affix.slots) {
@@ -431,8 +450,8 @@ test('stats: bonuses of one kind add up, and gear and talents multiply', () => {
 
 test('stats: every talent rank changes the hero', () => {
   for (const classId of PLAYABLE) {
-    // A charge bow, a heavy and slam boots, so that every talent has something to act on.
-    const gear = () => [item(classId === 'fletcher' ? 'longbow' : 'handaxe', 15), item('firepot', 15), item('millstoneboots', 15)];
+    // A charge bow (or the starter), a heavy and slam boots, so that every talent has something to act on.
+    const gear = () => [item(classId === 'fletcher' ? 'longbow' : CLASSES[classId].starterPrimary, 15), item('firepot', 15), item('millstoneboots', 15)];
     for (const branch of TALENT_TREES[classId]) {
       const talents = {};
       let before = statsWith(classId, 30, gear(), talents);
@@ -527,6 +546,11 @@ test('stats: capstones switch on the perks the simulation implements', () => {
   assert.equal(reaver.perks.critPierce, false);
   assert.equal(reaver.perks.dodgeBurst, 0);
 
+  const hexer = statsWith('hexer', 30, [item('hazelwand', 30)], allTalents('hexer'));
+  assert.deepEqual(hexer.perks.killBlast, { radius: 90, mult: 0.6 });
+  assert.deepEqual(hexer.perks.thunderclap, { radius: 190, mult: 0.5, stun: 1.5, every: 5 });
+  assert.equal(hexer.perks.seeking, true);
+
   // A rank a character could not have (another class's talent, or junk) is ignored.
   const odd = statsWith('fletcher', 30, [item('shortbow', 30)], { manyHappyReturns: 1, nonsense: 3, squint: 'lots' });
   assert.deepEqual(odd, bare('fletcher', 30));
@@ -534,7 +558,7 @@ test('stats: capstones switch on the perks the simulation implements', () => {
 
 // ------------------------------------------------------------------------------------------ completeness
 
-test('stats: complete and sane for both classes at levels 1, 10 and 30 over 500 random loadouts each', () => {
+test('stats: complete and sane for every class at levels 1, 10 and 30 over 500 random loadouts each', () => {
   for (const classId of PLAYABLE) {
     for (const level of [1, 10, 30]) {
       const rng = createRng(1000 + level + (classId === 'reaver' ? 500 : 0));
@@ -657,7 +681,7 @@ test('stats: broken references and junk never break the hero', () => {
 });
 
 test('stats: the classes that cannot be played yet still compute', () => {
-  for (const classId of ['hexer', 'warden']) {
+  for (const classId of ['warden']) {
     for (const level of [1, 30]) {
       const stats = defaultHeroStats(classId, level);
       assertComplete(stats, `${classId} ${level}`);

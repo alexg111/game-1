@@ -138,7 +138,7 @@ function mergePerk(perks, key, value) {
     perks[key] = current
       ? { below: Math.max(current.below, value.below), haste: Math.max(current.haste, value.haste), healPct: Math.max(current.healPct, value.healPct) }
       : { below: value.below, haste: value.haste, healPct: value.healPct };
-  }
+  } else perks[key] = { ...value }; // the rest come from one capstone each
 }
 
 /**
@@ -212,11 +212,16 @@ const WORDING = {
   'primary.chargeTime|rate': share('charge speed'),
   'primary.element|set': (v) => `Primary deals ${v} damage`,
   'primary.elementPower|set': (v) => `Element power ${plainNumber(v, 2)}`,
+  'primary.elementPower|pct': share('element power'),
+  'primary.blastRadius|pct': share('splash and cloud size'),
+  'primary.grow|pct': null,
+  'primary.chill|add': (v) => `Every hit chills: ${Math.ceil(1 / v)} quick ones freeze`,
   'attackSpeed|pct': share('attack speed'),
   'heavy.damage|pct': share('heavy damage'),
   'heavy.pool.dps|pct': null,
   'heavy.cooldown|rate': share('heavy attack speed'),
   'heavy.charges|add': (v) => `+${v} heavy ${plural(v, 'charge', 'charges')}`,
+  'ability.power|pct': share('ability damage'),
   'ability.duration|add': (v) => `+${plainNumber(v, 2)} s ability duration`,
   'maxHealth|add': (v) => `+${plainNumber(v)} max health`,
   'maxHealth|pct': share('max health'),
@@ -245,6 +250,8 @@ const WORDING = {
   'dmgAirborne|add': share('damage while airborne'),
   'dmgFullHealth|add': share('damage at full health'),
   'dmgHighFervor|add': share('damage at high Fervor'),
+  'dmgVsAiling|add': share('damage to anything burning, chilled, shocked or blighted'),
+  'elementLast|add': (v) => `Elemental effects last ${percent(v)} longer`,
   'perks.nthShotBlast|perk': (v) => `Every ${ORDINALS[v.n] || `${v.n}th`} shot explodes for ${percent(v.mult)} damage`,
   'perks.returning|perk': () => 'Thrown weapons fly back and hit again',
   'perks.splitOnHit|perk': (v) => `Projectiles split into ${v} more on their first hit`,
@@ -252,6 +259,9 @@ const WORDING = {
   'perks.dodgeBurst|perk': (v) => `Dodging fires ${v} projectiles in a ring`,
   'perks.lowHealthFrenzy|perk': (v) => `Below ${percent(v.below)} health: ${percent(v.haste)} faster attacks, kills heal ${percent(v.healPct)} of max health`,
   'perks.shockwave|perk': () => 'Shove and slam send a wave along the ground',
+  'perks.killBlast|perk': (v) => `Whatever you kill explodes in fire for ${percent(v.mult)} damage`,
+  'perks.thunderclap|perk': (v) => `Every ${v.every} s a shove also shocks everything around you and stuns it for ${plainNumber(v.stun)} s`,
+  'perks.seeking|perk': () => 'Every strike of Cataclysm falls on an enemy, and its kills charge the next one',
 };
 
 /**

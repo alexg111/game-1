@@ -2,12 +2,14 @@
 // character (levels, the best gear that fits, talents down the first branch), the same mission again after losing it,
 // and an earlier one again when the Belfry wants more stars. The merchant is never used. Reports each mission's
 // first attempts: how many were finished, the length, the downs, the level on arrival and the score.
-// usage: node tools/measure-campaign.mjs [seeds] [strict|weak|mild|plain] [fletcher|reaver|both] [last mission id]
+// usage: node tools/measure-campaign.mjs [seeds] [strict|weak|mild|plain] [who] [last mission id]
+//   who: a class, several with commas between, or all (the default). hexer:ruin learns that branch of talents first.
 //   strict (the default) is the stand-in for a person that docs/decisions-sim.md, 2, describes; weak is the weaker one.
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { DT } from '../src/shared/contracts.js';
 import { MISSIONS, MISSION_ORDER } from '../src/data/missions/index.js';
+import { CLASSES, CLASS_IDS } from '../src/data/classes.js';
 import { TALENT_TREES } from '../src/data/talents.js';
 import { createDropRoller, rollMissionChest } from '../src/game/drops.js';
 import { itemPower } from '../src/game/items.js';
@@ -27,8 +29,8 @@ const BOTS = {
 const MAX_MINUTES = 20;
 const MAX_TRIES = 30; // missions in one campaign, replays included
 
-/** Wear the strongest thing that fits in every slot, then spend the talent points down the first branch. */
-function dress(save) {
+/** Wear the strongest thing that fits in every slot, then spend the talent points down the branches, `first` before the others. */
+function dress(save, first) {
   let next = save;
   for (const item of [...save.stash].sort((a, b) => itemPower(a) - itemPower(b))) { // weakest first, so the strongest stays on
     const worn = activeCharacter(next).equipped;
@@ -38,7 +40,7 @@ function dress(save) {
     const put = equip(next, item.uid, item.slot === 'trinket' ? { slot: 'trinket1' } : {});
     if (put.ok) next = put.save;
   }
-  for (const branch of TALENT_TREES[save.activeClass]) {
+  for (const branch of [...TALENT_TREES[save.activeClass]].sort((a, b) => (b.id === first) - (a.id === first))) {
     for (const talent of branch.talents) {
       for (let r = rankUpTalent(next, talent.id); r.ok; r = rankUpTalent(next, talent.id)) next = r.save;
     }
@@ -46,7 +48,7 @@ function dress(save) {
   return next;
 }
 
-function play(save, id, seed, bot) {
+function play(save, id, seed, bot, branch) {
   const mission = MISSIONS[id];
   const character = activeCharacter(save);
   const stats = computeHeroStats(character, save);
@@ -64,18 +66,19 @@ function play(save, id, seed, bot) {
   const result = side.result() || side.abandon();
   const chest = result.state === 'complete' ? rollMissionChest({ stars: result.stars, ilvl: mission.level, classId: character.classId, seed, firstBoss: firstBell(save, id) }) : [];
   const { hurtBy } = side.debug.totals;
-  return { result, row: { id, level: character.level, hp: Math.round(stats.maxHealth), weapon: stats.primary.id, state: result.state, min: result.time / 60, downs: result.downs, kills: result.kills, score: result.score, gold: result.gold, xp: result.xp, stars: result.stars, zones, hurtBy }, save: dress(applyMissionResult(save, result, chest).save) };
+  return { result, row: { id, level: character.level, hp: Math.round(stats.maxHealth), weapon: stats.primary.id, state: result.state, min: result.time / 60, downs: result.downs, kills: result.kills, score: result.score, gold: result.gold, xp: result.xp, stars: result.stars, zones, hurtBy }, save: dress(applyMissionResult(save, result, chest).save, branch) };
 }
 
-function campaign(classId, seed, bot, last) {
+function campaign(who, seed, bot, last) {
+  const [classId, branch] = who.split(':');
   let save = switchClass(newSave({ seed }), classId).save;
   const rows = [];
   const tried = new Set();
   for (let n = 0; n < MAX_TRIES && !save.missions[last]; n++) {
     let id = MISSION_ORDER.find((m) => !save.missions[m]);
     if (missionBlocker(save, id)) id = MISSION_ORDER.slice(0, MISSION_ORDER.indexOf(id)).sort((a, b) => save.missions[a].stars - save.missions[b].stars)[0]; // short of stars: the worst one again
-    const played = play(save, id, seed * 1000 + n, bot);
-    rows.push({ classId, seed, first: !tried.has(id), ...played.row });
+    const played = play(save, id, seed * 1000 + n, bot, branch);
+    rows.push({ classId: who, seed, first: !tried.has(id), ...played.row });
     tried.add(id);
     save = played.save;
   }
@@ -83,11 +86,12 @@ function campaign(classId, seed, bot, last) {
 }
 
 if (!isMainThread) {
-  parentPort.on('message', ([classId, seed, bot, last]) => parentPort.postMessage(campaign(classId, seed, bot, last)));
+  parentPort.on('message', (job) => parentPort.postMessage(campaign(...job)));
 } else {
-  const [seeds = '8', bot = 'strict', who = 'both', last = MISSION_ORDER.at(-1)] = process.argv.slice(2);
+  const [seeds = '8', bot = 'strict', who = 'all', last = MISSION_ORDER.at(-1)] = process.argv.slice(2);
+  const players = who === 'all' ? CLASS_IDS.filter((id) => CLASSES[id].available) : who.split(',');
   const jobs = [];
-  for (let s = 1; s <= Number(seeds); s++) for (const c of who === 'both' ? ['fletcher', 'reaver'] : [who]) jobs.push([c, s, bot, last]);
+  for (let s = 1; s <= Number(seeds); s++) for (const c of players) jobs.push([c, s, bot, last]);
   const rows = [];
   const levels = [];
   await Promise.all(Array.from({ length: Math.min(jobs.length, availableParallelism()) }, () => new Promise((done, bad) => {
@@ -107,7 +111,12 @@ if (!isMainThread) {
     const won = first.filter((r) => r.state === 'complete');
     const range = (rs, key, digits = 0) => `${at(rs.map((r) => r[key]), 0.5).toFixed(digits)} (${at(rs.map((r) => r[key]), 0).toFixed(digits)} to ${at(rs.map((r) => r[key]), 1).toFixed(digits)})`;
     console.log(`== ${id}, level ${MISSIONS[id].level}, ${MISSIONS[id].name}`);
-    console.log(`   first attempts finished ${won.length} of ${first.length} (${['fletcher', 'reaver'].map((c) => `${c} ${won.filter((r) => r.classId === c).length}/${first.filter((r) => r.classId === c).length}`).join(', ')}); plays in all ${all.length}`);
+    console.log(`   first attempts finished ${won.length} of ${first.length}; plays in all ${all.length}`);
+    for (const c of players) {
+      const theirs = first.filter((r) => r.classId === c);
+      const done = theirs.filter((r) => r.state === 'complete');
+      console.log(`     ${c.padEnd(18)} ${done.length}/${theirs.length}, downs ${mean(theirs.map((r) => r.downs)).toFixed(2)}, minutes ${range(done, 'min', 1)}, score ${range(done, 'score')}, hits taken ${mean(theirs.map((r) => Object.values(r.hurtBy).reduce((x, y) => x + y, 0))).toFixed(0)}`);
+    }
     console.log(`   level on arrival ${range(first, 'level')}, health ${range(first, 'hp')}`);
     console.log(`   minutes ${range(won, 'min', 1)}; downs a run ${mean(first.map((r) => r.downs)).toFixed(2)}; kills ${range(won, 'kills')}`);
     console.log(`   gold ${range(won, 'gold')}; score ${range(won, 'score')}; XP ${range(won, 'xp')}; stars ${[0, 1, 2, 3].map((s) => won.filter((r) => r.stars === s).length).join('/')} (none/1/2/3)`);
