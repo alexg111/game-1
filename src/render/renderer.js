@@ -7,7 +7,8 @@
 //   r.camera                          // { x, y, scale }: world position of the view's top-left corner, CSS px per world px
 //   r.screenToWorld(clientX, clientY) // -> { x, y } in world pixels, for mouse aiming
 //
-// The logical view is VIEW_W x VIEW_H world pixels, scaled to fit the canvas and letterboxed. The renderer reads
+// The logical view is VIEW_W x VIEW_H view pixels, scaled to fit the canvas and letterboxed. The backdrop and the HUD
+// are drawn in view pixels; the world is drawn ZOOM times larger (camera.js), so less of it shows. The renderer reads
 // the ViewState and never writes to it; everything it remembers between frames (camera, particles, banners) is
 // its own. Missing optional fields and unknown event types are tolerated.
 //
@@ -22,7 +23,7 @@ import { FX, VIEW_H, VIEW_W } from '../shared/contracts.js';
 import { drawAir } from './art/air.js';
 import { warmTextures } from './art/tex.js';
 import { createBackdrop } from './backdrop.js';
-import { createCamera } from './camera.js';
+import { createCamera, SEEN_W, ZOOM } from './camera.js';
 import { createFx } from './fx.js';
 import { createGfx } from './gfx.js';
 import { createHud } from './hud.js';
@@ -31,7 +32,7 @@ import { createScene } from './scene.js';
 import { clamp, list, num } from './util.js';
 import { createWorld } from './world.js';
 
-/** Most device pixels drawn per world pixel: the backing store never exceeds 2560 x 1440. */
+/** Most device pixels drawn per view pixel: the backing store never exceeds 2560 x 1440. */
 const MAX_PIXEL_SCALE = 2;
 const CULL = 180; // world px beyond the view edges that are still drawn
 const SLICE_MS = 24; // how long prepare() bakes before it lets the page breathe
@@ -49,6 +50,7 @@ export function createRenderer(canvas) {
   const fx = createFx();
   const hud = createHud();
   const hooks = { bell: null, camX: 0, camY: 0 };
+  let S = 0; // device pixels per view pixel
   let lbx = 0; // device position of the view's top-left corner (the letterbox offset)
   let lby = 0;
   let lastView = null;
@@ -65,20 +67,21 @@ export function createRenderer(canvas) {
     const h = Math.max(1, Math.round(cssH * ratio));
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
-    const S = Math.min(w / VIEW_W, h / VIEW_H);
-    g.scale(S, true);
+    const was = S;
+    S = Math.min(w / VIEW_W, h / VIEW_H);
+    g.scale(S, S !== was); // the world's sprites are kept under a scale of their own
     g.dirty();
     lbx = Math.round((w - VIEW_W * S) / 2);
     lby = Math.round((h - VIEW_H * S) / 2);
-    camera.scale = cssScale;
+    camera.scale = cssScale * ZOOM;
   }
 
   function screenToWorld(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
     const sc = Math.min(rect.width / VIEW_W, rect.height / VIEW_H) || 1;
     return {
-      x: camera.x + (clientX - rect.left - (rect.width - VIEW_W * sc) / 2) / sc,
-      y: camera.y + (clientY - rect.top - (rect.height - VIEW_H * sc) / 2) / sc,
+      x: camera.x + (clientX - rect.left - (rect.width - VIEW_W * sc) / 2) / (sc * ZOOM),
+      y: camera.y + (clientY - rect.top - (rect.height - VIEW_H * sc) / 2) / (sc * ZOOM),
     };
   }
 
@@ -92,7 +95,10 @@ export function createRenderer(canvas) {
     g.light(lightOf(mission));
     const kit = g.kit;
     const jobs = [...warmTextures()];
-    for (const layer of [backdrop, world, scene, fx, hud]) if (layer.warm) jobs.push(...layer.warm(g, mission, hero));
+    for (const [layer, zoom] of [[backdrop, 1], [world, ZOOM], [scene, ZOOM], [fx, ZOOM], [hud, 1]]) {
+      g.scale(S * zoom);
+      for (const job of layer.warm(g, mission, hero)) jobs.push(() => { g.scale(S * zoom); job(); });
+    }
     for (let i = 0; i < jobs.length && g.kit === kit;) {
       const until = performance.now() + SLICE_MS;
       do jobs[i++](); while (i < jobs.length && performance.now() < until);
@@ -107,6 +113,7 @@ export function createRenderer(canvas) {
     const mission = v.mission && typeof v.mission === 'object' ? v.mission : NO_MISSION;
     g.t += dt;
     g.dirty();
+    g.scale(S);
     g.light(lightOf(mission));
 
     let me = null;
@@ -130,18 +137,19 @@ export function createRenderer(canvas) {
     }
     fx.update(dt, num(mission.groundY, 600) - 4);
 
-    const S = g.S;
     const shx = Math.round(fx.shakeX(g.t) * S);
     const shy = Math.round(fx.shakeY(g.t) * S);
     const left = camera.x - CULL;
-    const right = camera.x + VIEW_W + CULL;
+    const right = camera.x + SEEN_W + CULL;
 
-    backdrop.draw(g, camera.x, mission, dt, lbx, lby, shx, shy);
-    g.origin(lbx - Math.round(camera.x * S) + shx, lby - Math.round(camera.y * S) + shy);
+    backdrop.draw(g, camera, mission, dt, lbx, lby, shx, shy);
+    g.scale(S * ZOOM);
+    g.origin(lbx - Math.round(camera.x * g.S) + shx, lby - Math.round(camera.y * g.S) + shy);
     world.draw(g, v, camera, dt);
     scene.draw(g, v, left, right, fx);
-    fx.draw(g, left, right, camera.y + VIEW_H / 2);
+    fx.draw(g, left, right, camera.y + VIEW_H / ZOOM / 2);
 
+    g.scale(S);
     g.origin(lbx, lby);
     drawAir(g);
     const hp = v.hud && num(v.hud.maxHp) > 0 ? num(v.hud.hp) / v.hud.maxHp : 1;

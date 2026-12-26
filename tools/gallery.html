@@ -49,6 +49,7 @@
 <nav id="bar" hidden></nav>
 <script type="module">
 import { VIEW_H, VIEW_W } from '../src/shared/contracts.js';
+import { ZOOM } from '../src/render/camera.js';
 import { createRenderer } from '../src/render/renderer.js';
 import { CLASSES, CLASS_IDS } from '../src/data/classes.js';
 import { createGfx, textStyle } from '../src/render/gfx.js';
@@ -104,7 +105,7 @@ function caption(frame) {
     ctx.fillStyle = BONE; ctx.fillText(text, x, y);
   };
   if (sceneName === 'fx') {
-    FX_PAGES[Math.min(page, FX_PAGES.length - 1)].forEach(([label, x], i) => put(label, x - renderer.camera.x, 646 + (i % 2) * 17));
+    FX_PAGES[Math.min(page, FX_PAGES.length - 1)].forEach(([label, x], i) => put(label, (x - renderer.camera.x) * ZOOM, 646 + (i % 2) * 17));
   } else if (sceneName === 'hud') {
     ctx.textAlign = 'right';
     put(`hud state: ${HUD_STATES[Math.floor(frame / HUD_STATE_FRAMES) % HUD_STATES.length]}`, VIEW_W - 30, 700);

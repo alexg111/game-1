@@ -10,6 +10,7 @@ import { createRng } from '../shared/rng.js';
 import { TUNING } from '../data/tuning.js';
 import { familyOf } from './names.js';
 import { warmAreas } from './areas.js';
+import { SEEN_W } from './camera.js';
 import { rgba } from './art/color.js';
 import { GOLD, RARITY_COLOR, WHITE, elementColor } from './palette.js';
 import { DEBRIS, NUMBER, POP, PUFF, burnOf, createParticles } from './particles.js';
@@ -267,7 +268,7 @@ export function createFx() {
           const cy = num(hooks && hooks.camY);
           for (let i = 0; i < 46; i++) {
             const name = ['paperGold', 'paperRed', 'paperCream'][i % 3];
-            emit(name, cx + rng.next() * VIEW_W, cy - 20 - rng.next() * 160, jitter() * 70, 150 + rng.next() * 130, 3.2, 1.2, DEBRIS, 30, 9);
+            emit(name, cx + rng.next() * SEEN_W, cy - 20 - rng.next() * 160, jitter() * 70, 150 + rng.next() * 130, 3.2, 1.2, DEBRIS, 30, 9);
           }
         }
         break;
