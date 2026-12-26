@@ -12,7 +12,7 @@ import { purse as purseText, whole } from '../format.js';
 import { icon } from '../icons.js';
 import { levelProgress } from '../model.js';
 import { portrait } from '../portrait.js';
-import { bar, button, shake } from '../widgets.js';
+import { bar, button, shake, soundControl } from '../widgets.js';
 import { TAB_NAMES, refusal, saveWarning } from '../words.js';
 import { loadoutTab } from './loadout.js';
 import { merchantTab } from './merchant.js';
@@ -31,12 +31,13 @@ export function mountCamp(ctx, { tab } = {}) {
 
   const headRow = h('div', { class: 'bb-head-row' });
   const tabs = h('div', { class: 'bb-tabs', role: 'tablist', 'aria-label': 'Camp' });
+  const sound = soundControl(host);
   const warning = h('div', { class: 'bb-warning', role: 'status', hidden: true });
   const panel = h('div', { class: 'bb-panel', role: 'tabpanel', id: 'bb-panel' });
   const el = h('div', { class: 'bb-screen bb-camp' },
     backdrop(),
     h('header', { class: 'bb-head' }, headRow),
-    h('div', { class: 'bb-camp-body' }, tabs, warning, panel));
+    h('div', { class: 'bb-camp-body' }, h('div', { class: 'bb-camp-bar' }, tabs, sound.el), warning, panel));
   let view = null;
   let shownGold = null;
 
@@ -187,6 +188,7 @@ export function mountCamp(ctx, { tab } = {}) {
     const key = wanted || focusKey(document.activeElement);
     drawHead();
     drawTabs();
+    sound.show();
     drawWarning();
     if (view && view.update) view.update();
     if (!wanted && !inside) return;

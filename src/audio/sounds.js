@@ -1,0 +1,110 @@
+// Every sound in the game, as data: what it is made of (synth.js says what a layer is), how loud, and which event plays
+// it. To use a recording instead, give the sound its samples in player.js; nothing else needs to know.
+//
+//   level   the loudest sample, 0..1. What is heard most is quietest.
+//   max     how many of it may play at once; more than that are dropped, so a crowd stays readable
+//   vary    how far each playing strays in pitch, 0.08 unless given
+//
+// A phone's speaker plays nothing much below 300 Hz: anything deep also needs a layer above that.
+import { FX } from '../shared/contracts.js';
+import { familyOf } from '../render/names.js';
+
+const string = (hz) => [ // a bowstring let go, the arrow leaving it, the bow's wood
+  { hz: [hz, hz * 0.8], decay: 0.24, level: 0.6 },
+  { hz: [hz * 2.03, hz * 1.7], decay: 0.18, level: 0.7 },
+  { hz: [hz * 7, hz * 14], q: 1.2, decay: 0.16, attack: 0.006 },
+  { hz: hz * 4.1, decay: 0.05, level: 0.6 },
+];
+const bone = [ // struck bone rings like a short wooden bar, at once and briefly
+  { hz: 940, decay: 0.12 },
+  { hz: 2590, decay: 0.08, level: 0.6 },
+  { hz: 4300, decay: 0.04, level: 0.3 },
+  { hz: 2400, q: 0.8, decay: 0.05, level: 0.8 },
+  { hz: [250, 150], decay: 0.08, level: 0.5 },
+];
+const pan = (at, level) => [ // a saucepan, worn as a helmet
+  { hz: 1210, at, decay: 0.45, level },
+  { hz: 2230, at, decay: 0.35, level: level * 0.8 },
+  { hz: 3470, at, decay: 0.22, level: level * 0.5 },
+];
+
+export const SOUNDS = {
+  bow: { level: 0.16, max: 2, layers: string(205) },
+  archer: { level: 0.16, max: 1, layers: string(140) },
+  axe: { level: 0.12, max: 2, layers: [{ hz: [600, 1000], q: 1.6, decay: 0.24, attack: 0.03, strikes: 2, over: 0.16 }, { hz: [190, 120], decay: 0.1, level: 0.3 }] },
+  hit: { level: 0.3, max: 2, layers: bone },
+  crit: { level: 0.34, max: 1, layers: [...bone, ...pan(0, 0.6)] },
+  kill: { level: 0.4, max: 3, layers: [ // bones going down in a heap, and last of all the saucepan
+    ...bone,
+    { hz: 860, decay: 0.09, strikes: 7, over: 0.32, stray: 0.35, level: 0.9 },
+    { hz: 2300, q: 2, decay: 0.06, strikes: 9, over: 0.34, stray: 0.4, level: 0.6 },
+    ...pan(0.32, 0.25),
+  ] },
+  boom: { level: 0.6, max: 2, layers: [
+    { hz: [1400, 160], q: 0.5, decay: 1.3, attack: 0.004 },
+    { hz: [3000, 700], q: 0.6, decay: 0.16, level: 0.7 },
+    { hz: [115, 40], decay: 0.8, level: 0.6 },
+    { hz: 1300, q: 3, decay: 0.07, strikes: 10, over: 0.7, at: 0.2, stray: 0.5, level: 0.3 }, // stones coming down
+  ] },
+  jump: { level: 0.13, max: 1, layers: [{ hz: [420, 950], q: 0.9, decay: 0.22, attack: 0.02 }, { hz: 240, q: 1, decay: 0.06, level: 0.5 }] },
+  dodge: { level: 0.16, max: 1, layers: [{ hz: [2000, 450], q: 1, decay: 0.36, attack: 0.04 }, { hz: 1700, q: 2, decay: 0.04, strikes: 5, over: 0.14, at: 0.05, stray: 0.3, level: 0.4 }] },
+  shove: { level: 0.4, max: 1, layers: [ // a shoulder and a plank
+    { hz: [170, 90], decay: 0.18, level: 0.7 },
+    { hz: 430, decay: 0.13, level: 0.8 },
+    { hz: 1130, decay: 0.08, level: 0.5 },
+    { hz: [1000, 450], q: 0.7, decay: 0.16 },
+  ] },
+  coin: { level: 0.13, max: 3, layers: [{ hz: 2870, decay: 0.16, strikes: 2, over: 0.07, stray: 0.04 }, { hz: 4610, decay: 0.2, level: 0.6 }, { hz: 6890, decay: 0.1, level: 0.3 }] },
+  pocket: { level: 0.22, max: 1, layers: [ // a satchel, and its buckle
+    { hz: [600, 380], q: 1, decay: 0.16, attack: 0.008 },
+    { hz: 620, decay: 0.09, level: 0.4 },
+    { hz: 1960, at: 0.09, decay: 0.2, level: 0.35 },
+    { hz: 3150, at: 0.09, decay: 0.12, level: 0.2 },
+  ] },
+  hurt: { level: 0.6, max: 1, layers: [ // a thump, and the armour it landed on
+    { hz: [160, 75], decay: 0.28, level: 0.8 },
+    { hz: 520, decay: 0.32, level: 0.7 },
+    { hz: 1270, decay: 0.24, level: 0.5 },
+    { hz: 2140, decay: 0.15, level: 0.35 },
+    { hz: [1200, 400], q: 0.7, decay: 0.2 },
+  ] },
+  toll: { level: 0.6, max: 1, vary: 0, layers: [ // a cracked bell: its notes are a little out with each other, so it wavers, and the crack buzzes
+    { hz: 110, decay: 4.5, level: 0.35, attack: 0.02 },
+    { hz: 220, decay: 4, level: 0.6 }, { hz: 223.5, decay: 3.6, level: 0.4 },
+    { hz: 268, decay: 3.2, level: 0.6 },
+    { hz: 326, decay: 2.2, level: 0.35 },
+    { hz: 444, decay: 3, level: 0.8 }, { hz: 451, decay: 2.6, level: 0.6 },
+    { hz: 571, decay: 1.8, level: 0.4 },
+    { hz: 683, decay: 1.6, level: 0.5 },
+    { hz: 911, decay: 1.3, level: 0.5 }, { hz: 926, decay: 1.1, level: 0.35 },
+    { hz: 1370, decay: 0.8, level: 0.35 },
+    { hz: 2050, decay: 0.45, level: 0.25 },
+    { hz: 1500, q: 0.6, decay: 0.06, level: 0.8 }, // the clapper
+    { hz: 1850, q: 5, decay: 0.05, strikes: 26, over: 0.9, stray: 0.1, level: 0.4 },
+  ] },
+};
+
+/** By event, or by event and what it was about: a weapon's family, an enemy, a pickup. */
+const HEARD = {
+  [FX.SHOT]: 'bow',
+  [`${FX.SHOT}:handaxe`]: 'axe',
+  [`${FX.SHOT}:greataxe`]: 'axe',
+  [FX.HIT]: 'hit',
+  [FX.CRIT]: 'crit',
+  [FX.KILL]: 'kill',
+  [`${FX.KILL}:spawner`]: 'boom', // a grave falling in
+  [FX.EXPLODE]: 'boom',
+  [FX.JUMP]: 'jump',
+  [FX.DODGE]: 'dodge',
+  [FX.SHOVE]: 'shove',
+  [FX.PICKUP]: 'pocket',
+  [`${FX.PICKUP}:gold`]: 'coin',
+  [FX.HERO_HURT]: 'hurt',
+  [FX.TOLL]: 'toll',
+};
+
+/** The name of the sound an event makes, or undefined. @param {import('../shared/contracts.js').FxEvent} event */
+export function soundFor({ type, kind, hero }) {
+  if (type === FX.SHOT && !hero) return 'archer'; // nobody's hero shot it, so the horde did
+  return HEARD[`${type}:${familyOf(kind)}`] || HEARD[type];
+}

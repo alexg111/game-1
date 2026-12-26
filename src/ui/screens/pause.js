@@ -2,7 +2,7 @@
 // main.js's business; the buttons here only call the host.
 
 import { h, focusFirst } from '../dom.js';
-import { button, controlsList } from '../widgets.js';
+import { button, controlsList, soundControl } from '../widgets.js';
 import { PAUSE } from '../words.js';
 
 export function mountPause(ctx) {
@@ -22,6 +22,7 @@ export function mountPause(ctx) {
           h('div', { class: 'bb-pause-choice' },
             button(PAUSE.leave, { action: 'leave', onClick: () => host.quit() }),
             h('p', { class: 'bb-note', text: PAUSE.leaveNote }))),
+        soundControl(host).el,
         h('hr', { class: 'bb-rule' }),
         controlsList())));
   return { el, focus: () => focusFirst(resume) };

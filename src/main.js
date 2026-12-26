@@ -9,7 +9,8 @@ import { createInput } from './input.js';
 import { withCharge } from './touch/shoot.js';
 import { createTouch, touchMode } from './touch/touch.js';
 import { createUi } from './ui/ui.js';
-import { activeCharacter, applyMissionResult, loadSave, storeSave, switchClass } from './game/save.js';
+import { createSound } from './audio/player.js';
+import { activeCharacter, applyMissionResult, loadSave, soundOf, storeSave, switchClass } from './game/save.js';
 import { computeHeroStats } from './game/stats.js';
 import { createDropRoller, rollMissionChest } from './game/drops.js';
 
@@ -38,6 +39,13 @@ let save = loaded.save;
 function persist() {
   if (!storeSave(storage, save).ok && loaded.status !== 'no-storage') ui.toast('Could not write the save. Progress may not survive closing this page.');
 }
+
+// ---- sound ----
+
+const sound = createSound();
+sound.set(soundOf(save));
+for (const type of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, sound.tap, true);
+document.addEventListener('visibilitychange', () => sound.away(document.hidden));
 
 // ---- missions ----
 
@@ -104,7 +112,7 @@ const ui = createUi(document.getElementById('ui'), {
   missionOrder: MISSION_ORDER,
   saveStatus: loaded.status,
   getSave: () => save,
-  setSave(next) { save = next; persist(); },
+  setSave(next) { save = next; sound.set(soundOf(save)); persist(); },
   startMission,
   resume,
   restart() { if (run) startMission(run.mission.id); },
@@ -168,6 +176,7 @@ function frame(now) {
     }
     const t1 = performance.now();
     if (run.view) renderer.draw(run.view, frozen ? 0 : frameDt);
+    if (run.view) sound.react(run.view.events);
     const t2 = performance.now();
     touch.update(run.view, !frozen && touchMode.on);
     push(perf.step, t1 - t0);

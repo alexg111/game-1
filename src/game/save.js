@@ -8,6 +8,7 @@
 // in game/persist.js; both are re-exported here, so the rest of the game imports saves from this one module.
 
 import { SLOT } from '../shared/contracts.js';
+import { clamp } from '../shared/math.js';
 import { CLASSES } from '../data/classes.js';
 import { BASE_BY_ID } from '../data/items.js';
 import { itemPower, sellValue } from './items.js';
@@ -150,6 +151,20 @@ export function switchClass(save, classId) {
   if (!cls || !characterOf(save, classId)) return refuse(save, 'no-class');
   if (!cls.available) return refuse(save, 'unavailable');
   return { ok: true, save: { ...save, activeClass: classId }, error: null };
+}
+
+/**
+ * How loud the game is on this save.
+ * @returns {{volume:number, muted:boolean}}  volume is 0..1 and is kept while muted
+ */
+export function soundOf(save) {
+  const { volume, muted } = save.settings.sound || {};
+  return { volume: Number.isFinite(volume) ? clamp(volume, 0, 1) : 0.7, muted: muted === true };
+}
+
+/** Change the volume, mute or both. @param {{volume?:number, muted?:boolean}} change */
+export function setSound(save, change) {
+  return { ok: true, save: { ...save, settings: { ...save.settings, sound: { ...soundOf(save), ...change } } }, error: null };
 }
 
 /**

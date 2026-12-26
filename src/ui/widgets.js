@@ -3,6 +3,7 @@
 
 import { BASE_BY_ID } from '../data/items.js';
 import { describeItem } from '../game/items.js';
+import { setSound, soundOf } from '../game/save.js';
 import { h, focusFirst, svg, tabbable } from './dom.js';
 import { classEmblem, icon, itemIcon } from './icons.js';
 import { touchMode } from '../touch/touch.js';
@@ -156,6 +157,29 @@ export function controlsList() {
       index > 0 ? h('span', { class: 'bb-key-join', text: 'or' }) : null,
       combo.map((key) => (key === '+' ? h('span', { class: 'bb-key-join', text: '+' }) : h('kbd', { class: 'bb-key', text: key }))),
     ])))));
+}
+
+/** Mute and volume. Moving the volume unmutes. @param {import('./ui.js').UiHost} host */
+export function soundControl(host) {
+  const mute = button('', { action: 'mute', size: 'round', onClick: () => change({ muted: !soundOf(host.getSave()).muted }) });
+  // (never down to nothing: that is what mute is for)
+  const slider = h('input', { type: 'range', min: 5, max: 100, step: 5, class: 'bb-volume', 'data-action': 'volume', 'aria-label': 'Volume', onInput: fillUp, onChange: () => change({ volume: slider.value / 100, muted: false }) });
+  const el = h('div', { class: 'bb-sound', role: 'group', 'aria-label': 'Sound' }, mute, slider);
+  function fillUp() { slider.style.setProperty('--at', (slider.value - 5) / 95); }
+  function show() {
+    const { volume, muted } = soundOf(host.getSave());
+    mute.replaceChildren(icon(muted ? 'muted' : 'sound'));
+    mute.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+    slider.value = volume * 100;
+    el.classList.toggle('bb-is-muted', muted);
+    fillUp();
+  }
+  function change(what) {
+    host.setSave(setSound(host.getSave(), what).save);
+    show();
+  }
+  show();
+  return { el, show };
 }
 
 /**
