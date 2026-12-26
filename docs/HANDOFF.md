@@ -32,6 +32,8 @@ the blue hour, or a night that turns into morning).
    grittier edges and wear. Light can be dependent on mission"**. Done, in the game and the camp.
 3. Art stays drawn by code. Painted part images, 3D rendered to sprites and live 3D were explained and not chosen.
 4. Models: the owner asked for builders to run on the latest Opus.
+5. "we may want to revisit the fervor concept. It needs careful balancing because it also blocks progression". Not started:
+   `docs/DECISIONS.md`, 78, has what was measured. Agree on a direction with the owner before changing it.
 
 ## Next steps, in order
 

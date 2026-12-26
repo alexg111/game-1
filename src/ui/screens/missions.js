@@ -2,6 +2,7 @@
 
 import * as enemies from '../../data/enemies.js';
 import { CLASSES } from '../../data/classes.js';
+import { TUNING } from '../../data/tuning.js';
 import { talentPoints } from '../../game/progression.js';
 import { activeCharacter } from '../../game/save.js';
 import { findItem } from '../../game/stash.js';
@@ -62,7 +63,7 @@ export function missionsTab(camp) {
     const facts = [
       encounterLine(missionLocks(mission), mission.type),
       faction ? `Against ${faction.name}. ${factionLine(faction)}`.trim() : '',
-      goals.length > 0 ? `Stars at a score of ${sentenceList(goals.map((n) => whole(n)))}.` : '',
+      goals.length > 0 ? `Stars at a score of ${sentenceList(goals.map((n) => whole(n)))}. Score is the gold you pick up, less ${whole(TUNING.score.downPenalty)} each time you go down.` : '',
     ].filter(Boolean);
     return h('article', { class: 'bb-card bb-mission', 'data-mission': id },
       h('div', { class: 'bb-kicker', text: [mission.realm ? `The ${titleCase(mission.realm)}` : '', titleCase(mission.type), `Level ${mission.level}`].filter(Boolean).join(' · ') }),

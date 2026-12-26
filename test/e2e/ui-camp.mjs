@@ -565,6 +565,17 @@ try {
       await page.close();
     });
 
+    flow('missions: the card says what each star takes, and what the score is made of', async () => {
+      const page = await open('state=rich&screen=camp&tab=missions');
+      for (const [id, goals] of [['barrowfields-1', '500, 1,000 and 1,600'], ['barrowfields-4', '1,400, 2,800 and 4,200']]) {
+        await page.click(`[data-action="pick-mission"][data-mission="${id}"]`);
+        const facts = await page.locator('.bb-mission-facts').textContent();
+        assert.ok(facts.includes(`Stars at a score of ${goals}.`), `${id}: ${facts}`);
+        assert.ok(facts.includes('Score is the gold you pick up, less 150 each time you go down.'), `${id}: ${facts}`);
+      }
+      await page.close();
+    });
+
     flow('missions: on a phone held sideways every mission and the start button are on screen at once', async () => {
       for (const size of [[844, 340], [750, 340], [667, 300]]) {
         const page = await open('state=rich&screen=camp&tab=missions', size);

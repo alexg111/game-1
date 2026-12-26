@@ -412,7 +412,7 @@ button.bb-tile:active { transform: translateY(calc(1 * var(--u))); filter: brigh
   .bb-mission { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: calc(3 * var(--u)) calc(18 * var(--u)); padding: calc(12 * var(--u)) calc(18 * var(--u)); align-content: start; }
   .bb-mission > * { grid-column: 1; }
   .bb-mission-title .bb-card-title { font-size: calc(24 * var(--u)); padding-top: 0; }
-  .bb-mission-foot { grid-area: 1 / 2 / span 4; flex-direction: column; justify-content: center; align-items: center; margin: 0; padding: 0 0 0 calc(16 * var(--u)); border-top: 0; border-left: 1px solid var(--rule); max-width: calc(300 * var(--u)); }
+  .bb-mission-foot { grid-area: 1 / 2 / span 4; flex-direction: column; justify-content: flex-start; align-items: center; margin: 0; padding: 0 0 0 calc(16 * var(--u)); border-top: 0; border-left: 1px solid var(--rule); max-width: calc(300 * var(--u)); }
 }
 
 /* loadout */

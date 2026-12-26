@@ -50,6 +50,6 @@ export default {
     },
   ],
   start: { x: 1300 },
-  stars: [1600, 3200, 5200], // of the 4,900 gold a bot collects (median); a person's stand-in collects 3,900
+  stars: [1400, 2800, 4200], // lower than the other missions' (docs/DECISIONS.md, 77): a person's stand-in collects 3,900 (median), a bot 4,900
   decor: { theme: 'barrowfields', seed: 45, light: LIGHT.DAWN },
 };
