@@ -547,8 +547,9 @@ export function createEnemies(options = {}) {
       const zones = list(mission && mission.zones).filter(Boolean);
       for (const { lock } of zones) {
         if (!lock || lock.type !== 'slay') continue;
-        for (const k of ARTS_OF[lock.enemy] || []) setFor(g, SIZE_ONE, 0).lent.set(k, setFor(g, stepOf(TUNING.slay.scale), 0));
-        out.push(...jobs(g, lock.enemy, TUNING.slay.scale));
+        const scale = lock.scale || TUNING.slay.scale;
+        if (scale <= TUNING.slay.scale) for (const k of ARTS_OF[lock.enemy] || []) setFor(g, SIZE_ONE, 0).lent.set(k, setFor(g, stepOf(scale), 0)); // (a much larger one is no saving: a crowd would be shrunk from it every frame)
+        out.push(...jobs(g, lock.enemy, scale));
       }
       for (const { mix } of zones) for (const type in mix) if (mix[type] > 0) out.push(...jobs(g, type, 1));
       return out;

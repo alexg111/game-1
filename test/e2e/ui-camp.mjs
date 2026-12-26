@@ -547,6 +547,35 @@ try {
       await page.close();
     });
 
+    flow('missions: the next open one is picked; a shut one says what opens it and does not start', async () => {
+      const page = await open('state=rich&screen=camp&tab=missions');
+      const start = page.locator('[data-action="start-mission"]');
+      assert.equal(await start.getAttribute('data-mission'), 'barrowfields-2', 'one is done, so the second is next');
+      await page.click('[data-action="pick-mission"][data-mission="barrowfields-3"]');
+      assert.equal(await start.getAttribute('data-mission'), 'barrowfields-3');
+      assert.match(await page.locator('.bb-mission').textContent(), /Opens once "A Grave Shortage" is done/);
+      await press(page, '[data-action="start-mission"]');
+      assert.deepEqual((await hostOf(page)).calls, []);
+      assert.match(await toastText(page), /Opens once "A Grave Shortage" is done/);
+      await page.click('[data-action="pick-mission"][data-mission="barrowfields-1"]');
+      await page.click('[data-action="start-mission"]');
+      assert.deepEqual((await hostOf(page)).calls, [{ name: 'startMission', id: 'barrowfields-1' }], 'an earlier one can be played again');
+      await page.close();
+    });
+
+    flow('missions: on a phone held sideways every mission and the start button are on screen at once', async () => {
+      for (const size of [[844, 340], [750, 340], [667, 300]]) {
+        const page = await open('state=rich&screen=camp&tab=missions', size);
+        const seen = await page.evaluate(() => [...document.querySelectorAll('.bb-stop, [data-action="start-mission"], .bb-mission-intro')].map((el) => {
+          const r = el.getBoundingClientRect();
+          return { what: el.textContent, fits: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, h: r.height, words: el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1 };
+        }));
+        for (const { what, fits, h, words } of seen) assert.ok(fits && words && h >= 30, `${size.join('x')}: ${what} fits (${h} px high)`);
+        await page.screenshot({ path: resolve(outDir, `phone-missions-${size.join('x')}.png`) });
+        await page.close();
+      }
+    });
+
     flow('missions: a class that is not playable yet cannot set out, and says why', async () => {
       const page = await open('state=new&screen=camp&tab=missions&class=hexer');
       await press(page, '[data-action="start-mission"]');
@@ -1097,7 +1126,7 @@ try {
       await page.close();
     });
 
-    flow('robustness: 900 random presses across the camp leave every save one the game accepts as it is', async () => {
+    flow('robustness: 1,200 random presses across the camp leave every save one the game accepts as it is', async () => {
       for (const [query, seed] of [['state=rich', 11], ['state=full', 23], ['state=new', 37]]) {
         const page = await open(`${query}&screen=camp`, seed === 23 ? SIZES[1] : SIZES[0]);
         const pressed = await page.evaluate(async ({ seed: start, steps }) => {
@@ -1127,7 +1156,7 @@ try {
             await new Promise((done) => { setTimeout(done, 0); });
           }
           return kinds;
-        }, { seed, steps: 300 });
+        }, { seed, steps: 400 });
         const acted = Object.keys(pressed);
         for (const wanted of ['equip', 'sell', 'buy', 'rank-up', 'tab', 'item', 'slot', 'class', 'confirm-yes']) assert.ok(acted.includes(wanted) || query !== 'state=rich', `the walk never pressed ${wanted} (${acted.join(', ')})`);
         await page.keyboard.press('Escape');

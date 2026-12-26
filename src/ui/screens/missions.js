@@ -1,4 +1,4 @@
-// Missions: a card for each, in order, and who is going.
+// Missions: the road through the realm with a stop for each mission, the card of the one picked, and who is going.
 
 import * as enemies from '../../data/enemies.js';
 import { CLASSES } from '../../data/classes.js';
@@ -6,6 +6,7 @@ import { talentPoints } from '../../game/progression.js';
 import { activeCharacter } from '../../game/save.js';
 import { findItem } from '../../game/stash.js';
 import { computeHeroStats } from '../../game/stats.js';
+import { missionBlocker } from '../../game/unlocks.js';
 import { missionPicture } from '../backdrop.js';
 import { h, fill } from '../dom.js';
 import { count, sentenceList, titleCase, whole } from '../format.js';
@@ -13,13 +14,17 @@ import { icon } from '../icons.js';
 import { missionLocks, sheetSections } from '../model.js';
 import { portrait } from '../portrait.js';
 import { button, stars } from '../widgets.js';
-import { className, encounterLine, factionLine, refusal } from '../words.js';
+import { className, encounterLine, factionLine, missionShut, refusal } from '../words.js';
 
 export function missionsTab(camp) {
   const { host, ctx } = camp;
+  const road = h('div', { class: 'bb-road', role: 'group', 'aria-label': 'The missions, in order' });
   const list = h('div', { class: 'bb-mission-list bb-scroll' });
   const going = h('aside', { class: 'bb-card bb-going bb-scroll', 'aria-label': 'Who is going' });
-  const el = h('div', { class: 'bb-missions' }, list, going);
+  const el = h('div', { class: 'bb-missions' }, road, list, going);
+  let picked = null; // a mission id, once somebody has pressed one
+
+  const shut = (save, id) => missionBlocker(save, id, host.missions, host.missionOrder);
 
   function start(id, node) {
     const save = camp.save();
@@ -28,14 +33,36 @@ export function missionsTab(camp) {
       camp.refuse(refusal('unavailable', { classId: save.activeClass }), node);
       return;
     }
-    host.startMission(id);
+    const blocker = shut(save, id);
+    if (blocker) camp.refuse(missionShut(blocker, host.missions), node);
+    else host.startMission(id);
+  }
+
+  /** One stop on the road: a bell, dull while the mission is shut, its name and its stars. */
+  function stop(save, id, current) {
+    const mission = host.missions[id];
+    const locked = Boolean(shut(save, id));
+    const record = Object.hasOwn(save.missions, id) ? save.missions[id] : null;
+    return h('button', {
+      type: 'button',
+      class: `bb-stop${id === current ? ' bb-is-selected' : ''}${locked ? ' bb-is-shut' : ''}`,
+      'data-action': 'pick-mission',
+      'data-mission': id,
+      'aria-pressed': id === current ? 'true' : 'false',
+      onClick: () => { picked = id; camp.refresh(); },
+    },
+    icon('bell'),
+    h('span', { class: 'bb-stop-text' },
+      h('span', { class: 'bb-stop-name', text: mission.name }),
+      locked ? h('span', { class: 'bb-stop-sub', text: 'Not yet' }) : stars(record ? record.stars : 0)));
   }
 
   function missionCard(save, id) {
     const mission = host.missions[id];
     const record = Object.hasOwn(save.missions, id) ? save.missions[id] : null;
     const cls = CLASSES[save.activeClass];
-    const ready = !cls || cls.available;
+    const blocker = shut(save, id);
+    const ready = (!cls || cls.available) && !blocker;
     const faction = enemies.FACTIONS ? enemies.FACTIONS[mission.faction] : null;
     const goals = Array.isArray(mission.stars) ? mission.stars.filter((n) => Number.isFinite(n)) : [];
     const facts = [
@@ -54,7 +81,7 @@ export function missionsTab(camp) {
           stars(record ? record.stars : 0),
           h('div', { class: 'bb-record-text' },
             h('span', { class: 'bb-record-best', text: record ? `Best score ${whole(record.bestScore)}` : 'Not finished yet' }),
-            h('span', { class: 'bb-muted', text: record ? `${titleCase(count(record.stars, 'star'))} so far.` : 'The bell is still up there.' }))),
+            h('span', { class: 'bb-muted', text: record ? `${titleCase(count(record.stars, 'star'))} so far.` : blocker ? missionShut(blocker, host.missions) : 'The bell is still up there.' }))),
         h('div', null,
           button('Let\'s go!', { action: 'start-mission', kind: 'main', size: 'big', off: !ready, data: { mission: id }, onClick: (event) => start(id, event.currentTarget) }))));
   }
@@ -92,11 +119,14 @@ export function missionsTab(camp) {
   function update() {
     const save = camp.save();
     const order = Array.isArray(host.missionOrder) ? host.missionOrder.filter((id) => host.missions && host.missions[id]) : [];
-    fill(list,
-      order.map((id) => missionCard(save, id)),
-      h('p', { class: 'bb-card bb-more', text: order.length === 1
-        ? 'That is the only bell within reach for now. More are being hung as we speak, which is rather the problem.'
-        : order.length === 0 ? 'No bells within reach. Suspicious.' : 'More bells are being hung as we speak, which is rather the problem.' }));
+    if (order.length === 0) {
+      fill(list, h('p', { class: 'bb-card bb-more', text: 'No bells within reach. Suspicious.' }));
+    } else {
+      // where to next: the furthest mission that is open, unless one has been picked
+      const current = order.includes(picked) ? picked : order.filter((id) => !shut(save, id)).at(-1);
+      fill(road, order.map((id) => stop(save, id, current)));
+      fill(list, missionCard(save, current));
+    }
     drawGoing(save);
   }
 

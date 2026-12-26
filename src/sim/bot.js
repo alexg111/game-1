@@ -22,6 +22,9 @@ const TOO_CLOSE = 120; // melee enemies inside this distance make the bot back a
 const HOLD = 260; // a crowd inside this distance, in the way, makes it hold and shoot instead of walking in
 const HOLD_COUNT = 4;
 const CORNERED = 230; // this close to a wall, backing away stops being an option
+const TOO_HIGH = 260; // a grave further up than this is climbed to before it is shot at (a heavy axe is not thrown even that high)
+const STEP_UP = 150; // the most one plain jump climbs, with a little to spare
+const STEP_ACROSS = 150;
 
 /** True if a straight shot from (x0, y0) to (x1, y1) would hit solid ground or a solid platform. */
 function shotBlocked(mission, x0, y0, x1, y1) {
@@ -77,6 +80,34 @@ function standingOn(mission, me) {
 }
 
 /**
+ * The way up: where to be, and whether to jump, to take the next step from what the hero stands on (or is above) to a
+ * surface at height `y` that reaches x = `x`. Null when there is no way, or it is already there.
+ */
+function climbTo(mission, me, x, y) {
+  const surfaces = [{ x: 0, y: mission.groundY, w: mission.width, oneWay: false }, ...mission.platforms];
+  const spans = (s, at) => at > s.x - 14 && at < s.x + s.w + 14;
+  let here = null;
+  for (const s of surfaces) if (spans(s, me.x) && s.y >= me.y - 2 && (!here || s.y < here.y)) here = s;
+  const goal = surfaces.find((s) => s.y === y && spans(s, x));
+  if (!goal || !here) return null;
+  // walked back from the goal, so that the first surface met that can be stepped to from here is on a shortest way
+  const seen = new Set([goal]);
+  const queue = [goal];
+  for (const to of queue) {
+    for (const from of surfaces) {
+      const gap = Math.max(0, to.x - (from.x + from.w), from.x - (to.x + to.w));
+      if (seen.has(from) || from.y - to.y > STEP_UP || to.y - from.y > 0 || gap > STEP_ACROSS) continue;
+      if (from !== here) { seen.add(from); queue.push(from); continue; }
+      const under = Math.min(to.x + to.w - 24, Math.max(to.x + 24, me.x)); // the nearest spot below it (or on it)
+      const edge = to.oneWay ? under : Math.min(here.x + here.w - 20, Math.max(here.x + 20, under)); // beside a block, then over its edge
+      const off = under - me.x;
+      return { dir: Math.abs(off) < 10 ? 0 : Math.sign(off), jump: Math.abs(off) < 40 || Math.abs(edge - me.x) < 30 || gap > 0 && Math.abs(edge - me.x) < 60 };
+    }
+  }
+  return null;
+}
+
+/**
  * Decide one tick of input for the hero that `view` belongs to.
  * @param {import('../shared/contracts.js').ViewState} view
  * @param {import('../shared/contracts.js').HeroStats} [stats]  the hero's stats, if known: the bot then allows
@@ -97,6 +128,9 @@ export function botInput(view, stats) {
   const shotSpeed = weapon ? weapon.speed : SHOT_SPEED;
   const shotDrop = weapon && weapon.path === 'arc' ? weapon.gravity : 0; // a lobbed weapon is aimed by the simulation itself
   const range = weapon ? Math.min(RANGE, shotSpeed * weapon.life * (shotDrop > 0 ? 0.75 : 0.92)) : RANGE;
+  const standOff = Math.min(STAND_OFF, range * 0.6);
+  const tooHigh = shotDrop > 0 ? Math.min(TOO_HIGH, 0.35 * shotSpeed * shotSpeed / shotDrop) : TOO_HIGH;
+  const airJump = !stats || stats.airJumps > 0; // without one, a tap in the air would only spoil the next jump
   const tick = Math.round(view.t * 60);
   const press = tick % 4 < 2; // a held button only counts once, so buttons are tapped on this rhythm
   const eyeY = me.y - MUZZLE_Y;
@@ -266,10 +300,14 @@ export function botInput(view, stats) {
 
   // what the bot would like to do if nobody were in the way
   let wish = 0;
-  if (food) {
+  let climb = null;
+  if (objective.lock === 'graves' && goalSpawner && me.y - goalSpawner.y > tooHigh) climb = climbTo(mission, me, goalSpawner.x, goalSpawner.y);
+  if (climb) {
+    wish = climb.dir;
+  } else if (food) {
     wish = Math.abs(food.x - me.x) < 12 ? 0 : food.x > me.x ? 1 : -1;
   } else if (objective.lock === 'graves' && goalSpawner) {
-    wish = band(goalSpawner.x, STAND_OFF - 90, STAND_OFF + 90);
+    wish = band(goalSpawner.x, standOff - 90, standOff + 90);
   } else if (objective.lock === 'holdout' && !objective.gateOpen) {
     const post = zone.x0 + Math.min(1100, (zone.x1 - zone.x0) / 2); // hold a spot well inside the zone
     wish = Math.abs(post - me.x) > 260 ? (post > me.x ? 1 : -1) : 0;
@@ -298,6 +336,9 @@ export function botInput(view, stats) {
       move = sway; // far enough: stand and fight here
       if (hugging >= 3) leap = true;
     }
+  } else if (climb) {
+    move = wish;
+    leap = leap || climb.jump;
   } else if (wish !== 0) {
     const inTheWay = wish > 0 ? midRight : midLeft;
     move = inTheWay >= HOLD_COUNT ? sway : wish; // hold and shoot until the way thins out
@@ -347,8 +388,8 @@ export function botInput(view, stats) {
     input.down = true; // down + jump drops through a one-way platform
     input.jump = press;
   } else if (me.vy < -40 && me.anim === 'jump') input.jump = true;
-  else if (hop) input.jump = onGround ? press : tick % 6 < 3; // over (or, with an air jump, out of the way of) a shot
-  else if (leap) input.jump = onGround ? press : tick % 6 < 3 && me.vy > (leapHigh ? -60 : 100);
+  else if (hop) input.jump = onGround ? press : airJump && tick % 6 < 3; // over (or, with an air jump, out of the way of) a shot
+  else if (leap) input.jump = onGround ? press : airJump && tick % 6 < 3 && me.vy > (leapHigh ? -60 : 100);
 
   // ---- shove, dodge, ability, heavy
   if (batAt) {

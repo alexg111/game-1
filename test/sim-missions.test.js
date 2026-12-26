@@ -1,0 +1,88 @@
+// Rules every mission's data keeps, whatever its layout. barrowfields-1 has more of its own in sim-mission.test.js.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ENEMY, LIGHT } from '../src/shared/contracts.js';
+import { MISSIONS, MISSION_ORDER } from '../src/data/missions/index.js';
+
+const all = MISSION_ORDER.map((id) => MISSIONS[id]);
+const marches = all.filter((m) => m.type === 'march');
+
+test('missions: every mission has a name, an intro, rising star scores and an hour the renderer knows', () => {
+  assert.equal(new Set(all.map((m) => m.name)).size, all.length, 'no two share a name');
+  for (const m of all) {
+    assert.equal(MISSIONS[m.id], m);
+    assert.ok(m.name.length > 3 && m.intro.length > 20 && m.intro.length < 220, `${m.id}: a name and one or two sentences`);
+    assert.ok(m.stars.length === 3 && m.stars[0] > 0 && m.stars[0] < m.stars[1] && m.stars[1] < m.stars[2], `${m.id}: ${m.stars}`);
+    assert.ok(Object.values(LIGHT).includes(m.decor.light), `${m.id}: ${m.decor.light}`);
+  }
+  for (let i = 1; i < all.length; i++) assert.ok(all[i].level > all[i - 1].level, 'each is a higher level than the last');
+  assert.equal(new Set(all.map((m) => m.decor.seed)).size, all.length, 'and each has scenery of its own');
+});
+
+test('missions: mixes are mostly rushers, and never quite nothing', () => {
+  for (const m of all) {
+    for (const z of m.zones) {
+      const total = Object.values(z.mix).reduce((a, b) => a + b, 0);
+      for (const type of Object.keys(z.mix)) assert.ok(Object.values(ENEMY).includes(type) && type !== ENEMY.PILE, `${m.id}: ${type}`);
+      assert.ok(z.mix.rusher / total >= 0.5, `${m.id}: ${z.mix.rusher} of ${total}`);
+    }
+  }
+});
+
+test('missions: no two encounters in a row open the same way, and every champion has a name', () => {
+  for (const m of all) {
+    const locks = m.zones.map((z) => z.lock);
+    for (let i = 1; i < locks.length; i++) assert.notEqual(locks[i].type, locks[i - 1].type, `${m.id}, encounter ${i + 1}`);
+    for (const lock of locks) if (lock.type === 'slay') assert.ok(lock.name.length > 3, m.id);
+  }
+});
+
+test('marches: three to five gated encounters, left to right without gaps, with everything inside the level', () => {
+  assert.ok(marches.length >= 3);
+  for (const m of marches) {
+    assert.ok(m.zones.length >= 3 && m.zones.length <= 5, `${m.id}: ${m.zones.length} encounters`);
+    assert.equal(m.zones[0].x0, 0);
+    for (let i = 1; i < m.zones.length; i++) assert.equal(m.zones[i].x0, m.zones[i - 1].x1, 'each zone starts at the gate before it');
+    const lastGate = m.zones[m.zones.length - 1].x1;
+    assert.ok(m.end.x > lastGate && m.end.x < m.width, `${m.id}: the end lies past the last gate`);
+    for (const p of m.platforms) {
+      const at = `${m.id}: platform at ${p.x},${p.y}`;
+      assert.ok(p.x >= 0 && p.x + p.w <= lastGate && p.w > 0 && p.h > 0, `${at} is inside the level`);
+      assert.ok(p.y < m.groundY && p.y >= m.groundY - 360, `${at} is above the ground and clear of the HUD`);
+      if (!p.oneWay) assert.ok(m.groundY - p.y <= 130, `${at} is low enough for the horde to climb`);
+      for (const z of m.zones) assert.ok(!(p.x < z.x1 + 30 && p.x + p.w > z.x1 - 30), `${at} is not built across a gate`);
+    }
+    for (const z of m.zones) {
+      assert.ok(m.platforms.filter((p) => p.x >= z.x0 && p.x < z.x1).length >= 4, `${m.id}: every zone has platforms`);
+      for (const s of z.spawners) {
+        const at = `${m.id}: grave at ${s.x},${s.y}`;
+        assert.ok(s.x > z.x0 + 100 && s.x < z.x1 - 100, `${at} is inside its zone`);
+        const top = m.platforms.filter((p) => !p.oneWay && s.x + 42 > p.x && s.x - 42 < p.x + p.w).reduce((y, p) => Math.min(y, p.y), m.groundY);
+        const rests = s.y === top || m.platforms.some((p) => p.y === s.y && s.x - 42 >= p.x && s.x + 42 <= p.x + p.w);
+        assert.ok(rests, `${at} rests on something, and is not walled in`);
+      }
+    }
+  }
+});
+
+test('marches: every ledge can be reached by a hero who jumps once at a time', () => {
+  const JUMP = 150; // px: a level-1 hero clears 161
+  const ACROSS = 190;
+  for (const m of marches) {
+    const reached = new Set();
+    const surfaces = [{ x: 0, y: m.groundY, w: m.width }, ...m.platforms];
+    let grew = true;
+    reached.add(surfaces[0]);
+    while (grew) {
+      grew = false;
+      for (const to of surfaces) {
+        if (reached.has(to)) continue;
+        for (const from of reached) {
+          const gap = Math.max(0, to.x - (from.x + from.w), from.x - (to.x + to.w));
+          if (from.y - to.y <= JUMP && gap <= ACROSS) { reached.add(to); grew = true; break; }
+        }
+      }
+    }
+    for (const p of m.platforms) assert.ok(reached.has(p), `${m.id}: nobody can get up to ${p.x},${p.y}`);
+  }
+});

@@ -3,17 +3,10 @@
 //   2. holdout: survive 90 seconds in the chapel ruins. Its three graves are optional.
 //   3. slay:    the Barrow Giant, a barrow knight with six times the usual health, guards the road. Its three
 //               graves are optional.
-// Then the walk to the bell at `end`. Platforms are {x, y} at the top-left corner; the ground is at y = 600.
+// Then the walk to the bell at `end`.
 
 import { LIGHT } from '../../shared/contracts.js';
-
-const GROUND = 600;
-const TIER1 = GROUND - 120; // one jump up
-const TIER2 = GROUND - 240; // a second jump, or the Fletcher's air jump
-const TIER3 = GROUND - 360;
-
-const ledge = (x, y, w) => ({ x, y, w, h: 16, oneWay: true });
-const block = (x, w, height) => ({ x, y: GROUND - height, w, h: height, oneWay: false });
+import { GROUND, TIER1, TIER2, TIER3, block, ledge } from './terrain.js';
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
 export default {

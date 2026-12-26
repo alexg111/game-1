@@ -226,8 +226,8 @@ export const FX = Object.freeze({
  * What opens a zone's gate. Spawners are the goal only when the lock says so; otherwise closing them just slows the flood.
  *   graves:  every spawner in the zone is destroyed (the default when a zone has no lock)
  *   holdout: the heroes survive this many seconds after entering the zone
- *   slay:    the heroes kill the champion, which appears near the zone's gate when one of them passes the middle of the zone; `name` is what the HUD calls it ("the Barrow Giant")
- * @typedef {{type:'graves'} | {type:'holdout', seconds:number} | {type:'slay', enemy:string, elite:string|null, healthMult:number, name?:string}} ZoneLock
+ *   slay:    the heroes kill the champion, which appears near the zone's gate when one of them passes the middle of the zone; `name` is what the HUD calls it ("the Barrow Giant"), `scale` how much larger than its kind it is (TUNING.slay.scale when left out)
+ * @typedef {{type:'graves'} | {type:'holdout', seconds:number} | {type:'slay', enemy:string, elite:string|null, healthMult:number, scale?:number, name?:string}} ZoneLock
  */
 
 /**
@@ -246,6 +246,7 @@ export const FX = Object.freeze({
  * @property {{x:number}} start
  * @property {{x:number}} end     reaching it after the last gate completes the mission
  * @property {number[]} stars     score needed for 1, 2 and 3 stars
+ * @property {number} [needsStars]  stars needed from the realm's other missions before this one opens
  * @property {{theme:string, seed:number, light?:string}} decor  light: a LIGHT value, the afternoon when it is left out
  */
 

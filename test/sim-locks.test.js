@@ -263,3 +263,18 @@ test('locks: a mission can mix all three, and each zone becomes active in turn',
   rig.run(0.3, hold(rig, 4810));
   assert.equal(rig.view.hud.state, 'complete', 'the walk to the end still finishes the mission');
 });
+
+test('slay: a lock can say how much larger than its kind the champion is, and its reach grows with it', () => {
+  const lock = { type: 'slay', enemy: 'rusher', elite: null, healthMult: 50, scale: 2, name: 'the Test' };
+  const mission = flatMission({ zones: [zone({ lock })], start: { x: 1600 }, end: { x: 3400 } });
+  const rig = createRig({ mission, stats: tank() });
+  rig.run(0.2);
+  const champion = rig.view.enemies.find((e) => e.champion);
+  assert.equal(champion.scale, 2);
+  const body = rig.enemy(champion.id);
+  assert.equal(body.w, ENEMIES.rusher.w * 2);
+  body.speed = 0;
+  body.x = 1700; // out of an ordinary rusher's reach, within this one's
+  rig.run(2, () => { rig.place(1700 - ENEMIES.rusher.reach * 1.5); return null; });
+  assert.ok(rig.ctx.totals.hurtBy.rusher >= 1, 'it can hit as far as it looks as if it can');
+});
