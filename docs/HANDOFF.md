@@ -42,10 +42,11 @@ the blue hour, or a night that turns into morning).
 7. "The primary weapons aren't varied enough. They should have a major impact on the way a character plays and affect the
    build." Asked, they chose that on a phone each weapon goes its own way (holding Shoot no longer charges everything), and
    that all four classes get melee. Done: `docs/DECISIONS.md`, 80 to 88. Measured and looked at, not yet played by a person.
-
 8. "Make even more varied weapons. Look at terraria for ideas. Short range, long range, medium range. Melee, shields. Consider
    like a flamethrower or similar sprays. Many different ways to play." Done: sixteen more, `docs/DECISIONS.md`, 89 to 95.
    Measured and looked at, not yet played by a person.
+9. "By end game there should be variety enough to use any of them. We'll build the rest of the levels first and balance
+   after." So no balance pass yet: see "For the balance pass" below.
 
 ## Next steps, in order
 
@@ -61,7 +62,27 @@ plan doc's Build briefs tab.
    60), and nobody but a bot has played them. Its third batch, the rest of the items and the 20 legendaries, is built too
    (61 to 75), and has been measured, looked at and tested, but not played by a person. Batch 4 adds chests and shrines to
    these missions: each file in `src/data/missions` says at the top which spots were kept free for them.
-4. After v1: the co-op connection decision, then online co-op (Brief 5).
+   Then the other two realms and the difficulty tiers, in the brief's order.
+4. The balance pass, once all the missions and tiers are there: by end game any primary weapon should be a fair choice.
+5. After v1: the co-op connection decision, then online co-op (Brief 5).
+
+## For the balance pass
+
+The missions end at level 8 and heroes at 30, so what follows was measured by setting the Belfry and its enemies to level
+30, with level-30 epic gear and every talent point spent. All 44 weapons finish it (264 of 264 runs with each of two bots,
+nobody ever down). They are not equal, and all of it is too easy:
+
+- **A finished hero outgrows the enemies.** Enemy health follows item level and a little Might (`src/shared/scaling.js`);
+  rarity, bonuses and talents come on top. Against one target a built weapon does 1.5 to 14 times what it did at level 1.
+- **One for Luck** (Fletcher, Volley) roughly triples the damage of most of his weapons, 2 to 4 times over a build without.
+- **The Champion Conker rolls for a critical hit once, when it is thrown**, and then every hit is one or none is, for as
+  long as it is held out. Each Loose Goose does the same for its 7 seconds. This one is a fault, not a matter of taste.
+- **The Coat Hanger and the Dustbin Lid gain next to nothing from attack speed**, since they have to come back first, and
+  the Loose Goose little. They grow 3% on enemy health by level 30 where the other Fletcher weapons grow about 60%.
+- **The Tent Mallet, the Anvil on a Stick and the Bell Clapper get little from the Butcher branch**: reach, size, piercing and
+  coming back do nothing for a burst's damage. They do about half of what the other Reaver weapons do in that build.
+- The harpoon, the javelin, the Weathervane and the Bottled Draught do the least damage of their classes at 30. All but the
+  javelin hold, freeze or push for it.
 
 ## Known rough edges in the art
 
