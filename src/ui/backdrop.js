@@ -5,9 +5,9 @@
 import { h } from './dom.js';
 import { letters } from './lettering.js';
 import { inSlices, warmPaint } from '../render/item-icons.js';
+import { FONT, flame, tube } from '../render/art/items-parts.js';
 import { ITEM_ART } from '../render/art/items.js';
-import { flame, tube } from '../render/art/items-parts.js';
-import { blades, ground, headstone, kettleHelm, pit, signpost, tower } from '../render/art/props.js';
+import * as props from '../render/art/props.js';
 import { MAT, pattern } from '../render/art/tex.js';
 import { ellipse, fold, glow, paint, poly, rrect, spline } from '../render/art/paint.js';
 import { mix, rgb, rgba, lighten } from '../render/art/color.js';
@@ -17,6 +17,7 @@ import { skeleton } from '../render/art/skeleton.js';
 import { bake, castShadow, makeCanvas } from '../render/sprites.js';
 
 const TAU = Math.PI * 2;
+const { blades, headstone, kettleHelm, pit } = props;
 
 // ---- sky and hills, for any hour ---------------------------------------------------------------------------------
 
@@ -164,6 +165,37 @@ function place(ctx, K, x, y, k, box, air, draw, foot = 0) {
   ctx.restore();
 }
 
+// ---- what stands in both pictures ----------------------------------------------------------------------------------
+
+/** The bell tower with its bell mid-swing. A tower that comes without one (the game hangs its own) is given it here. */
+function belltower(ctx, K) {
+  props.tower(ctx, K);
+  if (!props.bell) return;
+  ctx.save();
+  ctx.clip(props.belfryOpening());
+  ctx.translate(...props.BELL_AT);
+  ctx.rotate(0.3);
+  props.bell(ctx, K);
+  ctx.restore();
+}
+
+/** Two planks on a post with a word on each. Base of the post at (0, 0). */
+function sign(ctx, K, first, second) {
+  const C = K.pal;
+  paint(ctx, K, poly([[-3.2, 3], [-2.8, -62], [2.8, -62], [3.2, 3]]), { col: C.woodOld, box: [-3.2, -62, 3.2, 3], kind: 'cyl', axis: 'y', tex: MAT.wood });
+  ctx.save(); ctx.translate(0, -66); ctx.rotate(-0.07);
+  paint(ctx, K, poly([[-35, -16.4], [-10, -17.6], [14, -16.8], [35, -17.4], [35.8, 3], [34.4, 17], [7, 17.6], [-18, 16.8], [-35, 17.5], [-35.9, -2]]), {
+    col: mix(C.woodOld, C.woodDark, 0.4), box: [-36, -18, 36, 18], kind: 'flat', face: [-0.3, -0.3], tex: MAT.woodAcross, ao: 0.5, shade: 0.7,
+    detail: (c) => {
+      c.strokeStyle = rgba(K.light.shadowCol, 0.65); c.lineWidth = 0.9; c.beginPath(); c.moveTo(-36, -0.4); c.lineTo(36, 0.3); c.stroke();
+      c.font = `900 12px ${FONT}`; c.textAlign = 'center';
+      for (const [dx, col] of [[0.6, rgba(K.light.shadowCol, 0.6)], [0, mix(C.bone, C.woodOld, 0.1)]]) { c.fillStyle = col; c.fillText(first, dx, -4 + dx); c.fillText(second, dx, 12.4 + dx); }
+      c.globalAlpha = 0.4; c.fillStyle = pattern(c, 'grime', 0.3, 5, 5); c.fillRect(-36, -18, 72, 36);
+    },
+  });
+  ctx.restore();
+}
+
 // ---- the camp ------------------------------------------------------------------------------------------------------
 
 const W = 1280;
@@ -292,7 +324,7 @@ function campJobs(ctx) {
       hill(ctx, K, W, H, { base: 486, amp: 70, scale: 420, seed: 7, col: mix(hills[0], K.level.air.far, 0.5), haze: 0.34, near: 0.1, size: 12, spread: 1 });
     },
     () => hill(ctx, K, W, H, { base: 528, amp: 84, scale: 330, seed: 13, col: hills[0], haze: 0.26, near: 0.4, size: 15, spread: 1.1 }),
-    stand(1010, 512, 0.5, [-62, -505, 62, 4], 0.3, (c) => tower(c, K)),
+    stand(1010, 512, 0.5, [-62, -505, 62, 4], 0.3, (c) => belltower(c, K)),
     () => hill(ctx, K, W, H, { base: 566, amp: 72, scale: 300, seed: 29, col: hills[1], haze: 0.16, near: 0.7, size: 19, spread: 1.3 }),
     () => { // the field they have camped in, running up to our feet
       const P = new Path2D(); P.moveTo(-10, H + 10); for (let x = -10; x <= W + 10; x += 20) P.lineTo(x, FIELD + 12 * Math.sin(x / 210 + 1) + 5 * Math.sin(x / 71)); P.lineTo(W + 10, H + 10); P.closePath();
@@ -306,7 +338,7 @@ function campJobs(ctx) {
     () => { ctx.save(); ctx.globalAlpha = 0.6; ctx.fillStyle = C.soil; for (const [x, y, rx, ry] of [[270, 654, 116, 17], [160, 634, 80, 11], [1090, 658, 120, 13]]) { const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, rgba(C.soil, 0.9)); g.addColorStop(0.6, rgba(C.soil, 0.5)); g.addColorStop(1, rgba(C.soil, 0)); ctx.save(); ctx.translate(x, y); ctx.scale(rx, ry); ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); } ctx.restore(); },
     stand(128, 628, 1.05, [-130, -186, 280, 26], 0, (c) => tent(c, K), 90),
     stand(1128, 654, 1.08, [-160, -150, 110, 12], 0, (c) => cart(c, K), 50),
-    stand(996, 640, 1.18, [-44, -92, 44, 6], 0, (c) => signpost(c, K, 'DO NOT', 'RING'), 10),
+    stand(996, 640, 1.18, [-44, -92, 44, 6], 0, (c) => sign(c, K, 'DO NOT', 'RING'), 10),
     stand(1232, 668, 1.35, [-34, -34, 34, 34], 0, (c) => { c.translate(0, -28); ITEM_ART.powderkeg(c, K); }, 18),
     () => glow(ctx, 290, 660, 420, '#ff9a42', 0.55, 'screen', 0.34), // what the fire does to the grass
     stand(290, 664, 1.02, [-64, -140, 64, 24], 0, (c) => campfire(c, K), 44),
@@ -352,6 +384,7 @@ const PK = 0.78; // how large the world stands in it
 
 function missionJobs(ctx, light) {
   const { K, KF } = kitFor(light);
+  const C = K.pal;
   const { sky, hills } = K.level;
   const stand = (x, k, box, draw, foot) => () => place(ctx, K, PW / 2 + x, FLOOR, PK * k, box, 0, draw, foot);
   const stone = (x, o) => stand(x, 1, [-34, -90, 42, 4], (c) => headstone(c, K, o), 18);
@@ -362,12 +395,25 @@ function missionJobs(ctx, light) {
     () => { moon(ctx, PW / 2 + 330, 52, 20, sky); hill(ctx, K, PW, PH, { base: 214, amp: 46, scale: 420, seed: 7, col: mix(hills[0], K.level.air.far, 0.55), haze: 0.3, near: 0.1, size: 8, spread: 0.9 }); },
     () => hill(ctx, K, PW, PH, { base: 236, amp: 46, scale: 300, seed: 13, col: hills[0], haze: 0.22, near: 0.4, size: 9, spread: 0.9 }),
     () => hill(ctx, K, PW, PH, { base: 254, amp: 36, scale: 260, seed: 29, col: hills[1], haze: 0.14, near: 0.7, size: 11, spread: 1.1 }),
-    stand(10, 0.66, [-62, -505, 62, 4], (c) => tower(c, K), 40),
+    stand(10, 0.66, [-62, -505, 62, 4], (c) => belltower(c, K), 40),
     stone(-120, { w: 44, h: 76, seed: 3, tilt: -0.04 }), stone(-372, { kind: 'cross', w: 44, h: 78, seed: 8, tilt: 0.05 }), stone(176, { w: 60, h: 100, seed: 6, text: 'BRB', px: 23, tilt: 0.02 }), stone(520, { kind: 'point', w: 40, h: 78, seed: 15 }), stone(-600, { w: 42, h: 70, seed: 21, tilt: 0.05 }), stone(740, { kind: 'cross', w: 46, h: 80, seed: 25, tilt: -0.05 }), stone(-860, { w: 40, h: 74, seed: 31 }), stone(980, { w: 44, h: 70, seed: 35, tilt: 0.04 }),
-    () => { ctx.save(); ctx.translate(0, FLOOR); ctx.scale(PK, PK); ground(ctx, K, PW / PK, 60, 0, { seed: 5, turf: 26 }); ctx.restore(); },
-    ...[[-246, 9], [270, 14], [-730, 4]].map(([x, seed]) => stand(x, 1, [-54, -60, 54, 26], (c) => pit(c, K, (t) => { t.translate(4, 11); skeleton(t, KF, 'climb', { sunk: 19, seed, gap: true }); }, { lip: 24 }))),
+    () => { // the ground, cut through: turf over earth
+      paint(ctx, K, rrect(-4, FLOOR + 16, PW + 8, 30, 0), { col: C.soil, box: [0, FLOOR + 16, PW, PH], kind: 'flat', face: [0, -0.2], tex: MAT.earth, texUnit: 0.5, ao: 0, rim: false });
+      const r = rng(3);
+      const lip = [[-4, FLOOR], [PW + 4, FLOOR]]; for (let x = PW + 4; x >= -4; x -= 7) lip.push([x, FLOOR + 20 + (r() - 0.5) * 3.4]);
+      paint(ctx, K, poly(lip), { col: mix(C.grass, C.grassDark, 0.35), box: [0, FLOOR, PW, FLOOR + 21], kind: 'flat', face: [0, -1], tex: [['fiber', 0.28, 'overlay', 0.6], ['mottle', 0.6, 'overlay', 0.5]], ao: 0, rim: false, shade: 0.6 });
+      const g = ctx.createLinearGradient(0, FLOOR + 8, 0, FLOOR + 20); g.addColorStop(0, rgba(K.light.shadowCol, 0)); g.addColorStop(1, rgba(K.light.shadowCol, 0.45)); ctx.fillStyle = g; ctx.fillRect(0, FLOOR + 8, PW, 12);
+      blades(ctx, K, 0, PW, FLOOR, { seed: 8, h: 5, density: 1.2 });
+    },
+    ...[[-246, 9], [270, 14], [-730, 4]].map(([x, seed]) => stand(x, 1, [-60, -60, 60, 26], (c) => {
+      pit(c, K);
+      // somebody on the way out, as far as the near rim lets him be seen
+      const seen = new Path2D(); seen.rect(-60, -70, 120, 78); seen.ellipse(0, 6, 45, 10.4, 0, 0, Math.PI); c.clip(seen);
+      c.translate(4, 11);
+      skeleton(c, KF, 'climb', { sunk: 19, seed, gap: true });
+    })),
     walker(-66, 'swing', club(5, { hat: 'pan' })), walker(-168, 'lurch', club(9)), walker(78, 'lurch', club(3)), walker(214, 'swing', club(17, { hat: 'pan' }), false), walker(360, 'lurch', club(11), false), walker(410, 'swing', club(19), false), walker(-420, 'lurch', club(23, { hat: 'pan' })), walker(-480, 'swing', club(27)), walker(640, 'swing', club(33)), walker(840, 'lurch', club(37, { hat: 'pan' }), false), walker(-960, 'lurch', club(41)),
-    stand(-306, 1.05, [-44, -92, 44, 6], (c) => signpost(c, K, 'MIND THE', 'GRAVE'), 8),
+    stand(-306, 1.05, [-44, -92, 44, 6], (c) => sign(c, K, 'MIND THE', 'GRAVE'), 8),
   ];
 }
 
