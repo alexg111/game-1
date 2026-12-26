@@ -1,14 +1,13 @@
 // The Risen: a cut-out skeleton built from separate bones and posed by a small table of joint angles.
 //
 // It faces LEFT with its feet on (0, 0) and stands about 60 units tall (60 px in play). Every bone is a part
-// painted in its own frame, so a pose is nothing but angles: the game would bake each pose into a sprite at load
-// (as it bakes its cartoon poses now), or keep the parts and move them.
+// painted in its own frame, so a pose is nothing but angles, baked into a sprite (enemies.js).
 //
 // Angles are degrees. For limbs, 0 hangs straight down and positive swings FORWARD (toward the way it faces);
 // for the spine, 0 is upright and positive leans forward.
 
 import { rng } from './rand.js';
-import { rgba, mix, darken } from './color.js';
+import { rgba, mix } from './color.js';
 import { MAT, pattern } from './tex.js';
 import { paint, strand, spline, poly, ellipse, rrect, fold } from './paint.js';
 
@@ -208,7 +207,7 @@ function ribcage(ctx, K, o = {}) {
 
 /**
  * The skull about the middle of its brain case (0, 0), facing -x and turned a little toward us.
- * `jaw`: degrees open. Drawn from life rather than from a pirate flag: a brow, an eye socket with a rim, the
+ * `jaw`: degrees open; `asleep`: the eye is shut. Drawn from life rather than from a pirate flag: a brow, an eye socket with a rim, the
  * open pear of the nose, a cheekbone running back to the ear, and a lower jaw that hangs from a hinge.
  */
 function skull(ctx, K, o = {}) {
@@ -280,6 +279,11 @@ function skull(ctx, K, o = {}) {
       c.strokeStyle = rgba(K.light.shadowCol, 0.55); c.lineWidth = 0.5; c.beginPath(); c.moveTo(-4.3, -0.9); c.quadraticCurveTo(-2.7, -1.9, -0.9, -0.8); c.stroke(); // the brow overhangs
       c.strokeStyle = rgba(K.light.keyCol, 0.7); c.lineWidth = 0.28; c.beginPath(); c.moveTo(-4.0, 1.2); c.quadraticCurveTo(-2.9, 2.05, -1.45, 1.55); c.stroke(); // light on the lower rim
       c.strokeStyle = rgba(K.light.keyCol, 0.4); c.lineWidth = 0.34; c.beginPath(); c.moveTo(-4.5, -1.55); c.quadraticCurveTo(-2.9, -2.45, -1.0, -1.5); c.stroke(); // and along the brow
+      if (o.asleep) { // how a thing without eyelids sleeps is its own business
+        const lid = spline([[-4.0, -0.7], [-2.6, -1.05], [-1.25, -0.7], [-1.1, 0.35], [-2.6, 1.0], [-4.0, 0.5]], true, 0.7);
+        c.fillStyle = mix(C.boneOld, K.light.shadowCol, 0.22); c.fill(lid);
+        c.strokeStyle = rgba(deep, 0.9); c.lineWidth = 0.34; c.beginPath(); c.moveTo(-4.0, 0.5); c.quadraticCurveTo(-2.6, 1.5, -1.1, 0.4); c.stroke();
+      }
       // the nose: an open pear, seen from the side
       const nose = spline([[-4.95, 1.15], [-4.3, 1.3], [-3.95, 2.25], [-4.4, 2.75], [-4.9, 2.4]], true, 0.6);
       c.fillStyle = deep; c.fill(nose);
@@ -386,7 +390,7 @@ function archerKit(ctx, K, o = {}) {
   ctx.translate(1.4, -6.2); ctx.rotate(0.5);
   const vane = spline([[0, 0], [1.4, -2.6], [2.0, -7.5], [1.0, -12.6], [0.3, -13.6], [-0.4, -11.5], [-0.9, -6.5], [-0.6, -2.2]], true, 0.6);
   paint(ctx, K, vane, {
-    col: mix(C.wood, C.bone, 0.35), box: [-1, -13.6, 2.1, 0], kind: 'soft', tex: MAT.feather, ao: 0.4,
+    col: mix(C.wood, C.bone, 0.62), box: [-1, -13.6, 2.1, 0], kind: 'soft', tex: MAT.feather, ao: 0.4, light: 1.4, shade: 0.7,
     detail: (c) => { c.strokeStyle = rgba(C.woodDark, 0.8); c.lineWidth = 0.5; for (let y = -2; y > -13; y -= 1.7) { c.beginPath(); c.moveTo(-1.2, y + 0.9); c.lineTo(2.2, y - 0.4); c.stroke(); } c.strokeStyle = rgba(C.bone, 0.9); c.lineWidth = 0.22; c.beginPath(); c.moveTo(0.2, 0); c.quadraticCurveTo(0.9, -7, 0.4, -13.2); c.stroke(); },
   });
   ctx.restore();
@@ -428,12 +432,12 @@ function armClub(ctx, K) {
   paint(ctx, K, joint, { col: K.pal.boneOld, box: [-1.3, -BONES.humerus + 0.2, 1.3, -BONES.humerus + 2.8], kind: 'ball', tex: MAT.bone, ao: 0.8 });
 }
 
-/** A longbow held at its grip (0, 0), limbs along y, belly toward -x. `pull`: how far the string is drawn back (+x). */
+/** A longbow held at its grip (0, 0), limbs along y, belly toward -x. `pullPt`: where the string is drawn back to; left out, it hangs straight. */
 function bow(ctx, K, o = {}) {
   const C = K.pal;
   const h = o.h || 19;
-  const pull = o.pullPt || [o.pull || 0, 0];
-  const bend = 4.2 + Math.max(0, pull[0]) * 0.22;
+  const bend = 4.2 + (o.pullPt ? Math.max(0, o.pullPt[0]) * 0.22 : 0);
+  const pull = o.pullPt || [bend * 0.2, 0];
   const pts = [];
   for (let i = 0; i <= 12; i++) { const t = i / 12 * 2 - 1; pts.push([-bend * (1 - t * t) + bend * 0.2, t * h]); }
   const P = new Path2D();
@@ -444,7 +448,7 @@ function bow(ctx, K, o = {}) {
   // the string, behind the stave
   const tipA = pts[0]; const tipB = pts[12];
   const S = new Path2D(); S.moveTo(tipA[0], tipA[1]); S.lineTo(pull[0], pull[1]); S.lineTo(tipB[0], tipB[1]);
-  ctx.save(); ctx.strokeStyle = rgba(mix(C.linen, K.light.shadowCol, 0.3), 0.95); ctx.lineWidth = 0.28; ctx.stroke(S); ctx.restore();
+  ctx.save(); ctx.strokeStyle = K.light.amb ? mix(C.linen, K.light.shadowCol, 0.15) : mix(C.linen, C.leatherDark, 0.7); ctx.lineWidth = 0.45; ctx.stroke(S); ctx.restore(); // light at night, dark by day
   paint(ctx, K, P, {
     col: C.yew, box: [-bend - 1, -h, 2, h], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.5, far: o.far,
     detail: (c) => { c.fillStyle = C.leatherDark; c.fillRect(-bend - 1, -2.2, 6, 4.4); if (o.mended) { c.fillStyle = C.linen; c.fillRect(-bend - 1, h * 0.42, 6, 2.2); c.strokeStyle = rgba(K.light.shadowCol, 0.6); c.lineWidth = 0.2; c.beginPath(); c.moveTo(-bend, h * 0.42 + 0.7); c.lineTo(3, h * 0.42 + 0.9); c.moveTo(-bend, h * 0.42 + 1.5); c.lineTo(3, h * 0.42 + 1.6); c.stroke(); } },
@@ -462,30 +466,48 @@ function boneArrow(ctx, K, len = 17) {
   ctx.beginPath(); ctx.moveTo(-0.6, 0); ctx.lineTo(-1.4, -1.5); ctx.lineTo(-4.4, -1.5); ctx.lineTo(-3.4, 0); ctx.lineTo(-4.4, 1.5); ctx.lineTo(-1.4, 1.5); ctx.closePath(); ctx.fill(); ctx.restore();
 }
 
+/**
+ * What is left of one, for now: its bones in a heap where it fell, about 24 units high, the skull on top having a nap.
+ * @param {object} [o] hat and weapon as in skeleton(): what it wore lies with it
+ * @param {number} [f] 0 breathing out, 1 breathing in, 2 and 3 rattling: about to get up
+ */
+export function bonePile(ctx, K, o = {}, f = 0) {
+  const up = f > 1 ? 1 : 0;
+  const j = f === 3 ? 1 : -1;
+  const at = (x, y, a, fn) => frame(ctx, [x + up * j * 0.5, y - 1.2 - up * (0.6 + 0.5 * j)], a + up * j * 3, fn);
+  at(14.5, -2.6, 86, () => longBone(ctx, K, BONES.tibia, { w: 2.0, a: 1.9, far: 0.5, seed: 8 }));
+  at(-1, -2.4, 78, () => longBone(ctx, K, BONES.femur, { w: 2.1, a: 1.6, b: 2.05, far: 0.4, seed: 7 }));
+  at(7.6, -4.6, 0, () => { ctx.scale(-1, 1); pelvis(ctx, K); });
+  if (o.weapon === 'club') at(4.5, -3.0, 108 - up * j * 4, () => club(ctx, K, { len: o.len }));
+  if (o.weapon === 'arm') at(6, -4.6, 97 - up * j * 4, () => armClub(ctx, K));
+  at(-3.4, -5.6, -72, () => ribcage(ctx, K, { cast: true }));
+  if (o.rag) at(6.2, -5.4, 62, () => { ctx.scale(0.8, 0.8); rag(ctx, K, { col: o.rag === true ? null : o.rag, seed: o.seed, sway: 0 }); });
+  at(12.8, -6.4, 58, () => longBone(ctx, K, BONES.humerus, { w: 2.1, seed: 5 }));
+  at(-9.6, -1.9, -82, () => { longBone(ctx, K, BONES.forearm, { w: 2.3, a: 1.5, split: true, seed: 2 }); frame(ctx, [0, BONES.forearm + 0.4], -8, () => hand(ctx, K, { splay: 1.4 })); });
+  at(15.6, -2.2, 0, () => foot(ctx, K));
+  // the head, on one side, on the nearest soft thing; it comes up to look round when the rest starts moving
+  frame(ctx, [-3.4 + up * j * 0.7, -13.2 - up * 2.4 - (f === 1 ? 0.3 : 0)], up ? 4 + j * 9 : -34, () => {
+    ctx.scale(BONES.skull / 4.9, BONES.skull / 4.9);
+    skull(ctx, K, { jaw: up ? 10 + j * 8 : f === 1 ? 15 : 6, crack: o.crack, gap: o.gap, seed: o.seed, asleep: !up });
+    if (o.hat === 'pan') saucepan(ctx, K);
+    else if (o.hat === 'colander') colander(ctx, K);
+  });
+}
+
 // ---- poses -----------------------------------------------------------------------------------------------------
 
 /**
  * Named poses. Each is nothing but angles (see the top of the file):
- *   lean, head, jaw; legN / legF: [thigh, shin]; armN / armF: [upper arm, forearm]; tool: weapon angle off the forearm
+ *   lean, head, jaw; legN / legF: [thigh, shin]; armN / armF: [upper arm, forearm]; tool: weapon angle off the forearm;
+ *   x: how far the hips are off the middle of the feet;
+ *   for a bow: aim (degrees its arrow points above level) and nock (true: the near hand has the string, an arrow on it)
  */
 export const POSES = {
   stand: { lean: 3, head: 0, jaw: 4, legN: [6, -4], legF: [-8, -10], armN: [12, 38], armF: [-10, 16], tool: -30 },
-  lurch: { lean: 14, head: -6, jaw: 16, legN: [34, 6], legF: [-26, -52], armN: [128, 150], armF: [44, 96], tool: -18 },
-  stride: { lean: 9, head: -3, jaw: 8, legN: [-22, -44], legF: [30, 12], armN: [140, 172], armF: [-30, 20], tool: -26 },
   swing: { lean: 20, head: 4, jaw: 22, legN: [40, 14], legF: [-30, -38], armN: [62, 96], armF: [70, 118], tool: 24 },
   wind: { lean: -4, head: -10, jaw: 12, legN: [16, -8], legF: [-18, -30], armN: [164, 206], armF: [20, 70], tool: -50 },
-  hit: { lean: -22, head: -24, jaw: 30, legN: [48, 40], legF: [10, -30], armN: [-40, 10], armF: [-70, -30], tool: -80 },
   climb: { lean: 16, head: -14, jaw: 10, legN: [10, 0], legF: [0, 0], armN: [118, 96], armF: [100, 84], tool: 0 },
-  draw: { lean: -4, head: 2, jaw: 3, legN: [14, -2], legF: [-16, -12], armN: [-96, 98], armF: [96, 98], tool: 0 },
 };
-
-/** Angles a little off a named pose, by seed: no two of a crowd stand alike. */
-export function jitter(pose, seed, amt = 7) {
-  const r = rng(seed * 7919 + 13);
-  const j = (v) => v + (r() - 0.5) * 2 * amt;
-  const p = POSES[pose] || pose;
-  return { lean: j(p.lean) * 0.8, head: j(p.head), jaw: Math.max(0, j(p.jaw)), legN: p.legN.map(j), legF: p.legF.map(j), armN: p.armN.map(j), armF: p.armF.map(j), tool: j(p.tool) };
-}
 
 /**
  * Draw a skeleton, feet on (0, 0), facing left.
@@ -521,7 +543,7 @@ export function skeleton(ctx, K, pose, o = {}) {
   const floorY = Math.max(ankleN[1], ankleF[1]);
   const low = floorY + 2.1 - (o.sunk || 0);
   ctx.save();
-  ctx.translate(0, -low);
+  ctx.translate(p.x || 0, -low);
 
   const arm = (sh, elb, wr, ang, far, holds) => {
     frame(ctx, sh, ang[0], () => longBone(ctx, K, B.humerus, { w: 2.1, far, seed: far ? 5 : 1 }));
@@ -544,16 +566,16 @@ export function skeleton(ctx, K, pose, o = {}) {
   };
 
   const hold = add(wrN, down(p.armN[1], 2.0));
+  const bowHand = add(wrF, down(p.armF[1], 2.2));
   // far side first
   if (!ownArm) {
     arm(shF, elbF, wrF, p.armF, 1, o.weapon === 'bow');
     if (o.weapon === 'bow') {
-      const bh = add(wrF, down(p.armF[1], 2.2));
-      const aim = o.aim ?? 6;
-      const dx = hold[0] - bh[0];
-      const dy = hold[1] - bh[1];
-      const pullPt = [dx * Math.cos(aim * RAD) + dy * Math.sin(aim * RAD), -dx * Math.sin(aim * RAD) + dy * Math.cos(aim * RAD)];
-      frame(ctx, bh, aim, () => bow(ctx, K, { far: 0.5, pullPt, mended: K.wear > 0.6 }));
+      const aim = p.aim || 0;
+      const dx = hold[0] - bowHand[0];
+      const dy = hold[1] - bowHand[1];
+      const pullPt = p.nock ? [dx * Math.cos(aim * RAD) + dy * Math.sin(aim * RAD), -dx * Math.sin(aim * RAD) + dy * Math.cos(aim * RAD)] : null;
+      frame(ctx, bowHand, aim, () => bow(ctx, K, { far: 0.5, pullPt, mended: K.wear > 0.6 }));
     }
   }
   leg(hipF, kneeF, ankleF, p.legF, 1);
@@ -582,12 +604,11 @@ export function skeleton(ctx, K, pose, o = {}) {
   // near arm and what it holds
   if (o.weapon === 'club') frame(ctx, hold, p.armN[1] + 180 + p.tool, () => club(ctx, K, { len: o.len }));
   if (ownArm) frame(ctx, hold, p.armN[1] + 180 + p.tool, () => armClub(ctx, K));
-  arm(shN, elbN, wrN, p.armN, 0, !!o.weapon);
+  arm(shN, elbN, wrN, p.armN, 0, o.weapon === 'bow' ? p.nock : !!o.weapon);
   if (o.weapon === 'club' || ownArm) frame(ctx, hold, p.armN[1] + 180 + p.tool, () => grip(ctx, K, 2.2, 0));
-  if (o.weapon === 'bow') { // the hand at the string, an arrow on it
-    const bowHand = add(wrF, down(p.armF[1], 2.2));
+  if (o.weapon === 'bow' && p.nock) { // the hand at the string, an arrow on it
     const a = Math.atan2(bowHand[1] - hold[1], bowHand[0] - hold[0]) / RAD + 180;
-    frame(ctx, hold, a, () => boneArrow(ctx, K, Math.hypot(bowHand[0] - hold[0], bowHand[1] - hold[1]) + 1.5));
+    frame(ctx, hold, a, () => boneArrow(ctx, K, Math.hypot(bowHand[0] - hold[0], bowHand[1] - hold[1]) + 4.5));
   }
   ctx.restore();
 }
