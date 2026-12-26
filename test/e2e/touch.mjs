@@ -145,8 +145,29 @@ async function phone(name, width, height) {
   await page.getByText('Carry on').tap();
   await wait(300);
   check(!(await page.evaluate(() => window.__bb.paused)) && await t.shown(), 'and Carry on carries on');
-  await page.setViewportSize({ width: height, height: width });
-  await wait(200);
+
+  // A phone can leave the page shifted once it has loaded, been turned or come back from the background, so that it is
+  // drawn in one place and touched in another. This browser never does it by itself, so shift the page by hand.
+  const putBack = async (happens) => {
+    await happens();
+    const shifted = await page.evaluate(() => { document.body.style.height = 'calc(100% + 60px)'; scrollTo(0, 40); return scrollY; });
+    const back = await page.waitForFunction(() => scrollY === 0, null, { timeout: 2000 }).then(() => true, () => false);
+    await page.evaluate(() => { document.body.style.height = ''; });
+    return shifted === 40 && back;
+  };
+  check(await putBack(() => page.evaluate(() => window.dispatchEvent(new Event('pageshow')))), 'a page shifted while loading is put back');
+  check(await putBack(() => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))), 'and one shifted while away');
+  check(await putBack(() => page.setViewportSize({ width: height, height: width })), 'and one shifted by turning the phone');
+  // shifted or not, it can say it is at the top, where scrolling to the top does nothing: it has to move first
+  const moves = await page.evaluate(() => {
+    const real = window.scrollTo;
+    const seen = [];
+    window.scrollTo = (x, y) => { seen.push(y); real.call(window, x, y); };
+    window.dispatchEvent(new Event('resize'));
+    window.scrollTo = real;
+    return seen;
+  });
+  check(moves.some((y) => y > 0) && moves.at(-1) === 0, 'even if it says it has not moved');
   check(await page.locator('#turn').isVisible(), 'held upright, it asks to be turned');
   check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
 }

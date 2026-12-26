@@ -118,7 +118,19 @@ const togglePause = () => {
 };
 input.setPauseHandler(togglePause);
 const touch = createTouch(document.getElementById('ui'), togglePause);
-window.addEventListener('resize', () => renderer.resize());
+
+// An iPhone can leave the page shifted after loading, turning or coming back from the background: drawn in one place,
+// touched in another. Scrolling to the top puts it right, but does nothing if the page believes it is there already,
+// so scroll away first.
+function settle() {
+  window.scrollTo(0, 1);
+  window.scrollTo(0, 0);
+  renderer.resize();
+}
+const settleTwice = () => { settle(); setTimeout(settle, 500); }; // phones can report the change before they have finished it
+window.addEventListener('resize', settleTwice);
+window.addEventListener('pageshow', settleTwice);
+document.addEventListener('visibilitychange', settleTwice);
 
 // ---- loop ----
 
