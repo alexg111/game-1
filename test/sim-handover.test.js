@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { ENEMY, FX, MISSION_STATE } from '../src/shared/contracts.js';
 import { MISSIONS } from '../src/data/missions/index.js';
 import { defaultHeroStats } from '../src/game/stats.js';
+import { hurtHero } from '../src/sim/hero-body.js';
 import { createCrew } from '../src/sim/partykit.js';
 import { partyBot } from '../src/sim/party-bot.js';
 import { testHeroStats } from '../src/sim/session.js';
@@ -22,7 +23,7 @@ function handOver(crew, to) {
   const next = crew.client(to);
   crew.host = to;
   next.events.length = 0;
-  crew.step(bots);
+  crew.step(bots, 2); // in the first it only looks round
   const before = structuredClone(next.side.horde()); // the last it has read of the other's, and what it went by
   return { before, after: structuredClone(crew.horde.debug.pub), events: next.events };
 }
@@ -42,7 +43,7 @@ function assertCarriesOn({ before, after, events }, what) {
   }
   assert.deepEqual(after.gates, before.gates, `${what}: the gates`);
   assert.deepEqual(ids(after.spawners), ids(before.spawners), `${what}: the graves, in order`);
-  after.spawners.forEach((s, i) => { assert.equal(s.dead, before.spawners[i].dead); assert.ok(s.hp <= before.spawners[i].hp + 0.06); });
+  after.spawners.forEach((s, i) => { assert.ok(s.dead || !before.spawners[i].dead, `${what}: no grave opens again`); assert.ok(s.hp <= before.spawners[i].hp + 0.06); });
   assert.deepEqual(ids(after.traps).filter((id) => !ids(before.traps).includes(id)), [], `${what}: no barrel comes back`);
   assert.deepEqual(after.shrines.map((s) => [s.id, s.gives, s.left === null]), before.shrines.map((s) => [s.id, s.gives, s.left === null]), `${what}: the shrines`);
   for (const key of ['zone', 'beat', 'state']) assert.equal(after[key], before[key], `${what}: ${key}`);
@@ -160,4 +161,32 @@ test('handover: a mission that is over stays over', () => {
   crew.run(1);
   assert.equal(crew.horde.debug.state, MISSION_STATE.COMPLETE);
   assert.equal(crew.clients[0].side.result().state, 'complete');
+});
+
+test('handover: a host who leaves while somebody is down does not lose the mission for whoever is still up', () => {
+  const crew = createCrew({ heroes: ['h1', 'h2', 'h3'].map((id) => ({ id, stats: testHeroStats('fletcher') })), quiet: true, wire: LINE });
+  const [, up, fallen] = crew.clients;
+  crew.run(0.5);
+  fallen.ctx.hero.invulnT = 0;
+  hurtHero(fallen.ctx, 1e6, fallen.ctx.hero.x - 10, 0);
+  crew.run(0.5);
+  crew.leave('h1', 'h2');
+  crew.run(0.5);
+  assert.equal(crew.horde.debug.state, MISSION_STATE.PLAYING);
+  assert.equal(up.side.result(), null);
+  crew.run(3.5, (c) => (c === up ? makeInput({ interact: true, aimX: 9999 }) : null));
+  assert.equal(fallen.ctx.hero.down, false, 'who can still be got up');
+});
+
+test('handover: whoever has been paid for is not paid for again', () => {
+  const crew = createCrew({ heroes: ['h1', 'h2'].map((id) => ({ id, stats: testHeroStats('fletcher') })), quiet: true, wire: LINE });
+  crew.run(0.3);
+  const spawn = (type, x, opts) => crew.horde.debug.spawn(type, x, 600, { inert: true, ...opts }).id;
+  const [pile, again, fresh] = [spawn(ENEMY.PILE, 900, { rewarded: false, pile: false }), spawn(ENEMY.RUSHER, 1000, { rewarded: false, pile: false }), spawn(ENEMY.RUSHER, 1100)];
+  crew.run(0.3);
+  crew.leave('h1', 'h2');
+  crew.step();
+  const { byId } = crew.horde.debug;
+  assert.deepEqual([pile, again, fresh].map((id) => byId.get(id).rewarded), [false, false, true]);
+  assert.deepEqual([again, fresh].map((id) => byId.get(id).canPile), [false, true]);
 });

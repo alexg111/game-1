@@ -142,7 +142,7 @@ const ui = createUi(document.getElementById('ui'), {
 // ---- playing together ----
 
 let going = null; // the party's run that this page is on, or is being painted for
-let lastOut = null; // the run the others were last known to be out on
+const known = new Set(); // the runs the others have been known to be out on: each is news once
 let beside = new Map(); // who is out there with us: member id -> class id
 let botWaits = false; // the bot sets off as soon as the line is up
 const party = reachable ? createParty({ me: memberId(), version, dial, clock: () => performance.now(), word: newWord, changed: partyChanged }) : null;
@@ -186,8 +186,8 @@ let strangerWas = false;
 function partyChanged() {
   const { trip, out, state } = party;
   if (trip && trip !== going) begin(trip.info.mission, trip); // somebody else set off a moment before us: with them, then
-  const fresh = out !== null && out.tag !== lastOut;
-  lastOut = out ? out.tag : null;
+  const fresh = out !== null && !known.has(out.tag);
+  if (out) known.add(out.tag);
   if (fresh && !trip && ui.screen === 'camp') startMission(out.mission);
   if (fresh && !trip && ui.screen === 'results') ui.toast(PARTY.offAgain);
   if (party.stranger && !strangerWas) ui.toast(PARTY.stranger);

@@ -37,7 +37,7 @@ const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']
  * @property {{lock:string, timeLeft:number|null, target:string|null, targetHp:number|null}} objective  the active zone's lock; targetHp stays null until the champion has appeared
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
  * @property {Object[]} spawners {id, x, y, zone, hp, max, stage, dead}
- * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, atk, burn, frost, shock, blight, barbs, shield, scale, champion, aim, cheered, bag, wound}
+ * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, atk, burn, frost, shock, blight, barbs, shield, scale, champion, aim, cheered, bag, wound, spent}; spent: it has been paid for once, and will not be again
  * @property {import('../shared/contracts.js').DeathInfo[]} deaths  rolling list
  * @property {Object[]} shots       rolling list: {seq, id, kind, x, y, vx, vy, damage, life, size, ownerId, turns}; turns: how often it comes back from the wall, never when left out
  * @property {Object[]} explosions  rolling list: {seq, x, y, r, damage, kind, element}
@@ -91,7 +91,7 @@ function spawn(H, type, x, y, opts = {}) {
   }
   e.net = {
     id: e.id, type, x, y, vx: 0, facing: -1, hp: e.hp, max: e.maxHp, state, stateT: 0, elite: e.elite, atk: 0,
-    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: e.shield, scale: 1, champion: false, aim: null, cheered: false, bag: 0, wound: 0,
+    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: e.shield, scale: 1, champion: false, aim: null, cheered: false, bag: 0, wound: 0, spent: false,
   };
   H.enemies.push(e);
   H.byId.set(e.id, e);
@@ -330,7 +330,8 @@ function stepMission(H) {
   if (H.heroes.length > 0) {
     let out = 0;
     for (const s of H.heroes) if (s.out) out++;
-    if (out === H.heroes.length) {
+    H.outT = out === H.heroes.length ? H.outT + H.dt : 0;
+    if (H.outT > H.grace) {
       H.state = MISSION_STATE.FAILED;
       H.endTime = H.t;
     }
@@ -395,6 +396,7 @@ function publish(H) {
     n.cheered = e.cheerT > 0;
     n.bag = Math.min(1, e.bag / (e.def.bag || 1));
     n.wound = e.wound;
+    n.spent = !e.rewarded;
     n.aim = e.aim; // a shooter's line of fire while it winds up and shoots, else null
     list.push(n);
   }
@@ -418,12 +420,13 @@ function addSpawner(H, zone, at) {
  * @param {number} options.seed
  * @param {HordeState|null} [options.from]  carry on from what another horde side published last, instead of from the start
  * @param {string} [options.by]  what this one is called, to tell it from that one
+ * @param {number} [options.grace]  seconds for which every hero has to be out before the mission is lost: news of one who is up again may be on its way
  * @returns {{step: (dt: number) => void, spawnEnemy: Function, spawnShot: Function, hurt: Function,
  *   setSpawning: (on: boolean) => void, debug: Object}}
  *   `step` is the simulation. The rest are hooks for tests and tools: place an enemy or a hostile shot,
  *   damage something directly, stop the director and spawners; `debug` is the side's internal state.
  */
-export function createHordeSide({ mission, endpoint, seed, from = null, by = '' }) {
+export function createHordeSide({ mission, endpoint, seed, from = null, by = '', grace = 0 }) {
   const level = createLevel(mission);
   const floors = floorsOf(mission);
   const H = {
@@ -448,6 +451,8 @@ export function createHordeSide({ mission, endpoint, seed, from = null, by = '' 
     nextShot: new Map(), // hero id -> when a shooter may next draw on that hero
     readers: new Map(), // hero id -> reader of that hero's damage reports
     applied: {}, // and how far it has got
+    grace,
+    outT: 0, // for how long every hero has been out
     deaths: createRollingList(T.link.rollWindow),
     shots: createRollingList(T.link.rollWindow),
     explosions: createRollingList(T.link.rollWindow),

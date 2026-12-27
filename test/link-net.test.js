@@ -79,13 +79,25 @@ test('net: a peer that has gone quiet for three seconds is forgotten, and welcom
   assert.equal(far.peers().get('h1').state.x, 2);
 });
 
-test('net: one who is known to have left is gone at once', () => {
+test('net: one who is known to have left is gone in a moment', () => {
   const { hubs: [a, b], step } = pair();
   a.join('h1').publish({ x: 1 });
   const far = b.join('h2');
   step(2);
   b.drop('a');
+  assert.ok(far.peers().has('h1'), 'though not before their last word has been read');
+  b.step(DT);
   assert.equal(far.peers().size, 0);
+});
+
+test('net: what one who leaves has said at the very last still counts', () => {
+  const { wire, hubs: [a, b] } = pair({ delayMs: 20, jitterMs: 100, seed: 4 });
+  const from = a.join(HORDE_PEER);
+  const to = b.join('h2');
+  for (let n = 0; n < 200; n++) { from.publish({ n }); a.step(DT); b.step(DT); wire.step(DT); }
+  for (let i = 0; i < 20; i++) wire.step(DT);
+  b.drop('a');
+  assert.ok(to.peers().get(HORDE_PEER).state.n >= 196, `${to.peers().get(HORDE_PEER).state.n}`);
 });
 
 test('net: the horde is only taken from whoever is said to run it', () => {

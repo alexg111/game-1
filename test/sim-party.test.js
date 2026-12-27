@@ -83,6 +83,21 @@ test('party: the last one left has second winds again, as if they had come alone
   assert.equal(one.ctx.hero.secondWinds, TUNING.secondWind.count - 1);
   assert.equal(one.view.hud.secondWinds, TUNING.secondWind.count - 1);
   assert.equal(other.ctx.hero.down, false);
+  assert.equal(crew.horde.debug.state, MISSION_STATE.PLAYING, 'and at no moment was it taken for lost');
+});
+
+test('party: one who is got up in the moment the other goes down has not lost the mission', () => {
+  const crew = two();
+  const [one, other] = crew.clients;
+  crew.run(0.5);
+  fell(other);
+  crew.run(0.5);
+  let ticks = 0;
+  while (other.ctx.hero.raiseT < TUNING.raise.time - DT * 1.5 && ticks++ < 600) crew.step((c) => (c === one ? hold : null));
+  fell(one); // what the horde hears of the one and of the other are not of the same moment
+  crew.run(1.5, (c) => (c === other ? hold : null));
+  assert.equal(other.ctx.hero.down, false);
+  assert.equal(crew.horde.debug.state, MISSION_STATE.PLAYING);
 });
 
 test('party: second winds are not shown while they do not count', () => {

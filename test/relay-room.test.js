@@ -129,6 +129,16 @@ test('relay: a room that has lost its memory gets it back from the first who cla
   assert.deepEqual(r.word('aaaaaaaa').in, ['bbbbbbbb', 'aaaaaaaa']);
 });
 
+test('relay: a room that has slept puts everybody back before it says a word', () => {
+  const it = createRoom();
+  const got = [];
+  const socket = (id) => ({ send: (text) => got.push([id, JSON.parse(text).all.length]), close() {} });
+  it.restore([['aaaaaaaa', socket('aaaaaaaa')], ['bbbbbbbb', socket('bbbbbbbb')], ['cccccccc', socket('cccccccc')]], 5000);
+  assert.deepEqual(got, [['aaaaaaaa', 3], ['bbbbbbbb', 3], ['cccccccc', 3]], 'one word each, and nobody missing from it');
+  it.hear('aaaaaaaa', '{"in":"run-1"}', 5001);
+  assert.equal(got.length, 6);
+});
+
 test('relay: nonsense, strangers, giants and floods go nowhere', () => {
   const r = room();
   for (const id of ['aaaaaaaa', 'bbbbbbbb']) r.enter(id);

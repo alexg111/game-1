@@ -119,7 +119,10 @@ function onDeath(ctx, death) {
 
 /** React to a newly arrived horde state: must-arrive lists, then the things that show up as differences. */
 function onHordeState(ctx, state, was) {
-  if (was && was.by !== state.by) ctx.readers = createReaders(); // another horde side has taken over, and numbers its entries from one
+  if (was && was.by !== state.by) { // another horde side, which numbers its entries from one; or one from before, back again
+    if (!ctx.readersOf.has(state.by)) ctx.readersOf.set(state.by, createReaders());
+    ctx.readers = ctx.readersOf.get(state.by);
+  } else if (!was) ctx.readersOf.set(state.by, ctx.readers);
   ctx.readers.deaths.read(state.deaths, (d) => onDeath(ctx, d));
   ctx.readers.shots.read(state.shots, (s) => addShot(ctx, s));
   ctx.readers.explosions.read(state.explosions, (e) => onExplosion(ctx, e));
@@ -261,6 +264,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     walls: wallsOf(mission, mission.zones.map((z, i) => i)),
     seen: createSeen(),
     readers: createReaders(),
+    readersOf: new Map(), // which horde side (HordeState.by) -> its readers
     reports: createRollingList(T.link.rollWindow),
     events: [],
     nextId: 1,

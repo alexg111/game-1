@@ -160,6 +160,40 @@ test('party: the same player on a second line: the first one lets go, and they d
   assert.equal(again.party.state, 'up');
   assert.equal(a.party.state, 'elsewhere');
   assert.equal(b.party.members.length, 2);
+  assert.ok(again.party.members.every((m) => m.card), 'and the second knows who everybody is');
+});
+
+test('party: whoever sets off may take their time over painting: the others wait on a line that is perfectly good', () => {
+  const w = world();
+  const [a, b] = [w.device('fletcher', { paints: 8 }), w.device('reaver', { paints: 1 })];
+  w.gather();
+  setOff(a);
+  let down = 0;
+  let alone = 0;
+  assert.ok(w.run(12, () => { if (b.party.state !== 'up') down += 1; if (b.run && b.run.session && b.run.session.horde) alone += 1; return a.run && a.run.session && a.run.session.horde; }), 'and then it begins');
+  assert.equal(down, 0);
+  assert.equal(alone, 0);
+});
+
+test('party: a line that breaks for a moment pays nobody twice', () => {
+  let cuts = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const w = world({ seed });
+    const [a, b] = [w.device('fletcher'), w.device('reaver')];
+    w.gather();
+    setOff(a, 'barrowfields-1', seed);
+    w.run(10, () => w.playing().length === 2 && a.party.members.every((m) => m.out));
+    w.run(20, () => seen(b) > 8);
+    const before = seen(b);
+    if (!w.run(20, () => seen(b) > before)) continue;
+    w.cut(b); // just after a death; it is called again at once
+    cuts += 1;
+    let own = 0; // what b's own horde decides in the meantime
+    w.run(6, () => { if (b.run.session.horde) own = b.run.session.horde.debug.counters.deaths; });
+    assert.equal(b.party.state, 'up');
+    assert.ok(seen(b) <= seen(a) + own + 1, `seed ${seed}: ${seen(b)} paid for, of ${seen(a)} and ${own}`);
+  }
+  assert.ok(cuts > 3);
 });
 
 test('party of four: one sets off, all go, they finish it, and every one of them has seen the same dead', (t) => {

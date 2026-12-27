@@ -54,6 +54,11 @@ export function createRoom() {
 
   return {
     hasSeat,
+    /** The room has slept, and these [id, socket] are still on the line: they are back before anybody is told anything. */
+    restore(lines, now) {
+      for (const [id, socket] of lines) members.set(id, { socket, heard: now, credit: BURST });
+      tell();
+    },
     /** Somebody comes in, or comes back. @returns {boolean} false when the room is full */
     enter(id, socket, now) {
       const before = members.get(id);

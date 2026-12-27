@@ -13,15 +13,16 @@ export class Room extends DurableObject {
     this.room = createRoom();
     this.lines = new Map(); // by the name of the line, since a socket is another object after the room has slept
     state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // without waking the room
-    for (const socket of state.getWebSockets()) this.seat(socket); // it has slept, with everybody still on the line
+    const sockets = state.getWebSockets();
+    if (sockets.length > 0) this.room.restore(sockets.map((socket) => this.line(socket)), Date.now()); // it has slept, with everybody still on the line
   }
 
-  /** Give whoever is on this line their seat. */
-  seat(socket) {
+  /** Whose line this is, and the line itself as room.js knows it: [id, line]. */
+  line(socket) {
     const { id, name } = socket.deserializeAttachment();
     const line = { send: (text) => socket.send(text), close: (why, text) => socket.close(why, text) };
     this.lines.set(name, line);
-    this.room.enter(id, line, Date.now());
+    return [id, line];
   }
 
   fetch(request) {
@@ -30,7 +31,7 @@ export class Room extends DurableObject {
     if (this.room.hasSeat(id)) {
       this.ctx.acceptWebSocket(ours); // which lets the room sleep while nobody says anything
       ours.serializeAttachment({ id, name: crypto.randomUUID() });
-      this.seat(ours);
+      this.room.enter(...this.line(ours), Date.now());
     } else {
       ours.accept();
       ours.close(4001, 'full');

@@ -146,6 +146,12 @@ async function people() {
   await ann.click('[data-tab="missions"]');
   check((await texts(ann, '[data-action="start-mission"]')).join() === 'Join them', 'in the camp she can see that they are still out');
   check((await state(ann)).screen === 'camp', 'and is not dragged back in');
+  await Promise.all([bob, cat].map((page) => page.evaluate(() => window.__bb.party.awake(false)))); // both look at something else for a moment
+  await until(ann, 'the others may be gone for a moment', (s) => s.out === null);
+  await Promise.all([bob, cat].map((page) => page.evaluate(() => window.__bb.party.awake(true))));
+  await until(ann, 'and be back', (s) => s.out !== null);
+  await ann.waitForTimeout(300);
+  check((await state(ann)).screen === 'camp', 'which is no reason to drag her in either');
   await shot(ann, '8-join-them');
   await ann.click('[data-action="start-mission"]');
   const back = await until(ann, 'she joins them again', (s) => s.screen === null && s.heroes.length === 3, 40000);

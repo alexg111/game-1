@@ -14,8 +14,9 @@ import { createPartySession } from '../sim/party.js';
 import { MUST_ARRIVE } from '../sim/rolling.js';
 
 const PING_MS = 5000; // after this long without a word from the relay it is asked for one,
-const DEAD_MS = 12000; // and after this long the line is taken to be dead,
-const DEAD_OUT_MS = 3000; // or this, out on a run with others, who never stop talking
+const DEAD_MS = 12000; // and after this long the line is taken to be dead;
+const PING_OUT_MS = 1000; // out on a run with others, who only stop talking while they paint, it takes a good deal less
+const DEAD_OUT_MS = 3000;
 const CALL_MS = 10000; // how long a call may take to go through
 const WAIT_MS = 10000; // how long the horde waits for whoever is on the way
 const CLAIM_MS = 1000; // between one "I am in this run" and the next, until the relay has it
@@ -65,7 +66,7 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
   const coming = new Map(); // id -> the tag of the run they have said they are on the way to
 
   const up = () => state === 'up';
-  const say = (text) => { if (up()) line.send(text); };
+  const say = (text) => { if (up() && line) line.send(text); };
   const showCard = () => { if (mine) say(`:${mine}`); };
   /** What the relay says the party is out on, if this device can go there: { mission, seed, tag }, or null. */
   function readRun() {
@@ -78,7 +79,7 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
     let mineStill = true; // an old line may have a last word yet
     const on = (fn) => (value) => { if (mineStill) fn(value); };
     const now = dial(code, me, {
-      opened: on(() => { state = 'up'; upAt = heardAt = clock(); showCard(); changed(); }),
+      opened: on(() => { state = 'up'; upAt = heardAt = clock(); showCard(); say('?'); changed(); }),
       heard: on(hear),
       ended: on((why) => { mineStill = false; line = null; lost(why); }),
     });
@@ -104,6 +105,7 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
     if (text[0] === '{') { hearWord(parse(text)); return; }
     const from = text.slice(0, ID);
     if (text[ID] === '=') { if (trip && text.startsWith(trip.info.tag, ID + 1)) trip.hub.receive(from, text.slice(ID + 1 + trip.info.tag.length)); return; }
+    if (text[ID] === '?') { showCard(); return; } // somebody has just come in, and would like to know who we are
     if (text[ID] === '!') { coming.set(from, text.slice(ID + 1)); return; }
     if (text[ID] !== ':') return;
     cards.set(from, cleanCard(parse(text.slice(ID + 1))));
@@ -116,7 +118,6 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
     if (trip && next.host !== was.host) trip.hub.flush(); // the last of the old host's: everybody has the same of it
     word = next;
     for (const id of cards.keys()) if (!word.all.includes(id)) cards.delete(id);
-    if (word.all.some((id) => id !== me && !was.all.includes(id))) showCard();
     if (trip) {
       for (const id of was.in) if (id !== me && !word.in.includes(id)) trip.hub.drop(id);
       if (word.run === trip.text) trip.known = true;
@@ -241,8 +242,10 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
       if (!line) { if (now - calledAt >= REDIAL_MS[Math.min(calls, REDIAL_MS.length) - 1]) call(); return; }
       if (!up()) { if (now - calledAt > CALL_MS) lost(); return; }
       const silent = now - heardAt;
-      if (silent > (trip && word.in.some((id) => id !== me) ? DEAD_OUT_MS : DEAD_MS)) { lost(); return; }
-      if (silent > PING_MS && now - askedAt > PING_MS) { askedAt = now; say('ping'); }
+      const out = trip !== null && word.in.some((id) => id !== me);
+      if (silent > (out ? DEAD_OUT_MS : DEAD_MS)) { lost(); return; }
+      const patience = out ? PING_OUT_MS : PING_MS;
+      if (silent > patience && now - askedAt > patience) { askedAt = now; say('ping'); }
       if (trip && awake && !word.in.includes(me) && (word.run === null || (word.run === trip.text && trip.ready)) && now - claimedAt > CLAIM_MS) claim();
     },
   };

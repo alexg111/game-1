@@ -39,7 +39,7 @@ function keep(names, unread, state) {
 export function createNetHub({ send, rateHz = 15, quietAfter = 3, mustArrive = [], runsHorde = () => true }) {
   const near = createLoopbackHub();
   const here = new Map(); // peer id -> { inbox, state }, on this device
-  const far = new Map(); // peer id -> { from, at, state, seq, read }, on others
+  const far = new Map(); // peer id -> { from, at, state, seq, read, gone }, on others
   const lines = new Map(); // device -> { waiting: [{ sent, states }], took: [{ at, by }] }: what has come from it and is not out yet, and how long the last ones took
   let now = 0;
   let seq = 0;
@@ -67,11 +67,10 @@ export function createNetHub({ send, rateHz = 15, quietAfter = 3, mustArrive = [
     return Math.min(Math.max(...by), Math.min(...by) + PATIENCE);
   }
 
-  function letOut(all = false) {
-    for (const [from, line] of lines) {
-      const wait = all ? -Infinity : pace(line);
-      while (line.waiting.length > 0 && line.waiting[0].sent + wait <= now + HAIR) show(from, line.waiting.shift().states);
-    }
+  function letOut(from, all = false) {
+    const line = lines.get(from);
+    const wait = all ? -Infinity : pace(line);
+    while (line.waiting.length > 0 && line.waiting[0].sent + wait <= now + HAIR) show(from, line.waiting.shift().states);
   }
 
   return {
@@ -106,19 +105,21 @@ export function createNetHub({ send, rateHz = 15, quietAfter = 3, mustArrive = [
         const { states: old } = waiting.shift();
         for (const id in old) if (waiting[0].states[id]) keep(mustArrive, old[id], waiting[0].states[id]); else waiting[0].states[id] = old[id];
       }
-      letOut();
+      letOut(from);
     },
 
     /** Let out whatever is waiting: from here on it is not to be measured by the same clock, or not to be believed. */
-    flush() { letOut(true); },
+    flush() { for (const from of lines.keys()) letOut(from, true); },
 
     /** Has anything come from that device lately? */
     hears: (from) => lines.has(from) && [...far.values()].some((peer) => peer.from === from),
 
-    /** That device has left, and everybody on it. */
+    /** That device has left, and everybody on it: once the last they said has been read. */
     drop(from) {
+      if (!lines.has(from)) return;
+      letOut(from, true);
       lines.delete(from);
-      for (const [id, peer] of far) if (peer.from === from) forget(id);
+      for (const peer of far.values()) if (peer.from === from) peer.gone = true;
     },
 
     step(dt) {
@@ -126,9 +127,9 @@ export function createNetHub({ send, rateHz = 15, quietAfter = 3, mustArrive = [
       near.step(dt);
       for (const [id, peer] of far) {
         peer.read = true; // both sides look once a tick, before this
-        if (now - peer.at > quietAfter) forget(id);
+        if (peer.gone || now - peer.at > quietAfter) forget(id);
       }
-      letOut();
+      for (const from of lines.keys()) letOut(from);
       credit = Math.min(1, credit + dt * rateHz);
       const news = [...here].filter(([, peer]) => peer.state !== null);
       if (credit < 1 - EPS || news.length === 0) return;
