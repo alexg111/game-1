@@ -1,0 +1,150 @@
+// The network hub: the loopback's endpoints, with some of the peers on somebody else's device.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createNetHub } from '../src/link/net.js';
+import { createWire } from '../src/link/wire.js';
+import { DT, HORDE_PEER } from '../src/shared/contracts.js';
+
+/** Two hubs on a wire: a's hero, and b's. */
+function pair(options) {
+  const wire = createWire(options);
+  const hubs = ['a', 'b'].map((name) => {
+    const hub = createNetHub({ send: (text) => wire.send(name, text) });
+    wire.connect(name, (from, text) => hub.receive(from, text));
+    return hub;
+  });
+  return { wire, hubs, step(n = 1) { for (let i = 0; i < n; i++) { for (const hub of hubs) hub.step(DT); wire.step(DT); } } };
+}
+
+test('net: peers on one device hear each other at once, every tick, as over the loopback', () => {
+  const { hubs: [a], step } = pair();
+  const hero = a.join('h1');
+  const horde = a.join(HORDE_PEER);
+  for (let n = 1; n <= 20; n++) {
+    hero.publish({ n });
+    step();
+    assert.equal(horde.peers().get('h1').state.n, n);
+  }
+});
+
+test('net: another device hears fifteen states a second, always the newest', () => {
+  const { hubs: [a, b], step } = pair();
+  const hero = a.join('h1');
+  const far = b.join('h2');
+  const heard = [];
+  let last = 0;
+  for (let n = 1; n <= 600; n++) {
+    hero.publish({ n });
+    step();
+    const got = far.peers().get('h1');
+    if (got && got.seq !== last) { heard.push(got.state.n); last = got.seq; }
+  }
+  assert.ok(heard.length >= 149 && heard.length <= 151, `about 150 in ten seconds: ${heard.length}`);
+  for (let i = 1; i < heard.length; i++) assert.equal(heard[i] - heard[i - 1], 4);
+  assert.equal(hero.peers().has('h1'), false, 'nobody hears themselves');
+});
+
+test('net: everybody on a device goes in one message, since messages are what a relay charges for', () => {
+  const { hubs: [a, b], wire, step } = pair();
+  a.join('h1').publish({ x: 1 });
+  a.join(HORDE_PEER).publish({ enemies: [] });
+  const far = b.join('h2');
+  step(2);
+  assert.equal(wire.sent, 1);
+  assert.deepEqual([...far.peers().keys()].sort(), ['h1', HORDE_PEER]);
+});
+
+test('net: whoever joins late finds what is known already, and a hub with nothing to say keeps quiet', () => {
+  const { hubs: [a, b], wire, step } = pair();
+  step(60);
+  assert.equal(wire.sent, 0);
+  a.join('h1').publish({ x: 1 });
+  b.join('h2');
+  step(2);
+  assert.deepEqual(b.join('h3').peers().get('h1').state, { x: 1 });
+});
+
+test('net: a peer that has gone quiet for three seconds is forgotten, and welcome back', () => {
+  const { hubs: [a, b], step } = pair();
+  const hero = a.join('h1');
+  const far = b.join('h2');
+  hero.publish({ x: 1 });
+  step(2);
+  step(175); // the phone is locked
+  assert.ok(far.peers().has('h1'), 'not at the first hiccup');
+  step(10);
+  assert.equal(far.peers().has('h1'), false);
+  hero.publish({ x: 2 });
+  step(5);
+  assert.equal(far.peers().get('h1').state.x, 2);
+});
+
+test('net: one who is known to have left is gone at once', () => {
+  const { hubs: [a, b], step } = pair();
+  a.join('h1').publish({ x: 1 });
+  const far = b.join('h2');
+  step(2);
+  b.drop('a');
+  assert.equal(far.peers().size, 0);
+});
+
+test('net: the horde is only taken from whoever is said to run it', () => {
+  const wire = createWire();
+  let host = 'a';
+  const [a, b, c] = ['a', 'b', 'c'].map((name) => {
+    const hub = createNetHub({ send: (text) => wire.send(name, text), runsHorde: (from) => from === host });
+    wire.connect(name, (from, text) => hub.receive(from, text));
+    return hub;
+  });
+  const step = () => { for (let i = 0; i < 5; i++) { for (const hub of [a, b, c]) hub.step(DT); wire.step(DT); } };
+  const [byA, byB, hero] = [a.join(HORDE_PEER), b.join(HORDE_PEER), b.join('h2')];
+  const far = c.join('h3');
+  const both = () => { byA.publish({ by: 'a' }); byB.publish({ by: 'b' }); hero.publish({}); step(); };
+  both();
+  assert.equal(far.peers().get(HORDE_PEER).state.by, 'a');
+  assert.ok(far.peers().has('h2'), 'the other one\'s hero is still heard');
+  host = 'b';
+  both();
+  assert.equal(far.peers().get(HORDE_PEER).state.by, 'b');
+});
+
+test('net: taking the horde over here replaces the one that was heard from there, and giving it up lets it be heard again', () => {
+  const { hubs: [a, b], step } = pair();
+  const theirs = a.join(HORDE_PEER);
+  const hero = b.join('h2');
+  for (let n = 0; n < 100; n++) { theirs.publish({ by: 'a', n }); step(); }
+  assert.equal(hero.peers().get(HORDE_PEER).state.by, 'a');
+  theirs.leave();
+  const mine = b.join(HORDE_PEER);
+  mine.publish({ by: 'b' });
+  step();
+  assert.equal(hero.peers().get(HORDE_PEER).state.by, 'b', 'at once, however many states there were before it');
+  mine.leave();
+  assert.equal(hero.peers().has(HORDE_PEER), false);
+  a.join(HORDE_PEER).publish({ by: 'a again' });
+  step(5);
+  assert.equal(hero.peers().get(HORDE_PEER).state.by, 'a again');
+});
+
+test('net: rubbish off the wire is dropped, and does no harm', () => {
+  const hub = createNetHub({ send() {} });
+  const hero = hub.join('h1');
+  for (const text of ['', 'nonsense', '[]', 'null', '7', '{"h2":null}', '{"h2":5}', '{"h1":{"x":9}}', '{"h2":{"~":1e12,"k":{},"v":{}}}']) hub.receive('z', text);
+  assert.equal(hero.peers().size, 0);
+});
+
+test('wire: the same seed gives the same deliveries; order is kept, as on a real line, whatever the jitter', () => {
+  const run = (seed) => {
+    const wire = createWire({ delayMs: 60, jitterMs: 80, loss: 0.1, seed });
+    const got = [];
+    wire.connect('a', () => {});
+    wire.connect('b', (from, text) => got.push(text));
+    for (let i = 0; i < 300; i++) { wire.send('a', String(i)); wire.step(DT); }
+    return got;
+  };
+  assert.deepEqual(run(1), run(1));
+  assert.notDeepEqual(run(1), run(2));
+  const numbers = run(3).map(Number);
+  for (let i = 1; i < numbers.length; i++) assert.ok(numbers[i] > numbers[i - 1]);
+  assert.ok(numbers.length > 220 && numbers.length < 290);
+});
