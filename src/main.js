@@ -135,7 +135,7 @@ const ui = createUi(document.getElementById('ui'), {
   get party() { return party; },
   startParty: () => joinParty(newCode()),
   joinParty,
-  leaveParty() { party.leave(); history.replaceState(null, '', pageFor(null)); },
+  leaveParty() { party.leave(); setAddress(null); },
   inviteToParty,
 });
 
@@ -147,18 +147,18 @@ let beside = new Map(); // who is out there with us: member id -> class id
 let botWaits = false; // the bot sets off as soon as the line is up
 const party = reachable ? createParty({ me: memberId(), version, dial, clock: () => performance.now(), word: newWord, changed: partyChanged }) : null;
 
-/** This page's address, as it brings somebody to a party, or to none. */
-function pageFor(code) {
+/** Have this page's address bring whoever opens it to a party, or to none: loaded again, the page comes back to it. */
+function setAddress(code) {
   const url = new URL(location.href);
   if (code) url.searchParams.set('party', code);
   else url.searchParams.delete('party');
-  return url.href;
+  try { history.replaceState(null, '', url.href); } catch { /* a page inside another page may not */ }
 }
 
 function joinParty(text) {
   const code = readCode(text);
   if (!party || !code) return false;
-  history.replaceState(null, '', pageFor(code)); // so that a page that is loaded again comes back to it
+  setAddress(code);
   party.join(code);
   return true;
 }
@@ -182,18 +182,23 @@ function showCard() {
 }
 
 let lineWas = 'off';
+let strangerWas = false;
 function partyChanged() {
   const { trip, out, state } = party;
   if (trip && trip !== going) begin(trip.info.mission, trip); // somebody else set off a moment before us: with them, then
   const fresh = out !== null && out.tag !== lastOut;
   lastOut = out ? out.tag : null;
   if (fresh && !trip && ui.screen === 'camp') startMission(out.mission);
+  if (fresh && !trip && ui.screen === 'results') ui.toast(PARTY.offAgain);
+  if (party.stranger && !strangerWas) ui.toast(PARTY.stranger);
+  strangerWas = party.stranger;
 
   if (state === 'up' && lineWas !== 'up') {
     if (botWaits) { botWaits = false; startMission(params.get('mission') || MISSION_ORDER[0]); }
     if (ui.screen === 'title') ui.toast(PARTY.invited(party.code));
     if (run && run.together && lineWas === 'down') ui.toast(PARTY.back);
   }
+  if (state !== lineWas && PARTY[state] && (state === 'full' || state === 'elsewhere')) { ui.toast(PARTY[state]); setAddress(null); }
   if (state === 'down' && lineWas === 'up' && run && run.together && beside.size > 0) ui.toast(PARTY.cutOff);
   lineWas = state;
   const now = new Map(party.members.filter((m) => trip && m.out && !m.me && m.card).map((m) => [m.id, m.card.classId]));

@@ -33,6 +33,7 @@ export const PARTY = Object.freeze({
   theyAreOut: 'They are out. You can catch them up.',
   down: 'The line is down. Trying again.',
   stranger: 'Somebody here has another version of the game. Reload the page, all of you.',
+  offAgain: 'The others are off again. Press Again, and you go with them.',
   invited: (code) => `You are in party ${code}. Press Play and meet them in the camp.`,
 
   joinThem: 'Join them',

@@ -47,6 +47,7 @@ jobs:
       - run: node test/e2e/touch.mjs
       - run: node test/e2e/pad.mjs
       - run: node test/e2e/sound.mjs
+      - run: node test/e2e/coop.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

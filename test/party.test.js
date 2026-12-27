@@ -46,6 +46,7 @@ function world({ delayMs = 40, jitterMs = 25, seed = 1 } = {}) {
 
   const w = {
     devices: [],
+    sent: () => wire.sent,
     restart() { rooms = {}; for (const line of [...lines]) line.cut(); },
     cut(d) { for (const line of [...lines]) if (line.id === d.id) line.cut(); },
     /** @param {{version?:string, paints?:number}} [more] paints: seconds it takes to paint a mission */
@@ -365,4 +366,46 @@ test('party: a run of some other version of the game is not joined, and it is sa
   assert.equal(b.party.out, null);
   assert.equal(b.party.stranger, true);
   assert.equal(a.party.stranger, true);
+
+  setOff(b); // who would rather not wait: alone, then, and without getting in anybody's way
+  w.run(6);
+  assert.notEqual(b.party.trip.info.tag, a.party.trip.info.tag);
+  assert.ok(b.run.session.horde && a.run.session.horde);
+  assert.equal(a.run.view.heroes.length, 1);
+  assert.equal(b.run.view.heroes.length, 1);
+  assert.equal(a.party.members.filter((m) => m.out).length, 1);
+
+  const c = w.device('hexer', { version: 'v2' }); // and when somebody they could go with sets off later, nobody is dragged out of what they are doing
+  a.comes = false;
+  a.party.comeBack();
+  c.party.join(CODE);
+  w.run(1);
+  const { trip } = b.party;
+  c.party.setOff({ mission: 'barrowfields-2', seed: 9 });
+  w.run(4);
+  assert.equal(b.party.trip, trip);
+});
+
+test('party: whoever is alone in the room does not talk to themselves, since a relay counts messages', () => {
+  const w = crowd(1);
+  w.gather();
+  const [a] = w.devices;
+  setOff(a);
+  w.run(4);
+  const before = w.sent();
+  w.run(10);
+  assert.ok(w.sent() - before < 12, `${w.sent() - before} messages in ten seconds`);
+});
+
+test('party: a relay that hangs up on everybody is not called again and again without a pause', () => {
+  let calls = 0;
+  let ms = 0;
+  const party = createParty({
+    me: 'aaaaaaaa', version: 'v1', clock: () => ms, word: () => 'w',
+    dial: (code, me, { opened, ended }) => { calls += 1; opened(); ended(1011); return { send() {}, hangUp() {} }; },
+  });
+  party.join(CODE);
+  for (; ms < 60000; ms += 16) party.tick();
+  assert.ok(calls < 15, `${calls} calls in a minute`);
+  assert.equal(party.state, 'down');
 });

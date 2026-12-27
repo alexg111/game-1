@@ -20,6 +20,7 @@ const CALL_MS = 10000; // how long a call may take to go through
 const WAIT_MS = 10000; // how long the horde waits for whoever is on the way
 const CLAIM_MS = 1000; // between one "I am in this run" and the next, until the relay has it
 const REDIAL_MS = [300, 1000, 2000, 4000, 8000];
+const HELD_MS = 10000; // a line that has held this long was a good one, and the next is called without a pause again
 const FULL = 4001; // why the relay ends a line: relay/room.js has 4000 as well, for a seat that is taken by the same player on another
 const ELSEWHERE = 4000;
 const ID = 8; // letters of a member's id, in front of whatever they say
@@ -50,7 +51,8 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
   let code = null;
   let state = 'off'; // 'calling' | 'up' | 'down' (and calling again) | 'full' | 'elsewhere'
   let line = null;
-  let calls = 0; // since the line was last up
+  let calls = 0; // that have come to nothing, one after another
+  let upAt = 0;
   let calledAt = 0;
   let heardAt = 0;
   let askedAt = 0;
@@ -65,10 +67,10 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
   const up = () => state === 'up';
   const say = (text) => { if (up()) line.send(text); };
   const showCard = () => { if (mine) say(`:${mine}`); };
-  /** What the relay calls the run the party is out on, read. Null when they are not, or it is none of ours. */
+  /** What the relay says the party is out on, if this device can go there: { mission, seed, tag }, or null. */
   function readRun() {
     const info = word.run === null ? null : parse(word.run);
-    return info && typeof info.mission === 'string' && Number.isInteger(info.seed) && typeof info.tag === 'string' ? info : null;
+    return info && info.version === version && typeof info.mission === 'string' && Number.isInteger(info.seed) && typeof info.tag === 'string' ? info : null;
   }
 
   function call() {
@@ -76,7 +78,7 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
     let mineStill = true; // an old line may have a last word yet
     const on = (fn) => (value) => { if (mineStill) fn(value); };
     const now = dial(code, me, {
-      opened: on(() => { state = 'up'; calls = 0; heardAt = clock(); showCard(); changed(); }),
+      opened: on(() => { state = 'up'; upAt = heardAt = clock(); showCard(); changed(); }),
       heard: on(hear),
       ended: on((why) => { mineStill = false; line = null; lost(why); }),
     });
@@ -88,7 +90,7 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
     if (line) line.hangUp();
     line = null;
     calledAt = clock();
-    calls += 1;
+    calls = up() && clock() - upAt > HELD_MS ? 1 : calls + 1;
     if (why === FULL || why === ELSEWHERE) {
       state = why === FULL ? 'full' : 'elsewhere';
       word = NOBODY;
@@ -118,7 +120,7 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
     if (trip) {
       for (const id of was.in) if (id !== me && !word.in.includes(id)) trip.hub.drop(id);
       if (word.run === trip.text) trip.known = true;
-      else if (word.run !== null && !trip.known) { // somebody else has set off a moment before: theirs it is
+      else if (readRun() && !trip.known) { // somebody else has set off a moment before: theirs it is
         trip = null;
         setOff();
       }
@@ -144,7 +146,7 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
     trip = {
       text, info, known: theirs !== null,
       ready: theirs === null, // to run the horde, should it come to that: not before it has been heard of
-      hub: createNetHub({ mustArrive: MUST_ARRIVE, send: (states) => say(`=${info.tag}${states}`), runsHorde: (from) => word.host === from }),
+      hub: createNetHub({ mustArrive: MUST_ARRIVE, send: (states) => { if (word.all.length > 1) say(`=${info.tag}${states}`); }, runsHorde: (from) => word.host === from }),
     };
     if (theirs) say(`!${info.tag}`);
     else claim();
@@ -165,8 +167,8 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
     get members() {
       return word.all.map((id) => ({ id, me: id === me, card: id === me ? cleanCard(parse(mine)) : cards.get(id) || null, out: word.in.includes(id) }));
     },
-    /** What the others are out on, for whoever could join them: { mission, seed }, or null. */
-    get out() { const info = readRun(); return info && info.version === version ? info : null; },
+    /** What the others are out on, for whoever could join them: { mission, seed, tag }, or null. */
+    get out() { return readRun(); },
     /** Is there somebody here with another version of the game? */
     get stranger() { return [...cards.values()].some((card) => card && card.version !== version); },
     /** The run this device is on, or null. */
@@ -202,6 +204,7 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
     /** The run, once it is painted: a session (sim/session.js) for one hero, with the others in it. */
     play({ mission, stats, dropRoller }) {
       const here = trip;
+      here.known = true; // from here on it is not swapped for anybody else's
       const since = clock();
       let begun = false;
       const session = createPartySession({ mission, hero: { id: `${me}${newWord()}`, stats }, hub: here.hub, dropRoller, seed: here.info.seed });

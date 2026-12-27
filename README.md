@@ -6,7 +6,7 @@ the crowd, open each gate its own way, and take whatever they drop back to camp.
 
 **Status:** a single-player slice. Three realms of five missions each, four classes (Fletcher, Reaver, Hexer and Warden), loot
 with twenty legendaries at the top of it, talents, a merchant, and saves that stay in your browser with a code to move
-them. Online co-op and more content come later.
+them. Up to four can play together online. More content comes later.
 
 ## Play
 
@@ -75,6 +75,14 @@ faces the side you aim at; on a phone it turns to meet an arrow by itself.
 Keyboard and mouse come first: press a key or move the mouse and the touch controls or the controller step aside. The
 game follows whatever was used last.
 
+### Together
+
+Press **Play together** in the camp and start a party, then send somebody the link or read them the code. Up to four can be in it, each on
+their own computer or phone. When one of you sets off, everybody goes. Everybody has their own loot, and their own save.
+
+Whoever goes down stays down until another holds F beside them for three seconds (B on a controller, Help on a phone). When all of you are
+down, that was that. There is no pausing. If somebody leaves, or their line does, the others carry on; and anybody can come back in.
+
 Mute and volume are in the camp, beside the tabs, and on the pause screen. An iPhone switched to silent may keep the game
 silent too.
 
@@ -88,6 +96,7 @@ node test/e2e/play.mjs     # the whole game in headless Chromium, played by a bo
 node test/e2e/ui-camp.mjs  # every camp screen: layout and click-through checks
 node test/e2e/touch.mjs    # the touch controls, on two sizes of phone
 node test/e2e/pad.mjs      # a controller, from the title to a fight and back
+node test/e2e/coop.mjs     # playing together: three pages from the invitation on, and a mission with four bots
 node test/e2e/sound.mjs    # every sound and a whole mission, judged by numbers, and mute and volume
 node test/e2e/render-gallery.mjs  # every piece of art, as pictures, with a draw-time check
 ```
@@ -95,6 +104,7 @@ node test/e2e/render-gallery.mjs  # every piece of art, as pictures, with a draw
 - Plain JavaScript modules, no build step, no dependencies, Canvas 2D.
 - Every picture is painted by code when the game starts: there are no image files. `docs/art/README.md` has the look.
 - Every sound is made by code too, from the recipes in `src/audio/sounds.js`: there are no audio files.
+- `node tools/serve.js` has a relay beside the game, so two windows on one machine can play together. `relay/README.md` is about the real one.
 - `docs/ARCHITECTURE.md` explains the structure. `src/shared/contracts.js` defines the shapes the modules share.
 - `docs/DECISIONS.md` and the `docs/decisions-*.md` files list judgment calls made along the way.
 
