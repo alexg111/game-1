@@ -1,6 +1,7 @@
 /* Everything here needs a finger: .bb-touch is on <html> only while the screen is being touched (touch.js). */
 .bb-touch #ui { touch-action: pan-x pan-y; } /* scroll, but never zoom */
 @media (max-height: 500px) { .bb-touch #ui .bb-app, .bb-touch #ui .bb-toasts { --u: max(0.5px, min(100vw / 1280, 100vh / 660)); } } /* the camp, shrunk to fit a phone */
+.bb-touch #ui .bb-toasts:not(.bb-app ~ *) { align-items: center; } /* out on a mission: between the stick and the buttons, not on them */
 #touch { position: fixed; inset: 0; --b: clamp(44px, 14vmin, 58px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; font: 800 12px/1.05 Grandstander, 'Trebuchet MS', sans-serif; color: #fdf2d4; }
 #touch[hidden] { display: none; }
 #touch button { position: absolute; width: var(--b); height: var(--b); padding: 0; border: 2px solid #fdf2d4d9; border-radius: 50%; background: #231a228c; color: inherit; font: inherit; touch-action: none; }

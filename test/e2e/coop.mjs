@@ -114,6 +114,12 @@ async function people() {
   let runs = [];
   for (let i = 0; i < 40 && runs.length !== 1; i++) { await ann.waitForTimeout(250); runs = (await Promise.all([ann, bob, cat].map(state))).filter((s) => s.runs); }
   check(runs.length === 1, 'and one of them runs the horde');
+  const covered = await bob.evaluate(() => {
+    window.__bb.ui.toast('The Hexer is with you.');
+    const note = document.querySelector('.bb-toast').getBoundingClientRect();
+    return [...document.querySelectorAll('#touch button')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > note.left && r.left < note.right && r.bottom > note.top && r.top < note.bottom; }).map((el) => el.textContent);
+  });
+  check(covered.length === 0, `who has come is said beside Bob's buttons, not on them (${covered.join() || 'none'})`);
   await shot(bob, '4-out-there-phone');
 
   // Bob goes down, and Ann gets him up.

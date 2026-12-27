@@ -86,8 +86,6 @@ their own computer or phone. When one of you sets off, everybody goes. Everybody
 Whoever goes down stays down until another holds F beside them for three seconds (B on a controller, Help on a phone). When all of you are
 down, that was that. There is no pausing. If somebody leaves, or their line does, the others carry on; and anybody can come back in.
 
-If the camp has no such button, nobody has put the relay up yet, which carries what the players say to each other: `relay/README.md`.
-
 ## Develop
 
 Node 22 or newer. Nothing to install for the game or its unit tests.

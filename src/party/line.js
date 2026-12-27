@@ -8,7 +8,7 @@ import { TUNING } from '../data/tuning.js';
 import { hash32 } from '../shared/rng.js';
 
 /** The relay at Cloudflare (relay/worker.js). */
-const RELAY = '';
+const RELAY = 'wss://bellbreakers-relay.bellbreakers.workers.dev';
 /** A page served from this machine has a relay beside it (tools/serve.js). */
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const ADDRESS = LOCAL ? location.origin.replace(/^http/, 'ws') : RELAY;

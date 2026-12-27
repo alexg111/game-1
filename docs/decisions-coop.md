@@ -41,5 +41,8 @@ What was measured, by stand-ins for people in plain gear of each mission's own l
   That is for the balance pass.
 - In 48 more games, players left, hid the page, fell asleep and lost the line at random, and in half of them the relay started again as well. Every game went on to its end, and in the half that could tell,
   the two who stayed all the way through had counted exactly the same dead.
+- Over the relay at Cloudflare, from a data centre: from one player to another typically 32 to 51 ms, and more than 56 in the worst 5%. The plan asks for 150 and 300. A phone's own connection comes on top, at both ends.
+  Four pages finished a mission over it and had counted the same 278 dead.
+- With four in the party each of them receives about 4 MB a minute, which somebody on mobile data may like to know.
 
 Not built, and suggestions only: a word from the relay about who else is awake in the camp, gifts between players, more health for bosses by the size of the party, a way to say "over here".

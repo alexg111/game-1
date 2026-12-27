@@ -35,8 +35,8 @@ A slice for one player, or for up to four together, playable from title to camp 
   merchant and save tabs;
 - saves in the browser, with export and import codes;
 - playing together online, each on their own device, from a link or a five-letter code (`docs/ARCHITECTURE.md`, "Playing together";
-  `docs/decisions-coop.md`). Its relay is not at Cloudflare yet. Until `RELAY` in `src/party/line.js` says where it is, the public page does
-  not mention any of it, and only a copy on one's own machine has it. Only bots have played it.
+  `docs/decisions-coop.md`). What the players say to each other goes through a relay in the owner's Cloudflare account (`relay/README.md`). Only bots have
+  played it.
 
 All art is painted by code when a mission loads, under a light the mission chooses (`decor.light`: a low afternoon sun,
 the blue hour, a night that turns into morning, lamplight underground, and the fires of the works).
@@ -73,7 +73,7 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
    tab (`docs/decisions-siege.md`), and the Foundry's own five missions have ramps, barrels, chandeliers and beds as well. Both are on `main` at the owner's word.
 12. More ways for a gate to open: "No gates. Keep it." So there are three, and that is settled (`docs/DECISIONS.md`, 134).
 13. "Can you add multiplayer to this without interfering too much with the other ongoing sessions". So it came ahead of the rest of v1. Asked how
-   players should reach each other, the owner chose **a relay at Cloudflare**. Built (`docs/decisions-coop.md`); the relay is still to be put there.
+   players should reach each other, the owner chose **a relay at Cloudflare**. Built, and the relay is up (`docs/decisions-coop.md`).
 
 ## Next steps, in order
 
@@ -96,8 +96,7 @@ plan doc's Build briefs tab.
    Should there be a fifth realm, it gets its tiers by itself, and `git show --stat` of the commits that added the Long Siege says what one is made of: data,
    a boss, figures, a place, a light, lines, a picture for the camp and sounds, nearly all of it rows in tables.
 4. The balance pass, once all the missions and tiers are there: by end game any primary weapon should be a fair choice.
-5. Online co-op (Brief 5) wants three more things: the relay at Cloudflare (`relay/README.md`), the delay measured over it, and a mission
-   finished by two people on different networks.
+5. Online co-op (Brief 5) wants one more thing: a mission finished by two people on different networks.
 
 ## For the balance pass
 
@@ -161,7 +160,8 @@ nobody ever down). They are not equal, and all of it is too easy:
   feels, or for how a kind of weapon works, never for what is drawn or written.
 - A new layout uses the pieces in `src/data/missions/terrain.js`; `test/sim-missions-ground.test.js` says what they may do. Look at it in the game before
   believing it.
-- Run `touch.mjs` with nothing beside it: on a machine with four cores its phones time out while a mission is being painted.
+- Run `touch.mjs` with nothing beside it: on a machine with four cores its phones time out while a mission is being painted. `pad.mjs` can fail beside others too, where it presses
+  a button twice in quick succession.
 - `node tools/measure-campaign.mjs` also says what became of the shrines, keys, chests and thieves. To compare one mission before and
   after a change, give both the same character: over a campaign, whoever loses a mission more often comes to the next one stronger.
 - A new primary has to play like no other of its class: `test/game-data.test.js` checks. `node tools/measure-weapons.mjs`
@@ -183,8 +183,7 @@ nobody ever down). They are not equal, and all of it is too easy:
 ## Waiting on the owner
 
 - `CLAUDE.md` links to the private plan doc. Only the owner can open it, but the address is visible here.
-- The relay for playing together, which goes into their Cloudflare account. A session can put it there once they have connected Cloudflare among their
-  connectors on claude.ai, with leave to write Workers scripts; by hand it is one command (`relay/README.md`). After that, a mission with a friend on another network.
+- Playing together: a mission with a friend on another network.
 - Whose level the enemies go by when a party plays a harder tier. It is whoever sets off (`docs/decisions-coop.md`, 19).
 - The final name is still to decide (see the plan).
 - What a person makes of Deepwarren, of the Foundry and of the Long Siege, on a phone above all, and of the harder tiers.
