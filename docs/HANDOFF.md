@@ -19,7 +19,7 @@ A single-player slice, playable from title to camp and back, all of it in the lo
   tower (`docs/DECISIONS.md`, 121 to 134). It is on `main` at the owner's word, and only bots have played it;
 - the Long Siege, the fourth realm: five more, opened by the Foundry's clapper, against an army that has been outside a castle for eleven
   years and was never told to stop. Some of them carry doors, the cooks throw bread over things, and the Bellfounder himself is at the top of the keep
-  (`docs/decisions-siege.md`). It is on a branch until the owner says otherwise, and only bots have played it;
+  (`docs/decisions-siege.md`). It is on `main` at the owner's word, and only bots have played it;
 - three difficulty tiers for every realm: breaking its bell opens the next. Enemies a few levels above whoever is going, who hit harder, more elites with two
   modifiers each, and better odds of something rare (`docs/decisions-tiers.md`). They are on `main` at the owner's word, and only bots have played them;
 - shrines that bless for 20 seconds, chests that want a key, and two more kinds of trouble: a parish clerk who has the others
@@ -67,7 +67,7 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
 11. "We need to add more varied enemies and levels. Add ramps and other world interactions. Make the arenas more interesting." The second
    half is done for the ten missions there were (`docs/decisions-ground.md`) and is on `main` at the owner's word; only bots have played it.
    Asked where new levels should go, the owner chose **a fourth realm**. It is built to Brief 4a in the plan doc's Build briefs
-   tab (`docs/decisions-siege.md`), and the Foundry's own five missions have ramps, barrels, chandeliers and beds as well. Neither is on `main` yet.
+   tab (`docs/decisions-siege.md`), and the Foundry's own five missions have ramps, barrels, chandeliers and beds as well. Both are on `main` at the owner's word.
 12. More ways for a gate to open: "No gates. Keep it." So there are three, and that is settled (`docs/DECISIONS.md`, 134).
 
 ## Next steps, in order
@@ -175,4 +175,4 @@ nobody ever down). They are not equal, and all of it is too easy:
 - `CLAUDE.md` links to the private plan doc. Only the owner can open it, but the address is visible here.
 - The co-op connection and the final name are still to decide (see the plan).
 - What a person makes of Deepwarren, of the Foundry and of the Long Siege, on a phone above all, and of the harder tiers.
-- Whether the level cap stays at 30 (`docs/decisions-tiers.md`, 3).
+- The level cap: it is 30, and heroes leave the Long Siege at about 29 (`docs/decisions-tiers.md`, 3).
