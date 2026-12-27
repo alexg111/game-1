@@ -48,6 +48,18 @@ test('tower: the horde arrives on the floor of its encounter, and whoever is lef
   assert.ok(rig.H.spawners[1].alive <= SPAWNER.maxAlive);
 });
 
+test('tower: the floor below is forgotten where the storeys are lower, too', () => {
+  const up = 600 - 480;
+  const mission = tower([zone(600, { hatch: up }), zone(up, { lock: { type: 'holdout', seconds: 60 } })], { platforms: [ledge(0, up, W)] });
+  const rig = createRig({ mission, stats: tank() });
+  rig.place(700, up);
+  const left = rig.spawn('rusher', 1400, 600);
+  const near = rig.spawn('rusher', 1400, up);
+  rig.run(0.2);
+  assert.equal(rig.enemy(left), null);
+  assert.ok(rig.enemy(near));
+});
+
 test('tower: a holdout starts, and a champion appears, when a hero sets foot on that floor and not before', () => {
   const rig = createRig({ mission: tower([zone(600), zone(0, { lock: { type: 'holdout', seconds: 5 } })]), stats: tank() });
   rig.run(1, () => { rig.place(1200, 600); return null; });

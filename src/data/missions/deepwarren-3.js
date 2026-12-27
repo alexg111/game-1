@@ -107,6 +107,6 @@ export default {
   chests: [{ x: 8700, y: TIER1 }],
   start: { x: 150 },
   end: { x: 12800 },
-  stars: [3400, 6800, 11000],
+  stars: [3400, 6800, 11000], // of the 11,300 gold a person's stand-in collects (median)
   decor: { theme: 'warren', seed: 86, light: LIGHT.LAMPLIGHT },
 };

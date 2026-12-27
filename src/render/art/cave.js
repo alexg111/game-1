@@ -83,7 +83,7 @@ export function floorTile(ctx, K, v) {
 // ---- overhead ----------------------------------------------------------------------------------------------------
 
 /** A piece of the roof: how far apart they are laid, how far each overlaps the last, its reach above and below the line, how many there are. */
-export const ROOF_TILE = Object.freeze({ step: 520, seam: 44, up: 210, down: 64, kinds: 4 });
+export const ROOF_TILE = Object.freeze({ step: 520, seam: 44, up: 210, down: 80, kinds: 4 });
 
 /** Piece number v of the rock overhead; its underside is at y = 0, more or less, and things hang from it. */
 export function roofTile(ctx, K, v) {

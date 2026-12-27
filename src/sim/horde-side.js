@@ -6,6 +6,7 @@ import { BEAT, BLESSING, ELEMENT, ELITE_MOD, ENEMY, HORDE_PEER, MISSION_STATE } 
 import { circleHitsFeetBox } from '../shared/math.js';
 import { createRng, hash32 } from '../shared/rng.js';
 import { enemyDamageScale, enemyHealthScale } from '../shared/scaling.js';
+import { floorsOf, isTower } from '../shared/view.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMIES, FACTIONS, SPAWNER } from '../data/enemies.js';
 import { createLevel } from './level.js';
@@ -282,13 +283,13 @@ function layToRest(H) {
   sweep(H);
 }
 
-/** In a tower: whoever is a storey or more below every hero has lost them for good, and stops taking up room in the crowd. */
+/** In a tower: whoever is a storey below every hero has lost them for good, and stops taking up room in the crowd. */
 function forgetBelow(H) {
   if (H.living.length === 0) return;
   let lowest = -Infinity;
   for (const s of H.living) lowest = Math.max(lowest, s.y);
   for (const e of H.enemies) {
-    if (e.dead || e.champion || e.y < lowest + T.tower.forget) continue;
+    if (e.dead || e.champion || e.y < lowest + H.storey - T.tower.forget) continue;
     e.dead = true;
     H.anyDead = true;
     leaveCount(H, e);
@@ -405,8 +406,10 @@ function addSpawner(H, zone, at) {
  */
 export function createHordeSide({ mission, endpoint, seed }) {
   const level = createLevel(mission);
+  const floors = floorsOf(mission);
   const H = {
     mission, level, endpoint,
+    storey: isTower(mission) ? floors[0] - floors[1] : 0, // how high the floors of a tower are, from one to the next
     faction: FACTIONS[mission.faction] || {}, // who they are: what they are weak to, what they throw, and their twist
     rng: createRng(hash32(seed, HORDE_PEER)),
     t: 0,
@@ -511,7 +514,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
       for (let i = 0; i < enemies.length; i++) if (!enemies[i].dead) stepEnemy(H, enemies[i]);
       if (H.hazards.length > 0) stepHazards(H);
       for (const s of H.shrines) if (s.left > 0) s.left = Math.max(0, s.left - dt);
-      if (mission.zones[0].floor !== undefined) forgetBelow(H);
+      if (H.storey) forgetBelow(H);
       sweep(H);
       stepMission(H);
     }

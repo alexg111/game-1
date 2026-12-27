@@ -145,7 +145,7 @@ export const TUNING = Object.freeze({
   }),
   tower: Object.freeze({
     hatch: 24, // how thick a closed hatch is
-    forget: 560, // an enemy this far below the lowest hero is out of the fight: it would only take up room in the crowd
+    forget: 40, // an enemy within this many px of a whole storey below the lowest hero is out of the fight: it would only take up room in the crowd
   }),
   slay: Object.freeze({
     fromEnd: 160, // the champion appears this far short of the zone's gate

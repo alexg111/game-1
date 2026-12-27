@@ -4,7 +4,7 @@
 //
 // It starts `node tools/serve.js <port>` itself, opens tools/gallery.html in headless Chromium at 1280 x 720 with
 // a device scale factor of 1, saves PNGs to test/e2e/out/, checks the portraits (src/render/portrait.js), measures
-// the average time of renderer.draw over the crowd scene (150 enemies, about 200 projectiles and shots, effects),
+// the average time of renderer.draw over the crowd scene (150 enemies, about 200 projectiles and shots, effects), above and below ground,
 // stops the server it started, and exits non-zero on any page error, failed check, or an average above the budget.
 //
 // Not a node:test file on purpose: `npm test` runs test/*.test.js and stays browser-free.
@@ -51,6 +51,7 @@ async function pickPort() {
 // name of the PNG -> gallery query. `frame` steps the scene deterministically, so these pictures are repeatable.
 const SHOTS = [
   ['crowd', 'scene=crowd&frame=75'],
+  ['crowd-burrow', 'scene=burrow&frame=75'],
   ['mockup', 'scene=mockup&frame=40'],
   ['mockup-dawn', 'scene=mockup&frame=40&light=dawn'],
   ['closeups-1-enemies', 'scene=closeups&page=0&frame=20'],
@@ -64,9 +65,14 @@ const SHOTS = [
   ['closeups-9-champions-shields-aim', 'scene=closeups&page=8&frame=20'],
   ['closeups-11-parish-shrines-chests', 'scene=closeups&page=10&frame=20'],
   ['closeups-11-dusk', 'scene=closeups&page=10&frame=20&light=blueHour'],
+  ['closeups-12-warren-folk', 'scene=closeups&page=11&frame=20'],
+  ['closeups-13-pit-boss-tunnels', 'scene=closeups&page=12&frame=20'],
   ['belfry-1', 'scene=belfry&page=0&frame=30'],
   ['belfry-2-sexton', 'scene=belfry&page=1&frame=30'],
   ['belfry-3-bell', 'scene=belfry&page=2&frame=30'],
+  ['belfry-4-shaft', 'scene=belfry&page=3&frame=30'],
+  ['belfry-5-pit-boss', 'scene=belfry&page=4&frame=30'],
+  ['belfry-6-shaft-bell', 'scene=belfry&page=5&frame=30'],
   ['fx-1', 'scene=fx&page=0&frame=98'],
   ['fx-2', 'scene=fx&page=1&frame=100'],
   ['fx-3', 'scene=fx&page=2&frame=95'],
@@ -74,6 +80,7 @@ const SHOTS = [
   ['fx-5', 'scene=fx&page=4&frame=98'],
   ['fx-6-legendaries', 'scene=fx&page=5&frame=98'],
   ['fx-7-thieves-clerks-shrines', 'scene=fx&page=6&frame=98'],
+  ['fx-8-warren-folk', 'scene=fx&page=7&frame=98'],
   ['hud-01-fresh', 'scene=hud&frame=80'],
   ['hud-02-graves-toll', 'scene=hud&from=130&frame=230'],
   ['hud-03-holdout', 'scene=hud&from=280&frame=380'],
@@ -91,7 +98,7 @@ const SHOTS = [
 // The same scenes with every ViewState deep-frozen: any write to the input throws.
 const FROZEN = [
   'scene=crowd&frame=45&freeze=1', 'scene=mockup&frame=35&freeze=1', 'scene=fx&frame=120&freeze=1', 'scene=fx&page=2&frame=100&freeze=1',
-  'scene=hud&frame=1499&freeze=1',
+  'scene=hud&frame=1499&freeze=1', 'scene=burrow&frame=45&freeze=1', 'scene=belfry&page=4&frame=60&freeze=1',
 ];
 
 mkdirSync(outDir, { recursive: true });
@@ -197,22 +204,24 @@ try {
   }
 
   // Draw time. The machine may be busy with other work, so an over-budget run gets one second chance.
-  console.log(`draw time, crowd scene, ${frames} frames at 1280 x 720 (budget: ${budgetMs} ms average; load average ${os.loadavg()[0].toFixed(1)} on ${os.cpus().length} cores)`);
-  let best = null;
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    const page = await open(`scene=crowd&perf=${frames}`);
-    const perf = await page.evaluate(() => window.__gallery.perf);
-    await page.close();
-    if (!perf) { fail('the perf run reported nothing'); break; }
-    console.log(`  run ${attempt}: average ${perf.avgMs.toFixed(2)} ms, median ${perf.medianMs.toFixed(2)} ms, 95th percentile ${perf.p95Ms.toFixed(2)} ms, max ${perf.maxMs.toFixed(2)} ms`
-      + `; ${perf.enemies} enemies, ${perf.projectiles} projectiles and shots; ${perf.avgFrameGapMs.toFixed(1)} ms between frames`);
-    if (!best || perf.avgMs < best.avgMs) best = perf;
-    if (perf.avgMs <= budgetMs) break;
-  }
-  if (best) {
-    console.log(`average draw time: ${best.avgMs.toFixed(2)} ms`);
-    if (best.avgMs > budgetMs) fail(`average draw time ${best.avgMs.toFixed(2)} ms is over the ${budgetMs} ms budget`);
-    if (best.enemies < 150 || best.projectiles < 180) fail(`the crowd scene is lighter than it should be: ${best.enemies} enemies, ${best.projectiles} projectiles`);
+  for (const scene of ['crowd', 'burrow']) {
+    console.log(`draw time, ${scene} scene, ${frames} frames at 1280 x 720 (budget: ${budgetMs} ms average; load average ${os.loadavg()[0].toFixed(1)} on ${os.cpus().length} cores)`);
+    let best = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const page = await open(`scene=${scene}&perf=${frames}`);
+      const perf = await page.evaluate(() => window.__gallery.perf);
+      await page.close();
+      if (!perf) { fail('the perf run reported nothing'); break; }
+      console.log(`  run ${attempt}: average ${perf.avgMs.toFixed(2)} ms, median ${perf.medianMs.toFixed(2)} ms, 95th percentile ${perf.p95Ms.toFixed(2)} ms, max ${perf.maxMs.toFixed(2)} ms`
+        + `; ${perf.enemies} enemies, ${perf.projectiles} projectiles and shots; ${perf.avgFrameGapMs.toFixed(1)} ms between frames`);
+      if (!best || perf.avgMs < best.avgMs) best = perf;
+      if (perf.avgMs <= budgetMs) break;
+    }
+    if (best) {
+      console.log(`average draw time: ${best.avgMs.toFixed(2)} ms`);
+      if (best.avgMs > budgetMs) fail(`average draw time ${best.avgMs.toFixed(2)} ms is over the ${budgetMs} ms budget`);
+      if (best.enemies < 150 || best.projectiles < 180) fail(`the ${scene} scene is lighter than it should be: ${best.enemies} enemies, ${best.projectiles} projectiles`);
+    }
   }
 } catch (e) {
   fail(`the check itself broke: ${e && e.stack ? e.stack : e}`);
