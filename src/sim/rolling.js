@@ -33,9 +33,8 @@ export function createRollingList(span) {
   };
 }
 
-/** Receiver half: `read(list, fn)` calls fn once for every entry not seen before, in order. */
-export function createRollingReader() {
-  let last = 0;
+/** Receiver half: `read(list, fn)` calls fn once for every entry not seen before, in order. `last`: what somebody else has read already. */
+export function createRollingReader(last = 0) {
   return {
     read(list, fn) {
       if (!list) return;

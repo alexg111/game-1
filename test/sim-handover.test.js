@@ -1,0 +1,162 @@
+// The horde carries on when the device that ran it is gone: another takes it over from the last state it heard.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ENEMY, FX, MISSION_STATE } from '../src/shared/contracts.js';
+import { MISSIONS } from '../src/data/missions/index.js';
+import { defaultHeroStats } from '../src/game/stats.js';
+import { createCrew } from '../src/sim/partykit.js';
+import { partyBot } from '../src/sim/party-bot.js';
+import { testHeroStats } from '../src/sim/session.js';
+import { arenaMission, flatMission, makeInput } from '../src/sim/testkit.js';
+
+const LINE = { delayMs: 60, jitterMs: 30 };
+const pair = (id, more = {}) => {
+  const mission = MISSIONS[id];
+  return createCrew({ mission, wire: LINE, heroes: ['fletcher', 'warden'].map((classId, i) => ({ id: `h${i + 1}`, stats: defaultHeroStats(classId, mission.level + 2) })), ...more });
+};
+const bots = (c) => partyBot(c.view, c.stats);
+const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a} and ${b}`);
+
+/** Whoever has it gives the horde up; the other takes it. What it was as last heard, and what it is one tick later. */
+function handOver(crew, to) {
+  const next = crew.client(to);
+  const before = structuredClone(next.side.horde());
+  crew.host = to;
+  next.events.length = 0;
+  crew.step(bots);
+  return { before, after: structuredClone(crew.horde.debug.pub), events: next.events };
+}
+
+/** The horde after a handover is the horde before it, a tick on. */
+function assertCarriesOn({ before, after, events }, what) {
+  const ids = (list) => list.map((e) => e.id);
+  const still = after.enemies.filter((e) => ids(before.enemies).includes(e.id));
+  assert.ok(still.length >= before.enemies.length - after.deaths.length, `${what}: everybody is still there`);
+  for (const e of still) {
+    const was = before.enemies.find((o) => o.id === e.id);
+    for (const key of ['type', 'elite', 'champion', 'scale', 'atk']) assert.equal(e[key], was[key], `${what}: ${was.type}'s ${key}`);
+    near(e.max, was.max, 0.06, `${what}: full health`);
+    near(e.x, was.x, 14, `${what}: ${was.type} in state ${was.state} has not jumped`);
+    assert.ok(e.hp <= was.hp + 0.06, `${what}: nobody got better`);
+  }
+  assert.deepEqual(after.gates, before.gates, `${what}: the gates`);
+  assert.deepEqual(ids(after.spawners), ids(before.spawners), `${what}: the graves, in order`);
+  after.spawners.forEach((s, i) => { assert.equal(s.dead, before.spawners[i].dead); assert.ok(s.hp <= before.spawners[i].hp + 0.06); });
+  assert.deepEqual(ids(after.traps).filter((id) => !ids(before.traps).includes(id)), [], `${what}: no barrel comes back`);
+  assert.deepEqual(after.shrines.map((s) => [s.id, s.gives, s.left === null]), before.shrines.map((s) => [s.id, s.gives, s.left === null]), `${what}: the shrines`);
+  for (const key of ['zone', 'beat', 'state']) assert.equal(after[key], before[key], `${what}: ${key}`);
+  near(after.time, before.time, 0.06, `${what}: the clock`);
+  assert.equal(after.objective.lock, before.objective.lock);
+  if (before.objective.timeLeft !== null) near(after.objective.timeLeft, before.objective.timeLeft, 0.06, `${what}: how long is left`);
+  if (before.tollIn !== null) near(after.tollIn, before.tollIn, 0.06, `${what}: the next Toll`);
+  assert.equal(events.filter((e) => e.type === FX.SPAWN).length, 0, `${what}: nobody climbs out of the ground a second time`);
+}
+
+test('handover: every few seconds of every type of mission, the horde goes on as it was', () => {
+  for (const id of ['barrowfields-1', 'barrowfields-4', 'deepwarren-2', 'deepwarren-5']) {
+    const crew = pair(id);
+    let n = 0;
+    for (; n < 14 && crew.horde.debug.state === MISSION_STATE.PLAYING; n++) {
+      crew.run(6 + (n % 3), bots);
+      if (crew.horde.debug.state !== MISSION_STATE.PLAYING) break;
+      assertCarriesOn(handOver(crew, crew.host === 'h1' ? 'h2' : 'h1'), `${id} at ${Math.round(crew.ticks / 60)} s`);
+    }
+    assert.ok(n >= 10, `${id} lasted ${n} handovers`);
+  }
+});
+
+for (const [id, seed] of [['barrowfields-1', 2], ['barrowfields-4', 3], ['barrowfields-5', 4], ['deepwarren-5', 5]]) {
+  test(`handover: ${id} is finished by two who swap the horde every 20 seconds`, (t) => {
+    const crew = pair(id, { seed });
+    let swaps = 0;
+    const phases = new Set();
+    for (let s = 0; s < 14 * 60 && crew.clients.some((c) => !c.side.result()); s++) {
+      crew.run(1, bots);
+      for (const e of crew.clients[0].view.enemies) if (e.type === ENEMY.SEXTON || e.type === ENEMY.PITBOSS) phases.add(crew.horde.debug.zones[crew.horde.debug.zone].phase);
+      if (s % 20 !== 19 || crew.horde.debug.state !== MISSION_STATE.PLAYING) continue;
+      crew.host = crew.host === 'h1' ? 'h2' : 'h1';
+      swaps += 1;
+    }
+    crew.run(2, bots);
+    const [one, other] = crew.clients.map((c) => c.side.result());
+    t.diagnostic(`${id}: ${one.state} in ${(one.time / 60).toFixed(1)} min with ${swaps} swaps; deaths seen ${crew.clients.map((c) => c.ctx.totals.deathsSeen).join(' and ')}; kills ${one.kills} and ${other.kills}`);
+    assert.equal(one.state, 'complete');
+    assert.equal(other.state, 'complete');
+    // whoever has it sees a death at once, and the other a moment later: what was decided in the moment before a swap only one of them knows
+    near(crew.clients[0].ctx.totals.deathsSeen, crew.clients[1].ctx.totals.deathsSeen, swaps, 'and they saw much the same deaths');
+    assert.ok(swaps > 5);
+    if (MISSIONS[id].type === 'belfry') assert.deepEqual([...phases].sort(), [0, 1, 2], 'through every phase of its keeper');
+  });
+}
+
+test('handover: every report counts once, whoever was in charge when it arrived', () => {
+  const crew = createCrew({ heroes: ['h1', 'h2'].map((id) => ({ id, stats: testHeroStats('fletcher') })), quiet: true, wire: LINE });
+  const [one, other] = crew.clients;
+  crew.run(0.3);
+  const id = crew.horde.spawnEnemy(ENEMY.BRUTE, 900, 600, { inert: true, hp: 100000 });
+  crew.run(0.3);
+  const shoot = (c) => (c === other ? makeInput({ fire: true, aimX: 900, aimY: 540 }) : null);
+  for (let i = 0; i < 6; i++) {
+    crew.run(1.5, shoot);
+    crew.host = crew.host === 'h1' ? 'h2' : 'h1';
+  }
+  crew.run(1);
+  const reports = other.ctx.reports.seq;
+  const e = crew.horde.debug.byId.get(id);
+  const each = (100000 - e.hp) / reports;
+  const { damage } = other.stats.primary;
+  assert.ok(reports > 20);
+  near(each, damage * (1 - e.def.toughness), damage * 0.35, 'what each of them did, critical hits and all');
+  assert.equal(crew.horde.debug.pub.applied.h2, reports, 'and the last is in');
+  assert.equal(one.ctx.reports.seq, 0);
+});
+
+test('handover: a swing that has been seen is not seen again', () => {
+  const crew = createCrew({ heroes: ['h1', 'h2'].map((id) => ({ id, stats: { ...testHeroStats('fletcher'), maxHealth: 1e6 } })), quiet: true, wire: LINE });
+  crew.run(0.3);
+  crew.horde.spawnEnemy(ENEMY.RUSHER, 440, 600, { hp: 1e6 });
+  crew.run(3);
+  const [one, other] = crew.clients;
+  const before = [one, other].map((c) => c.ctx.totals.hurtBy.rusher || 0);
+  assert.ok(before[0] + before[1] > 0, 'it swings');
+  const wire = other.side.horde().enemies[0];
+  crew.host = 'h2';
+  crew.step();
+  assert.equal(crew.horde.debug.enemies[0].atk, wire.atk);
+});
+
+test('handover: whoever takes over without ever having heard of a horde starts one', () => {
+  const crew = createCrew({ mission: arenaMission(), heroes: [{ id: 'h1', stats: testHeroStats('fletcher') }], wire: LINE });
+  const late = crew.join({ id: 'h2', stats: testHeroStats('fletcher') });
+  crew.leave('h1', 'h2');
+  crew.start(late);
+  crew.run(1);
+  assert.equal(late.view.spawners.length, 1);
+  assert.equal(crew.horde.debug.state, MISSION_STATE.PLAYING);
+});
+
+test('handover: the one who had it and is back follows the one who has it now', () => {
+  const crew = createCrew({ mission: arenaMission(), heroes: ['h1', 'h2'].map((id) => ({ id, stats: { ...testHeroStats('fletcher'), maxHealth: 1e6 } })), wire: LINE });
+  crew.run(4);
+  crew.host = 'h2';
+  crew.run(4, (c) => makeInput({ fire: true, aimX: c.ctx.hero.x + 200, aimY: 560 }));
+  const [one, other] = crew.clients;
+  assert.equal(one.session.horde, null);
+  assert.ok(other.session.horde);
+  assert.ok(one.view.enemies.length > 0);
+  crew.run(0.5);
+  assert.equal(one.view.enemies.length, other.view.enemies.length);
+  assert.equal(one.ctx.totals.deathsSeen, other.ctx.totals.deathsSeen);
+});
+
+test('handover: a mission that is over stays over', () => {
+  const crew = createCrew({ mission: flatMission(), heroes: ['h1', 'h2'].map((id) => ({ id, stats: testHeroStats('fletcher') })), wire: LINE });
+  crew.run(0.3);
+  crew.clients[1].ctx.hero.x = 5790;
+  crew.run(1, (c) => (c.id === 'h2' ? makeInput({ moveX: 1, aimX: 9999 }) : null));
+  assert.equal(crew.horde.debug.state, MISSION_STATE.COMPLETE);
+  crew.leave('h1', 'h2');
+  crew.run(1);
+  assert.equal(crew.horde.debug.state, MISSION_STATE.COMPLETE);
+  assert.equal(crew.clients[0].side.result().state, 'complete');
+});

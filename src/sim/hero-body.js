@@ -8,6 +8,7 @@ import { moveBody, standY } from './level.js';
 import { emit } from './fx.js';
 import { blastAt, blowOf } from './hero-damage.js';
 import { fervorHit } from './fervor.js';
+import { inCompany, raised } from './company.js';
 
 const T = TUNING;
 
@@ -27,7 +28,7 @@ export function createHero(stats, mission, level) {
     move: null, // a dash, slide, air dash or dive in progress: { kind, t, time, dir, speed }
     dodgeCd: 0, airDashUsed: false, slamming: false, gliding: false,
     sprintT: 0, hoverT: 0, updraftAt: 0, fromY: 0, stomps: 0,
-    invulnT: 0, down: false, downT: 0, out: false, secondWinds: T.secondWind.count,
+    invulnT: 0, down: false, downT: 0, raiseT: 0, out: false, secondWinds: T.secondWind.count,
     anim: 'idle', animT: 0,
   };
 }
@@ -138,13 +139,15 @@ function stepDown(ctx) {
   h.vx = approach(h.vx, 0, T.hero.accelGround * dt);
   h.vy = Math.min(h.vy + T.gravity * dt, T.hero.maxFall);
   moveBody(ctx.level, h, dt, ctx.walls);
-  if (!h.out && h.downT >= T.secondWind.delay) {
-    h.secondWinds -= 1;
-    h.down = false;
-    h.hp = h.maxHp * T.secondWind.healthPct;
-    h.invulnT = T.secondWind.immune;
-    emit(ctx, FX.REVIVE, h.x, h.y, { hero: ctx.heroId, value: h.hp });
-  }
+  const company = inCompany(ctx); // then it is for the others to do
+  if (ctx.party) h.out = company || h.secondWinds <= 0; // company comes and goes
+  if (company ? !raised(ctx) : h.out || h.downT < T.secondWind.delay) return;
+  if (!company) h.secondWinds -= 1;
+  h.down = false;
+  h.out = false;
+  h.hp = h.maxHp * T.secondWind.healthPct;
+  h.invulnT = T.secondWind.immune;
+  emit(ctx, FX.REVIVE, h.x, h.y, { hero: ctx.heroId, value: h.hp });
 }
 
 /**
@@ -351,6 +354,7 @@ export function hurtHero(ctx, amount, fromX, knock = T.hero.hurtKnockX) {
     h.hp = 0;
     h.down = true;
     h.downT = 0;
+    h.raiseT = 0;
     h.out = h.secondWinds <= 0;
     ctx.totals.downs += 1;
     emit(ctx, FX.HERO_DOWN, h.x, h.y, { hero: ctx.heroId });

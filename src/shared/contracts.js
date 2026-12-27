@@ -59,7 +59,7 @@ export const FX = Object.freeze({
  * @property {boolean} dodge
  * @property {boolean} shove
  * @property {boolean} ability
- * @property {boolean} interact pressed: open the chest, or ask the shrine, that is within reach (HudView.use)
+ * @property {boolean} interact pressed: open the chest, or ask the shrine, that is within reach (HudView.use); held: raise the hero who is down there
  */
 
 /**
@@ -406,6 +406,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} charge    0..1 for charge weapons
  * @property {string|null} ability  id while the class ability is active
  * @property {boolean} shield   true while a shield is up
+ * @property {number} raise     0..1 how far another hero has got this one up, who is down
  * @property {HeroStats['look']} look
  */
 
@@ -480,10 +481,10 @@ export const NO_PERKS = Object.freeze({
  * @property {number} kills
  * @property {number} heavyCharges
  * @property {number} heavyMax
- * @property {number} secondWinds
+ * @property {number} secondWinds  none in company: there it is for the others to get a hero up
  * @property {number} keys         good for this mission only
  * @property {{kind:string, left:number}|null} blessing  the BLESSING every hero is under, and the seconds left of it
- * @property {{kind:'chest'|'shrine', id:number, x:number, y:number, ready:boolean, gives:string|null}|null} use  what pressing interact would use now; ready is false for a chest while this hero has no key. gives: a shrine's BLESSING
+ * @property {{kind:'chest'|'shrine'|'ally', id:number|string, x:number, y:number, ready:boolean, gives:string|null}|null} use  what pressing interact would use now, or what holding it would do for an ally who is down; ready is false for a chest while this hero has no key. gives: a shrine's BLESSING
  * @property {{zone:number, zones:number, lock:string, spawnersLeft:number, spawnersTotal:number, timeLeft:number|null, target:string|null, targetHp:number|null, gateOpen:boolean}} objective  lock is the active zone's ZoneLock type; timeLeft is for 'holdout'; for 'slay', target (an ENEMY value) is set from the start, and targetHp (0..1) is null until the champion has appeared, then its health, then 0 once it is dead
  * @property {string} beat         BEAT value
  * @property {number|null} tollIn  seconds to the next Toll, or null

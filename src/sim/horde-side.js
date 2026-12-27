@@ -17,6 +17,7 @@ import { createZoneStates, stepLocks, writeObjective } from './locks.js';
 import { addBarb, addBlightStack, addChill, applyStatus, elementalDamage, freshStatuses, spreadFire, toughnessOf } from './statuses.js';
 import { createTraps, hitTrap, setOffTrap, stepTraps, trapsSeen } from './traps.js';
 import { leech, makeElite, onEliteDeath, rollElite, stepHazards } from './elites.js';
+import { takeOver } from './handover.js';
 
 const T = TUNING;
 const E = TUNING.elements;
@@ -45,6 +46,8 @@ const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']
  * @property {Object[]} escapes     rolling list: {seq, enemyId, x, y}: a thief that is gone, and not dead
  * @property {Object[]} traps       {id, kind, x, y, vx, hp (0..1), state}: barrels and loads not yet set off
  * @property {{id:number, x:number, y:number, gives:string, left:number|null}[]} shrines  left: null until it is used, then the seconds left of its blessing
+ * @property {string} by          which horde side this is: another one that takes over (handover.js) has another name
+ * @property {Object<string, number>} applied  hero id -> the last of that hero's damage reports that is in here
  */
 
 function stageOf(spawner) {
@@ -278,6 +281,7 @@ function readHeroes(H) {
       H.readers.set(id, reader);
     }
     reader.read(s.reports, (r) => applyReport(H, r, id));
+    H.applied[id] = reader.last;
   }
 }
 
@@ -409,19 +413,21 @@ function addSpawner(H, zone, at) {
  * @param {import('../shared/contracts.js').MissionDef} options.mission
  * @param {import('../link/loopback.js').LinkEndpoint} options.endpoint  joined as HORDE_PEER
  * @param {number} options.seed
+ * @param {HordeState|null} [options.from]  carry on from what another horde side published last, instead of from the start
+ * @param {string} [options.by]  what this one is called, to tell it from that one
  * @returns {{step: (dt: number) => void, spawnEnemy: Function, spawnShot: Function, hurt: Function,
  *   setSpawning: (on: boolean) => void, debug: Object}}
  *   `step` is the simulation. The rest are hooks for tests and tools: place an enemy or a hostile shot,
  *   damage something directly, stop the director and spawners; `debug` is the side's internal state.
  */
-export function createHordeSide({ mission, endpoint, seed }) {
+export function createHordeSide({ mission, endpoint, seed, from = null, by = '' }) {
   const level = createLevel(mission);
   const floors = floorsOf(mission);
   const H = {
     mission, level, endpoint,
     storey: isTower(mission) ? floors[0] - floors[1] : 0, // how high the floors of a tower are, from one to the next
     faction: FACTIONS[mission.faction] || {}, // who they are: what they are weak to, what they throw, and their twist
-    rng: createRng(hash32(seed, HORDE_PEER)),
+    rng: createRng(hash32(seed, HORDE_PEER, ...(from ? [by] : []))),
     t: 0,
     dt: 0,
     nextId: 1,
@@ -438,6 +444,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
     living: [], // those not down
     nextShot: new Map(), // hero id -> when a shooter may next draw on that hero
     readers: new Map(), // hero id -> reader of that hero's damage reports
+    applied: {}, // and how far it has got
     deaths: createRollingList(T.link.rollWindow),
     shots: createRollingList(T.link.rollWindow),
     explosions: createRollingList(T.link.rollWindow),
@@ -500,6 +507,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
   mission.zones.forEach((z, zone) => { for (const at of z.spawners) if (!at.phase) addSpawner(H, zone, at); });
   H.shrines = (mission.shrines || []).map(({ x, y, gives }, i) => ({ id: H.nextId++, x, y, gives: gives || GIFTS[hash32(seed, 'shrine', i) % GIFTS.length], left: null }));
   H.traps = createTraps(H);
+  if (from) takeOver(H, from, addSpawner);
   H.pub = {
     t: 0, state: H.state, time: 0, beat: BEAT.BUILD, tollIn: null, zone: 0,
     objective: { lock: 'graves', timeLeft: null, target: null, targetHp: null },
@@ -515,6 +523,8 @@ export function createHordeSide({ mission, endpoint, seed }) {
     escapes: H.escapes.list,
     shrines: H.shrines,
     traps: [],
+    by,
+    applied: H.applied,
   };
 
   function step(dt) {
