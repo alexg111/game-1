@@ -463,9 +463,9 @@ export function botInput(view, stats) {
   let seek = food;
   if (away === 0 && !food && !climb && !errand && nearest > 220) {
     for (const p of view.pickups) {
-      if (p.kind === PICKUP.FOOD || p.kind === PICKUP.MOTE) continue;
+      if (p.kind === PICKUP.FOOD || p.kind === PICKUP.MOTE || (p.kind === PICKUP.CHARGE && hud.heavyCharges >= hud.heavyMax)) continue;
       const d = Math.abs(p.x - me.x);
-      if (d < 380 && p.y > floor - 140 && p.y < floor + 20 && (!seek || d < Math.abs(seek.x - me.x))) seek = p; // only what lies on the ground or a low block
+      if (d < 380 && p.x < wallRight + 100 && p.y > floor - 140 && p.y < floor + 20 && (!seek || d < Math.abs(seek.x - me.x))) seek = p; // only what lies on the ground or a low block, on this side of the gate
     }
     if (seek && Math.abs(seek.x - me.x) > 10) move = seek.x > me.x ? 1 : -1;
   }

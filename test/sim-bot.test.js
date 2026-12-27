@@ -1,9 +1,11 @@
 // The bot has to be able to get about, or missions that need climbing cannot be played through by it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PICKUP } from '../src/shared/contracts.js';
 import { botInput } from '../src/sim/bot.js';
+import { spawnPickup } from '../src/sim/pickups.js';
 import { testHeroStats } from '../src/sim/session.js';
-import { createRig, flatMission } from '../src/sim/testkit.js';
+import { arenaMission, createRig, flatMission } from '../src/sim/testkit.js';
 
 const ledge = (x, y, w) => ({ x, y, w, h: 16, oneWay: true });
 
@@ -35,4 +37,27 @@ test('bot: a champion who keeps away is gone after, even with something that doe
   rig.place(200); // it has been chased a long way off
   rig.run(60, () => botInput(rig.view, stats));
   assert.equal(him.dead, true, `it is at ${Math.round(rig.h.x)}, and he is at ${Math.round(him.x)}`);
+});
+
+test('bot: a charge for the heavy is only worth going to for somebody with room for it', () => {
+  const stats = testHeroStats('reaver');
+  const rig = createRig({ stats });
+  rig.step(null);
+  const from = rig.h.x;
+  spawnPickup(rig.ctx, PICKUP.CHARGE, from + 60, 590, 0);
+  rig.run(5, () => botInput(rig.view, stats));
+  assert.ok(rig.h.x > from + 600, `it stood over it, ${Math.round(rig.h.x - from)} px from where it began`);
+  rig.ctx.heavy.charges = 0;
+  spawnPickup(rig.ctx, PICKUP.CHARGE, rig.h.x - 200, 590, 0);
+  rig.run(3, () => botInput(rig.view, stats));
+  assert.equal(rig.ctx.heavy.charges, 1, 'and it goes back for one it can use');
+});
+
+test('bot: gold on the far side of a closed gate is not worth waiting for', () => {
+  const stats = testHeroStats('reaver');
+  const rig = createRig({ mission: arenaMission({ spawners: [{ x: 600, y: 600 }], gateX: 2000 }), stats });
+  rig.place(1900).step(null);
+  spawnPickup(rig.ctx, PICKUP.GOLD, 2200, 590, 5);
+  rig.run(6, () => botInput(rig.view, stats));
+  assert.ok(rig.h.x < 1400, `it is at ${Math.round(rig.h.x)}, and the grave at 600`);
 });
