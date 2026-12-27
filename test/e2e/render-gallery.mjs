@@ -70,6 +70,7 @@ const SHOTS = [
   ['closeups-13-pit-boss-tunnels', 'scene=closeups&page=12&frame=20'],
   ['closeups-14-clockwork-host', 'scene=closeups&page=13&frame=20'],
   ['closeups-15-escapement-forges', 'scene=closeups&page=14&frame=20'],
+  ['closeups-16-two-modifiers', 'scene=closeups&page=15&frame=20'],
   ['belfry-1', 'scene=belfry&page=0&frame=30'],
   ['belfry-2-sexton', 'scene=belfry&page=1&frame=30'],
   ['belfry-3-bell', 'scene=belfry&page=2&frame=30'],

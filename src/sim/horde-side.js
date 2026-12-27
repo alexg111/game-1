@@ -9,6 +9,7 @@ import { enemyDamageScale, enemyHealthScale } from '../shared/scaling.js';
 import { floorsOf, isTower } from '../shared/view.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMIES, FACTIONS, SPAWNER } from '../data/enemies.js';
+import { tierOf } from '../data/tiers.js';
 import { createLevel } from './level.js';
 import { createRollingList, createRollingReader } from './rolling.js';
 import { setState, stepEnemy } from './enemy-ai.js';
@@ -17,7 +18,7 @@ import { createZoneStates, stepLocks, writeObjective } from './locks.js';
 import { addBarb, addBlightStack, addChill, applyStatus, elementalDamage, freshStatuses, spreadFire, toughnessOf } from './statuses.js';
 import { stepMarks } from './marks.js';
 import { createTraps, hitTrap, setOffTrap, stepTraps, trapsSeen } from './traps.js';
-import { leech, makeElite, onEliteDeath, rollElite, stepHazards } from './elites.js';
+import { hasMod, leech, makeElite, onEliteDeath, rollElite, rollSecond, stepHazards } from './elites.js';
 
 const T = TUNING;
 const E = TUNING.elements;
@@ -36,7 +37,7 @@ const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']
  * @property {{lock:string, timeLeft:number|null, target:string|null, targetHp:number|null}} objective  the active zone's lock; targetHp stays null until the champion has appeared
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
  * @property {Object[]} spawners {id, x, y, zone, hp, max, stage, dead}
- * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, atk, burn, frost, shock, blight, barbs, shield, scale, champion, aim, cheered, bag, wound}
+ * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, elite2, atk, burn, frost, shock, blight, barbs, shield, scale, champion, aim, cheered, bag, wound}
  * @property {import('../shared/contracts.js').DeathInfo[]} deaths  rolling list
  * @property {Object[]} shots       rolling list: {seq, id, kind, x, y, vx, vy, damage, life, size, ownerId, turns}; turns: how often it comes back from the wall, never when left out
  * @property {Object[]} explosions  rolling list: {seq, x, y, r, damage, kind, element}
@@ -63,7 +64,7 @@ function spawn(H, type, x, y, opts = {}) {
   const e = {
     id: H.nextId++, type, def, x, y, vx: 0, vy: 0, w: def.w, h: def.h,
     onGround: false, onOneWay: false, hitWall: 0, dropT: 0,
-    facing: -1, hp: maxHp, maxHp, state, stateT: 0, atk: 0, elite: null,
+    facing: -1, hp: maxHp, maxHp, state, stateT: 0, atk: 0, elite: null, elite2: null,
     speed: def.speedMin !== undefined ? rng.range(def.speedMin, def.speedMax) : 0,
     offset: type === ENEMY.RUSHER ? rng.range(-24, 24) : def.flies ? rng.range(-110, 110) : 0,
     hover: def.flies ? rng.range(def.hoverMin, def.hoverMax) : 0,
@@ -83,11 +84,11 @@ function spawn(H, type, x, y, opts = {}) {
   };
   const mod = opts.elite || (ROLLS_ELITE.has(e.from) ? rollElite(H, e.zone) : null);
   if (mod) {
-    makeElite(e, mod, opts.healthMult ? 1 : undefined); // a champion's health comes from its lock, not from the usual five times
+    makeElite(e, mod, opts.elite2 || rollSecond(H, mod), opts.healthMult ? 1 : undefined); // a champion's health comes from its lock, not from the usual five times
     H.counters.elites += 1;
   }
   e.net = {
-    id: e.id, type, x, y, vx: 0, facing: -1, hp: e.hp, max: e.maxHp, state, stateT: 0, elite: e.elite, atk: 0,
+    id: e.id, type, x, y, vx: 0, facing: -1, hp: e.hp, max: e.maxHp, state, stateT: 0, elite: e.elite, elite2: e.elite2, atk: 0,
     burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: e.shield, scale: 1, champion: false, aim: null, cheered: false, bag: 0, wound: 0,
   };
   H.enemies.push(e);
@@ -225,7 +226,7 @@ function applyReport(H, report, heroId) {
   const power = report.elementPower || 0;
 
   if (cause === 'struck') { // a hero says this enemy landed a hit on them
-    if (e.elite === ELITE_MOD.LEECHING) leech(H, e);
+    if (hasMod(e, ELITE_MOD.LEECHING)) leech(H, e);
     if (report.damage > 0) hurtEnemy(H, e, report.damage, heroId, 'other', true); // thorns
     return;
   }
@@ -423,6 +424,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
   const H = {
     mission, level, endpoint,
     storey: isTower(mission) ? floors[0] - floors[1] : 0, // how high the floors of a tower are, from one to the next
+    tier: tierOf(mission.tier), // how often elites come, and how many modifiers they have
     faction: FACTIONS[mission.faction] || {}, // who they are: what they are weak to, what they throw, and their twist
     rng: createRng(hash32(seed, HORDE_PEER)),
     t: 0,
@@ -552,7 +554,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
 
   return {
     step,
-    /** Test hook: place an enemy. opts: { inert, state, hp, pile, elite }. Returns its id. */
+    /** Test hook: place an enemy. opts: { inert, state, hp, pile, elite, elite2 }. Returns its id. */
     spawnEnemy(type, x, y, opts = {}) {
       return spawn(H, type, x, y, { pile: false, ...opts }).id;
     },

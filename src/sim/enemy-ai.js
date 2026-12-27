@@ -10,7 +10,7 @@ import { ENEMIES, SPAWNER } from '../data/enemies.js';
 import { roofOver, surelySeen } from '../shared/view.js';
 import { moveBody } from './level.js';
 import { tickStatuses } from './statuses.js';
-import { stepElite } from './elites.js';
+import { hasMod, stepElite } from './elites.js';
 import { sexton } from './sexton.js';
 import { pitboss } from './pitboss.js';
 import { escapement } from './escapement.js';
@@ -53,7 +53,7 @@ export const paceOf = (e) => e.haste * e.wind;
 /** One of a faction that is wound goes slowly at first, and faster the longer it is about. Champions go at their own pace, and so does whoever was hasted to begin with. */
 function windUp(H, e) {
   const { from, to, after, over } = H.faction.winds;
-  if (e.champion || e.elite === ELITE_MOD.HASTED) return;
+  if (e.champion || hasMod(e, ELITE_MOD.HASTED)) return;
   if (!e.guard && e.state !== 'spawn') e.about += H.dt; // (a forge's guard has not been let go yet)
   e.wound = clamp((e.about - after) / over, 0, 1);
   e.wind = from + (to - from) * e.wound;

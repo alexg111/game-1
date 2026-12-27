@@ -14,13 +14,14 @@ import { createSound } from './audio/player.js';
 import { activeCharacter, applyMissionResult, loadSave, soundOf, storeSave, switchClass } from './game/save.js';
 import { computeHeroStats } from './game/stats.js';
 import { createDropRoller, rollMissionChest } from './game/drops.js';
+import { atTier, itemLevelAt } from './game/tiers.js';
 import { firstBell } from './game/unlocks.js';
 
 const HERO = 'hero-1';
 const END_PAUSE = 2.2; // seconds between the mission ending and the results, so the moment lands
 
 // Query parameters for automated runs: ?bot=1 lets a bot play, &speed=N runs the simulation N times faster,
-// &seed=N fixes the mission's seed, &mission=id and &class=id pick what the bot starts with, &light=blueHour (or
+// &seed=N fixes the mission's seed, &mission=id, &tier=2 and &class=id pick what the bot starts with, &light=blueHour (or
 // afternoon) overrides the hour the mission is drawn at.
 const params = new URLSearchParams(location.search);
 const speed = Math.max(1, Math.min(16, Number(params.get('speed')) || 1));
@@ -51,33 +52,34 @@ document.addEventListener('visibilitychange', () => sound.away(document.hidden))
 
 // ---- missions ----
 
-/** @type {null | {mission:any, session:any, hero:any, stats:any, seed:number, view:any, ended:boolean, endTimer:number, result:any}} */
+/** @type {null | {mission:any, itemLevel:number, session:any, hero:any, stats:any, seed:number, view:any, ended:boolean, endTimer:number, result:any}} */
 let run = null;
 let paused = false;
 const perf = { step: [], draw: [], frame: [] };
 
 let starting = 0; // counts starts, so that a second one overtakes the first
 
-async function startMission(missionId) {
-  const def = missions[missionId];
-  if (!def) return;
+async function startMission(missionId, tier = 1) {
+  if (!missions[missionId]) return;
+  const character = activeCharacter(save);
+  const def = atTier(missions[missionId], tier, character.level);
   const light = params.get('light');
   const mission = light ? { ...def, decor: { ...def.decor, light } } : def;
   const mine = ++starting;
   run = null;
   ui.showLoading(mission);
-  const character = activeCharacter(save);
   const stats = computeHeroStats(character, save);
   await renderer.prepare(mission, ui.loadingProgress, { classId: stats.classId, look: stats.look, element: stats.primary.element });
   if (mine !== starting) return;
   const seed = fixedSeed ?? ((Date.now() ^ (Math.random() * 0x100000000)) >>> 0);
+  const itemLevel = itemLevelAt(mission, character.level);
   const session = createSession({
     mission,
     seed,
     heroes: [{ id: HERO, stats }],
-    dropRoller: createDropRoller({ missionLevel: mission.level, classId: character.classId }),
+    dropRoller: createDropRoller({ missionLevel: mission.level, classId: character.classId, tier: mission.tier, itemLevel }),
   });
-  run = { mission, session, hero: session.hero(HERO), stats, seed, view: null, ended: false, endTimer: 0, result: null };
+  run = { mission, itemLevel, session, hero: session.hero(HERO), stats, seed, view: null, ended: false, endTimer: 0, result: null };
   run.view = run.hero.view(); // before the first step, so what the first step does never depends on frame timing
   paused = false;
   acc = 0;
@@ -93,9 +95,9 @@ function finish(result) {
   run.result = result;
   paused = false;
   const classId = run.stats.classId;
-  const boss = result.state === MISSION_STATE.COMPLETE && firstBell(save, run.mission.id);
+  const boss = result.state === MISSION_STATE.COMPLETE && firstBell(save, run.mission.id, missions, run.mission.tier);
   const chest = result.state === MISSION_STATE.COMPLETE
-    ? rollMissionChest({ stars: result.stars, ilvl: run.mission.level, classId, seed: run.seed, firstBoss: boss })
+    ? rollMissionChest({ stars: result.stars, ilvl: run.itemLevel, classId, seed: run.seed, firstBoss: boss, tier: run.mission.tier })
     : [];
   const banked = applyMissionResult(save, result, chest);
   if (banked.ok) { save = banked.save; persist(); }
@@ -118,7 +120,7 @@ const ui = createUi(document.getElementById('ui'), {
   setSave(next) { save = next; sound.set(soundOf(save)); persist(); },
   startMission,
   resume,
-  restart() { if (run) startMission(run.mission.id); },
+  restart() { if (run) startMission(run.mission.id, run.mission.tier); },
   quit() { if (run && !run.ended) finish(run.hero.abandon()); },
 });
 
@@ -220,7 +222,7 @@ renderer.resize();
 if (useBot) {
   const wanted = switchClass(save, params.get('class') || save.activeClass);
   if (wanted.ok) save = wanted.save;
-  startMission(missions[params.get('mission')] ? params.get('mission') : MISSION_ORDER[0]);
+  startMission(missions[params.get('mission')] ? params.get('mission') : MISSION_ORDER[0], Number(params.get('tier')) || 1);
 } else {
   ui.showTitle();
 }

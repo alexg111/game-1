@@ -205,7 +205,7 @@ function makeResult(ctx) {
   let stars = 0;
   if (ctx.over === MISSION_STATE.COMPLETE) for (const need of ctx.mission.stars) if (score >= need) stars++;
   return {
-    missionId: ctx.mission.id, state: ctx.over, time: ctx.endTime, kills: totals.kills, gold: totals.gold, xp: totals.xp,
+    missionId: ctx.mission.id, tier: ctx.mission.tier || 1, state: ctx.over, time: ctx.endTime, kills: totals.kills, gold: totals.gold, xp: totals.xp,
     downs: totals.downs, score, stars, items: totals.items.slice(), fervorPeak: ctx.fervor.peak,
   };
 }

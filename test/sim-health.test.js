@@ -145,7 +145,7 @@ test('health: the score is gold collected minus 150 per down, never below zero, 
   const broke = play(120, 2);
   assert.equal(broke.score, 0, 'floored at zero');
   assert.equal(broke.stars, 0);
-  assert.deepEqual(Object.keys(clean).sort(), ['downs', 'fervorPeak', 'gold', 'items', 'kills', 'missionId', 'score', 'stars', 'state', 'time', 'xp']);
+  assert.deepEqual(Object.keys(clean).sort(), ['downs', 'fervorPeak', 'gold', 'items', 'kills', 'missionId', 'score', 'stars', 'state', 'tier', 'time', 'xp']);
 });
 
 test('health: enemies leave a downed hero alone', () => {
@@ -170,7 +170,7 @@ test('abandon: leaving early ends the mission for this hero as a failure that ke
 
   const result = rig.side.abandon();
   assert.deepEqual(result, {
-    missionId: rig.mission.id, state: 'failed', time: result.time, kills: 1, gold: 120, xp: 40, downs: 0, score: 120, stars: 0,
+    missionId: rig.mission.id, tier: 1, state: 'failed', time: result.time, kills: 1, gold: 120, xp: 40, downs: 0, score: 120, stars: 0,
     items: [loot], fervorPeak: 0,
   }, 'what was collected so far is kept; a failed mission earns no stars');
   assert.ok(Math.abs(result.time - 2) < 0.05, 'the clock stops at the moment of leaving');

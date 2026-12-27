@@ -6,7 +6,7 @@
 // each way it can face, so that the light (and his tattoo) stays the right way round, and trimmed to what it paints.
 //
 // Poses live in sets: one set per size and kind of elite. The ordinary one is kept in the sprite cache for good. A
-// champion is bigger, a split elite's copies are smaller and an elite is dressed for it: their sets are dropped once
+// champion is bigger, a split elite's copies are smaller and an elite is dressed for it, once for each modifier: their sets are dropped once
 // nobody has used them for a while.
 
 import { ENEMIES, FACTIONS } from '../data/enemies.js';
@@ -38,6 +38,9 @@ const DIG_TIME = ENEMIES[ENEMY.THIEF].dig;
 const SKIN = table({ shielded: 1, molten: 2, splitting: 3, hasted: 4, leeching: 5 });
 const SKIN_NAME = [null, 'shielded', 'molten', 'splitting', 'hasted', 'leeching', 'shielded'];
 const SPENT = 6;
+/** One with two modifiers is dressed for one over the other: what is painted on the figure first, what it holds last. By skin. */
+const LAYER = [0, 5, 1, 2, 3, 4, 5];
+const skinOf = (e, mod) => { const skin = SKIN[mod] || 0; return skin === SKIN.shielded && e.shield !== true ? SPENT : skin; };
 
 // A shooter's bow is baked at nine elevations, 15 degrees apart, from 60 down to 60 up (4 bits in the sprite key).
 const AIM_STEP = Math.PI / 12;
@@ -47,6 +50,7 @@ const AIM_LEVEL = 4;
 // champion on a dense screen) it is baked as large as allowed and stretched the rest of the way.
 const SIZE_STEP = 0.05;
 const SIZE_ONE = 20;
+const PLAIN = SIZE_ONE * 64; // the key of the ordinary set
 const SIZE_MIN = 8; // 0.4
 const SIZE_MAX = 50; // 2.5
 const MAX_SPRITE_PX = 140000;
@@ -265,7 +269,7 @@ export function createEnemies(options = {}) {
   let used = 0;
   const champions = [];
   let arts = ARTS.risen; // whose pictures: the faction of the mission that is being drawn
-  const sets = new Map(); // size step * 8 + skin -> { q, skin, base, S, sc, kit, map, lent, seen }: `lent`, the set that some arts borrow their poses from
+  const sets = new Map(); // (size step * 8 + the skin under it) * 8 + skin -> { q, skin, base, S, sc, kit, map, lent, seen }: `lent`, the set that some arts borrow their poses from
   const shields = new Map(); // id -> true for every shielded elite seen with its shield up: a break shows once
   const lit = new Map(); // id -> when it last began to flash
   const feet = new Map(); // id -> { y, at, still }: where a walker last stood, since a view does not say who is in the air
@@ -283,11 +287,11 @@ export function createEnemies(options = {}) {
     todo.length = 0;
   }
 
-  function setFor(g, q, skin) {
-    const key = q * 8 + skin;
+  function setFor(g, q, skin, under = 0) {
+    const key = (q * 8 + under) * 8 + skin;
     let z = sets.get(key);
     if (!z) {
-      z = { q, skin, base: skin ? setFor(g, q, 0) : null, S: g.S * q * SIZE_STEP, sc: q * SIZE_STEP, kit: g.kit, map: key === SIZE_ONE * 8 ? g.cache : new Map(), lent: new Map(), seen: Infinity };
+      z = { q, skin, base: skin ? setFor(g, q, under) : null, S: g.S * q * SIZE_STEP, sc: q * SIZE_STEP, kit: g.kit, map: key === PLAIN ? g.cache : new Map(), lent: new Map(), seen: Infinity };
       sets.set(key, z);
     }
     return z;
@@ -347,15 +351,15 @@ export function createEnemies(options = {}) {
     const k = artOf(arts, e, id);
     const art = ENEMY_ART[k];
     const st = e.state;
-    let skin = SKIN[e.elite] || 0;
-    if (skin === SKIN.shielded && e.shield !== true) skin = SPENT;
-    const z = setFor(g, stepOf(e.scale), skin);
-    z.seen = g.t;
-    if (z.base) z.base.seen = g.t;
+    let skin = skinOf(e, e.elite);
+    let under = skinOf(e, e.elite2);
+    if (LAYER[under] > LAYER[skin]) [skin, under] = [under, skin];
+    const z = setFor(g, stepOf(e.scale), skin, under);
+    for (let b = z; b; b = b.base) b.seen = g.t;
     if (options.prewarm && (z.q === SIZE_ONE || e.champion === true)) for (const job of jobs(g, e.type, e.scale)) todo.push(job);
     const right = num(e.facing, num(e.vx) > 0 ? 1 : -1) > 0 ? 1 : 0;
     const a = art.aimed && (st === 'windup' || st === 'attack') ? aimStep(e.aim, right) : AIM_LEVEL;
-    o.e = e; o.id = id; o.k = k; o.art = art; o.skin = skin; o.sc = z.sc; o.right = right; o.dy = dy;
+    o.e = e; o.id = id; o.k = k; o.art = art; o.skin = skin; o.under = under; o.sc = z.sc; o.right = right; o.dy = dy;
     o.s = sprite(z, k, frameOf(g, k, e, id, z.sc), a, right);
     // on whole device pixels, so that what is laid over a figure sits exactly on it
     o.x = Math.round(num(e.x) * g.S) / g.S;
@@ -550,7 +554,7 @@ export function createEnemies(options = {}) {
   }
 
   function overlay(g, o) {
-    const { e, id, art, sc, x, y, skin } = o;
+    const { e, id, art, sc, x, y, skin, under } = o;
     const champion = e.champion === true;
     const st = e.state;
     const { as } = art;
@@ -606,16 +610,18 @@ export function createEnemies(options = {}) {
         g.blit(smallStar(g), x + Math.cos(a) * (w * 0.7 + 4), y - h - 6 + Math.sin(a) * 3.5);
       }
     }
-    if (skin === SKIN.molten) { // embers, going up
+    if (skin === SKIN.molten || under === SKIN.molten) { // embers, going up
       const ember = mote(g, '#ff7a22', 'ember');
       for (let i = 0; i < 4; i++) {
         const p = frac(t * (0.55 + i * 0.09) + id * 0.21 + i * 0.27);
         g.blitK(ember, x + Math.sin(i * 2.1 + id + t * 1.6) * w * 0.8, y - h * (0.25 + 0.95 * p), (1.1 - p) * 0.95);
       }
-    } else if (skin === SKIN.hasted) { // it is being chased, by a wasp
+    }
+    if (skin === SKIN.hasted || under === SKIN.hasted) { // it is being chased, by a wasp
       const a = t * 5.2 + id;
       g.blit(wasp(g, Math.floor(t * 24) & 1), x + Math.cos(a) * (w + 9) - ahead * 3, y - h * 0.86 + Math.sin(a * 2.3) * 8);
-    } else if (skin === SKIN.leeching && art.gear) { // whatever is going, it goes in the flask
+    }
+    if ((skin === SKIN.leeching || under === SKIN.leeching) && art.gear) { // whatever is going, it goes in the flask
       const red = mote(g, '#ff4a62', 'red');
       const gx = x - ahead * art.gear[0] * sc;
       const gy = y + art.gear[1] * sc;
@@ -653,6 +659,7 @@ export function createEnemies(options = {}) {
       healthBar(g, x, top, bw, bh, num(e.hp, 1));
       if (champion) g.blit(barCrown(g), x - bw / 2 - 12, top + bh / 2);
       if (skin) g.blit(eliteStud(g, SKIN_NAME[skin], skin === SPENT), champion ? x + bw / 2 + 11 : x - bw / 2 - 7, top + bh / 2);
+      if (under) g.blit(eliteStud(g, SKIN_NAME[under], false), champion ? x + bw / 2 + 30 : x + bw / 2 + 7, top + bh / 2);
     } else if (e.cheered === true) g.blitK(tick(g), x + w * 0.5, top - 5, 0.95 + 0.12 * Math.sin(t * 9 + id)); // present, and correct
     if ((st === 'windup' && as !== 'rusher') || st === 'reach' || (as === 'escapement' && st === 'chime' && num(e.stateT) < CLOCK.chimeAt)) {
       const big = as === 'brute' || as === 'sexton' || as === 'pitboss' || as === 'escapement' ? 1.5 : 1;
@@ -712,7 +719,7 @@ export function createEnemies(options = {}) {
       }
       for (let i = 0; i < used; i++) if (marked(picks[i])) overlay(g, picks[i]);
       if (sets.size > 1) { // forget the sets nobody has been drawn from for a while (a champion that fell, split copies long gone)
-        for (const [key, z] of sets) if (key !== SIZE_ONE * 8 && g.t - z.seen > SET_KEEP) sets.delete(key);
+        for (const [key, z] of sets) if (key !== PLAIN && g.t - z.seen > SET_KEEP) sets.delete(key);
       }
       if (shields.size > 64) shields.clear();
       if (feet.size > 400) feet.clear();

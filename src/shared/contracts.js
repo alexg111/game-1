@@ -296,7 +296,7 @@ export const NO_PERKS = Object.freeze({
  * @property {Item[]} stash     every owned item, equipped or not (cap 80 unequipped)
  * @property {Object<string, Character>} characters  by class id
  * @property {string} activeClass
- * @property {Object<string, {stars:number, bestScore:number}>} missions  by mission id
+ * @property {Object<string, {stars:number, bestScore:number}>} missions  by mission id; at a harder tier by game/tiers.js recordId
  * @property {{items:Item[], seed:number}} merchant
  * @property {number} nextUid
  * @property {{sound?:{volume:number, muted:boolean}}} settings  read with soundOf in game/save.js
@@ -332,6 +332,7 @@ export const NO_PERKS = Object.freeze({
  * @property {string} realm
  * @property {string} faction
  * @property {number} level       enemy and item level
+ * @property {number} [tier]      2 or 3 for a mission made harder (game/tiers.js); left out, the first tier
  * @property {number} width       px
  * @property {number} groundY     y of the ground surface; solid everywhere below it
  * @property {number} [roof]      px from the ground, or from each floor of a tower, up to the rock over it. It stops a hero's head and nothing else; a faction that climbs goes about on it. Left out: open sky
@@ -353,6 +354,7 @@ export const NO_PERKS = Object.freeze({
 /**
  * @typedef {Object} MissionResult
  * @property {string} missionId
+ * @property {number} [tier]   the mission's; 1 when left out
  * @property {'complete'|'failed'} state
  * @property {number} time     seconds
  * @property {number} kills
@@ -422,6 +424,7 @@ export const NO_PERKS = Object.freeze({
  * @property {'spawn'|'move'|'windup'|'attack'|'charge'|'fuse'|'stun'|'frozen'|'throw'|'under'|'ring'|'dig'|'climb'|'cling'|'hang'|'cart'|'leap'|'drop'|'whistle'|'strike'|'reach'|'swing'|'chime'} state  'fuse' with hp 0 is a burster that has been killed and is about to go off. 'dig' is a thief on its way out through the ground. The three before it are the Sexton's: a spadeful of earth, digging along with only his hat above the floor, and pulling the bell rope; his 'fuse' is the spot he is about to come up in. Of those who climb: 'climb' is up a wall, 'cling' along the roof, its head against the rock, and 'hang' the moment before it lets go. The last four, with 'cling' and 'hang', are the Pit Boss's: sending a cart, going up, coming down, and blowing his whistle. 'strike' and the three after it are the Great Escapement's: striking the hour, one weight at a time; taking hold of the beam overhead; going across the floor on the end of it; and tick, tock, half the floor and then the other half
  * @property {number} stateT    seconds in the current state (for a pile: since it fell)
  * @property {string|null} elite
+ * @property {string|null} elite2  the second modifier an elite has at a harder tier, never the same as the first
  * @property {number} burn      0..1 status intensities
  * @property {number} frost
  * @property {number} shock

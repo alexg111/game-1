@@ -14,6 +14,7 @@ export function mountLoading(ctx, { mission }) {
     backdrop(),
     h('div', { class: 'bb-card bb-loading-card', role: 'status' },
       icon('bell'),
+      mission && mission.tier > 1 ? h('div', { class: 'bb-kicker', text: `Tier ${mission.tier}` }) : null,
       h('h1', { class: 'bb-card-title', text: name }),
       h('p', { class: 'bb-loading-line', text: loadingLine(mission && mission.realm) }),
       gauge));

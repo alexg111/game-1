@@ -826,6 +826,7 @@ const others = (classId, more) => ({ heroes: [hero('h2', classId, 0, 0, more)], 
 const proj = (kind, element, more) => ({ projectiles: [{ id: 1, owner: 'h1', kind, x: 0, y: -24, vx: 600, vy: 0, size: 8, element: element || null, ...more }] });
 const pick = (kind, more) => ({ pickups: [{ id: 3, kind, x: 0, y: -6, amount: 1, rarity: 0, ttl: 30, ...more }] });
 const walk = (t, v) => ({ x: ((t * v) % 46) - 23, vx: -v }); // paces on the spot so the run cycle plays
+const PAIRS = Object.values(ELITE_MOD).flatMap((one, i, all) => all.slice(i + 1).map((two) => [one, two]));
 
 const shrineCell = (gives, used = false) => ({ label: `shrine: ${gives}${used ? ', used' : ''}`, zoom: 1.7, make: () => ({ shrines: [{ id: 5, x: 0, y: 0, gives, used }] }) });
 
@@ -1229,6 +1230,20 @@ export const CLOSEUPS = [
         .concat([['marked', 0.6], ['here it comes', 0.08]].map(([label, ttl], i) => ({ label, zoom: 0.8, w: 1.2, make: () => ({ mission: WORKS, areas: [{ id: 40 + i, kind: 'telegraph', x: 0, y: -60, r: 100, ttl, element: null, by: 'weight' }] }) }))),
       [0, 1, 2, 'closed'].map((stage) => ({ label: `forge: ${stage === 'closed' ? stage : `stage ${stage}`}`, zoom: 1.2, w: 1.2, make: () => ({ mission: WORKS, spawners: [spawnerOf(3, 0, stage === 'closed' ? 0 : 1 - stage / 3, stage === 'closed' ? 2 : stage, { y: 0, dead: stage === 'closed' })] }) }))
         .concat([0, 2].map((stage) => ({ label: `on a gantry: stage ${stage}`, zoom: 1.2, w: 1.2, make: () => ({ mission: { ...WORKS, groundY: 240 }, spawners: [spawnerOf(4, 0, 1 - stage / 3, stage, { y: 0 })] }) }))),
+    ],
+  },
+  {
+    title: 'Two modifiers at once, as at the harder tiers',
+    rows: [
+      ...[0, 5].map((from) => PAIRS.slice(from, from + 5).map(([first, second], i) => (
+        { label: `${first}, ${second}`, zoom: 1.9, dx: 6, make: (t) => one(E([ENEMY.RUSHER, ENEMY.SHOOTER][i % 2], { ...walk(t, 150), elite: first, elite2: second, shield: true, hp: 0.9 - i * 0.12 }, i)) }))),
+      [
+        { label: 'barrow knight: molten, shielded', zoom: 0.8, w: 1.4, dx: 30, make: (t) => one(E(ENEMY.BRUTE, { ...walk(t, 70), elite: ELITE_MOD.MOLTEN, elite2: ELITE_MOD.SHIELDED, shield: true, hp: 0.8 })) },
+        { label: 'the same, shield broken', zoom: 0.8, w: 1.4, dx: 30, make: (t) => one(E(ENEMY.BRUTE, { ...walk(t, 70), elite: ELITE_MOD.MOLTEN, elite2: ELITE_MOD.SHIELDED, shield: false, hp: 0.5 })) },
+        { label: 'crow: hasted, leeching', zoom: 1.8, lift: 46, make: () => one(E(ENEMY.FLYER, { vx: -90, elite: ELITE_MOD.HASTED, elite2: ELITE_MOD.LEECHING, hp: 0.8 })) },
+        { label: 'burster: splitting, molten', zoom: 1.8, make: (t) => one(E(ENEMY.BURSTER, { ...walk(t, 210), elite: ELITE_MOD.SPLITTING, elite2: ELITE_MOD.MOLTEN, hp: 0.7 })) },
+        { label: 'a champion: splitting, leeching', zoom: 0.58, w: 1.8, dx: 30, make: (t) => one(E(ENEMY.BRUTE, { ...walk(t, 70), champion: true, scale: 1.4, elite: ELITE_MOD.SPLITTING, elite2: ELITE_MOD.LEECHING, hp: 0.7 })) },
+      ],
     ],
   },
 ];

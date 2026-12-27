@@ -4,6 +4,7 @@
 import { FX } from '../shared/contracts.js';
 import { circleHitsFeetBox, clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
+import { hasMod } from './elites.js';
 import { emit } from './fx.js';
 
 const CLOSE2 = TUNING.closeRange * TUNING.closeRange;
@@ -110,7 +111,7 @@ export const plainReport = (ctx, enemyId) => ({ enemyId, damage: 0, element: nul
 export function reportStruck(ctx, enemyId) {
   const thorns = ctx.stats.thorns;
   const enemy = ctx.seen.enemyById.get(enemyId);
-  if (!enemy || (thorns <= 0 && enemy.elite !== 'leeching')) return;
+  if (!enemy || (thorns <= 0 && !hasMod(enemy, 'leeching'))) return;
   ctx.reports.push({ ...plainReport(ctx, enemyId), damage: thorns, cause: 'struck' }, ctx.t);
   if (thorns > 0) {
     enemy.hurtAt = ctx.t;

@@ -15,6 +15,7 @@ import { addXp, rankUp, rankUpBlocker, respec, respecCost, talentPoints } from '
 import { restock } from './merchant.js';
 import { EQUIP_LEVELS_ABOVE, sanitizeItem, validMissionId } from './saveformat.js';
 import { STASH_CAP, equippedUids, findItem, stashRoom, stashUid, unequippedCount } from './stash.js';
+import { recordId } from './tiers.js';
 
 export { EQUIP_LEVELS_ABOVE, MIGRATIONS, SAVE_VERSION, migrateSave, newSave, sanitizeSave } from './saveformat.js';
 export { BACKUP_KEY, SAVE_KEY, exportSave, importSave, loadSave, storeSave } from './persist.js';
@@ -206,12 +207,13 @@ export function applyMissionResult(save, result, chestItems = []) {
   let missions = save.missions;
   let newStars = 0;
   if (complete && validMissionId(result.missionId)) {
-    const before = Object.hasOwn(save.missions, result.missionId) ? save.missions[result.missionId] : null;
+    const id = recordId(result.missionId, result.tier);
+    const before = Object.hasOwn(save.missions, id) ? save.missions[id] : null;
     const stars = Math.min(3, Math.max(0, Math.floor(Number(result.stars)) || 0));
     const score = Number.isFinite(result.score) ? Math.round(result.score) : 0;
     const record = { stars: before ? Math.max(before.stars, stars) : stars, bestScore: before ? Math.max(before.bestScore, score) : score };
     newStars = record.stars - (before ? before.stars : 0);
-    missions = { ...save.missions, [result.missionId]: record };
+    missions = { ...save.missions, [id]: record };
   }
 
   const next = restock({

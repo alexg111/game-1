@@ -3,9 +3,10 @@
 // and an earlier one of the realm again when its Belfry wants more stars. The merchant is never used. Reports each mission's
 // first attempts: how many were finished, the length, the downs, the level on arrival and the score; what became of its shrines,
 // keys, chests and thieves; and the items found.
-// usage: node tools/measure-campaign.mjs [seeds] [strict|weak|mild|plain] [who] [last mission id]
+// usage: node tools/measure-campaign.mjs [seeds] [strict|weak|mild|plain] [who] [last mission id] [tiers]
 //   Both realms with 4 seeds and all classes take about a minute and a half on four cores; one realm (last: barrowfields-5) a third of that.
 //   who: a class, several with commas between, or all (the default). hexer:ruin learns that branch of talents first.
+//   tiers: 1 (the default), 2 or 3: after the last mission, the same missions again at the next tier, and the next. Three take three times as long.
 //   strict (the default) is the stand-in for a person that docs/decisions-sim.md, 2, describes; weak is the weaker one.
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -13,11 +14,13 @@ import { DT, ENEMY, FX, PICKUP } from '../src/shared/contracts.js';
 import { MISSIONS, MISSION_ORDER } from '../src/data/missions/index.js';
 import { CLASS_IDS } from '../src/data/classes.js';
 import { TALENT_TREES } from '../src/data/talents.js';
+import { TIERS } from '../src/data/tiers.js';
 import { createDropRoller, rollMissionChest } from '../src/game/drops.js';
 import { itemPower } from '../src/game/items.js';
 import { activeCharacter, applyMissionResult, equip, newSave, rankUpTalent, switchClass } from '../src/game/save.js';
 import { computeHeroStats } from '../src/game/stats.js';
-import { firstBell, missionBlocker } from '../src/game/unlocks.js';
+import { atTier, itemLevelAt, recordId } from '../src/game/tiers.js';
+import { firstBell, missionBlocker, recordOf } from '../src/game/unlocks.js';
 import { botInput } from '../src/sim/bot.js';
 import { createSession } from '../src/sim/session.js';
 import { handicapBot } from '../src/sim/testkit.js';
@@ -29,7 +32,7 @@ const BOTS = {
   weak: () => handicapBot(botInput, { tracks: false, lateTicks: 21, fireShare: 0.45 }),
 };
 const MAX_MINUTES = 20;
-const MAX_TRIES = 6 * MISSION_ORDER.length; // missions in one campaign, replays included
+const MAX_TRIES = 6 * MISSION_ORDER.length; // missions in one campaign and tier, replays included
 
 /** Wear the strongest thing that fits in every slot, then spend the talent points down the branches, `first` before the others. */
 function dress(save, first) {
@@ -50,11 +53,12 @@ function dress(save, first) {
   return next;
 }
 
-function play(save, id, seed, bot, branch) {
-  const mission = MISSIONS[id];
+function play(save, id, tier, seed, bot, branch) {
   const character = activeCharacter(save);
+  const mission = atTier(MISSIONS[id], tier, character.level);
+  const itemLevel = itemLevelAt(mission, character.level);
   const stats = computeHeroStats(character, save);
-  const session = createSession({ mission, seed, heroes: [{ id: 'h1', stats }], dropRoller: createDropRoller({ missionLevel: mission.level, classId: character.classId }) });
+  const session = createSession({ mission, seed, heroes: [{ id: 'h1', stats }], dropRoller: createDropRoller({ missionLevel: mission.level, classId: character.classId, tier, itemLevel }) });
   const side = session.hero('h1');
   const think = BOTS[bot]();
   let view = side.view();
@@ -76,22 +80,25 @@ function play(save, id, seed, bot, branch) {
     while (zones.length < open) zones.push(+(view.t / 60).toFixed(2));
   }
   const result = side.result() || side.abandon();
-  const chest = result.state === 'complete' ? rollMissionChest({ stars: result.stars, ilvl: mission.level, classId: character.classId, seed, firstBoss: firstBell(save, id) }) : [];
+  const chest = result.state === 'complete' ? rollMissionChest({ stars: result.stars, ilvl: itemLevel, classId: character.classId, seed, firstBoss: firstBell(save, id, MISSIONS, tier), tier }) : [];
   const { hurtBy } = side.debug.totals;
-  return { result, row: { id, level: character.level, hp: Math.round(stats.maxHealth), weapon: stats.primary.id, state: result.state, min: result.time / 60, downs: result.downs, kills: result.kills, score: result.score, gold: result.gold, xp: result.xp, stars: result.stars, extras, items: [...result.items, ...chest].map((item) => item.rarity), zones, hurtBy }, save: dress(applyMissionResult(save, result, chest).save, branch) };
+  return { result, row: { id: recordId(id, tier), level: character.level, enemies: mission.level, hp: Math.round(stats.maxHealth), weapon: stats.primary.id, state: result.state, min: result.time / 60, downs: result.downs, kills: result.kills, score: result.score, gold: result.gold, xp: result.xp, stars: result.stars, extras, items: [...result.items, ...chest].map((item) => item.rarity), zones, hurtBy }, save: dress(applyMissionResult(save, result, chest).save, branch) };
 }
 
-function campaign(who, seed, bot, last) {
+function campaign(who, seed, bot, last, tiers) {
   const [classId, branch] = who.split(':');
   let save = switchClass(newSave({ seed }), classId).save;
   const rows = [];
   const tried = new Set();
-  for (let n = 0; n < MAX_TRIES && !save.missions[last]; n++) {
-    let id = MISSION_ORDER.find((m) => !save.missions[m]);
-    if (missionBlocker(save, id)) id = MISSION_ORDER.filter((m) => MISSIONS[m].realm === MISSIONS[id].realm && save.missions[m]).sort((a, b) => save.missions[a].stars - save.missions[b].stars)[0]; // short of stars: the worst one again
-    const played = play(save, id, seed * 1000 + n, bot, branch);
-    rows.push({ classId: who, seed, first: !tried.has(id), ...played.row });
-    tried.add(id);
+  let tier = 1;
+  for (let n = 0; n < MAX_TRIES * tiers; n++) {
+    if (recordOf(save, last, tier) && ++tier > tiers) break;
+    const starsOf = (m) => recordOf(save, m, tier)?.stars;
+    let id = MISSION_ORDER.find((m) => !recordOf(save, m, tier));
+    if (missionBlocker(save, id, MISSIONS, MISSION_ORDER, tier)) id = MISSION_ORDER.filter((m) => MISSIONS[m].realm === MISSIONS[id].realm && recordOf(save, m, tier)).sort((a, b) => starsOf(a) - starsOf(b))[0]; // short of stars: the worst one again
+    const played = play(save, id, tier, seed * 1000 + n, bot, branch);
+    rows.push({ classId: who, seed, first: !tried.has(played.row.id), ...played.row });
+    tried.add(played.row.id);
     save = played.save;
   }
   return { rows, level: activeCharacter(save).level };
@@ -100,10 +107,10 @@ function campaign(who, seed, bot, last) {
 if (!isMainThread) {
   parentPort.on('message', (job) => parentPort.postMessage(campaign(...job)));
 } else {
-  const [seeds = '8', bot = 'strict', who = 'all', last = MISSION_ORDER.at(-1)] = process.argv.slice(2);
+  const [seeds = '8', bot = 'strict', who = 'all', last = MISSION_ORDER.at(-1), tiers = '1'] = process.argv.slice(2);
   const players = who === 'all' ? [...CLASS_IDS] : who.split(',');
   const jobs = [];
-  for (let s = 1; s <= Number(seeds); s++) for (const c of players) jobs.push([c, s, bot, last]);
+  for (let s = 1; s <= Number(seeds); s++) for (const c of players) jobs.push([c, s, bot, last, Number(tiers)]);
   const rows = [];
   const levels = [];
   await Promise.all(Array.from({ length: Math.min(jobs.length, availableParallelism()) }, () => new Promise((done, bad) => {
@@ -116,13 +123,13 @@ if (!isMainThread) {
   const sorted = (a) => [...a].sort((x, y) => x - y);
   const at = (a, q) => (a.length ? sorted(a)[Math.min(a.length - 1, Math.floor(q * a.length))] : NaN);
   const mean = (a) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
-  for (const id of MISSION_ORDER) {
-    const all = rows.filter((r) => r.id === id);
+  for (const [id, { tier }] of TIERS.flatMap((t) => MISSION_ORDER.map((m) => [m, t]))) {
+    const all = rows.filter((r) => r.id === recordId(id, tier));
     if (!all.length) continue;
     const first = all.filter((r) => r.first);
     const won = first.filter((r) => r.state === 'complete');
     const range = (rs, key, digits = 0) => `${at(rs.map((r) => r[key]), 0.5).toFixed(digits)} (${at(rs.map((r) => r[key]), 0).toFixed(digits)} to ${at(rs.map((r) => r[key]), 1).toFixed(digits)})`;
-    console.log(`== ${id}, level ${MISSIONS[id].level}, ${MISSIONS[id].name}`);
+    console.log(`== ${id}, ${tier > 1 ? `tier ${tier}, ` : ''}level ${tier > 1 ? range(first, 'enemies') : MISSIONS[id].level}, ${MISSIONS[id].name}`);
     console.log(`   first attempts finished ${won.length} of ${first.length}; plays in all ${all.length}`);
     for (const c of players) {
       const theirs = first.filter((r) => r.classId === c);
@@ -142,7 +149,7 @@ if (!isMainThread) {
     console.log(`   hits taken a run: ${Object.entries(hits).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n.toFixed(1)}`).join(', ')}`);
   }
   const of = (key) => mean(rows.map((r) => r.extras[key])).toFixed(1);
-  console.log(`a mission, all of them together: shrines used ${of('shrines')}, keys ${of('keys')}, chests opened ${of('chests')} (${(100 * mean(rows.filter((r) => MISSIONS[r.id].chests).map((r) => (r.extras.chests > 0 ? 1 : 0)))).toFixed(0)}% of the runs that have one), good words heard ${of('cheers')}`);
+  console.log(`a mission, all of them together: shrines used ${of('shrines')}, keys ${of('keys')}, chests opened ${of('chests')} (${(100 * mean(rows.filter((r) => MISSIONS[r.id.split('@')[0]].chests).map((r) => (r.extras.chests > 0 ? 1 : 0)))).toFixed(0)}% of the runs that have one), good words heard ${of('cheers')}`);
   console.log(`thieves: ${of('coins')} coins worth ${of('robbed')} gold taken a mission, ${of('away')} of it never seen again; ${of('caught')} of them caught, ${of('gone')} away with something`);
   const found = rows.flatMap((r) => r.items);
   console.log(`items found a campaign: ${(found.length / levels.length).toFixed(0)}, legendaries among them ${(found.filter((r) => r === 4).length / levels.length).toFixed(2)}`);

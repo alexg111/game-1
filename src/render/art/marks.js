@@ -175,7 +175,7 @@ const flat = (s, col, k = 1) => { // the figure in one colour, for what stands b
 };
 
 /**
- * An elite, made from the plain figure `s`: a soft glow of its colour round it, and something that would be there without
+ * An elite, made from the plain figure `s`, or from one that has been dressed for its other modifier: a soft glow of its colour round it, and something that would be there without
  * the glow. Shielded: a kite shield, until it breaks. Molten: cracks with fire in them. Splitting: it is two of them,
  * stapled together. Hasted: it is somewhere else already. Leeching: a flask. `spent`: a shield that has gone.
  * @param {object} art the figure's entry in ENEMY_ART: w, h, and gear, where it holds things: [x, y, size]
@@ -249,7 +249,7 @@ export function dress(s, mod, spent, art, K, right) {
     c.scale(gk, gk);
     if (mod === 'shielded') { c.rotate(-0.07); kiteShield(c, K); } else flask(c, K);
   }
-  return { img, ox: at + s.ox, oy: p + s.oy, w: img.width, h: img.height, dens: d, up: s.up, plain: s };
+  return { img, ox: at + s.ox, oy: p + s.oy, w: img.width, h: img.height, dens: d, up: s.up, plain: s.plain };
 }
 
 /** What a hasted one is running from: a wasp, about 11 px long, facing left; v: which way its wings are. */

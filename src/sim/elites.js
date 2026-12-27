@@ -1,4 +1,4 @@
-// Elites: any behaviour with five times the health and one modifier.
+// Elites: any behaviour with five times the health and one modifier, or two at a harder tier (data/tiers.js).
 //   shielded:  blocks hits from the front until it is shoved or hit from behind
 //   molten:    leaves fire where it walks, and bursts when it dies
 //   splitting: two smaller copies on death
@@ -12,21 +12,32 @@ const L = TUNING.elite;
 const MODS = Object.values(ELITE_MOD);
 const MAX_HAZARDS = 40;
 
+/** Does an enemy have this modifier, as its first or its second? For either side: it asks what both have of an enemy. */
+export const hasMod = (e, mod) => e.elite === mod || e.elite2 === mod;
+
 /** The modifier a director spawn in `zone` (0-based) gets: usually none. */
 export function rollElite(H, zone) {
-  if (zone < L.fromZone || H.rng.next() >= L.chance) return null;
+  if (zone < L.fromZone || H.rng.next() >= L.chance * H.tier.elites) return null;
   return MODS[Math.floor(H.rng.next() * MODS.length)];
 }
 
+/** The second modifier of an elite that has `mod`: another one, at a tier where they have two. */
+export function rollSecond(H, mod) {
+  if (H.tier.mods < 2) return null;
+  const others = MODS.filter((other) => other !== mod);
+  return others[Math.floor(H.rng.next() * others.length)];
+}
+
 /** Turn a freshly spawned enemy into an elite. `healthMult` is 5 unless a zone lock says otherwise. */
-export function makeElite(e, mod, healthMult = L.healthMult) {
+export function makeElite(e, mod, second, healthMult = L.healthMult) {
   e.elite = mod;
+  e.elite2 = second;
   e.maxHp *= healthMult;
   e.hp = e.maxHp;
   e.canPile = false;
-  if (mod === ELITE_MOD.HASTED) e.haste = L.hasteMult;
-  if (mod === ELITE_MOD.SHIELDED) e.shield = true;
-  if (mod === ELITE_MOD.MOLTEN) e.trailT = L.moltenTrailEvery;
+  if (hasMod(e, ELITE_MOD.HASTED)) e.haste = L.hasteMult;
+  if (hasMod(e, ELITE_MOD.SHIELDED)) e.shield = true;
+  if (hasMod(e, ELITE_MOD.MOLTEN)) e.trailT = L.moltenTrailEvery;
 }
 
 function addHazard(H, x, y) {
@@ -36,7 +47,7 @@ function addHazard(H, x, y) {
 
 /** Per-tick elite upkeep: a molten elite leaves a patch of fire behind as it walks. */
 export function stepElite(H, e) {
-  if (e.elite !== ELITE_MOD.MOLTEN) return;
+  if (!hasMod(e, ELITE_MOD.MOLTEN)) return;
   e.trailT -= H.dt;
   if (e.trailT > 0 || !e.onGround) return;
   e.trailT = L.moltenTrailEvery;
@@ -56,11 +67,12 @@ export function stepHazards(H) {
 
 /** What an elite does as it dies. */
 export function onEliteDeath(H, e) {
-  if (e.elite === ELITE_MOD.MOLTEN) {
+  if (hasMod(e, ELITE_MOD.MOLTEN)) {
     const burst = L.moltenBurst;
     H.explosions.push({ x: e.x, y: e.y - e.h / 2, r: burst.radius, damage: burst.heroDamage * H.damageScale, kind: 'molten', element: 'fire' }, H.t);
     addHazard(H, e.x, e.y);
-  } else if (e.elite === ELITE_MOD.SPLITTING) {
+  }
+  if (hasMod(e, ELITE_MOD.SPLITTING)) {
     for (let i = 0; i < L.splitCopies; i++) {
       const side = i % 2 === 0 ? -1 : 1;
       const copy = H.spawn(e.type, e.x + side * 16, e.y, {
