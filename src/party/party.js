@@ -11,11 +11,13 @@ import { createNetHub } from '../link/net.js';
 import { MAX_LEVEL } from '../shared/scaling.js';
 import { clamp } from '../shared/math.js';
 import { createPartySession } from '../sim/party.js';
+import { MUST_ARRIVE } from '../sim/rolling.js';
 
 const PING_MS = 5000; // after this long without a word from the relay it is asked for one,
 const DEAD_MS = 12000; // and after this long the line is taken to be dead,
 const DEAD_OUT_MS = 3000; // or this, out on a run with others, who never stop talking
 const CALL_MS = 10000; // how long a call may take to go through
+const WAIT_MS = 10000; // how long the horde waits for whoever is on the way
 const CLAIM_MS = 1000; // between one "I am in this run" and the next, until the relay has it
 const REDIAL_MS = [300, 1000, 2000, 4000, 8000];
 const FULL = 4001; // why the relay ends a line: relay/room.js has 4000 as well, for a seat that is taken by the same player on another
@@ -58,6 +60,7 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
   const cards = new Map(); // id -> card
   let trip = null; // the run this device is on: { text, info, hub, ready, known }
   let awake = true;
+  const coming = new Map(); // id -> the tag of the run they have said they are on the way to
 
   const up = () => state === 'up';
   const say = (text) => { if (up()) line.send(text); };
@@ -99,6 +102,7 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
     if (text[0] === '{') { hearWord(parse(text)); return; }
     const from = text.slice(0, ID);
     if (text[ID] === '=') { if (trip && text.startsWith(trip.info.tag, ID + 1)) trip.hub.receive(from, text.slice(ID + 1 + trip.info.tag.length)); return; }
+    if (text[ID] === '!') { coming.set(from, text.slice(ID + 1)); return; }
     if (text[ID] !== ':') return;
     cards.set(from, cleanCard(parse(text.slice(ID + 1))));
     changed();
@@ -139,11 +143,15 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
     trip = {
       text, info, known: theirs !== null,
       ready: theirs === null, // to run the horde, should it come to that: not before it has been heard of
-      hub: createNetHub({ send: (states) => say(`=${info.tag}${states}`), runsHorde: (from) => word.host === from }),
+      hub: createNetHub({ mustArrive: MUST_ARRIVE, send: (states) => say(`=${info.tag}${states}`), runsHorde: (from) => word.host === from }),
     };
-    if (!theirs) claim();
+    if (theirs) say(`!${info.tag}`);
+    else claim();
     return trip;
   }
+
+  /** Is anybody still on the way? Their device is painting; the first sign of them is their hero. */
+  const waitedFor = (here) => word.all.some((id) => id !== me && coming.get(id) === here.info.tag && !here.hub.hears(id));
 
   /** Does the horde run on this device? As the relay says; and whoever cannot hear it, or is out on a run of their own, has their own. */
   const runsHorde = () => !up() || word.run !== trip.text || word.host === me;
@@ -193,11 +201,15 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
     /** The run, once it is painted: a session (sim/session.js) for one hero, with the others in it. */
     play({ mission, stats, dropRoller }) {
       const here = trip;
+      const since = clock();
+      let begun = false;
       const session = createPartySession({ mission, hero: { id: `${me}${newWord()}`, stats }, hub: here.hub, dropRoller, seed: here.info.seed });
       const side = session.hero(session.heroIds[0]);
       return {
         step(inputs, dt) {
-          session.runHorde(trip === here ? runsHorde() : true);
+          const mine = trip === here ? runsHorde() : true;
+          begun ||= !mine || clock() - since > WAIT_MS || !waitedFor(here); // the first of them does not start without the others
+          session.runHorde(mine && begun);
           session.step(inputs, dt);
           here.ready ||= side.horde() !== null;
         },

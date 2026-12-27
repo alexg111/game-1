@@ -165,7 +165,7 @@ test('party of four: one sets off, all go, they finish it, and every one of them
   const w = crowd(4, { delayMs: 50, jitterMs: 40 });
   w.gather();
   setOff(w.devices[1]);
-  assert.ok(w.run(10, () => w.playing().length === 4), 'all are off');
+  assert.ok(w.run(10, () => w.playing().length === 4 && w.hosts().length === 1), 'all are off');
   let wrong = 0;
   const finished = w.run(600, () => { if (w.devices.every((d) => d.run && d.run.session && !d.run.over) && w.hosts().length !== 1) wrong += 1; return w.devices.every((d) => d.done.length === 1); });
   assert.ok(finished, 'and home again');
@@ -178,6 +178,36 @@ test('party of four: one sets off, all go, they finish it, and every one of them
   }
   w.run(1);
   assert.equal(w.devices[0].party.out, null, 'and nobody is out any more');
+});
+
+test('party: the horde does not start before everybody who is on the way is there, however long their phone takes to paint', () => {
+  const w = world();
+  const [a, b, c] = [w.device('fletcher', { paints: 0.5 }), w.device('reaver', { paints: 5 }), w.device('hexer', { paints: 2 })];
+  w.gather();
+  setOff(a);
+  assert.ok(w.run(2, () => a.run && a.run.session));
+  assert.ok(!w.run(3, () => w.hosts().length > 0), 'nothing stirs');
+  assert.ok(w.run(2, () => b.run.session));
+  assert.ok(w.run(0.5, () => w.hosts().length === 1));
+  w.run(20);
+  assert.deepEqual([a, b, c].map((d) => d.run.side.debug.readers.deaths.last - seen(d)), [0, 0, 0], 'and nobody has missed a thing');
+});
+
+test('party: but it does not wait for ever, nor for somebody who is not coming', () => {
+  const w = world();
+  const [a, b] = [w.device('fletcher', { paints: 0.5 }), w.device('reaver', { paints: 60 })];
+  w.gather();
+  setOff(a);
+  assert.ok(!w.run(8, () => w.hosts().length > 0));
+  assert.ok(w.run(4, () => w.hosts().length === 1), 'ten seconds is enough');
+
+  const other = world();
+  const [c, d] = [other.device('fletcher', { paints: 0.5 }), other.device('reaver')];
+  other.gather();
+  d.comes = false; // reading what they found last time
+  setOff(c);
+  assert.ok(other.run(1.5, () => other.hosts().length === 1));
+  assert.ok(b && d);
 });
 
 test('party of three: the host goes home in the middle of it, and the other two finish it with one count of the dead', (t) => {

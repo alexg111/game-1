@@ -14,8 +14,8 @@ export const SEATS = 4;
 export const QUIET_MS = 2000; // in a run everybody speaks fifteen times a second: after this long somebody's phone has gone to sleep
 export const MAX_TEXT = 65536;
 const MAX_RUN = 300;
-const PER_MS = 0.04; // messages: 40 a second,
-const BURST = 80; // and this many at once
+const PER_MS = 0.15; // messages: 150 a second, so that somebody whose page has run wild does not take the others with it,
+const BURST = 300; // and this many at once
 
 export function createRoom() {
   const members = new Map(); // id -> { socket, heard, credit }

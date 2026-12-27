@@ -10,8 +10,6 @@ import { CLASSES as CLASS_DATA } from '../data/classes.js';
 import { BASE_BY_ID } from '../data/items.js';
 import { heightOn } from '../sim/level.js';
 import { smallStar } from './bits.js';
-import { textStyle } from './gfx.js';
-import { display } from './palette.js';
 import { familyOf, heldAs } from './names.js';
 import { clamp, clamp01, easeOut, frac, idNum, list, num, table } from './util.js';
 import { rgba } from './art/color.js';
@@ -27,7 +25,6 @@ import { makeCanvas } from './sprites.js';
 const TAU = Math.PI * 2;
 const SPIN = 15; // radians a second a whirling hero turns
 const DEG = 180 / Math.PI;
-const KEY_STYLE = textStyle(display(800, 13), INK);
 const NO_INFO = Object.freeze({ sinceShot: 99, sinceLand: 99, sinceHurt: 99, sinceJump: 99, sinceDeed: 99, deed: null, swung: false, shots: 0, out: false });
 const SKYWARD = table({ volley: 66, cataclysm: 80 }); // abilities that come down from above are sent up there first: degrees
 
@@ -487,14 +484,6 @@ function lifeBar(g, cx, y, hp) {
   if (hp > 0.02) { box(cx - w / 2, y, Math.max(5, w * hp), 5, '#cf4a35'); box(cx - w / 2 + 1.5, y + 0.9, Math.max(2, w * hp - 3), 1.2, 'rgba(255,225,205,0.45)'); }
 }
 
-/** The key to hold over a hero who can be raised. */
-const key = (g) => g.sprite('@hero|key', -16, -16, 16, 18, (c) => {
-  c.save(); c.shadowColor = 'rgba(7,5,12,0.45)'; c.shadowBlur = 4 * g.S; c.shadowOffsetY = 1.5 * g.S; c.fillStyle = INK; c.beginPath(); c.roundRect(-11, -11, 22, 23.5, 6); c.fill(); c.restore();
-  c.fillStyle = '#d9caa4'; c.beginPath(); c.roundRect(-10, -10, 20, 21.5, 5); c.fill();
-  c.fillStyle = CREAM; c.beginPath(); c.roundRect(-10, -10, 20, 18.5, 5); c.fill();
-  c.font = KEY_STYLE.font; c.textAlign = 'center'; c.fillStyle = INK; c.fillText('F', 0, 4);
-});
-
 // ---- drawing ----------------------------------------------------------------------------------------------------
 
 /**
@@ -555,6 +544,6 @@ export function drawHero(g, h, info = NO_INFO, isMe = true, mission = null) {
       const a = g.t * 5 + (i * TAU) / 3;
       g.blit(smallStar(g), x - face * 34 + Math.cos(a) * 13, y - 26 + Math.sin(a) * 4);
     }
-    if (!isMe) g.blit(key(g), x, y - 62 + Math.sin(g.t * 4) * 2); // an ally can be raised: show the key
+    if (num(h.raise) > 0) chargeRing(g, x, y - 62, clamp01(h.raise)); // somebody has hold of him
   }
 }

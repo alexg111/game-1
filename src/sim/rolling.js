@@ -2,6 +2,9 @@
 // The sender numbers each entry and repeats recent entries in every state it publishes.
 // The receiver applies every sequence number once, however many states it gets or misses.
 
+/** Those of which nothing may be lost: what is paid for, what does damage to the horde, what is given. The rest is old news soon. */
+export const MUST_ARRIVE = Object.freeze(['deaths', 'boons', 'escapes', 'reports', 'gifts']);
+
 /**
  * Sender half. `list` is the array to put in the published state.
  * @param {number} span seconds an entry stays in the list

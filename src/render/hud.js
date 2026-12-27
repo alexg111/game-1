@@ -17,6 +17,7 @@ import { TUNING } from '../data/tuning.js';
 import { padMode } from '../pad/pad.js';
 import { touchMode } from '../touch/touch.js';
 import { ZOOM } from './camera.js';
+import { DOWN_LINES, FRIEND_LINES, RAISE, drawCompany, markFallen, othersIn, warmCompany } from './company.js';
 import { textStyle } from './gfx.js';
 import { BLESSING_WORDS, abilityName, championName, className, itemName } from './names.js';
 import { TAU } from './shapes.js';
@@ -230,6 +231,8 @@ export function createHud() {
     else if (ev.type === FX.SNATCH) first('thief', FIRSTS.thief);
     else if (ev.type === FX.CHEST) first('chest', FIRSTS.chest);
     else if (ev.type === FX.PICKUP && ev.kind === PICKUP.KEY) first('key', FIRSTS.key);
+    else if (ev.type === FX.HERO_DOWN && ev.hero !== view.me) first('friend', FRIEND_LINES);
+    else if (ev.type === FX.HERO_DOWN && othersIn(view).length > 0) first('down', DOWN_LINES);
     else if (ev.type === FX.MISSION_END) {
       if (ev.kind === MISSION_STATE.FAILED) show('failed', FAILED_LINES, Infinity);
       else show('complete', completeLines(view), Infinity);
@@ -361,17 +364,20 @@ export function createHud() {
     }
     put(g, sign(g, step > 0 ? `Fervor +${step * 25}%` : 'Fervor', 14), 144, 92);
 
+    const others = othersIn(view);
+    const lower = drawCompany(g, others, LEFT, 117.5, camX); // instead of second winds, which do not count in company
     const winds = Math.max(0, num(hud.secondWinds) | 0);
     windsMax = Math.max(windsMax, winds);
-    if (windsMax > 0) {
+    if (windsMax > 0 && others.length === 0) {
       const n = Math.min(windsMax, 5);
       for (let i = 0; i < n; i++) g.blit(heartOf(g, 7.5, i < winds ? '#e9b541' : null), LEFT + 8 + i * 20, 112.5);
       put(g, sign(g, `Second winds: ${winds}`, 14), LEFT + n * 20 + 6, 117.5);
     }
     const keys = Math.min(5, Math.max(0, num(hud.keys) | 0));
     if (keys > 0) {
-      g.blit(keyOf(g), LEFT + 192, 122);
-      put(g, sign(g, `Keys: ${keys}`, 14, GILT), LEFT + 204, 117.5);
+      const kx = LEFT + (others.length > 0 ? 252 : 192);
+      g.blit(keyOf(g), kx, 122);
+      put(g, sign(g, `Keys: ${keys}`, 14, GILT), kx + 12, 117.5);
     }
 
     const { blessing } = hud;
@@ -380,12 +386,12 @@ export function createHud() {
       const left = clamp01(num(blessing.left) / TUNING.shrine.time);
       const fading = num(blessing.left) < 3 && Math.sin(t * 16) < 0;
       if (fading) ctx.globalAlpha = 0.5;
-      g.blit(giftOf(g, blessing.kind), LEFT + 14, 147);
+      g.blit(giftOf(g, blessing.kind), LEFT + 14, 147 + lower);
       ctx.globalAlpha = 1;
-      put(g, sign(g, words.name, 15, GILT), LEFT + 38, 145); // (what it does was on the shrine; more than this would run into a banner)
+      put(g, sign(g, words.name, 15, GILT), LEFT + 38, 145 + lower); // (what it does was on the shrine; more than this would run into a banner)
       g.world();
-      ctx.fillStyle = rgba(INK, 0.75); ctx.beginPath(); ctx.roundRect(LEFT + 38, 152, 150, 7, 3.5); ctx.fill();
-      ctx.fillStyle = BLESSING_COLOR[blessing.kind]; ctx.beginPath(); ctx.roundRect(LEFT + 39.5, 153.5, Math.max(4, 147 * left), 4, 2); ctx.fill();
+      ctx.fillStyle = rgba(INK, 0.75); ctx.beginPath(); ctx.roundRect(LEFT + 38, 152 + lower, 150, 7, 3.5); ctx.fill();
+      ctx.fillStyle = BLESSING_COLOR[blessing.kind]; ctx.beginPath(); ctx.roundRect(LEFT + 39.5, 153.5 + lower, Math.max(4, 147 * left), 4, 2); ctx.fill();
     }
 
     // ---- top centre: what opens the gate, and when the bell rings next ------------------------------------------
@@ -491,9 +497,10 @@ export function createHud() {
     live(g, `${clock(Math.floor(num(hud.time)))} \u00b7 ${commas(hud.xp)} XP`, RIGHT, 77, 13, 1);
 
     // ---- over a chest or a shrine that is in reach: what it is, and what to press -------------------------------
+    if (camX != null && !over) markFallen(g, others, hud.use, camX, camY);
     if (hud.use && camX != null && !over) {
       const { use } = hud;
-      const say = use.kind === 'shrine' ? BLESSING_WORDS[use.gives] : use.ready ? { name: 'Open the chest', does: 'It takes a key' } : { name: 'Locked', does: 'An elite may have the key' };
+      const say = use.kind === 'ally' ? RAISE : use.kind === 'shrine' ? BLESSING_WORDS[use.gives] : use.ready ? { name: 'Open the chest', does: 'It takes a key' } : { name: 'Locked', does: 'An elite may have the key' };
       const sx = clamp((num(use.x) - num(camX)) * ZOOM, 150, VIEW_W - 150);
       const sy = Math.max(190, (num(use.y) - camY - (use.kind === 'shrine' ? 108 : 88)) * ZOOM); // clear of the head of whoever is standing at it
       if (say) {
@@ -542,6 +549,7 @@ export function createHud() {
       () => { for (let w = 120; w <= 184; w += 8) blankTag(g, w, 29); },
       () => { keyOf(g); for (const gives in BLESSING_WORDS) giftOf(g, gives); },
       () => ribbonOf(g, TOLL_LINES[0][0]),
+      ...warmCompany(g),
     ];
     for (let n = 0; n <= 5; n++) jobs.push(() => sign(g, n ? `Fervor +${n * 25}%` : 'Fervor', 14));
     return jobs;

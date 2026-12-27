@@ -16,6 +16,7 @@ import { icon } from '../icons.js';
 import { missionLocks, sheetSections } from '../model.js';
 import { portrait } from '../portrait.js';
 import { button, stars } from '../widgets.js';
+import { PARTY } from '../party-words.js';
 import { CLAPPER, className, encounterLine, factionLine, missionShut, RealmName } from '../words.js';
 
 export function missionsTab(camp) {
@@ -25,12 +26,13 @@ export function missionsTab(camp) {
   const going = h('aside', { class: 'bb-card bb-going bb-scroll', 'aria-label': 'Who is going' });
   const el = h('div', { class: 'bb-missions' }, road, list, going);
   let picked = null; // a mission id, once somebody has pressed one
+  let out = null; // the mission the rest of the party is out on, which anybody in it can join
 
   const shut = (save, id) => missionBlocker(save, id, host.missions, host.missionOrder);
 
   function start(id, node) {
     const save = camp.save();
-    const blocker = shut(save, id);
+    const blocker = id === out ? null : shut(save, id);
     if (blocker) camp.refuse(missionShut(blocker, host.missions), node);
     else host.startMission(id);
   }
@@ -70,7 +72,7 @@ export function missionsTab(camp) {
   function missionCard(save, id) {
     const mission = host.missions[id];
     const record = Object.hasOwn(save.missions, id) ? save.missions[id] : null;
-    const blocker = shut(save, id);
+    const blocker = id === out ? null : shut(save, id);
     const ready = !blocker;
     const faction = enemies.FACTIONS ? enemies.FACTIONS[mission.faction] : null;
     const goals = Array.isArray(mission.stars) ? mission.stars.filter((n) => Number.isFinite(n)) : [];
@@ -90,9 +92,9 @@ export function missionsTab(camp) {
           stars(record ? record.stars : 0),
           h('div', { class: 'bb-record-text' },
             h('span', { class: 'bb-record-best', text: record ? `Best score ${whole(record.bestScore)}` : 'Not finished yet' }),
-            h('span', { class: 'bb-muted', text: record ? `${titleCase(count(record.stars, 'star'))} so far.${mission.type === 'belfry' && clappers(save, host.missions).includes(mission.realm) ? ` ${CLAPPER.held}` : ''}` : blocker ? missionShut(blocker, host.missions) : mission.type === 'vigil' ? 'Bring a cushion.' : 'The bell is still up there.' }))),
+            h('span', { class: 'bb-muted', text: id === out ? PARTY.others : record ? `${titleCase(count(record.stars, 'star'))} so far.${mission.type === 'belfry' && clappers(save, host.missions).includes(mission.realm) ? ` ${CLAPPER.held}` : ''}` : blocker ? missionShut(blocker, host.missions) : mission.type === 'vigil' ? 'Bring a cushion.' : 'The bell is still up there.' }))),
         h('div', null,
-          button('Let\'s go!', { action: 'start-mission', kind: 'main', size: 'big', off: !ready, data: { mission: id }, onClick: (event) => start(id, event.currentTarget) }))));
+          button(id === out ? PARTY.joinThem : 'Let\'s go!', { action: 'start-mission', kind: 'main', size: 'big', off: !ready, data: { mission: id }, onClick: (event) => start(id, event.currentTarget) }))));
   }
 
   function drawGoing(save) {
@@ -126,6 +128,9 @@ export function missionsTab(camp) {
 
   function update() {
     const save = camp.save();
+    const was = out;
+    out = host.party && host.party.out ? host.party.out.mission : null;
+    if (out !== was) picked = out;
     const order = Array.isArray(host.missionOrder) ? host.missionOrder.filter((id) => host.missions && host.missions[id]) : [];
     if (order.length === 0) {
       fill(list, h('p', { class: 'bb-card bb-more', text: 'No bells within reach. Suspicious.' }));

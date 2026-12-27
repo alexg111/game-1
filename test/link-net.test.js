@@ -148,3 +148,44 @@ test('wire: the same seed gives the same deliveries; order is kept, as on a real
   for (let i = 1; i < numbers.length; i++) assert.ok(numbers[i] > numbers[i - 1]);
   assert.ok(numbers.length > 220 && numbers.length < 290);
 });
+
+test('net: what has to arrive is not lost when a device stalls and several states come in before it reads one', () => {
+  const wire = createWire();
+  const [a, b] = ['a', 'b'].map((name) => {
+    const hub = createNetHub({ send: (text) => wire.send(name, text), mustArrive: ['deaths'] });
+    wire.connect(name, (from, text) => hub.receive(from, text));
+    return hub;
+  });
+  const from = a.join('h1');
+  const to = b.join('h2');
+  const read = [];
+  let last = 0;
+  const look = () => { for (const d of to.peers().get('h1').state.deaths) if (d.seq > last) { last = d.seq; read.push(d.seq); } };
+  const news = (n) => ({ seq: n, at: n });
+  for (let tick = 0; tick < 600; tick++) {
+    const recent = Array.from({ length: Math.min(tick, 6) }, (_, i) => news(tick - Math.min(tick, 6) + i + 1)); // each is repeated for a tenth of a second
+    from.publish({ x: tick, deaths: recent, shots: recent });
+    a.step(DT);
+    wire.step(DT);
+    if (tick >= 200 && tick < 320) continue; // two seconds in which this page does nothing at all
+    if (tick >= 4) look();
+    if (tick === 320) {
+      const { state } = to.peers().get('h1');
+      assert.equal(state.shots.length, 6, 'an old arrow is nobody\'s business any more');
+      assert.ok(state.x >= 316, 'and where somebody is, is where they are now');
+    }
+    b.step(DT);
+  }
+  assert.equal(read.length, last, `nothing is missing: ${read.length} of ${last}`);
+});
+
+test('net: what another horde side has numbered is not mixed up with what this one has', () => {
+  const hub = createNetHub({ send() {}, mustArrive: ['deaths'] });
+  const hero = hub.join('h2');
+  const say = (by, ...seqs) => hub.receive('a', JSON.stringify({ [HORDE_PEER]: { by, deaths: seqs.map((seq) => ({ seq })) } }));
+  say('one', 7, 8);
+  say('one', 9);
+  assert.deepEqual(hero.peers().get(HORDE_PEER).state.deaths.map((d) => d.seq), [7, 8, 9]);
+  say('two', 1);
+  assert.deepEqual(hero.peers().get(HORDE_PEER).state.deaths.map((d) => d.seq), [1]);
+});

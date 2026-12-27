@@ -138,7 +138,7 @@ test('relay: nonsense, strangers, giants and floods go nowhere', () => {
   r.say('aaaaaaaa', `=${'x'.repeat(MAX_TEXT)}`);
   assert.deepEqual(r.got('bbbbbbbb'), []);
   for (let i = 0; i < 1000; i++) r.say('aaaaaaaa', '=again');
-  assert.ok(r.got('bbbbbbbb').length < 200, `a flood is thinned: ${r.got('bbbbbbbb').length}`);
+  assert.ok(r.got('bbbbbbbb').length < 400, `a flood is thinned: ${r.got('bbbbbbbb').length}`);
   r.wait(1000);
   r.say('aaaaaaaa', '=sorry');
   assert.equal(r.got('bbbbbbbb').at(-1), 'aaaaaaaa=sorry', 'and forgiven');

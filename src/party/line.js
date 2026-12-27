@@ -31,6 +31,12 @@ export function readCode(text) {
   return new RegExp(`^[${LETTERS}]{5}$`).test(code) ? code : null;
 }
 
+const MEMBER = 'bellbreakers.member';
+/** Who this page is to the others: the same after it has been loaded again, so that it finds its seat free. */
+export function memberId() {
+  try { return (sessionStorage[MEMBER] ||= newWord(8)); } catch { return newWord(8); }
+}
+
 /** Call a room: see createParty in party.js. */
 export function dial(code, me, { opened, heard, ended }) {
   const socket = new WebSocket(`${ADDRESS}/room/${code}/${me}`);
