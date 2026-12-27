@@ -159,7 +159,8 @@ async function phone(name, width, height) {
   await wait(150);
   ticks = await inputs();
   const dodges = ticks.filter((i) => i.dodge);
-  const knocked = dodges.length > 0 && ['jump', 'fall'].includes(dodges[0].anim); // it is a real mission: whoever has just been hit is off the ground, and there is no dodging there
+  const press = ticks.indexOf(dodges[0]);
+  const knocked = ticks.slice(press, press + 5).some((i) => ['jump', 'fall'].includes(i.anim)); // it is a real mission: whoever has just been hit, or is hit that very moment, is off the ground, and there is no dodging there
   check(dodges.length === 1 && dodges[0].moveX === 1 && (knocked || ticks.some((i) => i.anim === 'dodge')), 'a swipe on the left dodges that way, once');
   check(ticks.every((i) => i.fire && !i.jump) && (await t.hero()).charge > 0.5, 'and the shot is held all the while');
   await t.shot('swipe');
