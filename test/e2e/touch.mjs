@@ -260,7 +260,7 @@ async function shield() {
     horde.setSpawning(false);
     for (const s of horde.debug.spawners) horde.hurt(s.id, 1e9);
     for (const e of [...horde.debug.enemies]) horde.hurt(e.id, 1e9);
-    window.__bb.run.hero.debug.hero.x = 900; // well clear of the edge of the world
+    window.__bb.run.hero.debug.hero.x = 1400; // level ground, well clear of the edge of the world
   });
   await wait(800);
   /** An arrow from the left or the right, and what became of her: health lost, and whether the shield was seen up and facing it. */

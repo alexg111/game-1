@@ -14,7 +14,7 @@ A single-player slice, playable from title to camp and back, all of it in the lo
 - Deepwarren, the second realm: five more missions, opened by the clapper of the Barrowfields' bell. The Warren-folk climb the
   walls, come along the roof and drop, and bring twice the thieves; the Pit Boss keeps the bell at the top of the shaft
   (`docs/DECISIONS.md`, 108 to 120). It is on `main` at the owner's word, and only bots have played it;
-- the Foundry, the third and last realm: five more, opened by Deepwarren's clapper, against a clockwork household whose guests never
+- the Foundry, the third realm: five more, opened by Deepwarren's clapper, against a clockwork household whose guests never
   came. They start slowly and wind themselves up the longer they are about; the Great Escapement keeps the bell at the top of the clock
   tower (`docs/DECISIONS.md`, 121 to 134). It is on `main` at the owner's word, and only bots have played it;
 - shrines that bless for 20 seconds, chests that want a key, and two more kinds of trouble: a parish clerk who has the others
@@ -59,6 +59,11 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
 10. "Add controller support for pc". Done: `docs/DECISIONS.md`, 105 to 107. Checked with a made-up controller in a browser, not yet with
    a real one in anybody's hands.
 
+11. "We need to add more varied enemies and levels. Add ramps and other world interactions. Make the arenas more interesting." The second
+   half is done for the ten missions there were (`docs/decisions-ground.md`) and is on `main` at the owner's word; only bots have played it.
+   Asked where new levels should go, the owner chose **a fourth realm**. The Foundry it was waiting for is on `main`, and its brief, 4a, is
+   in the plan doc's Build briefs tab. The Foundry's own five missions have none of the ramps, barrels, loads and beds yet.
+
 ## Next steps, in order
 
 v1 is the solo game; online co-op is the first big update after it (`docs/DECISIONS.md`, 33). The briefs are in the
@@ -76,11 +81,12 @@ plan doc's Build briefs tab.
    conditions were left out: the owner has been asked twice whether they want them and has not said yet (103).
    Its fifth batch is Deepwarren (108 to 120) and its sixth the Foundry (121 to 134), each with everything the brief asks for but
    those extra gate conditions, which the owner has now been asked about a fourth time (134).
-   Next are the difficulty tiers, in the brief's order: "Clearing a realm unlocks its next tier: higher enemy level, more elites with two
+   Next are the fourth realm (Brief 4a) and the difficulty tiers: "Clearing a realm unlocks its next tier: higher enemy level, more elites with two
    modifiers each, and better rarity odds" (the plan). What they will run into: a mission's level is a number in its file, and everything
    that scales reads it; the save keeps stars by mission id and nothing by tier; an elite has one modifier (`e.elite` is a name, not a
    list, in the simulation, on the link and in the pictures); and heroes leave the Foundry at level 24, two above its last mission.
-   Should there ever be a fourth realm, `git show --stat` of the commits that added the Foundry says what one is made of: data,
+   For the tiers the level cap has to be settled first: it is 30, and the fourth realm ends at about 27.
+   As for the fourth realm, `git show --stat` of the commits that added the Foundry says what one is made of: data,
    a boss, figures, a place, a light, lines, a picture for the camp and sounds, nearly all of it rows in tables.
 4. The balance pass, once all the missions and tiers are there: by end game any primary weapon should be a fair choice.
 5. After v1: the co-op connection decision, then online co-op (Brief 5).
@@ -137,6 +143,9 @@ nobody ever down). They are not equal, and all of it is too easy:
 - This repository is public. Nothing private goes in it: no personal details, no private links, no local paths.
 - Everything a player sees is original. Another game may be a reference for how real or how gritty something
   feels, or for how a kind of weapon works, never for what is drawn or written.
+- A new layout uses the pieces in `src/data/missions/terrain.js`; `test/sim-missions-ground.test.js` says what they may do. Look at it in the game before
+  believing it.
+- Run `touch.mjs` with nothing beside it: on a machine with four cores its phones time out while a mission is being painted.
 - `node tools/measure-campaign.mjs` also says what became of the shrines, keys, chests and thieves. To compare one mission before and
   after a change, give both the same character: over a campaign, whoever loses a mission more often comes to the next one stronger.
 - A new primary has to play like no other of its class: `test/game-data.test.js` checks. `node tools/measure-weapons.mjs`

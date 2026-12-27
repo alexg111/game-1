@@ -1,0 +1,40 @@
+// The bot on ground that is not flat, and among things that can be set off: it stands in for a person when missions are measured.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRig, flatMission } from '../src/sim/testkit.js';
+import { testHeroStats } from '../src/sim/session.js';
+import { botInput } from '../src/sim/bot.js';
+
+const GROUND = 600;
+const H = 200;
+const over = {
+  platforms: [{ x: 1000, y: GROUND - H, w: 300, h: H, oneWay: false, earth: true }, { x: 2140, y: GROUND - 120, w: 260, h: 16, oneWay: true }],
+  ramps: [{ x: 600, w: 400, y0: GROUND, y1: GROUND - H, oneWay: false }, { x: 1300, w: 400, y0: GROUND - H, y1: GROUND, oneWay: false }, { x: 1900, w: 240, y0: GROUND, y1: GROUND - 120, oneWay: true }],
+};
+
+test('bot: it walks over a hill too high to jump, and on past a gangplank', () => {
+  const mission = flatMission({ ...over, width: 3000, zones: [{ x0: 0, x1: 2700, spawners: [], mix: { rusher: 1 }, tollSize: 0 }], end: { x: 2900 }, start: { x: 200 } });
+  const rig = createRig({ mission });
+  rig.run(14, () => botInput(rig.view || rig.side.view(), rig.ctx.stats));
+  assert.equal(rig.view.hud.state, 'complete', `it got to ${rig.h.x.toFixed(0)}, ${rig.h.y.toFixed(0)}`);
+});
+
+test('bot: it goes up a hill and a ledge for a grave out of its reach', () => {
+  const stats = testHeroStats('reaver');
+  const mission = flatMission({
+    platforms: [...over.platforms, { x: 1040, y: GROUND - H - 120, w: 220, h: 16, oneWay: true }], ramps: over.ramps,
+    zones: [{ x0: 0, x1: 5600, spawners: [{ x: 1150, y: GROUND - H - 120 }], mix: { rusher: 1 }, tollSize: 0 }],
+  });
+  const rig = createRig({ mission, stats });
+  rig.run(40, () => botInput(rig.view || rig.side.view(), stats));
+  assert.equal(rig.view.spawners[0].dead, true, `it is at ${rig.h.x.toFixed(0)}, ${rig.h.y.toFixed(0)}`);
+});
+
+test('bot: a barrel with a crowd round it is what it shoots at first', () => {
+  const rig = createRig({ mission: flatMission({ barrels: [{ x: 900, y: GROUND }] }) });
+  rig.run(0.1);
+  for (const x of [860, 890, 930, 960]) rig.spawn('brute', x, GROUND, { inert: true });
+  rig.run(0.2);
+  const input = botInput(rig.view, rig.ctx.stats);
+  assert.ok(input.fire && Math.abs(input.aimX - 900) < 30, `it aims at ${input.aimX}`);
+});

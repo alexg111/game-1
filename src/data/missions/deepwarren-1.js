@@ -7,7 +7,7 @@
 // wall of 3; the chest is on the high ledge of 4. Nobody makes tea in the first encounter.
 
 import { LIGHT } from '../../shared/contracts.js';
-import { GROUND, ROOF, TIER1, TIER2, block, ledge, wall } from './terrain.js';
+import { GROUND, ROOF, TIER1, TIER2, bank, block, ledge, mound, plank, wall } from './terrain.js';
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
 export default {
@@ -33,7 +33,7 @@ export default {
     ledge(2700, TIER1, 260),
     ledge(3020, TIER2, 300),
     ledge(3380, TIER1, 240),
-    block(3680, 200, 100),
+    mound(3680, 220, 70),
     ledge(3960, TIER1, 260),
     ledge(4280, TIER2, 300),
     ledge(4640, TIER1, 240),
@@ -52,6 +52,15 @@ export default {
     ledge(9540, TIER1, 260),
     block(9860, 200, 100),
   ],
+  ramps: [
+    plank(220, 240, 0, 120), plank(1180, 200, 120, 240),
+    plank(2820, 200, 120, 240), plank(3320, 200, 240, 120), bank(3540, 140, 0, 70), bank(3900, 140, 70, 0), plank(4080, 200, 120, 240), plank(4580, 200, 240, 120),
+    plank(6600, 200, 240, 120),
+    plank(8040, 200, 120, 240), plank(9480, 200, 240, 120),
+  ],
+  barrels: [{ x: 1080, y: GROUND }, { x: 2050, y: TIER1 }, { x: 2640, y: GROUND }, { x: 3790, y: GROUND - 70 }, { x: 6900, y: GROUND }, { x: 9210, y: TIER2 }, { x: 9590, y: GROUND }],
+  loads: [{ x: 1710, y: GROUND - 230 }, { x: 5545, y: GROUND - 230 }, { x: 9130, y: GROUND - 230 }],
+  beds: [{ x: 6270, y: GROUND }],
   zones: [
     {
       x0: 0,

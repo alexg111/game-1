@@ -7,7 +7,7 @@ import { TUNING } from '../data/tuning.js';
 import { DEG, chest, harder, inFront, lobVelocity, muzzle, roll } from './blows.js';
 import { emit } from './fx.js';
 import { blastAt, dealDamage } from './hero-damage.js';
-import { segmentBoxEntry, surfaceBelow } from './level.js';
+import { bankEntry, segmentBoxEntry, surfaceBelow } from './level.js';
 import { addProjectile, pushOf } from './projectiles.js';
 
 const T = TUNING;
@@ -51,10 +51,11 @@ export function beam(ctx, blast) {
     const x1 = from.x + Math.cos(a) * long;
     const y1 = from.y + Math.sin(a) * long;
     const along = (x0, y0, x2, y2) => segmentBoxEntry(from.x, from.y, x1, y1, x0, y0, x2, y2);
-    let end = 1;
+    const bank = bankEntry(ctx.level.ramps, from.x, from.y, x1, y1);
+    let end = bank < 0 ? 1 : bank;
     for (const s of [...solids, ground]) { const t = along(s.x0, s.y0, s.x1, s.y1); if (t >= 0) end = Math.min(end, t); }
     const met = [];
-    for (const e of [...ctx.seen.enemies, ...ctx.seen.spawners.filter((s) => !s.dead)]) {
+    for (const e of [...ctx.seen.enemies, ...ctx.seen.standing.filter((s) => !s.dead)]) {
       const t = along(e.x - e.w / 2 - spec.size, e.y - e.h - spec.size, e.x + e.w / 2 + spec.size, e.y + spec.size);
       if (t >= 0 && t < end) met.push([t, e]);
     }

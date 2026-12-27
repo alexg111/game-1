@@ -91,7 +91,7 @@ async function measure({ classId, sound }) {
     shine: { type: FX.SHOT, kind: 'burningglass', hero: 'h' }, jar: { type: FX.SHOT, kind: 'glowwormjar', hero: 'h' }, gale: { type: FX.SHOT, kind: 'bottleddraught', hero: 'h' },
     lid: { type: FX.SHOT, kind: 'dustbinlid', hero: 'h' },
     hit: { type: FX.HIT, kind: 'rusher' }, crit: { type: FX.CRIT, kind: 'rusher' }, kill: { type: FX.KILL, kind: 'rusher' }, boom: { type: FX.EXPLODE, kind: 'firepot' },
-    jump: { type: FX.JUMP }, dodge: { type: FX.DODGE, kind: 'dash' }, shove: { type: FX.SHOVE }, coin: { type: FX.PICKUP, kind: 'gold' },
+    jump: { type: FX.JUMP }, springs: { type: FX.JUMP, kind: 'bed' }, dodge: { type: FX.DODGE, kind: 'dash' }, shove: { type: FX.SHOVE }, coin: { type: FX.PICKUP, kind: 'gold' },
     pocket: { type: FX.PICKUP, kind: 'item' }, treasure: { type: FX.TREASURE }, snatch: { type: FX.SNATCH }, register: { type: FX.CHEER },
     chest: { type: FX.CHEST }, blessing: { type: FX.SHRINE, kind: 'gale' }, hurt: { type: FX.HERO_HURT }, toll: { type: FX.TOLL },
     cart: { type: FX.SHOT, kind: 'cart' }, sling: { type: FX.SHOT, kind: 'doorknob' }, thud: { type: FX.HIT, kind: 'rusher' }, spill: { type: FX.KILL, kind: 'rusher' }, kettle: { type: FX.CHEER },

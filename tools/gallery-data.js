@@ -75,7 +75,7 @@ export function hudOf(more, objective) {
 function viewOf(frame, mission, parts) {
   return {
     t: frame * DT, me: 'h1', mission, heroes: [], enemies: [], spawners: [], gates: [], shots: [], projectiles: [], pickups: [],
-    areas: [], chests: [], shrines: [], events: [], hud: hudOf(), ...parts,
+    areas: [], traps: [], chests: [], shrines: [], events: [], hud: hudOf(), ...parts,
   };
 }
 
@@ -1264,6 +1264,31 @@ function belfry(frame, pages) {
   };
 }
 
+// ---- what there is to do with a place --------------------------------------------------------------------------------
+
+/** Hills, gangplanks, barrels, hanging loads and a bed, with somebody on each: page 0 in the Barrowfields, page 1 in Deepwarren. */
+const ground = [0, 1].map((down) => deepFreeze({
+  id: `gallery-ground-${down}`, name: 'Ground', type: 'march', realm: 'barrowfields', faction: down ? 'warren' : 'risen', level: 1, width: 3000, groundY: GROUND, ...(down ? { roof: 470 } : {}),
+  platforms: [{ x: 280, y: GROUND - 96, w: 170, h: 96, oneWay: false, earth: true }, { x: 850, y: GROUND - 120, w: 230, h: 16, oneWay: true }],
+  ramps: [
+    { x: 80, w: 200, y0: GROUND, y1: GROUND - 96, oneWay: false }, { x: 450, w: 190, y0: GROUND - 96, y1: GROUND, oneWay: false },
+    { x: 620, w: 230, y0: GROUND, y1: GROUND - 120, oneWay: true },
+  ],
+  barrels: [], beds: [{ x: 790, y: GROUND }], loads: [{ x: 1020, y: GROUND - 250 }],
+  zones: [{ x0: 0, x1: 2900, spawners: [], mix: { rusher: 1 }, tollSize: 0 }], start: { x: 100 }, end: { x: 2950 }, stars: [1, 2, 3],
+  decor: down ? { theme: 'warren', seed: 5, light: 'lamplight' } : { theme: 'barrowfields', seed: 11 },
+}));
+function groundScene(frame, page) {
+  const mission = ground[page % 2];
+  const t = frame * DT;
+  const trap = (id, kind, x, y, state, more) => ({ id, kind, x, y, vx: 0, hp: 1, state, flash: 99, ...more });
+  return viewOf(frame, mission, {
+    heroes: [hero('h1', CLASS.FLETCHER, 370, GROUND - 96, { aim: -0.1 })],
+    enemies: [E(ENEMY.RUSHER, { x: 180, y: GROUND - 48, vx: 160, facing: 1 }, 2), E(ENEMY.BRUTE, { x: 560, y: GROUND - 38, vx: -60 }, 3), E(ENEMY.RUSHER, { x: 735, y: GROUND - 60, vx: -160 }, 4), E(ENEMY.SHOOTER, { x: 1000, y: GROUND }, 5)],
+    traps: [trap(11, 'barrel', 330, GROUND - 96, 'still'), trap(12, 'barrel', 470 + ((t * 60) % 90), GROUND - 90 + ((t * 60) % 90) / 2, 'roll', { vx: 260 }), trap(13, 'barrel', 920, GROUND, 'fuse', { hp: 0 }), trap(14, 'load', 1020, GROUND - 250, 'hang')],
+  });
+}
+
 // ---- the list -----------------------------------------------------------------------------------------------------
 
 /** The stress scene with the other faction in it, in the other realm. */
@@ -1283,5 +1308,5 @@ function works(frame) {
 }
 
 /** Scenes drawn through createRenderer: name -> (frame, page) => ViewState. `closeups` and `portraits` are drawn by the gallery itself. */
-export const SCENES = { crowd, burrow, works, mockup, hud: hudScene, fx: fxScene, sparse, belfry };
-export const SCENE_NAMES = ['crowd', 'burrow', 'works', 'mockup', 'closeups', 'fx', 'hud', 'sparse', 'portraits', 'belfry'];
+export const SCENES = { crowd, burrow, works, mockup, hud: hudScene, fx: fxScene, sparse, belfry, ground: groundScene };
+export const SCENE_NAMES = ['crowd', 'burrow', 'works', 'mockup', 'closeups', 'fx', 'hud', 'sparse', 'portraits', 'belfry', 'ground'];

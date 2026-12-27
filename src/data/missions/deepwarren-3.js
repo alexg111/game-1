@@ -8,7 +8,7 @@
 // the last encounter, as in the Barrowfields (docs/DECISIONS.md, 100).
 
 import { LIGHT } from '../../shared/contracts.js';
-import { GROUND, ROOF, TIER1, TIER2, block, ledge, wall } from './terrain.js';
+import { GROUND, ROOF, TIER1, TIER2, bank, block, ledge, mound, plank, wall } from './terrain.js';
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
 export default {
@@ -24,7 +24,7 @@ export default {
   roof: ROOF,
   platforms: [
     // 1: deliveries
-    block(420, 480, 60),
+    mound(420, 480, 60),
     ledge(640, TIER2, 260),
     ledge(960, TIER1, 240),
     ledge(1220, TIER2, 240),
@@ -33,7 +33,7 @@ export default {
     // 2: the counting house
     ledge(2600, TIER1, 260),
     ledge(2920, TIER2, 280),
-    block(3260, 420, 70),
+    mound(3260, 420, 70),
     ledge(3340, TIER2, 260),
     ledge(3760, TIER1, 260),
     ledge(4080, TIER2, 280),
@@ -54,13 +54,23 @@ export default {
     // 5: the landing
     ledge(10100, TIER1, 260),
     ledge(10420, TIER2, 280),
-    block(10780, 200, 110),
+    mound(10780, 200, 110),
     ledge(11040, TIER1, 260),
     ledge(11360, TIER2, 260),
     ledge(11680, TIER1, 280),
     block(12040, 180, 90),
     ledge(12280, TIER1, 220),
   ],
+  ramps: [
+    bank(300, 120, 0, 60), bank(900, 120, 60, 0), plank(1020, 200, 120, 240),
+    plank(2720, 200, 120, 240), bank(3120, 140, 0, 70), bank(3680, 140, 70, 0), plank(3880, 200, 120, 240), plank(4340, 200, 240, 120),
+    plank(5200, 200, 120, 240), plank(6560, 200, 240, 120),
+    plank(7980, 200, 120, 240), plank(8440, 200, 240, 120),
+    plank(10220, 200, 120, 240), bank(10560, 220, 0, 110), bank(10980, 220, 110, 0), plank(11160, 200, 120, 240), plank(11560, 200, 240, 120),
+  ],
+  barrels: [{ x: 860, y: GROUND - 60 }, { x: 3590, y: GROUND - 70 }, { x: 4470, y: GROUND }, { x: 5350, y: GROUND }, { x: 6860, y: GROUND }, { x: 8240, y: TIER2 }, { x: 9390, y: GROUND }, { x: 10880, y: GROUND - 110 }, { x: 11730, y: GROUND }],
+  loads: [{ x: 2080, y: GROUND - 230 }, { x: 4760, y: GROUND - 230 }, { x: 7275, y: GROUND - 230 }, { x: 9740, y: GROUND - 230 }],
+  beds: [{ x: 11300, y: GROUND }],
   zones: [
     {
       x0: 0,

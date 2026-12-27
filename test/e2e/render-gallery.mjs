@@ -79,6 +79,8 @@ const SHOTS = [
   ['belfry-7-clock-tower', 'scene=belfry&page=6&frame=30'],
   ['belfry-8-escapement', 'scene=belfry&page=7&frame=30'],
   ['belfry-9-clock-bell', 'scene=belfry&page=8&frame=30'],
+  ['ground-1', 'scene=ground&page=0&frame=30'],
+  ['ground-2-warren', 'scene=ground&page=1&frame=30'],
   ['fx-1', 'scene=fx&page=0&frame=98'],
   ['fx-2', 'scene=fx&page=1&frame=100'],
   ['fx-3', 'scene=fx&page=2&frame=95'],

@@ -107,7 +107,7 @@ test('contract parser: finds the view typedefs', () => {
   for (const name of ['ViewState', 'HeroView', 'EnemyView', 'SpawnerView', 'FxEvent', 'HudView', 'MissionResult']) {
     assert.ok(DEFS[name] && DEFS[name].length > 3, `${name} parsed`);
   }
-  assert.deepEqual(DEFS.ViewState.map((p) => p.name), ['t', 'me', 'mission', 'heroes', 'enemies', 'spawners', 'gates', 'shots', 'projectiles', 'pickups', 'areas', 'chests', 'shrines', 'events', 'hud']);
+  assert.deepEqual(DEFS.ViewState.map((p) => p.name), ['t', 'me', 'mission', 'heroes', 'enemies', 'spawners', 'gates', 'traps', 'shots', 'projectiles', 'pickups', 'areas', 'chests', 'shrines', 'events', 'hud']);
 });
 
 test('view: matches the contract before the first step', () => {
@@ -121,7 +121,7 @@ test('view: matches the contract before the first step', () => {
 });
 
 test('view: matches the contract field for field through a busy fight, and every FX type is produced', () => {
-  const mission = arenaMission({ spawners: [{ x: 500, y: GROUND }], tollSize: 6, gateX: 2400, start: { x: 1500 }, mix: { rusher: 1 }, chests: [{ x: 1500, y: GROUND }], shrines: [{ x: 1550, y: GROUND, gives: 'midas' }] }); // the grave is out of bowshot
+  const mission = arenaMission({ spawners: [{ x: 500, y: GROUND }], tollSize: 6, gateX: 2400, start: { x: 1500 }, mix: { rusher: 1 }, chests: [{ x: 1500, y: GROUND }], shrines: [{ x: 1550, y: GROUND, gives: 'midas' }], barrels: [{ x: 200, y: GROUND }] }); // the grave is out of bowshot
   const stats = {
     ...testHeroStats('fletcher'),
     maxHealth: 200,
@@ -201,7 +201,7 @@ test('view: matches the contract field for field through a busy fight, and every
 
   assert.equal(rig.view.hud.state, 'complete');
   assert.deepEqual([...produced].sort(), Object.values(FX).sort(), 'every FX type the contract lists was produced');
-  const arrays = ['view.heroes', 'view.enemies', 'view.spawners', 'view.gates', 'view.shots', 'view.projectiles', 'view.pickups', 'view.areas', 'view.chests', 'view.shrines', 'view.events'];
+  const arrays = ['view.heroes', 'view.enemies', 'view.spawners', 'view.gates', 'view.traps', 'view.shots', 'view.projectiles', 'view.pickups', 'view.areas', 'view.chests', 'view.shrines', 'view.events'];
   for (const name of arrays) assert.ok(seenArrays.has(name), `${name} had entries to check`);
   const kinds = new Set();
   rig.events.forEach((e) => { if (e.type === FX.PICKUP) kinds.add(e.kind); });

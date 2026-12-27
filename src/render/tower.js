@@ -13,7 +13,8 @@ import { floorsOf, SEEN_W, ZOOM } from './camera.js';
 import { BEAM } from './enemies.js';
 import { warmGraves } from './spawners.js';
 import { list, num } from './util.js';
-import { roofOver } from '../shared/view.js';
+import { floorUnder, roofOver } from '../shared/view.js';
+import { drawRamps, warmRamps } from './ramps.js';
 import { drawGround, drawRoof, warmGround, warmRoof } from './world.js';
 
 const WARD_FADE = 0.7; // seconds the light under a hatch takes to go once it is open
@@ -94,6 +95,7 @@ export function createTower() {
       if (T.rail) jobs.push(() => railOf(g, T, mission.width));
       for (const w of new Set(ledgesOf(mission).map((p) => p.w))) jobs.push(() => boardsOf(g, T, w, 0));
       jobs.push(() => { bracketOf(g, T, -1); bracketOf(g, T, 1); });
+      jobs.push(...warmRamps(g, mission, (y) => floorUnder(mission, y)));
       for (let stage = 0; stage < 3; stage++) jobs.push(() => bellOf(g, T, stage));
       jobs.push(() => { frameOf(g, T, mission.width); wardOf(g, mission.width); glowOf(g); lampOf(g, 0); lampOf(g, 1); });
       return [...jobs, ...warmGraves(g, mission)];
@@ -131,6 +133,7 @@ export function createTower() {
         g.blit(bracketOf(g, T, -1), p.x + p.w - BRACKET_IN, p.y + 12);
         g.blit(boardsOf(g, T, p.w, 0), p.x, p.y);
       }
+      drawRamps(g, mission, cam.x - 20, cam.x + SEEN_W + 20, (y) => floorUnder(mission, y));
       floors.forEach((floor, n) => {
         if (!seen(floor - 110, floor + 40)) return;
         for (const [i, x] of [40, mission.width - 70].entries()) { // a lantern at each end

@@ -16,6 +16,8 @@ const STOREY = 480;
 const FLOOR = [0, 1, 2, 3, 4].map((n) => GROUND - n * STOREY);
 /** The ledges of gallery `n`, each [x, height above its floor, width]. */
 const on = (n, ledges) => ledges.map(([x, up, w]) => ledge(x, FLOOR[n] - up, w));
+/** A plank in storey `n`, from `from` px over its floor to `to`. */
+const lean = (n, x, w, from, to) => ({ x, w, y0: FLOOR[n] - from, y1: FLOOR[n] - to, oneWay: true });
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
 export default {
@@ -36,6 +38,14 @@ export default {
     ...on(3, [[0, 0, WIDTH], [560, 120, 480], [180, 240, 260], [1160, 240, 260], [700, 240, 200], [640, 360, 320], [60, 120, 200], [1340, 120, 200]]),
     ...on(4, [[0, 0, WIDTH], [130, 120, 200], [470, 120, 200], [930, 120, 200], [1270, 120, 200]]),
   ],
+  ramps: [
+    lean(0, 260, 200, 120, 240), lean(0, 980, 200, 120, 240), lean(0, 1060, 200, 360, 240),
+    lean(1, 440, 200, 240, 120), lean(1, 820, 200, 360, 240), lean(1, 1160, 200, 240, 120),
+    lean(2, 340, 200, 120, 240), lean(2, 1060, 200, 240, 120),
+    lean(3, 440, 200, 240, 120),
+  ],
+  barrels: [{ x: 610, y: FLOOR[0] }, { x: 1210, y: FLOOR[0] }, { x: 700, y: FLOOR[1] }, { x: 960, y: FLOOR[1] }, { x: 680, y: FLOOR[2] - 240 }, { x: 1000, y: FLOOR[2] }, { x: 800, y: FLOOR[3] }, { x: 1090, y: FLOOR[3] }],
+  beds: [{ x: 800, y: FLOOR[2] }],
   zones: [
     {
       x0: 0,
@@ -100,7 +110,7 @@ export default {
       tollSize: 6,
     },
   ],
-  shrines: [{ x: 1360, y: FLOOR[1] - 120 }, { x: 230, y: FLOOR[4] - 120 }],
+  shrines: [{ x: 1430, y: FLOOR[1] - 120 }, { x: 230, y: FLOOR[4] - 120 }],
   chests: [{ x: 960, y: FLOOR[3] - 120 }],
   start: { x: 200 },
   needsStars: 8,

@@ -4,6 +4,7 @@
 // settings (a state every tick) the newest state is shown as it is, and over a slower link things glide.
 
 import { HORDE_PEER } from '../shared/contracts.js';
+import { TUNING } from '../data/tuning.js';
 import { BELL, ENEMIES, SPAWNER, bodyHeight } from '../data/enemies.js';
 
 const MAX_GAP = 0.25; // never stretch a blend longer than this
@@ -19,6 +20,8 @@ export function createSeen() {
     enemyById: new Map(),
     spawners: [],
     spawnerById: new Map(),
+    traps: [],
+    standing: [], // spawners and traps: what there is to hit besides enemies
     others: new Map(), // hero id -> record
     otherList: [],
   };
@@ -129,6 +132,16 @@ export function receiveHorde(seen, peers, t, dt, onNewEnemy) {
     spawners.push(rec);
   }
   seen.spawners = spawners;
+  seen.traps = state.traps.map((wire) => {
+    const { w, h } = TUNING.traps[wire.kind];
+    const was = seen.traps.find((r) => r.id === wire.id);
+    const { x, y } = was || wire;
+    return {
+      ...wire, type: wire.kind, trap: true, w, h, x, y, px: x, py: y, cx: wire.x, cy: wire.y, hurtAt: was ? (wire.hp < was.hp ? t : was.hurtAt) : -99,
+      spawner: false, dead: false, elite: null, facing: 1, burn: 0, frost: 0, shock: 0, blight: 0, shield: false,
+    };
+  });
+  seen.standing = [...spawners, ...seen.traps];
   return state;
 }
 
@@ -166,6 +179,10 @@ export function blendSeen(seen, t, dt) {
     const e = enemies[i];
     e.x = e.px + (e.cx - e.px) * a;
     e.y = e.py + (e.cy - e.py) * a;
+  }
+  for (const p of seen.traps) {
+    p.x = p.px + (p.cx - p.px) * a;
+    p.y = p.py + (p.cy - p.py) * a;
   }
   const others = seen.otherList;
   for (let i = 0; i < others.length; i++) {

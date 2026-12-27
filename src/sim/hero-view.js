@@ -144,6 +144,8 @@ export function buildView(ctx) {
     });
   }
 
+  const traps = seen.traps.map((p) => ({ id: p.id, kind: p.kind, x: p.x, y: p.y, vx: p.vx, hp: p.hp, state: p.state, flash: p.hurtAt < 0 ? NEVER : t - p.hurtAt }));
+
   const gates = [];
   if (horde) for (const g of horde.gates) gates.push({ id: g.id, x: g.x, zone: g.zone, open: g.open });
   else ctx.mission.zones.forEach((z, i) => gates.push({ id: i, x: z.x1, zone: i, open: false }));
@@ -167,5 +169,5 @@ export function buildView(ctx) {
 
   const events = ctx.events;
   ctx.events = [];
-  return { t, me: ctx.heroId, mission: ctx.mission, heroes, enemies, spawners, gates, shots, projectiles, pickups, areas, chests, shrines, events, hud: hudView(ctx) };
+  return { t, me: ctx.heroId, mission: ctx.mission, heroes, enemies, spawners, traps, gates, shots, projectiles, pickups, areas, chests, shrines, events, hud: hudView(ctx) };
 }

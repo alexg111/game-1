@@ -31,7 +31,6 @@ function courses(c, K, r, x0, y0, x1, y1, h = 6.4, w = 13) {
  */
 export function forge(ctx, K, stage, word) {
   const C = K.pal;
-  const Ls = K.light.shadowCol;
   const r = rng(410 + stage);
   const { fire = '#ff8a3c', hot = '#ffd27a' } = K.level.works || {};
   // the chimney, and the hopper that the metal goes into

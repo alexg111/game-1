@@ -28,9 +28,9 @@ function firstTargetTouching(ctx, shot) {
     const e = enemies[i];
     if (circleHitsFeetBox(shot.x, shot.y, shot.size, e.x, e.y, e.w, e.h)) return e;
   }
-  const spawners = ctx.seen.spawners;
-  for (let i = 0; i < spawners.length; i++) {
-    const s = spawners[i];
+  const { standing } = ctx.seen;
+  for (let i = 0; i < standing.length; i++) {
+    const s = standing[i];
     if (!s.dead && circleHitsFeetBox(shot.x, shot.y, shot.size, s.x, s.y, s.w, s.h)) return s;
   }
   return null;

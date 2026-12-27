@@ -1,4 +1,6 @@
 // When the left thumb means "jump". No DOM.
+import { heightOn } from '../sim/level.js';
+
 const TAP_HOLD = 22; // ticks a tap holds the jump: about the time to the top, so that a tap is a full jump
 
 /** Is the stick far enough up? It takes less to stay up than to get there, so a trembling thumb does not spend the air jump. */
@@ -25,5 +27,7 @@ export function createJump() {
 /** Is the hero standing on something that down + jump drops through? */
 export function onLedge(view) {
   const me = view.heroes.find((h) => h.id === view.me);
-  return view.mission.platforms.some((p) => p.oneWay && Math.abs(p.y - me.y) < 1.5 && me.x > p.x - 14 && me.x < p.x + p.w + 14);
+  const { platforms, ramps = [] } = view.mission;
+  return platforms.some((p) => p.oneWay && Math.abs(p.y - me.y) < 1.5 && me.x > p.x - 14 && me.x < p.x + p.w + 14)
+    || ramps.some((r) => r.oneWay && me.x >= r.x && me.x <= r.x + r.w && Math.abs(heightOn(r, me.x) - me.y) < 1.5);
 }

@@ -15,6 +15,7 @@ import { MAT } from './art/tex.js';
 import { CRANE_BELL, WINDOW_R, bellStock, cogHeap, column, crane, fixture, gantry, greatWindow, ladle, pipework, spareCrate, standingClock, windowHand, worksFloor, worksGate, worksLeaf } from './art/works.js';
 import { GATE, LAMP, VEIL, bareTree, block, bush, fence, gateLeaf, lampGlow, lantern, padlock, pillars, veil } from './art/yard.js';
 import { SEEN_W } from './camera.js';
+import { drawRamps, hillsOf, warmRamps } from './ramps.js';
 import { warmGraves } from './spawners.js';
 import { castShadow } from './sprites.js';
 import { easeOutBack, hash2, list, num, rand2, table } from './util.js';
@@ -190,6 +191,7 @@ function buildLayout(mission) {
   if (mission.end) avoid.push([num(mission.end.x) - 90, num(mission.end.x) + 80]);
   if (mission.start) avoid.push([num(mission.start.x) - 50, num(mission.start.x) + 50]); // nothing behind the hero at the start
   const hidden = list(mission.platforms).filter((p) => p && p.oneWay === false).map((p) => [num(p.x) - 36, num(p.x) + num(p.w) + 8]); // behind masonry
+  for (const h of hillsOf(mission)) hidden.push([h.x + 30, h.end - 30]);
   const free = (x) => { for (const a of avoid) if (x > a[0] && x < a[1]) return false; return true; };
 
   const back = [];
@@ -390,7 +392,7 @@ export function createWorld() {
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  const platformsOf = (mission) => list(mission && mission.platforms).filter((p) => p && p.w > 0);
+  const platformsOf = (mission) => list(mission && mission.platforms).filter((p) => p && p.w > 0 && !p.earth); // earth is part of a hill
 
   return {
     /** The bell rang. */
@@ -426,6 +428,7 @@ export function createWorld() {
       jobs.push(() => shadeOf(g, gateParts(g, lay.place).pillars, true), () => veilSprite(g, 0), () => veilSprite(g, 1), () => { moteSprite(g); lampSprite(g); dustSprite(g); });
       if (place.hangs && mission.end) jobs.push(() => shadeOf(g, hangerSprite(g, place), true), () => bellSprite(g));
       else if (mission && mission.end) jobs.push(() => shadeOf(g, towerSprite(g), true), () => bellSprite(g), () => { for (let f = 0; f < 3; f++) for (const dir of [-1, 1]) birdSprite(g, f, dir); });
+      jobs.push(...warmRamps(g, mission, () => gy));
       return [...jobs, ...warmGraves(g, mission)];
     },
 
@@ -478,6 +481,8 @@ export function createWorld() {
         shades.push([shadeOf(g, gateParts(g, lay.place).pillars, true), gx]);
         if (st.open < 1) drawWard(g, gx, gy, mission.roof ? Math.max(cam.y - 40, gy - mission.roof) : cam.y - 40, 1 - st.open);
       }
+
+      drawRamps(g, mission, left, right, () => gy);
 
       // the posts of the ledges, then the ledges, and the masonry
       const plats = platformsOf(mission).filter((p) => p.x + p.w >= left && p.x <= right);

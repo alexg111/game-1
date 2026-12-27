@@ -6,7 +6,7 @@ import { SPAWNER, bodyHeight } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMY } from '../shared/contracts.js';
 import { upClose, weaponReach } from '../shared/math.js';
-import { segmentBoxEntry } from '../sim/level.js';
+import { bankEntry, segmentBoxEntry } from '../sim/level.js';
 
 const STICKY = 0.75; // the current target counts as this much nearer, so that two alike do not swap
 const CONE = 20 * (Math.PI / 180); // a drag takes the enemy this close to its direction
@@ -29,7 +29,7 @@ function incoming(shots, x, y) {
   return best;
 }
 
-const blocked = (mission, x0, y0, x1, y1) => mission.platforms.some((p) => !p.oneWay
+const blocked = (mission, x0, y0, x1, y1) => bankEntry(mission.ramps || [], x0, y0, x1, y1) >= 0 || mission.platforms.some((p) => !p.oneWay
   && segmentBoxEntry(x0, y0, x1, y1, p.x, p.y, p.x + p.w, p.y + p.h) >= 0);
 
 export function createThumbAim() {
@@ -62,6 +62,7 @@ export function createThumbAim() {
       if (!best || cost < best.cost) best = { id, x: upClose(weapon) ? x : x + vx * Math.min(0.5, d / weapon.speed), y, cost };
     };
     for (const e of view.enemies) if (e.type !== ENEMY.PILE) consider(e.id, e.x, e.y - (bodyHeight(e.type, e.state) * e.scale) / 2, e.vx);
+    if (drag !== null) for (const p of view.traps) consider(`trap${p.id}`, p.x, p.y - TUNING.traps[p.kind].h / 2, 0); // only for whoever means it
     for (const s of view.spawners) if (!s.dead) consider(`grave${s.id}`, s.x, s.y - SPAWNER.h / 2, 0);
 
     current = best ? best.id : null;

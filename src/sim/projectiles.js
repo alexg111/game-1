@@ -79,9 +79,9 @@ function firstHit(ctx, p, x0, y0) {
     const t = segmentBoxEntry(x0, y0, x1, y1, e.x - half - r, e.y - e.h - r, e.x + half + r, e.y + r);
     if (t >= 0 && t < bestT) { bestT = t; best = e; }
   }
-  const spawners = ctx.seen.spawners;
-  for (let i = 0; i < spawners.length; i++) {
-    const s = spawners[i];
+  const { standing } = ctx.seen;
+  for (let i = 0; i < standing.length; i++) {
+    const s = standing[i];
     const half = s.w / 2;
     if (s.dead || s.x + half < lo || s.x - half > hi) continue;
     if (p.hits !== null && p.hits.includes(s.id)) continue;
@@ -396,7 +396,7 @@ function stepOne(ctx, p) {
   p.life -= dt;
   p.size += p.grow * dt;
 
-  // enemies and spawners, nearest first
+  // enemies, spawners and traps, nearest first
   for (let guard = 0; guard < 16 && !p.sentry; guard++) {
     const target = firstHit(ctx, p, x0, y0);
     if (!target) break;
@@ -430,7 +430,7 @@ function stepOne(ctx, p) {
     if (!solid && Math.abs(p.x - x0) + Math.abs(p.y - y0) > 14) solid = solidAt(level, (x0 + p.x) / 2, (y0 + p.y) / 2);
     if (!solid && p.lands) solid = oneWayLanding(level, x0, y0, p.x, p.y);
     if (solid) {
-      const fromAbove = y0 <= solid.y0;
+      const fromAbove = y0 <= solid.y0 || solid.slope !== undefined;
       if (p.held) { // on a string: it stops there
         p.x = x0;
         p.y = y0;
@@ -462,7 +462,11 @@ function stepOne(ctx, p) {
         p.y = y0;
         return flightOver(ctx, p, false);
       }
-      if (fromAbove) p.vy = -Math.abs(p.vy);
+      if (solid.slope !== undefined) { // off a slope: the way it faces
+        const into = (2 * (p.vx * solid.slope - p.vy)) / (1 + solid.slope * solid.slope);
+        p.vx -= into * solid.slope;
+        p.vy += into;
+      } else if (fromAbove) p.vy = -Math.abs(p.vy);
       else if (y0 >= solid.y1) p.vy = Math.abs(p.vy);
       else if (x0 <= solid.x0) p.vx = -Math.abs(p.vx);
       else if (x0 >= solid.x1) p.vx = Math.abs(p.vx);

@@ -8,7 +8,7 @@
 // game with somebody in it who looks after the others, and the only one here: the last is hard enough (docs/DECISIONS.md, 100).
 
 import { LIGHT } from '../../shared/contracts.js';
-import { GROUND, TIER1, TIER2, TIER3, block, ledge } from './terrain.js';
+import { GROUND, TIER1, TIER2, TIER3, bank, block, ledge, mound, plank } from './terrain.js';
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
 export default {
@@ -23,8 +23,8 @@ export default {
   groundY: GROUND,
   platforms: [
     // 1: the terraces
-    block(420, 560, 60),
-    block(560, 300, 120),
+    mound(380, 160, 70),
+    mound(660, 220, 130),
     ledge(1080, TIER1, 260),
     ledge(1400, TIER2, 320),
     ledge(1780, TIER1, 240),
@@ -39,10 +39,9 @@ export default {
     ledge(4720, TIER1, 260),
     block(5050, 200, 100),
     // 3: the allotments
-    block(5640, 640, 60),
+    mound(5640, 640, 60),
     ledge(5700, TIER2, 240),
     ledge(6040, TIER1, 200),
-    ledge(6420, TIER1, 260),
     ledge(6740, TIER2, 320),
     ledge(7120, TIER1, 240),
     block(7460, 200, 110),
@@ -57,6 +56,15 @@ export default {
     ledge(9780, TIER1, 280),
     block(10180, 220, 120),
   ],
+  ramps: [
+    bank(240, 140, 0, 70), bank(540, 120, 70, 130), bank(880, 250, 130, 0),
+    plank(2960, 220, 120, 240),
+    bank(5520, 120, 0, 60), bank(6280, 120, 60, 0),
+    plank(8480, 200, 120, 240), plank(8740, 240, 0, 120), plank(9660, 220, 240, 120),
+  ],
+  barrels: [{ x: 770, y: GROUND - 130 }, { x: 3300, y: GROUND }, { x: 4890, y: GROUND }, { x: 6700, y: GROUND }, { x: 7300, y: GROUND }, { x: 9060, y: TIER1 }],
+  loads: [{ x: 6570, y: GROUND - 240 }],
+  beds: [{ x: 2700, y: GROUND }, { x: 4680, y: GROUND }],
   zones: [
     {
       x0: 0,
@@ -91,7 +99,7 @@ export default {
       tollSize: 11,
     },
   ],
-  shrines: [{ x: 2970, y: TIER1 }, { x: 7560, y: GROUND - 110 }, { x: 8210, y: GROUND - 70 }],
+  shrines: [{ x: 2870, y: TIER1 }, { x: 7560, y: GROUND - 110 }, { x: 8210, y: GROUND - 70 }],
   chests: [{ x: 9920, y: TIER1 }],
   start: { x: 150 },
   end: { x: 10950 },

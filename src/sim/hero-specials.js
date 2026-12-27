@@ -22,8 +22,7 @@ export function createHeavy(stats) {
 function eachTarget(ctx, fn) {
   const enemies = ctx.seen.enemies;
   for (let i = 0; i < enemies.length; i++) fn(enemies[i]);
-  const spawners = ctx.seen.spawners;
-  for (let i = 0; i < spawners.length; i++) if (!spawners[i].dead) fn(spawners[i]);
+  for (const s of ctx.seen.standing) if (!s.dead) fn(s);
 }
 
 function heavyOptions(spec, extra) {

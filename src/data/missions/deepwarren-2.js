@@ -6,7 +6,7 @@
 // The shrines are on the high ledge of 1, the last block of 3 and the wall of 4; the chest is on the last but one ledge of 4.
 
 import { LIGHT } from '../../shared/contracts.js';
-import { GROUND, ROOF, TIER1, TIER2, block, ledge, wall } from './terrain.js';
+import { GROUND, ROOF, TIER1, TIER2, bank, block, ledge, mound, plank, wall } from './terrain.js';
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
 export default {
@@ -29,7 +29,7 @@ export default {
     ledge(1900, TIER1, 260),
     block(2260, 180, 100),
     // 2: the props
-    block(2760, 500, 60),
+    mound(2760, 500, 60),
     ledge(2860, TIER2, 260),
     ledge(3180, TIER1, 260),
     ledge(3500, TIER2, 300),
@@ -51,9 +51,18 @@ export default {
     ledge(9180, TIER2, 300),
     ledge(9580, TIER2, 240),
     ledge(9880, TIER1, 260),
-    block(10220, 220, 120),
+    mound(10220, 220, 120),
     ledge(10500, TIER1, 240),
   ],
+  ramps: [
+    plank(400, 200, 120, 240), plank(1820, 200, 240, 120),
+    bank(2650, 110, 0, 60), bank(3260, 120, 60, 0), plank(3060, 200, 240, 120), plank(3300, 200, 120, 240),
+    plank(5580, 200, 120, 240), plank(6580, 200, 120, 240), plank(7240, 200, 120, 240),
+    plank(9380, 200, 120, 240), plank(9740, 200, 240, 120), bank(9980, 240, 0, 120), bank(10440, 240, 120, 0),
+  ],
+  barrels: [{ x: 1560, y: TIER2 }, { x: 2790, y: GROUND - 60 }, { x: 4720, y: GROUND }, { x: 5490, y: GROUND }, { x: 7600, y: GROUND }, { x: 8540, y: GROUND }, { x: 9210, y: TIER1 }, { x: 10330, y: GROUND - 120 }],
+  loads: [{ x: 2210, y: GROUND - 230 }, { x: 3870, y: GROUND - 230 }],
+  beds: [{ x: 240, y: GROUND }, { x: 6990, y: GROUND }],
   zones: [
     {
       x0: 0,

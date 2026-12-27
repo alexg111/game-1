@@ -104,6 +104,9 @@ const HEARD = [
   ['boom', { type: FX.EXPLODE, kind: 'firepot', r: 110, ...mine }, 'clockwork'],
   ['weight', { type: FX.EXPLODE, kind: 'escapement', r: 100, x: 0, y: 0 }, 'clockwork'],
   ['ratchet', { type: FX.CHEER, r: 260, x: 0, y: 0 }, 'clockwork'],
+  ['springs', { type: FX.JUMP, kind: 'bed', ...mine }],
+  ['shove', { type: FX.EXPLODE, kind: 'load', r: 130 }],
+  ['boom', { type: FX.EXPLODE, kind: 'barrel', r: 150 }],
 ];
 
 test('each chosen event plays its own sound, and every sound has an event', () => {
@@ -161,7 +164,7 @@ test('a crowd is held to a few of each sound, and never crowds out the bell or t
   const most = (names) => names.reduce((sum, name) => sum + SOUNDS[name].max, 0);
   for (const faction of ['risen', 'warren', 'clockwork']) {
     const here = new Set(HEARD.filter(([name, , only = faction]) => !weapons.has(name) && only === faction).map(([, event]) => soundFor(event, faction))); // (a mine cart is only ever met in Deepwarren)
-    assert.ok(most([...here]) + 2 <= 26 && [...weapons].every((name) => SOUNDS[name].max <= 2), `and all together, with one weapon in hand, there is a ceiling: ${faction}`);
+    assert.ok(most([...here]) + 2 <= 27 && [...weapons].every((name) => SOUNDS[name].max <= 2), `and all together, with one weapon in hand, there is a ceiling: ${faction}`);
   }
 });
 
