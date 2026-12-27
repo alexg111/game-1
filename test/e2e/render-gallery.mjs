@@ -222,7 +222,7 @@ try {
   }
 
   // Draw time. The machine may be busy with other work, so an over-budget run gets one second chance.
-  for (const scene of ['crowd', 'burrow', 'works']) {
+  for (const scene of ['crowd', 'burrow', 'works', 'camp']) {
     console.log(`draw time, ${scene} scene, ${frames} frames at 1280 x 720 (budget: ${budgetMs} ms average; load average ${os.loadavg()[0].toFixed(1)} on ${os.cpus().length} cores)`);
     let best = null;
     for (let attempt = 1; attempt <= 2; attempt++) {
