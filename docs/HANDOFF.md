@@ -73,7 +73,7 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
    tab (`docs/decisions-siege.md`), and the Foundry's own five missions have ramps, barrels, chandeliers and beds as well. Both are on `main` at the owner's word.
 12. More ways for a gate to open: "No gates. Keep it." So there are three, and that is settled (`docs/DECISIONS.md`, 134).
 13. "Can you add multiplayer to this without interfering too much with the other ongoing sessions". So it came ahead of the rest of v1. Asked how
-   players should reach each other, the owner chose **a relay at Cloudflare**. Built, and the relay is up (`docs/decisions-coop.md`).
+   players should reach each other, the owner chose **a relay at Cloudflare**. Built, the relay is up, and all of it is on `main` at the owner's word (`docs/decisions-coop.md`).
 
 ## Next steps, in order
 
