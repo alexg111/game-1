@@ -98,6 +98,6 @@ export default {
   chests: [{ x: 8860, y: TIER3 }],
   start: { x: 150 },
   end: { x: 11400 },
-  stars: [6000, 12000, 18000],
+  stars: [5000, 10000, 15000],
   decor: { theme: 'siege', seed: 147, light: LIGHT.NOON },
 };

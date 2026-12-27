@@ -26,14 +26,14 @@ what else it could have been.
    asked, as the stand-in does. Alternative: more tents, which is what every other boss does as well.
 10. **The missions are levels 23 to 27, not 22 to 30.** The Foundry's are 18 to 22, and heroes leave it at 24. The level cap is 30, which leaves three levels for the difficulty tiers:
     that has to be settled before they are built. Alternative: raise the cap now.
-11. **It is about as hard as the Foundry, by measurement, and the first three realms have not changed.** Campaigns through all four realms, six a class, with a limit of twenty
-    minutes a mission. The stand-in for a person finished 116 of 120 first attempts in the siege, in 4.6, 5.3, 8.0, 6.7 and 9.9 minutes, and hardly ever went down; the four it did not finish were Wardens
-    who ran out of time without going down, most likely with a weapon that had fallen behind their level (in one of its own level nobody does). The much weaker one, four a class: 79 of 80 in the
-    siege, and 75 of 80 in the Foundry. In plain gear of the missions' own level, all 44 weapons, two runs each: 88 of 88 at the top of the keep in 6.1
-    minutes, where the clock tower's are 87 of 88 in 6.3. Six missions of the first three realms, played by the same stand-in on both versions, are the same to the last step.
-    Alternative: harder than the Foundry, which is what a fourth realm would usually be, and which the owner has twice asked for less of.
+11. **It is as easy as Deepwarren and the Foundry for a hero who comes to it with their loot, by measurement.** Campaigns through all four realms, six a class. The stand-in for a person finished 120 of
+    120 first attempts in the siege, in 3.5, 3.5, 4.5, 6.7 and 3.4 minutes, and never went down; the much weaker one 120 of 120 as well. They finished 120 and 119 of 120 in the Foundry. In plain gear of
+    the missions' own level, all 44 weapons, two runs each: 88 of 88 at the top of the keep in 6.1 minutes, where the clock tower's are 87 of 88 in 6.3. Six missions of the first three realms, played by the
+    same stand-in before and after the siege was added, are the same to the last step.
+    These numbers are from a stand-in that sells what it does not wear. The one in `tools/measure-campaign.mjs` did not: its stash was full by the end of the Barrowfields, it kept nothing after that, and it fought
+    level 27 in gear of item level 7. The difficulty tiers' session found this, and has the fix on its branch. Alternative: harder than the Foundry, which the owner has twice asked for less of.
 12. **The Bellfounder was too hard at first, and was let off some of it.** His bronze burnt for two and a half seconds, which no jump clears, and did most of the harm in the fight. It is 0.6 now and
-    hurts a little less, he has four times his base health and not five, and he hangs two small bells at a time, never three. The star scores follow the other realms' rule (`docs/DECISIONS.md`, 120).
+    hurts a little less, he has four times his base health and not five, and he hangs two small bells at a time, never three. That was measured in plain gear of the hero's own level. The star scores follow the other realms' rule (`docs/DECISIONS.md`, 120), with the stand-in that sells.
     Alternative: a longer burn, and a ledge to wait on, which is a slower fight.
 13. **The realm's champions are its own trades with something the matter with them:** the Drill Sergeant, twice the height and behind a shield; the Last Charge, in a great hurry; the Dispatch, a
     very large pigeon; the General, who will not come out from behind his; and the Castellan, who comes apart into two. Alternative: new enemies, which would be five more things to draw.

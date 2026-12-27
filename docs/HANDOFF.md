@@ -113,8 +113,8 @@ plan doc's Build briefs tab.
 - **A hero who is quick earns fewer stars,** since the score is gold and there is less time to pick it up. One very strong Fletcher finished "Parts and
   Labour" in under five minutes and had to go back to it five times for the star that opened the Belfry.
 
-- **The Long Siege is about as hard as the Foundry** (`docs/decisions-siege.md`, 11). The slowest hero by far is the Warden: in campaigns, where he keeps whatever he has found, his median time grows from 5 minutes
-  at the start of the Foundry to 18 in the keep. In plain gear of the mission's level he is as quick there as in the clock tower, which points at his loot falling behind and not at the missions. Nobody has looked further.
+- **Every campaign number for Deepwarren and the Foundry above was measured in gear many levels out of date:** the stand-in never sold anything, so its stash filled up and it kept nothing new. With one that sells, first attempts
+  finished: Deepwarren 120 of 120, the Foundry 120, the Long Siege 120; the much weaker one 120, 119 and 120, and 115 in the Barrowfields. So for a hero with loot the first realm is the hardest of the four.
 
 What follows was measured before there was a Deepwarren, by setting the Barrowfields' Belfry and its enemies to level 30, with level-30 epic gear and every talent point spent. All 44 weapons finish it (264 of 264 runs with each of two bots,
 nobody ever down). They are not equal, and all of it is too easy:

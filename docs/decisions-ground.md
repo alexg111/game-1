@@ -26,6 +26,7 @@ what else it could have been.
 
 13. **The Foundry has the same, in its own things.** Its hills are coal, its barrels are brandy butter, and what hangs over the fighting is the best chandelier, on a rope from a ceiling
     nobody can see. Its graves, locks, crowds, levels and star scores are as they were, and so is the Great Escapement's floor. A stand-in for a person, six campaigns a class, first attempts
-    finished in the Foundry: 118 of 120, and 117 before; a much weaker one: 117, and 114 before. Alternative: leave the Foundry flat.
+    finished in the Foundry: 118 of 120, and 117 before; a much weaker one: 117, and 114 before. (Both sides in gear many levels out of date: see
+    `docs/decisions-siege.md`, 11.) Alternative: leave the Foundry flat.
 
 Not built, and suggestions only: lifts and moving platforms, levers, water, and a wall that a barrel can open.
