@@ -66,6 +66,7 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
    half is done for the ten missions there were (`docs/decisions-ground.md`) and is on `main` at the owner's word; only bots have played it.
    Asked where new levels should go, the owner chose **a fourth realm**. It is built to Brief 4a in the plan doc's Build briefs
    tab (`docs/decisions-siege.md`), and the Foundry's own five missions have ramps, barrels, chandeliers and beds as well. Neither is on `main` yet.
+12. More ways for a gate to open: "No gates. Keep it." So there are three, and that is settled (`docs/DECISIONS.md`, 134).
 
 ## Next steps, in order
 
@@ -81,9 +82,8 @@ plan doc's Build briefs tab.
    60), and nobody but a bot has played them. Its third batch, the rest of the items and the 20 legendaries, is built too
    (61 to 75), and has been measured, looked at and tested, but not played by a person. Its fourth batch, the Support and the Thief,
    keys and chests, and shrines (96 to 104), is on `main` at the owner's word, and only a bot has played it. The extra gate
-   conditions were left out: the owner has been asked twice whether they want them and has not said yet (103).
-   Its fifth batch is Deepwarren (108 to 120) and its sixth the Foundry (121 to 134), each with everything the brief asks for but
-   those extra gate conditions, which the owner has now been asked about a fourth time (134).
+   conditions were left out, and the owner does not want them (134).
+   Its fifth batch is Deepwarren (108 to 120) and its sixth the Foundry (121 to 134), each with everything the brief asks for.
    Its seventh batch, the fourth realm (Brief 4a), is built too (`docs/decisions-siege.md`).
    Next are the difficulty tiers: "Clearing a realm unlocks its next tier: higher enemy level, more elites with two
    modifiers each, and better rarity odds" (the plan). What they will run into: a mission's level is a number in its file, and everything
@@ -170,6 +170,5 @@ nobody ever down). They are not equal, and all of it is too easy:
 
 - `CLAUDE.md` links to the private plan doc. Only the owner can open it, but the address is visible here.
 - The co-op connection and the final name are still to decide (see the plan).
-- Whether there should be more ways for a gate to open, and which (`docs/DECISIONS.md`, 103, 119 and 134).
 - What a person makes of Deepwarren, of the Foundry and of the Long Siege, on a phone above all.
 - Whether the Long Siege, and the ramps and traps in the Foundry, go on `main`.

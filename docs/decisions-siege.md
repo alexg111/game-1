@@ -41,6 +41,6 @@ what else it could have been.
     inside it. Alternative: rain, and mud, which would be hard to read on a phone.
 15. **Five more sounds,** all of them only heard here: a loaf leaving, a loaf arriving, somebody's kit being handed in, a drum, and a bell put down rather suddenly. Tuned by numbers, like the
     rest, and not by ear. A man in a quilted jacket sounds like a jumper with somebody in it, which is Deepwarren's.
-16. **The Barrowfields' three ways for a gate to open are still the three there are.** The owner has been asked about others with each realm (`docs/DECISIONS.md`, 103, 119 and 134).
+16. **A gate opens in one of the three ways there are,** which the owner has settled (`docs/DECISIONS.md`, 134).
 
 Not built, and suggestions only: a drawbridge that comes down on whoever is under it, an engine that can be let off at last, and a white flag that some of them wave and mean.
