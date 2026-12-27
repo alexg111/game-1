@@ -156,8 +156,10 @@ async function phone(name, width, height) {
   await wait(400);
   await inputs();
   await swipe([9, sx, sy], move(10, 0, 0), move(10, 70, 6));
+  ticks = [];
+  for (let i = 0; i < 20 && !ticks.some((tick) => tick.anim === 'dodge'); i++) { await wait(100); ticks.push(...await inputs()); } // a slow machine can take a good while over a frame
   await wait(150);
-  ticks = await inputs();
+  ticks.push(...await inputs());
   const dodges = ticks.filter((i) => i.dodge);
   const knocked = dodges.length > 0 && ['jump', 'fall'].includes(dodges[0].anim); // it is a real mission: whoever has just been hit is off the ground, and there is no dodging there
   check(dodges.length === 1 && dodges[0].moveX === 1 && (knocked || ticks.some((i) => i.anim === 'dodge')), 'a swipe on the left dodges that way, once');
