@@ -5,8 +5,13 @@ import barrowfields2 from './barrowfields-2.js';
 import barrowfields3 from './barrowfields-3.js';
 import barrowfields4 from './barrowfields-4.js';
 import barrowfields5 from './barrowfields-5.js';
+import deepwarren1 from './deepwarren-1.js';
+import deepwarren2 from './deepwarren-2.js';
+import deepwarren3 from './deepwarren-3.js';
+import deepwarren4 from './deepwarren-4.js';
+import deepwarren5 from './deepwarren-5.js';
 
-const ALL = [barrowfields1, barrowfields2, barrowfields3, barrowfields4, barrowfields5];
+const ALL = [barrowfields1, barrowfields2, barrowfields3, barrowfields4, barrowfields5, deepwarren1, deepwarren2, deepwarren3, deepwarren4, deepwarren5];
 
 /** @type {Object<string, import('../../shared/contracts.js').MissionDef>} */
 export const MISSIONS = Object.freeze(Object.fromEntries(ALL.map((m) => [m.id, m])));
@@ -16,3 +21,6 @@ export const missions = MISSIONS;
 
 /** Mission ids in the order they unlock. */
 export const MISSION_ORDER = Object.freeze(ALL.map((m) => m.id));
+
+/** The realms, in the order their gates open, and what each is called in a sentence. A mission says which one it is in (`realm`). */
+export const REALMS = Object.freeze([{ id: 'barrowfields', name: 'the Barrowfields' }, { id: 'deepwarren', name: 'Deepwarren' }].map(Object.freeze));

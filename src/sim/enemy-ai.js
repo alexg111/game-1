@@ -1,5 +1,5 @@
-// Enemy behaviours: rusher, shooter, flyer, burster, brute, and the Risen bone pile. The Sexton, the support and the thief
-// have files of their own.
+// Enemy behaviours: rusher, shooter, flyer, burster, brute, the Risen bone pile, and the way the Warren-folk get about. The
+// bosses, the support and the thief have files of their own.
 // Everything works on the horde-side context `H` (see horde-side.js). Enemies never read hero objects:
 // their targets are the hero states the link has delivered.
 
@@ -7,11 +7,12 @@ import { ENEMY } from '../shared/contracts.js';
 import { approach, clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMIES, SPAWNER } from '../data/enemies.js';
-import { surelySeen } from '../shared/view.js';
+import { roofOver, surelySeen } from '../shared/view.js';
 import { moveBody } from './level.js';
 import { tickStatuses } from './statuses.js';
 import { stepElite } from './elites.js';
 import { sexton } from './sexton.js';
+import { pitboss } from './pitboss.js';
 import { support } from './support.js';
 import { thief } from './thief.js';
 
@@ -56,20 +57,53 @@ function hop(H, e) {
   e.jumpCd = H.rng.range(0.5, 1.1);
 }
 
+/** Up a wall that is in the way, hand over hand, for a faction that climbs: true while it does. Nobody climbs the edge of the world. */
+function scale(H, e, dir) {
+  const { climbs } = H.faction;
+  if (!climbs || dir === 0 || e.hitWall !== dir || e.knockT > 0 || e.x - e.w / 2 < 1 || e.x + e.w / 2 > H.level.width - 1) return false;
+  e.vy = -climbs.speed * e.slow;
+  e.climbedAt = H.t;
+  if (e.state === 'move') setState(e, 'climb');
+  return true;
+}
+
 /** Over a wall in the way, for whoever only walks. */
 export function hopOver(H, e, dir) {
+  if (scale(H, e, dir)) return;
   if (e.onGround && e.hitWall !== 0 && e.hitWall === dir && e.jumpCd <= 0) hop(H, e);
 }
 
 /** Jump at what it is after above, hop over a wall in the way, drop through a platform to what is below. */
 export function climb(H, e, dir, dx, dy) {
+  if (scale(H, e, dir)) return;
   if (!e.onGround || e.knockT > 0) return;
   if (e.hitWall !== 0 && e.hitWall === dir) hop(H, e);
   else if (dy < -40 && Math.abs(dx) < 260 && e.jumpCd <= 0) hop(H, e);
   else if (dy > 40 && e.onOneWay && Math.abs(dx) < 220) e.dropT = 0.25;
 }
 
+/** A rusher on the roof: along it until it is over whoever it is after, a moment hanging by its hands, and down. It moves itself. */
+function overhead(H, e, target) {
+  const { above, tell, lands } = H.faction.climbs;
+  if (e.knockT > 0 || (e.state === 'hang' && e.stateT >= tell)) { // knocked off, or lets go
+    e.vx = e.knockT > 0 ? e.vx : 0;
+    e.vy = 0;
+    e.cd = Math.max(e.cd, lands);
+    setState(e, 'move');
+    return false;
+  }
+  const dx = target.x + e.offset - e.x;
+  if (e.state === 'cling' && Math.abs(dx) <= above) setState(e, 'hang');
+  if (e.state === 'cling') {
+    e.facing = dx >= 0 ? 1 : -1;
+    walk(H, e, e.facing, e.speed);
+  } else e.vx = 0;
+  e.x += e.vx * H.dt;
+  return true;
+}
+
 function rusher(H, e, target) {
+  if ((e.state === 'cling' || e.state === 'hang') && overhead(H, e, target)) return true;
   const def = e.def;
   const dx = target.x - e.x;
   const dy = target.y - e.y;
@@ -203,9 +237,10 @@ function brute(H, e, target) {
   if (e.cd <= 0 && Math.abs(dx) <= def.chargeRange && Math.abs(dy) <= def.chargeLevel) setState(e, 'windup');
 }
 
-const GROUND_AI = { [ENEMY.RUSHER]: rusher, [ENEMY.SHOOTER]: shooter, [ENEMY.BURSTER]: burster, [ENEMY.BRUTE]: brute, [ENEMY.SEXTON]: sexton, [ENEMY.SUPPORT]: support, [ENEMY.THIEF]: thief };
+/** What each kind does with a target. One that has seen to its own movement this tick, off the ground, says so by returning true. */
+const GROUND_AI = { [ENEMY.RUSHER]: rusher, [ENEMY.SHOOTER]: shooter, [ENEMY.BURSTER]: burster, [ENEMY.BRUTE]: brute, [ENEMY.SEXTON]: sexton, [ENEMY.PITBOSS]: pitboss, [ENEMY.SUPPORT]: support, [ENEMY.THIEF]: thief };
 
-/** Flyers ignore the level entirely: they cruise above their target and swoop through it in an arc. */
+/** Flyers ignore the level entirely, but for the roof: they cruise above their target and swoop through it in an arc. */
 function stepFlyer(H, e, target) {
   const def = e.def;
   const dt = H.dt;
@@ -254,7 +289,7 @@ function stepFlyer(H, e, target) {
     if (e.timer <= 0 && Math.abs(target.x - e.x) <= def.diveRange) setState(e, 'windup');
   }
   e.x = clamp(e.x + e.vx * dt, e.w / 2, level.width - e.w / 2);
-  e.y = Math.min(level.groundY, e.y + e.vy * dt);
+  e.y = Math.max(roofOver(H.mission, target ? target.y : e.y) + e.h, Math.min(level.groundY, e.y + e.vy * dt));
 }
 
 /**
@@ -343,7 +378,10 @@ export function stepEnemy(H, e) {
     return;
   }
   if (target) {
-    GROUND_AI[e.type](H, e, target);
+    if (GROUND_AI[e.type](H, e, target)) return;
+    if (e.state === 'climb' && e.climbedAt !== H.t) setState(e, 'move'); // over the top of it, or thought better of it
+  } else if ((e.state === 'cling' || e.state === 'hang') && e.knockT <= 0) {
+    return; // nobody to come down on: it holds on
   } else {
     if (e.aim !== null && e.state !== 'windup' && e.state !== 'attack') e.aim = null;
     if (acting && e.state !== 'move') setState(e, 'move');

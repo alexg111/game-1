@@ -17,7 +17,7 @@ const T = TUNING;
 export function addShot(ctx, entry) {
   ctx.shots.push({
     id: entry.id, kind: entry.kind, x: entry.x, y: entry.y, vx: entry.vx, vy: entry.vy,
-    life: entry.life, damage: entry.damage, size: entry.size, ownerId: entry.ownerId, deflected: false,
+    life: entry.life, damage: entry.damage, size: entry.size, ownerId: entry.ownerId, turns: entry.turns || 0, deflected: false,
   });
   emit(ctx, FX.SHOT, entry.x, entry.y, { kind: entry.kind });
 }
@@ -48,6 +48,11 @@ export function stepShots(ctx) {
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.life -= dt;
+    if (s.turns > 0 && (s.x < s.size || s.x > level.width - s.size)) { // it has met the wall, and comes back
+      s.x = s.x < s.size ? s.size : level.width - s.size;
+      s.vx = -s.vx;
+      s.turns -= 1;
+    }
     if (s.life <= 0 || s.x < -60 || s.x > level.width + 60 || solidAt(level, s.x, s.y)) continue;
     if (!s.deflected && ctx.projectiles.some((p) => p.swats && Math.hypot(p.x - s.x, p.y - s.y) <= p.size + s.size + 4)) deflectShot(ctx, s);
     if (s.deflected) {

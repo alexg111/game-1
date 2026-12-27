@@ -1,9 +1,10 @@
-// Plays a realm in order, as a player would: a new save, each mission with whatever the ones before it left the
+// Plays the realms in order, as a player would: a new save, each mission with whatever the ones before it left the
 // character (levels, the best gear that fits, talents down the first branch), the same mission again after losing it,
-// and an earlier one again when the Belfry wants more stars. The merchant is never used. Reports each mission's
+// and an earlier one of the realm again when its Belfry wants more stars. The merchant is never used. Reports each mission's
 // first attempts: how many were finished, the length, the downs, the level on arrival and the score; what became of its shrines,
 // keys, chests and thieves; and the items found.
 // usage: node tools/measure-campaign.mjs [seeds] [strict|weak|mild|plain] [who] [last mission id]
+//   Both realms with 4 seeds and all classes take about a minute and a half on four cores; one realm (last: barrowfields-5) a third of that.
 //   who: a class, several with commas between, or all (the default). hexer:ruin learns that branch of talents first.
 //   strict (the default) is the stand-in for a person that docs/decisions-sim.md, 2, describes; weak is the weaker one.
 import { availableParallelism } from 'node:os';
@@ -28,7 +29,7 @@ const BOTS = {
   weak: () => handicapBot(botInput, { tracks: false, lateTicks: 21, fireShare: 0.45 }),
 };
 const MAX_MINUTES = 20;
-const MAX_TRIES = 30; // missions in one campaign, replays included
+const MAX_TRIES = 6 * MISSION_ORDER.length; // missions in one campaign, replays included
 
 /** Wear the strongest thing that fits in every slot, then spend the talent points down the branches, `first` before the others. */
 function dress(save, first) {
@@ -87,7 +88,7 @@ function campaign(who, seed, bot, last) {
   const tried = new Set();
   for (let n = 0; n < MAX_TRIES && !save.missions[last]; n++) {
     let id = MISSION_ORDER.find((m) => !save.missions[m]);
-    if (missionBlocker(save, id)) id = MISSION_ORDER.slice(0, MISSION_ORDER.indexOf(id)).sort((a, b) => save.missions[a].stars - save.missions[b].stars)[0]; // short of stars: the worst one again
+    if (missionBlocker(save, id)) id = MISSION_ORDER.filter((m) => MISSIONS[m].realm === MISSIONS[id].realm && save.missions[m]).sort((a, b) => save.missions[a].stars - save.missions[b].stars)[0]; // short of stars: the worst one again
     const played = play(save, id, seed * 1000 + n, bot, branch);
     rows.push({ classId: who, seed, first: !tried.has(id), ...played.row });
     tried.add(id);
@@ -141,7 +142,7 @@ if (!isMainThread) {
     console.log(`   hits taken a run: ${Object.entries(hits).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n.toFixed(1)}`).join(', ')}`);
   }
   const of = (key) => mean(rows.map((r) => r.extras[key])).toFixed(1);
-  console.log(`a mission, all five together: shrines used ${of('shrines')}, keys ${of('keys')}, chests opened ${of('chests')} (${(100 * mean(rows.filter((r) => MISSIONS[r.id].chests).map((r) => (r.extras.chests > 0 ? 1 : 0)))).toFixed(0)}% of the runs that have one), clerks heard ${of('cheers')}`);
+  console.log(`a mission, all of them together: shrines used ${of('shrines')}, keys ${of('keys')}, chests opened ${of('chests')} (${(100 * mean(rows.filter((r) => MISSIONS[r.id].chests).map((r) => (r.extras.chests > 0 ? 1 : 0)))).toFixed(0)}% of the runs that have one), good words heard ${of('cheers')}`);
   console.log(`thieves: ${of('coins')} coins worth ${of('robbed')} gold taken a mission, ${of('away')} of it never seen again; ${of('caught')} of them caught, ${of('gone')} away with something`);
   const found = rows.flatMap((r) => r.items);
   console.log(`items found a campaign: ${(found.length / levels.length).toFixed(0)}, legendaries among them ${(found.filter((r) => r === 4).length / levels.length).toFixed(2)}`);

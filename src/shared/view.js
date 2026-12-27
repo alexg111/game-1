@@ -25,6 +25,11 @@ export const floorsOf = (mission) => [...new Set((mission.zones || []).map((z) =
 /** The floor of a tower that somebody at height `y` is over: what the view, the shadows and falling debris go by. */
 export const floorUnder = (mission, y) => { const all = floorsOf(mission); return all.filter((f) => f >= y - 1).at(-1) ?? all[0]; };
 
+/** The ground, or in a tower the floor, under somebody at height `y`. */
+export const floorBelow = (mission, y) => (isTower(mission) ? floorUnder(mission, y) : mission.groundY);
+/** The rock over somebody at height `y`: the y of its underside, or -Infinity where there is only sky. */
+export const roofOver = (mission, y) => (mission.roof ? floorBelow(mission, y) - mission.roof : -Infinity);
+
 /** World y of the top of the view, once it has settled on a hero whose feet are at `y`. */
 export function viewTop(mission, groundY, y) {
   if (isTower(mission)) return Math.min(floorUnder(mission, y) - GROUND_SCREEN_Y / ZOOM, y - CLIMB_LINE / ZOOM);

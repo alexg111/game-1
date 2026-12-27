@@ -16,6 +16,7 @@ export const ENEMY = Object.freeze({
   THIEF: 'thief', // takes gold off the ground and makes off with it
   PILE: 'pile', // a fallen Risen that may reassemble
   SEXTON: 'sexton', // the keeper of the Barrowfields' bell
+  PITBOSS: 'pitboss', // and of Deepwarren's
 });
 export const ELEMENT = Object.freeze({ FIRE: 'fire', FROST: 'frost', STORM: 'storm', BLIGHT: 'blight', RADIANT: 'radiant' });
 export const ELITE_MOD = Object.freeze({ SHIELDED: 'shielded', MOLTEN: 'molten', SPLITTING: 'splitting', HASTED: 'hasted', LEECHING: 'leeching' });
@@ -27,7 +28,7 @@ export const RARITY = Object.freeze(['common', 'fine', 'rare', 'epic', 'legendar
 export const PICKUP = Object.freeze({ GOLD: 'gold', FOOD: 'food', ITEM: 'item', CHARGE: 'charge', MOTE: 'mote', KEY: 'key' });
 export const BLESSING = Object.freeze({ SPLITSHOT: 'splitshot', FRENZY: 'frenzy', STONESKIN: 'stoneskin', GALE: 'gale', MIDAS: 'midas' }); // what a shrine can give
 export const BEAT = Object.freeze({ BUILD: 'build', TOLL: 'toll', BREATHER: 'breather' });
-export const LIGHT = Object.freeze({ AFTERNOON: 'afternoon', BLUE_HOUR: 'blueHour', DAWN: 'dawn' }); // the hour a mission is drawn at: a low sun, dusk with a moon and lamps lit, or a night that turns into morning as a holdout's clock runs down
+export const LIGHT = Object.freeze({ AFTERNOON: 'afternoon', BLUE_HOUR: 'blueHour', DAWN: 'dawn', LAMPLIGHT: 'lamplight', SKYLIGHT: 'skylight' }); // the hour a mission is drawn at: a low sun, dusk with a moon and lamps lit, or a night that turns into morning as a holdout's clock runs down; underground, by lamps, or by lamps until the morning finds a hole in the roof
 export const MISSION_STATE = Object.freeze({ PLAYING: 'playing', COMPLETE: 'complete', FAILED: 'failed' });
 
 // Discrete things the renderer and audio react to. Emitted hero-side in ViewState.events.
@@ -332,6 +333,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} level       enemy and item level
  * @property {number} width       px
  * @property {number} groundY     y of the ground surface; solid everywhere below it
+ * @property {number} [roof]      px from the ground, or from each floor of a tower, up to the rock over it. It stops a hero's head and nothing else; a faction that climbs goes about on it. Left out: open sky
  * @property {{x:number,y:number,w:number,h:number,oneWay:boolean}[]} platforms  (x, y) is the top-left corner
  * @property {{x0:number, x1:number, spawners:{x:number, y:number, phase?:number, bell?:boolean}[], mix:Object<string,number>, tollSize:number, build?:number, breather?:number, lock?:ZoneLock, phases?:ZonePhase[], floor?:number, hatch?:number}[]} zones  a gate stands at each zone's x1 until the zone's lock is met. In a tower every zone has a `floor`, the y of the ledge it is fought on, and in place of the gate a ceiling at `hatch`, the y of the floor above, which is shut until the lock is met; two zones on one floor have no hatch between them. A spawner with a phase opens when the zone reaches it. build and breather: seconds, in place of the usual beats
  * @property {{x:number, y:number}[]} [chests]  locked; each hero opens each of them for themselves, with a key. (x, y) is the middle of its foot
@@ -369,7 +371,7 @@ export const NO_PERKS = Object.freeze({
  * @property {EnemyView[]} enemies
  * @property {SpawnerView[]} spawners
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
- * @property {{id:number, kind:string, x:number, y:number, vx:number, vy:number, deflected:boolean}[]} shots  hostile projectiles; kind names the look ('bonearrow', or the Sexton's 'clod' and 'ripple')
+ * @property {{id:number, kind:string, x:number, y:number, vx:number, vy:number, deflected:boolean}[]} shots  hostile projectiles; kind names the look (a faction's own, 'bonearrow' or 'doorknob'; the Sexton's 'clod' and 'ripple'; the Pit Boss's 'cart')
  * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), the ability id ('volley', 'cataclysm'), 'wave' for the shockwave perk, 'glowworm' for what a planted jar shoots, or 'orbitgold' for the coins of the orbitGold power
  * @property {{id:number, kind:string, x:number, y:number, amount:number, rarity:number, ttl:number}[]} pickups  this hero's own pickups; (x, y) is the centre of a 12 px box, so 6 px above what it rests on
  * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null, by:string|null}[]} areas  lingering areas; `by` is the base id of the weapon a pool is from, null for anything else. 'telegraph' (a blast about to happen) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly; one without an element is a swarm of bees, or, by the gravypump, gravy) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'banner': the foot of a Bulwark's pole, and how far from it heroes are covered. 'volley' and 'cataclysm': the middle of the strip at ground height, r is half its length
@@ -411,7 +413,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} vx
  * @property {number} facing    1 or -1
  * @property {number} hp        0..1
- * @property {'spawn'|'move'|'windup'|'attack'|'charge'|'fuse'|'stun'|'frozen'|'throw'|'under'|'ring'|'dig'} state  'fuse' with hp 0 is a burster that has been killed and is about to go off. 'dig' is a thief on its way out through the ground. The three before it are the Sexton's: a spadeful of earth, digging along with only his hat above the floor, and pulling the bell rope; his 'fuse' is the spot he is about to come up in
+ * @property {'spawn'|'move'|'windup'|'attack'|'charge'|'fuse'|'stun'|'frozen'|'throw'|'under'|'ring'|'dig'|'climb'|'cling'|'hang'|'cart'|'leap'|'drop'|'whistle'} state  'fuse' with hp 0 is a burster that has been killed and is about to go off. 'dig' is a thief on its way out through the ground. The three before it are the Sexton's: a spadeful of earth, digging along with only his hat above the floor, and pulling the bell rope; his 'fuse' is the spot he is about to come up in. Of those who climb: 'climb' is up a wall, 'cling' along the roof, its head against the rock, and 'hang' the moment before it lets go. The last four, with 'cling' and 'hang', are the Pit Boss's: sending a cart, going up, coming down, and blowing his whistle
  * @property {number} stateT    seconds in the current state (for a pile: since it fell)
  * @property {string|null} elite
  * @property {number} burn      0..1 status intensities

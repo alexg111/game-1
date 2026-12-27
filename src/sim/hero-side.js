@@ -7,6 +7,7 @@ import { createRng, hash32 } from '../shared/rng.js';
 import { enemyDamageScale, enemyHealthScale } from '../shared/scaling.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMIES, SPAWNER } from '../data/enemies.js';
+import { roofOver } from '../shared/view.js';
 import { createLevel } from './level.js';
 import { createRollingList, createRollingReader } from './rolling.js';
 import { emit } from './fx.js';
@@ -30,6 +31,15 @@ const GATE_HALF = 30; // half the thickness of a closed gate: as wide as the gat
 function barrier(zone) {
   if (zone.floor === undefined) return { x0: zone.x1 - GATE_HALF, x1: zone.x1 + GATE_HALF, y0: -100000, y1: 100000 };
   return zone.hatch === undefined ? null : { x0: -100000, x1: 100000, y0: zone.hatch, y1: zone.hatch + T.tower.hatch };
+}
+/** What stops a hero in a mission with these gates shut: them, and the rock overhead. */
+function wallsOf(mission, shut) {
+  const walls = shut.map((zone) => barrier(mission.zones[zone])).filter(Boolean);
+  if (mission.roof) { // (between the floors of a tower the hatches see to it)
+    const y1 = roofOver(mission, mission.zones.at(-1).floor);
+    walls.push({ x0: -100000, x1: 100000, y0: y1 - 100000, y1 });
+  }
+  return walls;
 }
 const SHARED_PROJECTILES = T.link.maxSharedProjectiles;
 const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 0, fire: false, heavy: false, dodge: false, shove: false, ability: false, interact: false });
@@ -111,11 +121,7 @@ function onHordeState(ctx, state, was) {
   });
 
   // closed gates stop heroes
-  ctx.walls.length = 0;
-  for (const g of state.gates) {
-    const wall = g.open ? null : barrier(ctx.mission.zones[g.zone]);
-    if (wall) ctx.walls.push(wall);
-  }
+  ctx.walls = wallsOf(ctx.mission, state.gates.filter((g) => !g.open).map((g) => g.zone));
   if (!was) return;
   const h = ctx.hero;
   for (let i = 0; i < state.gates.length; i++) {
@@ -233,7 +239,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     prevInput: { ...IDLE }, // a copy of last tick's input: press edges are found against it
     aimX: 0,
     aimY: 0,
-    walls: mission.zones.map(barrier).filter(Boolean),
+    walls: wallsOf(mission, mission.zones.map((z, i) => i)),
     seen: createSeen(),
     readers: { deaths: createRollingReader(), shots: createRollingReader(), explosions: createRollingReader(), boons: createRollingReader(), cheers: createRollingReader(), escapes: createRollingReader() },
     reports: createRollingList(T.link.rollWindow),

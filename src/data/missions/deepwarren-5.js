@@ -1,0 +1,109 @@
+// Deepwarren, mission 5: the Belfry, which here is the shaft the whole warren was dug from. Five galleries, one above the other and
+// lower than the floors of a tower, so that whoever is on the roof of one can be seen; each is shut off from the next by a hatch.
+//   1. graves:  four, at the bottom.
+//   2. holdout: 100 seconds in the canteen.
+//   3. slay:    the Lift Attendants. They arrive as one, and come apart.
+//   4. graves:  five more.
+//   5. slay:    the Pit Boss, under his bell. Two tunnels open at two thirds of his health and two more at one third.
+//   6. bell:    the bell itself.
+// Breaking it ends the mission where the hero stands. There is a shrine in the second gallery and in the last, and a chest in the fourth.
+
+import { LIGHT } from '../../shared/contracts.js';
+import { GROUND, ledge } from './terrain.js';
+
+const WIDTH = 1600;
+const STOREY = 480;
+const FLOOR = [0, 1, 2, 3, 4].map((n) => GROUND - n * STOREY);
+/** The ledges of gallery `n`, each [x, height above its floor, width]. */
+const on = (n, ledges) => ledges.map(([x, up, w]) => ledge(x, FLOOR[n] - up, w));
+
+/** @type {import('../../shared/contracts.js').MissionDef} */
+export default {
+  id: 'deepwarren-5',
+  name: 'Down Tools',
+  intro: 'The Pit Boss rings for the next shift before the last one has gone home. Nobody has ever seen him dig. Go up and hand in everybody\'s notice.',
+  type: 'belfry',
+  realm: 'deepwarren',
+  faction: 'warren',
+  level: 15,
+  width: WIDTH,
+  groundY: GROUND,
+  roof: STOREY,
+  platforms: [
+    ...on(0, [[120, 120, 240], [460, 240, 260], [820, 360, 260], [1180, 240, 260], [900, 120, 240]]),
+    ...on(1, [[0, 0, WIDTH], [1240, 120, 240], [900, 240, 260], [560, 360, 260], [200, 240, 240], [420, 120, 240]]),
+    ...on(2, [[0, 0, WIDTH], [160, 120, 300], [1140, 120, 300], [540, 240, 520], [280, 360, 240], [1080, 360, 240]]),
+    ...on(3, [[0, 0, WIDTH], [560, 120, 480], [180, 240, 260], [1160, 240, 260], [700, 240, 200], [640, 360, 320], [60, 120, 200], [1340, 120, 200]]),
+    ...on(4, [[0, 0, WIDTH], [130, 120, 200], [470, 120, 200], [930, 120, 200], [1270, 120, 200]]),
+  ],
+  zones: [
+    {
+      x0: 0,
+      x1: WIDTH,
+      floor: FLOOR[0],
+      hatch: FLOOR[1],
+      lock: { type: 'graves' },
+      spawners: [{ x: 700, y: FLOOR[0] }, { x: 1310, y: FLOOR[0] - 240 }, { x: 1300, y: FLOOR[0] }, { x: 590, y: FLOOR[0] - 240 }],
+      mix: { rusher: 60, shooter: 13, flyer: 10, burster: 8, brute: 4, thief: 5 },
+      tollSize: 9,
+    },
+    {
+      x0: 0,
+      x1: WIDTH,
+      floor: FLOOR[1],
+      hatch: FLOOR[2],
+      lock: { type: 'holdout', seconds: 100 },
+      spawners: [{ x: 300, y: FLOOR[1] }, { x: 1320, y: FLOOR[1] }],
+      mix: { rusher: 56, shooter: 12, flyer: 13, burster: 7, brute: 4, support: 3, thief: 5 },
+      tollSize: 10,
+    },
+    {
+      x0: 0,
+      x1: WIDTH,
+      floor: FLOOR[2],
+      hatch: FLOOR[3],
+      lock: { type: 'slay', enemy: 'brute', elite: 'splitting', healthMult: 12, name: 'the Lift Attendants' },
+      spawners: [{ x: 800, y: FLOOR[2] - 240 }, { x: 240, y: FLOOR[2] }],
+      mix: { rusher: 59, shooter: 12, flyer: 11, burster: 8, brute: 2, support: 3, thief: 5 },
+      tollSize: 9,
+    },
+    {
+      x0: 0,
+      x1: WIDTH,
+      floor: FLOOR[3],
+      hatch: FLOOR[4],
+      lock: { type: 'graves' },
+      spawners: [{ x: 420, y: FLOOR[3] }, { x: 1180, y: FLOOR[3] }, { x: 310, y: FLOOR[3] - 240 }, { x: 1290, y: FLOOR[3] - 240 }, { x: 800, y: FLOOR[3] - 360 }],
+      mix: { rusher: 55, shooter: 13, flyer: 10, burster: 9, brute: 5, support: 3, thief: 5 },
+      tollSize: 10,
+    },
+    {
+      x0: 0,
+      x1: WIDTH,
+      floor: FLOOR[4],
+      lock: { type: 'slay', enemy: 'pitboss', elite: null, healthMult: 6, scale: 1, name: 'the Pit Boss' },
+      spawners: [
+        { x: 240, y: FLOOR[4], phase: 1 }, { x: 1380, y: FLOOR[4], phase: 1 },
+        { x: 570, y: FLOOR[4] - 120, phase: 2 }, { x: 1030, y: FLOOR[4] - 120, phase: 2 },
+      ],
+      mix: { rusher: 74, shooter: 8, flyer: 10, burster: 8 },
+      tollSize: 6,
+      phases: [{ below: 2 / 3 }, { below: 1 / 3 }],
+    },
+    {
+      x0: 0,
+      x1: WIDTH,
+      floor: FLOOR[4],
+      lock: { type: 'bell' },
+      spawners: [{ x: 800, y: FLOOR[4] - 200, bell: true, phase: 1 }],
+      mix: { rusher: 80, flyer: 20 },
+      tollSize: 6,
+    },
+  ],
+  shrines: [{ x: 1360, y: FLOOR[1] - 120 }, { x: 230, y: FLOOR[4] - 120 }],
+  chests: [{ x: 960, y: FLOOR[3] - 120 }],
+  start: { x: 200 },
+  needsStars: 8,
+  stars: [3600, 7200, 11500],
+  decor: { theme: 'shaft', seed: 97, light: LIGHT.LAMPLIGHT },
+};

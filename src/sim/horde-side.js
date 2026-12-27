@@ -7,7 +7,7 @@ import { circleHitsFeetBox } from '../shared/math.js';
 import { createRng, hash32 } from '../shared/rng.js';
 import { enemyDamageScale, enemyHealthScale } from '../shared/scaling.js';
 import { TUNING } from '../data/tuning.js';
-import { ENEMIES, SPAWNER } from '../data/enemies.js';
+import { ENEMIES, FACTIONS, SPAWNER } from '../data/enemies.js';
 import { createLevel } from './level.js';
 import { createRollingList, createRollingReader } from './rolling.js';
 import { setState, stepEnemy } from './enemy-ai.js';
@@ -35,7 +35,7 @@ const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']
  * @property {Object[]} spawners {id, x, y, zone, hp, max, stage, dead}
  * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, atk, burn, frost, shock, blight, barbs, shield, scale, champion, aim, cheered, bag}
  * @property {import('../shared/contracts.js').DeathInfo[]} deaths  rolling list
- * @property {Object[]} shots       rolling list: {seq, id, kind, x, y, vx, vy, damage, life, size, ownerId}
+ * @property {Object[]} shots       rolling list: {seq, id, kind, x, y, vx, vy, damage, life, size, ownerId, turns}; turns: how often it comes back from the wall, never when left out
  * @property {Object[]} explosions  rolling list: {seq, x, y, r, damage, kind, element}
  * @property {Object[]} boons       rolling list: {seq, kind, x, y}: things every hero gets a pickup of
  * @property {Object[]} hazards     lingering hostile areas: {id, x, y, r, ttl, damage, element}
@@ -71,7 +71,7 @@ function spawn(H, type, x, y, opts = {}) {
     spawnerId: opts.spawnerId || 0, zone: opts.zone === undefined ? -1 : opts.zone, wave: false, champion: false, guard: null,
     from: opts.from || 'debug', bornX: x, bornState: state,
     rewarded: opts.rewarded !== false,
-    canPile: type === ENEMY.RUSHER && opts.pile !== false,
+    canPile: type === ENEMY.RUSHER && opts.pile !== false && H.faction.piles > 0,
     inert: opts.inert === true,
     dead: false, exploded: false, dying: false, killer: null,
     net: null,
@@ -138,7 +138,7 @@ function killEnemy(H, e, killerId, cause, element = null, power = 0) {
   leaveCount(H, e);
   if (e.champion && H.zones[e.zone]) H.zones[e.zone].slain = true;
   // the Risen twist: some rushers leave a pile that gets back up, unless they were burned, blasted or shattered
-  if (e.type === ENEMY.RUSHER && e.canPile && cause !== 'fire' && cause !== 'blast' && !burning && e.frozenT <= 0 && H.rng.next() < e.def.pileChance) {
+  if (e.type === ENEMY.RUSHER && e.canPile && cause !== 'fire' && cause !== 'blast' && !burning && e.frozenT <= 0 && H.rng.next() < H.faction.piles) {
     leavePile(H, e);
   }
 }
@@ -407,6 +407,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
   const level = createLevel(mission);
   const H = {
     mission, level, endpoint,
+    faction: FACTIONS[mission.faction] || {}, // who they are: what they are weak to, what they throw, and their twist
     rng: createRng(hash32(seed, HORDE_PEER)),
     t: 0,
     dt: 0,
@@ -464,7 +465,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
       const d = Math.hypot(dx, dy) || 1;
       e.aim = Math.atan2(dy, dx);
       H.shots.push({
-        id: H.nextId++, kind: 'bonearrow', x, y, vx: (dx / d) * def.shotSpeed, vy: (dy / d) * def.shotSpeed,
+        id: H.nextId++, kind: H.faction.shot, x, y, vx: (dx / d) * def.shotSpeed, vy: (dy / d) * def.shotSpeed,
         damage: def.shotDamage * H.damageScale, life: def.shotLife, size: def.shotSize, ownerId: e.id,
       }, H.t);
     },
@@ -530,8 +531,8 @@ export function createHordeSide({ mission, endpoint, seed }) {
       return spawn(H, type, x, y, { pile: false, ...opts }).id;
     },
     /** Test hook: fire a hostile shot. */
-    spawnShot({ x, y, vx, vy, damage, life = 3, size = 7, kind = 'bonearrow', ownerId = 0 }) {
-      H.shots.push({ id: H.nextId++, kind, x, y, vx, vy, damage, life, size, ownerId }, H.t);
+    spawnShot({ x, y, vx, vy, damage, life = 3, size = 7, kind = 'bonearrow', ownerId = 0, turns = 0 }) {
+      H.shots.push({ id: H.nextId++, kind, x, y, vx, vy, damage, life, size, turns, ownerId }, H.t);
     },
     /** Test hook: damage an enemy or a spawner directly. opts: { by, cause }. */
     hurt(id, damage, opts = {}) {

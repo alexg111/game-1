@@ -29,6 +29,7 @@ const ERRAND = 900; // how far it goes out of its way for a shrine or a chest
 const STEP_UP = 150; // the most one plain jump climbs, with a little to spare
 const STEP_ACROSS = 150;
 const JUMP_REACH = 195; // how high above the feet's ground a hero's chest gets in a plain jump
+const OVER = 420; // a wall this near, on the way to where it is going, is one to look for a way over
 const CHASE = 460; // with something to swing in its hand, it goes after anybody this near
 
 /** True if a straight shot from (x0, y0) to (x1, y1) would hit solid ground or a solid platform. */
@@ -49,6 +50,18 @@ function wallAhead(mission, me, dir) {
     if (gap > -20 && gap < 46) return true;
   }
   return false;
+}
+
+/** The nearest wall in `dir`, within `far` px, that is too high to jump from where the hero stands; null when there is none. */
+function tallWall(mission, me, dir, far) {
+  let best = null;
+  let near = far;
+  for (const p of mission.platforms) {
+    if (p.oneWay || p.y >= me.y - STEP_UP || p.y + p.h < me.y - 50) continue;
+    const gap = dir > 0 ? p.x - me.x : me.x - (p.x + p.w);
+    if (gap > -20 && gap < near) { near = gap; best = p; }
+  }
+  return best;
 }
 
 /**
@@ -223,6 +236,12 @@ export function botInput(view, stats) {
     if (e.champion) champion = e;
     if (e.type === ENEMY.SEXTON && level && (e.state === 'fuse' ? adx < def.blastRadius + 50 : (e.state === 'windup' || e.state === 'attack') && adx < def.reach + 60)) runFrom(dx, 3);
 
+    if (e.type === ENEMY.PITBOSS) { // out from under him, and out of reach of the prop
+      if ((e.state === 'hang' || e.state === 'drop') && adx < def.blastRadius + 60) runFrom(dx || 1, 3);
+      if (level && (e.state === 'windup' || e.state === 'attack') && adx < def.reach + 60) runFrom(dx, 3);
+    }
+    if (e.type === ENEMY.RUSHER && e.state === 'hang' && adx < 60) runFrom(dx || 1, 1); // about to come down on its head
+
     // a shield shrugs off anything from the front: shove it, do not shoot it
     const shielded = e.shield && dx * e.facing < 0;
     if (shielded && adx < 74 && level && dx * me.facing >= 0) breakShield = true;
@@ -376,6 +395,11 @@ export function botInput(view, stats) {
     wish = 1; // nothing to do here: push right
   }
 
+  if (!climb && wish !== 0 && onGround) { // a wall between here and there that is not to be jumped: up the ledges beside it
+    const over = tallWall(mission, me, wish, OVER);
+    if (over && !(prey && prey.d < 150)) climb = climbTo(mission, me, onGround, over.x + over.w / 2, over.y);
+  }
+
   let move = 0;
   let away = 0;
   if (holdForCharge && flee === 0) wish = 0;
@@ -383,8 +407,8 @@ export function botInput(view, stats) {
   else if (brawler ? health < 0.3 && closeLeft + closeRight >= 3 : closeLeft + closeRight >= (health < 0.4 ? 1 : 2) || hugging > 0) away = closeRight + midRight * 0.3 >= closeLeft + midLeft * 0.3 ? -1 : 1;
   if (away !== 0) {
     move = away; // back off from the heavier side
-    const room = away < 0 ? roomLeft : roomRight;
-    if (room < CORNERED) { // cornered: go over the top of them instead
+    const back = tallWall(mission, me, away, CORNERED);
+    if ((away < 0 ? roomLeft : roomRight) < CORNERED || back) { // cornered: go over the top of them instead
       move = -away;
       leap = true;
     } else if (away < 0 && flee === 0 && me.x < standLine) {

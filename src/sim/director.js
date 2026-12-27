@@ -3,10 +3,11 @@
 // and Breather (calm, with food). Each Build is shorter than the last; a holdout zone runs short beats.
 // Enemies only ever spawn in the active zone: the first one whose gate is still closed.
 
-import { BEAT, PICKUP, VIEW_W } from '../shared/contracts.js';
+import { BEAT, ENEMY, PICKUP, VIEW_W } from '../shared/contracts.js';
 import { clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMIES, SPAWNER } from '../data/enemies.js';
+import { roofOver } from '../shared/view.js';
 import { standY } from './level.js';
 
 const D = TUNING.director;
@@ -71,7 +72,8 @@ function holdoutPace(H) {
 
 /**
  * Bring one enemy from the zone's mix in from just outside the heroes' view, on the given side (-1 left, 1 right),
- * clamped to the zone. If that lands on screen it climbs out of the ground instead of running in.
+ * clamped to the zone. If that lands on screen it climbs out of the ground instead of running in. Of a faction that
+ * climbs, some of the rushers come in along the roof.
  */
 function spawnArrival(H, zone, side, from) {
   const living = H.living;
@@ -92,6 +94,10 @@ function spawnArrival(H, zone, side, from) {
   for (const s of living) if (Math.abs(s.x - x) < VIEW_W / 2 + 10) onScreen = true;
   const type = H.rng.weighted(zone.mix);
   const ground = arrivalY(H, zone, x);
+  const { climbs } = H.faction;
+  if (climbs && H.mission.roof && type === ENEMY.RUSHER && !onScreen && H.rng.next() < climbs.overhead) {
+    return H.spawn(type, x, roofOver(H.mission, ground) + ENEMIES[type].h, { state: 'cling', from, zone: H.director.zone });
+  }
   const flying = ENEMIES[type].flies && !onScreen;
   return H.spawn(type, x, flying ? ground - H.rng.range(180, 260) : ground, { state: onScreen ? 'spawn' : 'move', from, zone: H.director.zone });
 }

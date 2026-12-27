@@ -2,6 +2,7 @@
 
 import { BEAT, MISSION_STATE } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
+import { floorBelow } from '../shared/view.js';
 import { banners } from './allies.js';
 import { fervorFill } from './fervor.js';
 import { abilityArea } from './hero-specials.js';
@@ -125,6 +126,9 @@ export function buildView(ctx) {
     };
     if (e.aim !== null && (e.state === 'windup' || e.state === 'attack')) seenEnemy.aim = e.aim; // a shooter's line of fire
     enemies.push(seenEnemy);
+    if (e.state === 'hang' && e.def.blastRadius) { // over the spot it is about to come down on
+      areas.push({ id: e.id, kind: 'telegraph', x: e.x, y: floorBelow(ctx.mission, e.y) - e.h / 2, r: e.def.blastRadius, ttl: Math.max(0, e.def.hang - e.stateT - since), element: null, by: null });
+    }
     if (e.state === 'fuse' && e.def.blastRadius) {
       areas.push({ id: e.id, kind: 'telegraph', x: e.x, y: e.y - e.h / 2, r: e.def.blastRadius, ttl: Math.max(0, e.def.fuse - e.stateT - since), element: null, by: null });
     }

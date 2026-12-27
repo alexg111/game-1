@@ -16,9 +16,26 @@ export const FACTIONS = Object.freeze({
     weak: Object.freeze([ELEMENT.FIRE, ELEMENT.RADIANT]),
     resist: Object.freeze([ELEMENT.BLIGHT]),
     spawner: 'Open grave',
+    shot: 'bonearrow', // what its shooters loose: a kind of hostile shot
+    piles: 0.2, // their twist: this share of rushers leave a bone pile
     skins: Object.freeze({
       rusher: 'Bone rabble', shooter: 'Grave archer', flyer: 'Carrion crow',
       burster: 'Bog lantern', brute: 'Barrow knight', support: 'Parish clerk', thief: 'Grave robber', pile: 'Bone pile', sexton: 'The Sexton',
+    }),
+  }),
+  // They live under everybody's floors and have everything anybody ever lost.
+  warren: Object.freeze({
+    name: 'The Warren-folk',
+    weak: Object.freeze([ELEMENT.FROST, ELEMENT.BLIGHT]),
+    resist: Object.freeze([ELEMENT.RADIANT]),
+    spawner: 'Tunnel mouth',
+    shot: 'doorknob',
+    // Their twist. Everybody goes up a wall that is in the way, at `speed`. Where there is a roof (MissionDef.roof), this share of
+    // the rushers who come in from the sides come along it, hang by their hands over a hero for `tell` seconds, and drop
+    climbs: Object.freeze({ speed: 260, overhead: 0.4, tell: 0.5, above: 26, lands: 0.4 }), // above: how near to over somebody they stop, px; lands: how long after letting go before they may swing
+    skins: Object.freeze({
+      rusher: 'Gob mob', shooter: 'Sock slinger', flyer: 'Bat rider',
+      burster: 'Boiler gob', brute: 'Furniture mover', support: 'Tea gob', thief: 'Tallyman', pitboss: 'The Pit Boss',
     }),
   }),
 });
@@ -29,7 +46,6 @@ export const ENEMIES = Object.freeze({
   [ENEMY.RUSHER]: Object.freeze({
     w: 26, h: 46, health: 10, speedMin: 150, speedMax: 190, accel: 1400, jumpSpeed: 840,
     damage: 8, reach: 46, reachUp: 64, reachDown: 30, windup: 0.25, attackTime: 0.2, cooldown: 0.9, swingWindow: 0.12, heroKnock: 240,
-    pileChance: 0.2, // the Risen twist: this share of rushers leave a bone pile
     gold: 1.5, xp: 2, killPoints: 1, flies: false,
   }),
   // Keeps its distance and fires slow, visible shots that a shove can bat away. Two hits.
@@ -92,6 +108,16 @@ export const ENEMIES = Object.freeze({
     sink: 0.6, digSpeed: 420, digTime: 2.4, fuse: 0.85, blastRadius: 115, blastHero: 22, recover: 1.3,
     ringAt: 0.75, ringTime: 1.2, rippleSpeed: 400, rippleDamage: 12, rippleLife: 3.6, rippleSize: 18,
     gold: 60, xp: 60, killPoints: 30, flies: false,
+  }),
+  // The boss of Deepwarren: what he does with these numbers is in sim/pitboss.js.
+  [ENEMY.PITBOSS]: Object.freeze({
+    w: 60, h: 124, hitW: 96, hitH: 168, health: 1000, toughness: 0.2, noFreeze: true, speedMin: 85, speedMax: 125, accel: 900,
+    rest: Object.freeze([1.6, 1.35, 1.1]), // seconds between one thing and the next, by phase
+    damage: 22, reach: 132, reachUp: 150, reachDown: 30, front: true, inView: 50, windup: 0.8, attackTime: 0.45, swingWindow: 0.16, heroKnock: 560,
+    cartAt: 0.65, cartTime: 1.1, cartSpeed: 430, cartDamage: 14, cartLife: 7, cartSize: 22,
+    crouch: 0.4, leapTime: 0.35, roofSpeed: 360, roofTime: 3, hang: 0.85, dropTime: 0.28, blastRadius: 120, blastHero: 22, recover: 1.4, // up to the roof, along it, a mark on the floor, and down
+    whistleAt: 0.65, whistleTime: 1.1, whistled: 3, whistleSpread: 330,
+    gold: 90, xp: 90, killPoints: 30, flies: false,
   }),
   // What a fallen rusher sometimes leaves. Gets back up after `reassemble` seconds unless it is hit first.
   [ENEMY.PILE]: Object.freeze({
