@@ -100,13 +100,12 @@ plan doc's Build briefs tab.
   bot stuck beside the bell with a hand axe).
 - **The Pit Boss hits a hero less than once a fight.** His marks are generous, as the Sexton's are.
 - **Heroes run ahead of the missions:** they arrive a level or two above each, and leave the realm at 18, where the plan has 15.
-- **The Foundry is much the same for a hero with loot, and harder without.** The stand-in for a person finished 79 of 80 first attempts (the
-  last ran out of the tool's twenty minutes on its way to the bell), the much weaker one 74 of 80. In plain gear of its own level: 27 of 40, and 4 of 8
-  at the Belfry. Heroes arrive at 18, 19, 20, 22 and 23, and leave at 24. The Great Escapement hits a hero with its own hands about once a fight; its weights
-  do more.
-- **The Great Escapement takes anything from one minute to nine,** by weapon. All six first attempts the weaker stand-in lost in the realm were
-  with two: the Burning Glass, which is fire, and this household resists fire; and a Wheelbarrow many levels out of date. The Hazel Wand takes
-  eight or nine minutes over the boss. None of that is dangerous. It is only long.
+- **The Foundry is much the same for a hero with loot, and harder without.** The stand-in for a person finished 79 of 80 first attempts, the much
+  weaker one 75 of 80. In plain gear of its own level: 27 of 40, and 4 of 8 at the Belfry. Heroes arrive at 18, 19, 20, 22 and 22, and leave at 24.
+  The Great Escapement hits a hero with its own hands about once a fight; its weights do more.
+- **The Great Escapement takes anything from one minute to nine,** by weapon. Over all the measuring, both stand-ins ran out of their twenty
+  minutes there now and then: with the Hazel Wand, the Weathervane, the Javelin, the Bottled Draught, a Wheelbarrow many levels out of date, and the
+  Burning Glass (which is fire, and this household resists fire). They were hardly ever in danger. It is only long.
 - **A hero who is quick earns fewer stars,** since the score is gold and there is less time to pick it up. One very strong Fletcher finished "Parts and
   Labour" in under five minutes and had to go back to it five times for the star that opened the Belfry.
 
