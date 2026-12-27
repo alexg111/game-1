@@ -75,8 +75,8 @@ faces the side you aim at; on a phone it turns to meet an arrow by itself.
 Keyboard and mouse come first: press a key or move the mouse and the touch controls or the controller step aside. The
 game follows whatever was used last.
 
-Mute and volume are in the camp, beside the tabs, and on the pause screen. An iPhone switched to silent may keep the game
-silent too.
+Mute, the volume and one for the music alone are in the camp, beside the tabs, and on the pause screen. An iPhone
+switched to silent may keep the game silent too.
 
 ### Together
 

@@ -207,6 +207,12 @@ async function mouse() {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(1500);
   check(await loud() < 0.001, 'a paused game is quiet');
+  await page.focus('.bb-pause [data-action="music"]');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(1200);
+  check(await loud() > 0.005 && (await kept()).music === 0.75, 'but turning the music up there is heard');
+  await page.waitForTimeout(3500);
+  check(await loud() < 0.001, 'for a moment');
   await page.click('.bb-pause [data-action="mute"]');
   check((await kept()).muted && await page.locator('[aria-label="Unmute"]').isVisible(), 'mute, from the pause screen');
   await page.screenshot({ path: resolve(outDir, 'pause.png') });
@@ -231,6 +237,18 @@ async function mouse() {
   const { volume, muted } = await kept();
   check(Math.abs(volume - 0.5) < 1e-9 && !muted && await page.inputValue('.bb-camp [data-action="volume"]') === '50', 'and so does the volume');
   await page.screenshot({ path: resolve(outDir, 'camp.png') });
+  check(await tunes(1), 'there is music again');
+  await page.focus('.bb-camp [data-action="music"]');
+  await page.keyboard.press('Home');
+  await page.waitForTimeout(2500);
+  check(await loud() < 0.001, 'the music all the way down is none');
+  await page.click('[data-tab="merchant"]');
+  await page.waitForTimeout(50);
+  check(await loud() > 0.005, 'and the menus are still heard');
+  await page.reload();
+  await page.click('[data-action="play"]');
+  await page.waitForTimeout(3000);
+  check((await kept()).music === 0 && await tunes(0) && await page.inputValue('.bb-camp [data-action="music"]') === '0', 'it stays down after a reload');
   check(errors.length === 0, `no errors ${errors[0] || ''}`);
 }
 

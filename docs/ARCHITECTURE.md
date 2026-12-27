@@ -196,13 +196,13 @@ createSound()                                            // src/audio/player.js:
 The camp never changes the save itself: it calls the pure actions in `src/game/save.js` and hands the new save
 to `host.setSave`, which stores it.
 
-Mute and volume live in the save's settings (`soundOf` and `setSound` in `src/game/save.js`), so they travel with a save
+Mute, the volume and the music's own volume live in the save's settings (`soundOf` and `setSound` in `src/game/save.js`), so they travel with a save
 code. Audio does not exist until the first tap, because a browser would refuse to start it, and is stopped while the
 page is out of sight.
 
 A tune is added up once, when it is first wanted, a little at a time between frames, and given its echo by an
 `OfflineAudioContext`. What comes out goes round and round: nothing has to keep time during a fight. The last tune plays on until
-the next is ready. In a pause it is hushed and keeps its place.
+the next is ready. In a pause it is hushed and keeps its place; whoever moves its slider there hears it for three seconds.
 
 ## Starting values
 

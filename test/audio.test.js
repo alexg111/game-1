@@ -27,10 +27,10 @@ function fakeContext(state = 'running') {
   return ctx;
 }
 /** A player that has been tapped awake, and the context it plays on. `mix` stands in for the band. */
-function awake({ volume = 1, muted = false } = {}, mix) {
+function awake({ volume = 1, music = 0.7, muted = false } = {}, mix) {
   const ctx = fakeContext();
   const sound = createSound(() => ctx, mix);
-  sound.set({ volume, muted });
+  sound.set({ volume, music, muted });
   sound.tap();
   return { ctx, sound };
 }
@@ -374,18 +374,66 @@ test('music: a pause hushes it where it is, mute stops it, and there is none bef
   assert.equal(tune.stopped, undefined);
   sound.music('risen');
   assert.equal(tune.to.gain.value, 0.5);
-  sound.set({ volume: 1, muted: true });
+  sound.set({ volume: 1, music: 0.7, muted: true });
   sound.music('risen');
   assert.ok(tune.stopped >= 0);
-  sound.set({ volume: 1, muted: false });
+  sound.set({ volume: 1, music: 0.7, muted: false });
   sound.music('risen');
   assert.equal(tunes(ctx).length, 2, 'and unmuting starts it again');
 
   const early = band();
   const untapped = createSound(() => fakeContext(), early.mix);
-  untapped.set({ volume: 1, muted: false });
+  untapped.set({ volume: 1, music: 0.7, muted: false });
   untapped.music('camp');
   assert.equal(early.asked.length, 0);
+});
+
+test('music: it has a volume of its own, down to none, which leaves everything else as loud as it was', async () => {
+  const { asked, mix } = band();
+  const { ctx, sound } = awake({ music: 0 }, mix);
+  sound.music('camp');
+  assert.equal(asked.length, 0, 'nothing is got ready that nobody wants to hear');
+  sound.set({ volume: 1, music: 0.7, muted: false });
+  sound.music('camp');
+  asked[0].done();
+  await settle();
+  sound.music('camp');
+  const [tune] = tunes(ctx);
+  assert.equal(tune.to.gain.value, 0.5, 'where it starts out, a tune is as loud as it was written');
+  sound.set({ volume: 1, music: 0.35, muted: false });
+  sound.music('camp');
+  assert.equal(tune.to.gain.value, 0.125);
+  sound.set({ volume: 1, music: 1, muted: false });
+  sound.music('camp');
+  assert.ok(tune.to.gain.value > 0.9);
+  assert.equal(ctx.started.length, 1, 'the tune is the answer: no arrow');
+  sound.set({ volume: 1, music: 0, muted: false });
+  sound.music('camp');
+  assert.ok(tune.stopped >= 0);
+  sound.menu('press');
+  assert.equal(ctx.started.length, 2, 'the menus are still heard');
+});
+
+test('music: turned up or down while the game is paused, it is heard for a moment, to judge it by', async (t) => {
+  let now = 1000;
+  t.mock.method(performance, 'now', () => now);
+  const { asked, mix } = band();
+  const { ctx, sound } = awake({}, mix);
+  sound.music('risen');
+  asked[0].done();
+  await settle();
+  sound.music('risen', true);
+  const { gain } = tunes(ctx)[0].to;
+  assert.equal(gain.value, 0, 'paused');
+  sound.set({ volume: 0.5, music: 0.7, muted: false });
+  sound.music('risen', true);
+  assert.equal(gain.value, 0, 'the volume of everything has its arrow');
+  sound.set({ volume: 0.5, music: 0.35, muted: false });
+  sound.music('risen', true);
+  assert.equal(gain.value, 0.125);
+  now += 10000;
+  sound.music('risen', true);
+  assert.equal(gain.value, 0);
 });
 
 test('music: a band that cannot play leaves the game without music, and does not ask again every frame', async (t) => {

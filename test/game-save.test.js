@@ -413,23 +413,25 @@ test('save: switching class picks another character', () => {
   assertValidSave(reaver.save);
 });
 
-test('save: volume and mute are kept in the settings, and survive storing and an export code', () => {
+test('save: volume, music and mute are kept in the settings, and survive storing and an export code', () => {
   const save = deepFreeze({ ...newSave(), settings: { other: 1 } });
-  assert.deepEqual(soundOf(save), { volume: 0.7, muted: false }, 'a save that has never been asked');
+  assert.deepEqual(soundOf(save), { volume: 0.7, music: 0.7, muted: false }, 'a save that has never been asked');
+  assert.deepEqual(soundOf({ ...save, settings: { sound: { volume: 0.4, muted: true } } }), { volume: 0.4, music: 0.7, muted: true }, 'one from before there was music');
   const quieter = setSound(save, { volume: 0.3 });
   assert.equal(quieter.ok, true);
   const muted = setSound(deepFreeze(quieter.save), { muted: true }).save;
-  assert.deepEqual(soundOf(muted), { volume: 0.3, muted: true });
+  assert.deepEqual(soundOf(muted), { volume: 0.3, music: 0.7, muted: true });
   assert.equal(muted.settings.other, 1);
-  assert.deepEqual(soundOf(importSave(exportSave(muted)).save), { volume: 0.3, muted: true });
+  const silenced = setSound(muted, { music: 0 }).save;
+  assert.deepEqual(soundOf(importSave(exportSave(silenced)).save), { volume: 0.3, music: 0, muted: true });
   assertValidSave(muted);
 });
 
 test('save: a damaged sound setting is put right', () => {
   const of = (sound) => soundOf({ ...newSave(), settings: { sound } });
-  for (const bad of [null, 'loud', 5, { volume: 'eleven' }, { volume: NaN, muted: 0 }]) assert.deepEqual(of(bad), { volume: 0.7, muted: false });
-  assert.deepEqual(of({ volume: 11, muted: true }), { volume: 1, muted: true });
-  assert.deepEqual(of({ volume: -1 }), { volume: 0, muted: false });
+  for (const bad of [null, 'loud', 5, { volume: 'eleven', music: [] }, { volume: NaN, muted: 0 }]) assert.deepEqual(of(bad), { volume: 0.7, music: 0.7, muted: false });
+  assert.deepEqual(of({ volume: 11, music: 11, muted: true }), { volume: 1, music: 1, muted: true });
+  assert.deepEqual(of({ volume: -1, music: -1 }), { volume: 0, music: 0, muted: false });
 });
 
 // ------------------------------------------------------------------------------------------ mission results

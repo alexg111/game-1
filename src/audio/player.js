@@ -14,6 +14,8 @@ const TRIM = 0.85; // the limiter lets the first edge of a big moment through: t
 const THEIRS = 0.4; // how loud another player's hero is, against one's own
 const PRIVATE = new Set([FX.JUMP, FX.DODGE, FX.HERO_HURT]); // and what is not heard of them: it would be taken for one's own
 const ALL = { ...SOUNDS, ...MENU };
+const USUAL = 0.7; // where the music's own volume starts out: there a tune is as loud as music.js says
+const TRY_MS = 3000; // changed while the game is paused, the music is heard for this long
 const STUCK_MS = 1000; // an iPhone can leave audio stopped for good after a call or a trip to another app
 
 /**
@@ -26,6 +28,8 @@ export function createSound(open = () => new AudioContext(), mix = mixTune) {
   let buffers = null;
   let playing = {}; // how many of each sound
   let level = null;
+  let share = null; // the music's own volume
+  let tried = -Infinity; // when that was last changed
   let seen = null;
   let asked = 0; // when it was first asked to start and did not
   const mixed = {}; // name of a tune -> what the band made of it; null until it has, and if it could not
@@ -134,11 +138,11 @@ export function createSound(open = () => new AudioContext(), mix = mixTune) {
     /**
      * Which tune there should be: call it every frame. The last one plays on until this one is ready.
      * @param {string|null} name  in TUNES
-     * @param {boolean} [hushed]  not a sound for now, but it does not lose its place
+     * @param {boolean} [hushed]  not a sound for now, but it does not lose its place; somebody setting its volume hears it all the same
      */
     music(name, hushed = false) {
       if (!ctx || ctx.state !== 'running') return;
-      const wanted = level && TUNES[name] ? name : null;
+      const wanted = level && share && TUNES[name] ? name : null;
       if (wanted && mixed[wanted] === undefined) {
         for (const old of Object.keys(mixed)) if (old !== 'camp' && old !== (tune && tune.name)) delete mixed[old]; // some ten megabytes each
         mixed[wanted] = null;
@@ -146,11 +150,13 @@ export function createSound(open = () => new AudioContext(), mix = mixTune) {
       }
       if (wanted !== (tune && tune.name) && (!wanted || mixed[wanted])) change(wanted);
       if (!tune) return;
-      const loud = hushed ? 0 : mixed[tune.name].gain;
+      const loud = hushed && performance.now() - tried > TRY_MS ? 0 : mixed[tune.name].gain * (share / USUAL) ** 2;
       if (loud !== tune.loud) fade(loud, hushed ? 0.1 : 0.4);
     },
-    /** How loud. A change is answered with one arrow at the new volume. */
-    set({ volume, muted }) {
+    /** How loud everything is, and how much of that the music gets. A change of the first is answered with one arrow at the new volume. */
+    set({ volume, music, muted }) {
+      if (share !== null && music !== share) tried = performance.now();
+      share = music;
       const before = level;
       level = muted ? 0 : volume * volume; // ears judge loudness by ratio: this makes half way sound like half
       if (out) out.gain.value = level * GAIN;

@@ -300,7 +300,7 @@ export const NO_PERKS = Object.freeze({
  * @property {Object<string, {stars:number, bestScore:number}>} missions  by mission id; at a harder tier by game/tiers.js recordId
  * @property {{items:Item[], seed:number}} merchant
  * @property {number} nextUid
- * @property {{sound?:{volume:number, muted:boolean}}} settings  read with soundOf in game/save.js
+ * @property {{sound?:{volume:number, music?:number, muted:boolean}}} settings  read with soundOf in game/save.js
  */
 
 /**

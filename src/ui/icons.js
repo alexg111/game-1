@@ -77,6 +77,7 @@ const SIGNS = {
   bell: ['0 0 34 38', () => defs('bronze') + line('M13.6 6.6Q13.4 2.6 17 2.6Q20.6 2.6 20.4 6.6', 2.4) + disc(17, 31.4, 3.2, 'bronze', 1.3) + shape(BELL, 'bronze', 1.5)
     + line('M7.4 23.4Q17 26.6 26.6 23.4', 1, INK, 0.45) + line('M12.6 11Q11.4 15 11.4 20', 1.8, '#fff1c4', 0.6) + line('M21 27L19.6 22.6L21.8 19.4L20.2 15.6', 1.2, INK, 0.8)],
   sound: ['0 0 24 24', () => defs('bronze') + shape(HORN, 'bronze') + line('M16.4 9.2Q18.2 12 16.4 14.8M19 6.6Q22.4 12 19 17.4', 1.8)],
+  music: ['0 0 24 24', () => defs('bronze') + shape('M8.6 6.4L19.8 3.4L19.8 15.6L17.4 15.6L17.4 8.4L11 10.1L11 18.4L8.6 18.4Z', 'bronze') + disc(7.8, 18.2, 3.2, 'bronze', 1.3) + disc(16.6, 15.4, 3.2, 'bronze', 1.3)],
   muted: ['0 0 24 24', () => defs('bronze') + shape(HORN, 'bronze') + line('M16.4 9.4L21.6 14.6M21.6 9.4L16.4 14.6', 2.2, '#a8301f')],
   up: ['0 0 24 24', () => '<path d="M12 4.6L20.4 18.4L3.6 18.4Z" fill="currentColor"/>'],
   down: ['0 0 24 24', () => '<path d="M12 19.4L20.4 5.6L3.6 5.6Z" fill="currentColor"/>'],
