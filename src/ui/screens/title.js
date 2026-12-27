@@ -17,7 +17,7 @@ export function mountTitle(ctx) {
       h('div', { class: 'bb-title-play' }, play),
       h('section', { class: 'bb-card bb-title-controls', 'aria-label': 'Controls' },
         h('span', { class: 'bb-label', text: 'How to play' }),
-        controlsList())));
+        controlsList(ctx.signal))));
   // While the title is up, and behind its own picture in the queue: what the camp will show first.
   letters().then(warmItemIcons);
   const { missions, missionOrder } = ctx.host;

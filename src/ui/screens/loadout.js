@@ -11,6 +11,7 @@ import { RARITY_NAMES } from '../../game/items.js';
 import { activeCharacter, equip, sell, unequip } from '../../game/save.js';
 import { findItem } from '../../game/stash.js';
 import { computeHeroStats } from '../../game/stats.js';
+import { padMode } from '../../pad/pad.js';
 import { h, fill, focusFirst } from '../dom.js';
 import { count, whole } from '../format.js';
 import { icon, kindIcon } from '../icons.js';
@@ -97,7 +98,7 @@ export function loadoutTab(camp) {
       h('div', { class: 'bb-slots' }, SLOT_ORDER.map(slot)),
       h('div', { class: 'bb-hero-notes bb-scroll' },
         cls ? h('p', { text: cls.traits.text }) : null,
-        cls && cls.ability ? h('p', null, h('strong', { text: `${cls.ability.name} (Q). ` }), cls.ability.text) : null));
+        cls && cls.ability ? h('p', null, h('strong', { text: `${cls.ability.name} (${padMode.on ? 'Y' : 'Q'}). ` }), cls.ability.text) : null));
   }
 
   // ---- the stash

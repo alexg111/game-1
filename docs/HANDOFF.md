@@ -13,10 +13,11 @@ A single-player slice, playable from title to camp and back, all of it in the lo
   open in order, and the tower wants 8 stars from the others;
 - Deepwarren, the second realm: five more missions, opened by the clapper of the Barrowfields' bell. The Warren-folk climb the
   walls, come along the roof and drop, and bring twice the thieves; the Pit Boss keeps the bell at the top of the shaft
-  (`docs/DECISIONS.md`, 105 to 117). It is on the branch `claude/deepwarren` until the owner says to merge it, and only bots have
+  (`docs/DECISIONS.md`, 108 to 120). It is on the branch `claude/deepwarren` until the owner says to merge it, and only bots have
   played it;
 - shrines that bless for 20 seconds, chests that want a key, and two more kinds of trouble: a parish clerk who has the others
   up and hurrying, and a grave robber who takes gold off the ground (`docs/DECISIONS.md`, 96 to 104);
+- keyboard and mouse, touch controls for a phone, and a controller (`src/pad`; `docs/DECISIONS.md`, 105 to 107);
 - sound effects made by code (`src/audio`), with mute and volume in the camp and on the pause screen;
 - four classes (Fletcher, Reaver, Hexer, Warden), each with a trait, an ability, three or four families of weapon and three
   branches of talents;
@@ -53,6 +54,8 @@ the blue hour, a night that turns into morning, and lamplight underground).
    Measured and looked at, not yet played by a person.
 9. "By end game there should be variety enough to use any of them. We'll build the rest of the levels first and balance
    after." So no balance pass yet: see "For the balance pass" below.
+10. "Add controller support for pc". Done: `docs/DECISIONS.md`, 105 to 107. Checked with a made-up controller in a browser, not yet with
+   a real one in anybody's hands.
 
 ## Next steps, in order
 
@@ -69,8 +72,8 @@ plan doc's Build briefs tab.
    (61 to 75), and has been measured, looked at and tested, but not played by a person. Its fourth batch, the Support and the Thief,
    keys and chests, and shrines (96 to 104), is on `main` at the owner's word, and only a bot has played it. The extra gate
    conditions were left out: the owner has been asked twice whether they want them and has not said yet (103).
-   Its fifth batch is Deepwarren (105 to 117), with everything the brief asks for but those extra gate conditions, which the
-   owner has now been asked about a third time (116).
+   Its fifth batch is Deepwarren (108 to 120), with everything the brief asks for but those extra gate conditions, which the
+   owner has now been asked about a third time (119).
    Next is the Foundry, then the difficulty tiers, in the brief's order. What a third realm needs, now that there has been a second:
    a row in `REALMS` and five missions (`src/data/missions`); a faction in `FACTIONS` with its twist as numbers; its boss in
    `src/sim`; its figures in `ARTS` (`src/render/enemy-art.js`), its places in `PLACES` (`world.js`) and `TOWERS` (`tower.js`), a light;
@@ -116,7 +119,7 @@ nobody ever down). They are not equal, and all of it is too easy:
 ## How to work here
 
 - Run before every push: `npm test`, `node test/e2e/play.mjs`, `node test/e2e/ui-camp.mjs`, `node test/e2e/touch.mjs`,
-  `node test/e2e/sound.mjs`, `node test/e2e/render-gallery.mjs`. Commit only what passes. Run the gallery on its own: it measures draw time.
+  `node test/e2e/pad.mjs`, `node test/e2e/sound.mjs`, `node test/e2e/render-gallery.mjs`. Commit only what passes. Run the gallery on its own: it measures draw time.
   `ui-camp.mjs` takes `--only shots` and `--only flows`, which can run side by side.
 - Keep to the module lanes in `docs/ARCHITECTURE.md`. `src/shared/contracts.js` changes deliberately.
 - This repository is public. Nothing private goes in it: no personal details, no private links, no local paths.
@@ -140,5 +143,5 @@ nobody ever down). They are not equal, and all of it is too easy:
 
 - `CLAUDE.md` links to the private plan doc. Only the owner can open it, but the address is visible here.
 - The co-op connection and the final name are still to decide (see the plan).
-- Whether there should be more ways for a gate to open, and which (`docs/DECISIONS.md`, 103 and 116).
+- Whether there should be more ways for a gate to open, and which (`docs/DECISIONS.md`, 103 and 119).
 - Whether Deepwarren goes on the public page (merge `claude/deepwarren` into `main`), and what a person makes of it.

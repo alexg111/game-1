@@ -6,7 +6,7 @@ Shapes and constants live in `src/shared/contracts.js`. Read both before writing
 ## Hard rules
 
 1. **Plain stack.** JavaScript ES modules, no build step, no dependencies, no game engine. Canvas 2D for drawing.
-2. **Headless core.** `src/shared`, `src/sim`, `src/link`, `src/data`, `src/game` use no browser APIs and run in Node 22. Only `src/render`, `src/ui`, `src/touch/touch.js`, `src/input.js` and `src/main.js` touch the DOM, and only `src/audio/player.js` the browser's audio.
+2. **Headless core.** `src/shared`, `src/sim`, `src/link`, `src/data`, `src/game` use no browser APIs and run in Node 22. Only `src/render`, `src/ui`, `src/touch/touch.js`, `src/pad/pad.js`, `src/pad/menu.js`, `src/input.js` and `src/main.js` touch the DOM, and only `src/audio/player.js` the browser's audio.
 3. **Deterministic.** No `Math.random`, `Date.now` or timers in the headless core. Use `src/shared/rng.js` and the tick clock. The same seed and inputs give the same run on one JavaScript engine. Engines differ in the last digit of some maths functions (`Math.atan2` in Node 22 and Chromium 159, for one), so a run in Node and the same run in a browser can drift apart: never build on them matching.
 4. **Co-op-ready.** Heroes are a list, never one global player. The hero side and the horde side exchange data only through the link (below). Neither side reads the other's objects.
 5. **Content is data.** Classes, talents, items, bonuses, enemies and missions are tables in `src/data`.
@@ -27,6 +27,7 @@ Shapes and constants live in `src/shared/contracts.js`. Read both before writing
 | `src/render` | Canvas 2D renderer, art, effects, HUD, camera | render |
 | `src/ui` | camp screens (DOM), styles | ui |
 | `src/touch` | the phone's controls: `touch.js` and `touch.css` (fingers, buttons), `aim.js`, `dodge.js`, `jump.js`, `shoot.js` (what a thumb means; no DOM) | lead |
+| `src/pad` | a controller: `pad.js` (asked once a frame: the fight's input, or the menus), `menu.js` (moves the focus about and presses what has it), `read.js` (what sticks and buttons mean; no DOM), `steer.js` (where a push goes; no DOM). It aims with `src/touch/aim.js` | lead |
 | `src/audio` | sound effects: `sounds.js` (every sound and the event that plays it, as data), `synth.js` (recipe to samples; no browser), `player.js` (Web Audio: how many at once, volume, starting and stopping) | lead |
 | `src/main.js`, `index.html` | boot, loop, input, scene switching | lead |
 | `test` | `sim-*.test.js`, `game-*.test.js`, `e2e/*` | each task its own files |
@@ -199,6 +200,7 @@ node test/e2e/play.mjs            # the whole game in headless Chromium, played 
 node test/e2e/render-gallery.mjs  # every piece of art and the HUD, as screenshots, with a draw-time check
 node test/e2e/ui-camp.mjs         # the camp screens: screenshots and click-through checks
 node test/e2e/touch.mjs           # the touch controls on two sizes of phone, and handing over to keyboard and mouse
+node test/e2e/pad.mjs             # a controller: title to fight and back, every control in the camp within reach, handing over to keyboard and mouse
 node test/e2e/sound.mjs           # sound: every effect and a whole mission by numbers, mute, volume, going out of sight
 node tools/measure-campaign.mjs   # the realms played in order by a stand-in for a person: completion, length, downs, scores. Takes [seeds] [strict|weak] [classes, or class:branch, with commas] [last mission]
 node tools/measure-weapons.mjs    # every primary weapon by itself, plain, played by the stand-in. Takes [seeds] [missions: 1,3,5] [a class, family or base, with commas] [strict|weak]

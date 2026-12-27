@@ -14,6 +14,7 @@ import { rgba } from './art/color.js';
 import { BLOOD, BODY, CREAM, GILT, GREEN, HEAD, INK, SHOUT, banner as paintBanner, bell, blankTag, capsule, crown, halo, heart, live, liveBar, put, sign, stud } from './art/ui.js';
 import { BLESSING_COLOR, key, offering } from './art/shrine.js';
 import { TUNING } from '../data/tuning.js';
+import { padMode } from '../pad/pad.js';
 import { touchMode } from '../touch/touch.js';
 import { ZOOM } from './camera.js';
 import { textStyle } from './gfx.js';
@@ -496,7 +497,7 @@ export function createHud() {
       const sx = clamp((num(use.x) - num(camX)) * ZOOM, 150, VIEW_W - 150);
       const sy = Math.max(190, (num(use.y) - camY - (use.kind === 'shrine' ? 108 : 88)) * ZOOM); // clear of the head of whoever is standing at it
       if (say) {
-        pill(g, sx, sy - 26, use.ready && !touchMode.on ? `F: ${say.name}` : say.name, false, 1 + 0.03 * Math.sin(t * 5));
+        pill(g, sx, sy - 26, use.ready && !touchMode.on ? `${padMode.on ? 'B' : 'F'}: ${say.name}` : say.name, false, 1 + 0.03 * Math.sin(t * 5));
         put(g, sign(g, use.kind === 'shrine' ? `${say.does}, ${TUNING.shrine.time} s` : say.does, 14), sx, sy + 6, 0.5);
       }
     }
@@ -520,13 +521,14 @@ export function createHud() {
     const ability = abilityName(me && me.classId);
     const heavyMax = Math.max(0, num(hud.heavyMax) | 0);
     const line = heavyMax > 0 ? 673 : 683; // one line sits level with the ring, two sit round its middle
-    put(g, ready ? sign(g, `Q: ${ability}, ready`, 15, GILT) : sign(g, `Q: ${ability}`, 15), 86, line);
+    const press = padMode.on ? 'Y' : 'Q';
+    put(g, ready ? sign(g, `${press}: ${ability}, ready`, 15, GILT) : sign(g, `${press}: ${ability}`, 15), 86, line);
     if (heavyMax > 0) {
       const left = Math.max(0, num(hud.heavyCharges) | 0);
       const name = itemName(me && me.look && me.look.heavy) || 'Heavy';
       const n = Math.min(heavyMax, 6);
       for (let i = 0; i < n; i++) g.blit(chargeOf(g, i < left), 91 + i * 12, 689);
-      put(g, sign(g, `Right click: ${name}, ${left} left`, 15), 91 + n * 12, 694);
+      put(g, sign(g, `${padMode.on ? 'LT' : 'Right click'}: ${name}, ${left} left`, 15), 91 + n * 12, 694);
     }
   }
 
