@@ -4,7 +4,7 @@ import { ELEMENT, ENEMY } from '../shared/contracts.js';
 import { clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { blowOf, eachTargetInCone } from './hero-damage.js';
-import { segmentBoxEntry } from './level.js';
+import { bankEntry, segmentBoxEntry } from './level.js';
 
 const T = TUNING;
 export const DEG = Math.PI / 180;
@@ -44,7 +44,7 @@ export function roll(ctx, { charge = 0, blast = null, mult = 1 }) {
 export const harder = (spec) => 1 + (Math.max(1, spec.count) - 1) * T.swing.extra;
 
 /** Is there a wall or a block between two points? */
-export const walled = (ctx, x0, y0, x1, y1) => ctx.level.solids.some((s) => segmentBoxEntry(x0, y0, x1, y1, s.x0, s.y0, s.x1, s.y1) >= 0);
+export const walled = (ctx, x0, y0, x1, y1) => bankEntry(ctx.level.ramps, x0, y0, x1, y1) >= 0 || ctx.level.solids.some((s) => segmentBoxEntry(x0, y0, x1, y1, s.x0, s.y0, s.x1, s.y1) >= 0);
 
 /** Whoever is in front with no wall between, as [distance, target], the nearest first; bones on the ground come after anybody still up. */
 export function inFront(ctx, reach, arc) {

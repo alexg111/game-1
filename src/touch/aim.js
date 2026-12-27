@@ -6,7 +6,7 @@ import { SPAWNER, bodyHeight } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMY } from '../shared/contracts.js';
 import { upClose, weaponReach } from '../shared/math.js';
-import { segmentBoxEntry } from '../sim/level.js';
+import { bankEntry, segmentBoxEntry } from '../sim/level.js';
 
 const STICKY = 0.75; // the current target counts as this much nearer, so that two alike do not swap
 const CONE = 20 * (Math.PI / 180); // a drag takes the enemy this close to its direction
@@ -29,7 +29,7 @@ function incoming(shots, x, y) {
   return best;
 }
 
-const blocked = (mission, x0, y0, x1, y1) => mission.platforms.some((p) => !p.oneWay
+const blocked = (mission, x0, y0, x1, y1) => bankEntry(mission.ramps || [], x0, y0, x1, y1) >= 0 || mission.platforms.some((p) => !p.oneWay
   && segmentBoxEntry(x0, y0, x1, y1, p.x, p.y, p.x + p.w, p.y + p.h) >= 0);
 
 export function createThumbAim() {
