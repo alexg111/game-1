@@ -1,6 +1,10 @@
 // FX events: the discrete things the renderer and audio react to. Collected hero-side, handed out by view().
 
+import { FX } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
+
+/** What the others in a party see and hear of a hero. What it does to enemies they see on the enemies. */
+export const SHARED = new Set([FX.SHOT, FX.HEAVY, FX.ABILITY, FX.SHOVE, FX.EXPLODE, FX.DEFLECT, FX.DODGE, FX.JUMP, FX.LAND, FX.HERO_HURT, FX.HERO_DOWN, FX.REVIVE]);
 
 /**
  * Add one event to the hero side's pending list.
@@ -24,4 +28,5 @@ export function emit(ctx, type, x, y, more) {
     if (more.zone !== undefined) event.zone = more.zone;
   }
   events.push(event);
+  if (ctx.deeds && event.hero === ctx.heroId && SHARED.has(type)) ctx.deeds.push({ ...event }, ctx.t);
 }

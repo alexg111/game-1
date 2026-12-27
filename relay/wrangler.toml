@@ -1,0 +1,12 @@
+# The relay at Cloudflare. relay/README.md says how to put it there.
+name = "bellbreakers-relay"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"] # the free plan has no other kind; nothing is stored in it

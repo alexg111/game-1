@@ -517,8 +517,8 @@ export function createFx() {
         ring(x, y, 10, 120, 0.4, '#fff6dc', 12);
         spray('spark', x, y, 8, 460, 0.45, 1.3, DEBRIS, 0, 0.1);
         for (const d of [-1, 1]) { emit('earth', x + d * 16, y + 22, d * 260, -10, 0.45, 1, PUFF); emit('earth', x + d * 34, y + 24, d * 380, -20, 0.5, 0.8, PUFF); }
-        shake(0.5);
-        flash = Math.max(flash, 0.22);
+        shake(mine ? 0.5 : 0.15);
+        flash = Math.max(flash, mine ? 0.22 : 0.06);
         break;
       case FX.HEAVY: { // a puff at the muzzle; a bolt and a horn have no projectile, so their reach is drawn here
         const family = familyOf(ev.kind);

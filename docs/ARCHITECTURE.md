@@ -21,7 +21,9 @@ Shapes and constants live in `src/shared/contracts.js`. Read both before writing
 | --- | --- | --- |
 | `src/shared` | contracts, seeded RNG, small maths helpers, level scaling (`scaling.js`), what a hero's screen shows (`view.js`: the camera and the horde both go by it) | lead |
 | `src/sim` | hero side, horde side, physics, projectiles, enemies, spawners, director, session | sim |
-| `src/link` | the link: loopback transport with optional delay and loss | sim |
+| `src/link` | the link: loopback transport with optional delay and loss (`loopback.js`); over a network (`net.js`), packed (`pack.js`); a line for tests (`wire.js`) | sim |
+| `src/party` | playing together: who is in the room, the run they are on, whose device runs the horde (`party.js`; no DOM); the WebSocket, the relay's address and this page's id (`line.js`) | lead |
+| `relay` | what the players' messages go through: the rules (`room.js`), at Cloudflare (`worker.js`); on this machine it is `tools/relay.js` | lead |
 | `src/data` | `enemies.js`, `tuning.js`, `missions/*` (sim); `classes.js`, `talents.js`, `items.js`, `affixes.js`, `legendaries.js` (game) | sim / game |
 | `src/game` | hero stats from class + level + talents + gear, item generator, drops, XP, merchant, save | game |
 | `src/render` | Canvas 2D renderer, art, effects, HUD, camera | render |
@@ -89,6 +91,26 @@ createSession({ mission, heroes: [{ id, stats }], link: { rateHz, delayMs, jitte
 
 `createSession` is what `main.js` and the tests drive. Solo play is a session with one hero and the default link.
 A default `dropRoller` (gold, XP and food only) lives in `src/sim` so the simulation runs without `src/game`.
+
+### Playing together
+
+```
+ main.js ─▶ party.js ─▶ line.js ═══ relay ═══ the others' pages        room.js: who is there, who is host
+               │ play()
+               ▼
+          sim/party.js: HeroSide, and HordeSide if this device is host ─▶ link/net.js: near by loopback, far by message
+```
+
+- **One hub for each device** (`createNetHub`), with the endpoints of the loopback. The host's own hero hears its horde every tick, as alone;
+  everything goes out 15 times a second in one message. `pack.js` knows no field names, so **a new field in a published state needs nothing**. Messages are let out as
+  evenly as they were sent. Lists of which nothing may be lost, not even when a page stalls, are named in `MUST_ARRIVE` (`src/sim/rolling.js`).
+- **The relay says who is host**, and everybody hears it in the same order as everything else, so there are never two. Whoever cannot hear it runs a horde of their own.
+- **A horde changes hands** by its last published state (`src/sim/handover.js`). It has a name (`by`), and hero sides read its lists afresh when that changes; `applied` says how far it got with
+  each hero's reports. An enemy with something in it that is not published, and that matters for longer than one blow, needs a line there.
+- **Company** (`src/sim/company.js`, `ctx.party`): being got up, and `deeds`, the FX events of a hero that the others are shown (`SHARED` in `src/sim/fx.js`). None of it applies in `createSession`.
+- **What everybody has to agree on** is in the run (`party.setOff`): the mission, the seed, the tier, and the level of whoever sets off, by which `atTier` goes on every device. What a hero finds goes by that hero.
+- A hero id is new every time somebody joins, because reports are numbered from one.
+- `run.together` in `main.js` is the difference between the two kinds of mission there: time does not stop.
 
 ### Missions as data
 
@@ -244,11 +266,13 @@ node test/e2e/render-gallery.mjs  # every piece of art and the HUD, as screensho
 node test/e2e/ui-camp.mjs         # the camp screens: screenshots and click-through checks
 node test/e2e/touch.mjs           # the touch controls on two sizes of phone, and handing over to keyboard and mouse
 node test/e2e/pad.mjs             # a controller: title to fight and back, every control in the camp within reach, handing over to keyboard and mouse
+node test/e2e/coop.mjs            # playing together: three pages by hand, from the invitation to coming back in, a beginner at a harder tier, and four bots. Takes --only people|tiers|bots
 node test/e2e/sound.mjs           # sound: every effect and a whole mission by numbers, mute, volume, going out of sight
 node tools/measure-campaign.mjs   # the realms played in order by a stand-in for a person: completion, length, downs, scores. Takes [seeds] [strict|weak] [classes, or class:branch, with commas] [last mission] [tiers]
 node tools/measure-weapons.mjs    # every primary weapon by itself, plain, played by the stand-in. Takes [seeds] [missions: 1,3,5] [a class, family or base, with commas] [strict|weak]
 node tools/measure-legendaries.mjs # what each legendary's power changes in one mission. Takes [seeds] [mission] [ids, with commas]
-node tools/serve.js 8080          # static server for the browser build and Playwright
+node tools/measure-party.mjs      # every mission played by a party: completion, length, downs, and whether they counted the same dead. Takes [players] [seeds] [strict|weak] [missions]
+node tools/serve.js 8080          # static server for the browser build and Playwright, with a relay beside it
 ```
 
 - Simulation and game logic: `node:test`, no browser.

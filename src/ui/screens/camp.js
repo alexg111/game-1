@@ -17,6 +17,7 @@ import { TAB_NAMES, refusal, saveWarning } from '../words.js';
 import { loadoutTab } from './loadout.js';
 import { merchantTab } from './merchant.js';
 import { missionsTab } from './missions.js';
+import { partyControl } from './party.js';
 import { saveTab } from './savetab.js';
 import { talentsTab } from './talents.js';
 
@@ -32,12 +33,13 @@ export function mountCamp(ctx, { tab } = {}) {
   const headRow = h('div', { class: 'bb-head-row' });
   const tabs = h('div', { class: 'bb-tabs', role: 'tablist', 'aria-label': 'Camp' });
   const sound = soundControl(host);
+  const party = host.party ? partyControl(ctx) : null;
   const warning = h('div', { class: 'bb-warning', role: 'status', hidden: true });
   const panel = h('div', { class: 'bb-panel', role: 'tabpanel', id: 'bb-panel' });
   const el = h('div', { class: 'bb-screen bb-camp' },
     backdrop(),
     h('header', { class: 'bb-head' }, headRow),
-    h('div', { class: 'bb-camp-body' }, h('div', { class: 'bb-camp-bar' }, tabs, sound.el), warning, panel));
+    h('div', { class: 'bb-camp-body' }, h('div', { class: 'bb-camp-bar' }, tabs, sound.el, party && party.el), warning, panel));
   let view = null;
   let shownGold = null;
 
@@ -204,6 +206,7 @@ export function mountCamp(ctx, { tab } = {}) {
     showTab,
     /** Draw everything again from the save the host holds now. */
     refresh: () => refresh(),
+    partyChanged() { party.show(); refresh(); },
     focus: () => focusFirst(view && view.first ? view.first() : null, tabs.querySelector('[aria-selected="true"]')),
     destroy: () => { if (view && view.destroy) view.destroy(); },
   };

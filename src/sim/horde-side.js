@@ -20,6 +20,7 @@ import { stepMarks } from './marks.js';
 import { lob } from './lob.js';
 import { createTraps, hitTrap, setOffTrap, stepTraps, trapsSeen } from './traps.js';
 import { hasMod, leech, makeElite, onEliteDeath, rollElite, rollSecond, stepHazards } from './elites.js';
+import { takeOver } from './handover.js';
 
 const T = TUNING;
 const E = TUNING.elements;
@@ -38,7 +39,7 @@ const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']
  * @property {{lock:string, timeLeft:number|null, target:string|null, targetHp:number|null}} objective  the active zone's lock; targetHp stays null until the champion has appeared
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
  * @property {Object[]} spawners {id, x, y, zone, hp, max, stage, dead}
- * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, elite2, atk, burn, frost, shock, blight, barbs, shield, scale, champion, aim, cheered, bag, wound}
+ * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, elite2, atk, burn, frost, shock, blight, barbs, shield, scale, champion, aim, cheered, bag, wound, spent}; spent: it has been paid for once, and will not be again
  * @property {import('../shared/contracts.js').DeathInfo[]} deaths  rolling list
  * @property {Object[]} shots       rolling list: {seq, id, kind, x, y, vx, vy, damage, life, size, ownerId, turns}; turns: how often it comes back from the wall, never when left out
  * @property {Object[]} explosions  rolling list: {seq, x, y, r, damage, kind, element}
@@ -49,6 +50,8 @@ const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']
  * @property {Object[]} escapes     rolling list: {seq, enemyId, x, y}: a thief that is gone, and not dead
  * @property {Object[]} traps       {id, kind, x, y, vx, hp (0..1), state}: barrels and loads not yet set off
  * @property {{id:number, x:number, y:number, gives:string, left:number|null}[]} shrines  left: null until it is used, then the seconds left of its blessing
+ * @property {string} by          which horde side this is: another one that takes over (handover.js) has another name
+ * @property {Object<string, number>} applied  hero id -> the last of that hero's damage reports that is in here
  */
 
 function stageOf(spawner) {
@@ -91,7 +94,7 @@ function spawn(H, type, x, y, opts = {}) {
   if (!mod && type === ENEMY.RUSHER && H.faction.shields && ROLLS_ELITE.has(e.from)) e.shield = rng.next() < H.faction.shields;
   e.net = {
     id: e.id, type, x, y, vx: 0, facing: -1, hp: e.hp, max: e.maxHp, state, stateT: 0, elite: e.elite, elite2: e.elite2, atk: 0,
-    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: e.shield, scale: 1, champion: false, aim: null, cheered: false, bag: 0, wound: 0,
+    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: e.shield, scale: 1, champion: false, aim: null, cheered: false, bag: 0, wound: 0, spent: false,
   };
   H.enemies.push(e);
   H.byId.set(e.id, e);
@@ -283,6 +286,7 @@ function readHeroes(H) {
       H.readers.set(id, reader);
     }
     reader.read(s.reports, (r) => applyReport(H, r, id));
+    H.applied[id] = reader.last;
   }
 }
 
@@ -329,7 +333,8 @@ function stepMission(H) {
   if (H.heroes.length > 0) {
     let out = 0;
     for (const s of H.heroes) if (s.out) out++;
-    if (out === H.heroes.length) {
+    H.outT = out === H.heroes.length ? H.outT + H.dt : 0;
+    if (H.outT > H.grace) {
       H.state = MISSION_STATE.FAILED;
       H.endTime = H.t;
     }
@@ -394,6 +399,7 @@ function publish(H) {
     n.cheered = e.cheerT > 0;
     n.bag = Math.min(1, e.bag / (e.def.bag || 1));
     n.wound = e.wound;
+    n.spent = !e.rewarded;
     n.aim = e.aim; // a shooter's line of fire while it winds up and shoots, else null
     list.push(n);
   }
@@ -415,12 +421,15 @@ function addSpawner(H, zone, at) {
  * @param {import('../shared/contracts.js').MissionDef} options.mission
  * @param {import('../link/loopback.js').LinkEndpoint} options.endpoint  joined as HORDE_PEER
  * @param {number} options.seed
+ * @param {HordeState|null} [options.from]  carry on from what another horde side published last, instead of from the start
+ * @param {string} [options.by]  what this one is called, to tell it from that one
+ * @param {number} [options.grace]  seconds for which every hero has to be out before the mission is lost: news of one who is up again may be on its way
  * @returns {{step: (dt: number) => void, spawnEnemy: Function, spawnShot: Function, hurt: Function,
  *   setSpawning: (on: boolean) => void, debug: Object}}
  *   `step` is the simulation. The rest are hooks for tests and tools: place an enemy or a hostile shot,
  *   damage something directly, stop the director and spawners; `debug` is the side's internal state.
  */
-export function createHordeSide({ mission, endpoint, seed }) {
+export function createHordeSide({ mission, endpoint, seed, from = null, by = '', grace = 0 }) {
   const level = createLevel(mission);
   const floors = floorsOf(mission);
   const H = {
@@ -428,7 +437,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
     storey: isTower(mission) ? floors[0] - floors[1] : 0, // how high the floors of a tower are, from one to the next
     tier: tierOf(mission.tier), // how often elites come, and how many modifiers they have
     faction: FACTIONS[mission.faction] || {}, // who they are: what they are weak to, what they throw, and their twist
-    rng: createRng(hash32(seed, HORDE_PEER)),
+    rng: createRng(hash32(seed, HORDE_PEER, ...(from ? [by] : []))),
     t: 0,
     dt: 0,
     nextId: 1,
@@ -445,6 +454,9 @@ export function createHordeSide({ mission, endpoint, seed }) {
     living: [], // those not down
     nextShot: new Map(), // hero id -> when a shooter may next draw on that hero
     readers: new Map(), // hero id -> reader of that hero's damage reports
+    applied: {}, // and how far it has got
+    grace,
+    outT: 0, // for how long every hero has been out
     deaths: createRollingList(T.link.rollWindow),
     shots: createRollingList(T.link.rollWindow),
     explosions: createRollingList(T.link.rollWindow),
@@ -510,6 +522,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
   mission.zones.forEach((z, zone) => { for (const at of z.spawners) if (!at.phase) addSpawner(H, zone, at); });
   H.shrines = (mission.shrines || []).map(({ x, y, gives }, i) => ({ id: H.nextId++, x, y, gives: gives || GIFTS[hash32(seed, 'shrine', i) % GIFTS.length], left: null }));
   H.traps = createTraps(H);
+  if (from) takeOver(H, from, addSpawner);
   H.pub = {
     t: 0, state: H.state, time: 0, beat: BEAT.BUILD, tollIn: null, zone: 0,
     objective: { lock: 'graves', timeLeft: null, target: null, targetHp: null },
@@ -526,6 +539,8 @@ export function createHordeSide({ mission, endpoint, seed }) {
     escapes: H.escapes.list,
     shrines: H.shrines,
     traps: [],
+    by,
+    applied: H.applied,
   };
 
   function step(dt) {

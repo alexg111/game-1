@@ -8,6 +8,7 @@ import { TUNING } from '../data/tuning.js';
 import { emit } from './fx.js';
 import { plainReport } from './hero-damage.js';
 import { rollDrops } from './pickups.js';
+import { fallen } from './company.js';
 
 const { shrine: S, use: U } = TUNING;
 
@@ -35,6 +36,8 @@ export function stepBlessing(ctx) {
 function inReach(ctx) {
   const h = ctx.hero;
   if (h.down || ctx.over) return null;
+  const friend = fallen(ctx);
+  if (friend) return friend;
   let best = null;
   let bestD = U.x;
   const consider = (kind, s, gives) => {
@@ -52,7 +55,9 @@ function inReach(ctx) {
 export function stepUse(ctx, input) {
   ctx.use = inReach(ctx);
   const { use } = ctx;
-  if (!use || !use.ready || !input.interact || ctx.prevInput.interact) return;
+  const helps = use !== null && use.kind === 'ally';
+  ctx.raises = helps && input.interact ? use.id : null; // for as long as it is held
+  if (!use || helps || !use.ready || !input.interact || ctx.prevInput.interact) return;
   if (use.kind === 'shrine') {
     ctx.reports.push({ ...plainReport(ctx, use.id), cause: 'pray' }, ctx.t);
     return;

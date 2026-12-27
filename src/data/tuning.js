@@ -111,6 +111,7 @@ export const TUNING = Object.freeze({
   shrine: Object.freeze({ time: 20, split: 2, fan: 14, frenzy: 2, speed: 1.35, jump: 1.15, gold: 2 }),
   thief: Object.freeze({ paysBack: 2, spots: 8 }), // what comes back of what it took; how many of a hero's coins the horde is told about
   secondWind: Object.freeze({ count: 2, delay: 2, healthPct: 0.5, immune: 1.5 }),
+  raise: Object.freeze({ time: 3 }), // in a party: how long another hero takes to get one who is down up again, as a second wind would
   score: Object.freeze({ downPenalty: 150 }),
 
   pickup: Object.freeze({
@@ -123,6 +124,7 @@ export const TUNING = Object.freeze({
 
   link: Object.freeze({
     rollWindow: 1, // rolling-list entries are repeated in every state for this long
+    deedWindow: 0.35, // and what a hero does, for the others' screens: no harm if one is missed
     maxEvents: 256, // FX events kept between two view() calls
     maxSharedProjectiles: 40,
   }),

@@ -7,7 +7,7 @@ preview, the design canvas) are not in this repository: they are in the plan doc
 
 ## What exists
 
-A single-player slice, playable from title to camp and back, all of it in the look the owner chose:
+A slice for one player, or for up to four together, playable from title to camp and back, all of it in the look the owner chose:
 
 - the Barrowfields: three Marches, a Vigil held until dawn, and a bell tower to climb with the Sexton at the top. They
   open in order, and the tower wants 8 stars from the others;
@@ -33,7 +33,10 @@ A single-player slice, playable from title to camp and back, all of it in the lo
   (`docs/DECISIONS.md`, 80 to 88);
 - loot (72 item bases, each with its own painting, 40 bonuses and 20 legendaries), a merchant, a camp with loadout, talents,
   merchant and save tabs;
-- saves in the browser, with export and import codes.
+- saves in the browser, with export and import codes;
+- playing together online, each on their own device, from a link or a five-letter code (`docs/ARCHITECTURE.md`, "Playing together";
+  `docs/decisions-coop.md`). What the players say to each other goes through a relay in the owner's Cloudflare account (`relay/README.md`). Only bots have
+  played it.
 
 All art is painted by code when a mission loads, under a light the mission chooses (`decor.light`: a low afternoon sun,
 the blue hour, a night that turns into morning, lamplight underground, and the fires of the works).
@@ -69,10 +72,12 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
    Asked where new levels should go, the owner chose **a fourth realm**. It is built to Brief 4a in the plan doc's Build briefs
    tab (`docs/decisions-siege.md`), and the Foundry's own five missions have ramps, barrels, chandeliers and beds as well. Both are on `main` at the owner's word.
 12. More ways for a gate to open: "No gates. Keep it." So there are three, and that is settled (`docs/DECISIONS.md`, 134).
+13. "Can you add multiplayer to this without interfering too much with the other ongoing sessions". So it came ahead of the rest of v1. Asked how
+   players should reach each other, the owner chose **a relay at Cloudflare**. Built, the relay is up, and all of it is on `main` at the owner's word (`docs/decisions-coop.md`).
 
 ## Next steps, in order
 
-v1 is the solo game; online co-op is the first big update after it (`docs/DECISIONS.md`, 33). The briefs are in the
+v1 is the solo game (`docs/DECISIONS.md`, 33), and playing together was built ahead of the rest of it (13 above). The briefs are in the
 plan doc's Build briefs tab.
 
 1. The first mission is settled for now (`docs/DECISIONS.md`, 34 and 35): the owner chose a closer camera (`ZOOM` in
@@ -91,7 +96,7 @@ plan doc's Build briefs tab.
    Should there be a fifth realm, it gets its tiers by itself, and `git show --stat` of the commits that added the Long Siege says what one is made of: data,
    a boss, figures, a place, a light, lines, a picture for the camp and sounds, nearly all of it rows in tables.
 4. The balance pass, once all the missions and tiers are there: by end game any primary weapon should be a fair choice.
-5. After v1: the co-op connection decision, then online co-op (Brief 5).
+5. Online co-op (Brief 5) wants one more thing: a mission finished by two people on different networks.
 
 ## For the balance pass
 
@@ -147,7 +152,7 @@ nobody ever down). They are not equal, and all of it is too easy:
 ## How to work here
 
 - Run before every push: `npm test`, `node test/e2e/play.mjs`, `node test/e2e/ui-camp.mjs`, `node test/e2e/touch.mjs`,
-  `node test/e2e/pad.mjs`, `node test/e2e/sound.mjs`, `node test/e2e/render-gallery.mjs`. Commit only what passes. Run the gallery on its own: it measures draw time.
+  `node test/e2e/pad.mjs`, `node test/e2e/sound.mjs`, `node test/e2e/coop.mjs`, `node test/e2e/render-gallery.mjs`. Commit only what passes. Run the gallery on its own: it measures draw time.
   `ui-camp.mjs` takes `--only shots` and `--only flows`, which can run side by side.
 - Keep to the module lanes in `docs/ARCHITECTURE.md`. `src/shared/contracts.js` changes deliberately.
 - This repository is public. Nothing private goes in it: no personal details, no private links, no local paths.
@@ -155,7 +160,8 @@ nobody ever down). They are not equal, and all of it is too easy:
   feels, or for how a kind of weapon works, never for what is drawn or written.
 - A new layout uses the pieces in `src/data/missions/terrain.js`; `test/sim-missions-ground.test.js` says what they may do. Look at it in the game before
   believing it.
-- Run `touch.mjs` with nothing beside it: on a machine with four cores its phones time out while a mission is being painted.
+- Run `touch.mjs` with nothing beside it: on a machine with four cores its phones time out while a mission is being painted. `pad.mjs` can fail beside others too, where it presses
+  a button twice in quick succession.
 - `node tools/measure-campaign.mjs` also says what became of the shrines, keys, chests and thieves. To compare one mission before and
   after a change, give both the same character: over a campaign, whoever loses a mission more often comes to the next one stronger.
 - A new primary has to play like no other of its class: `test/game-data.test.js` checks. `node tools/measure-weapons.mjs`
@@ -168,11 +174,17 @@ nobody ever down). They are not equal, and all of it is too easy:
 - A new legendary needs a row in `src/data/legendaries.js`; its power as a field of `HeroPerks` (and of `NO_PERKS`) in
   `contracts.js`, a branch where it happens in `src/sim`, and its wording in `src/game/modifiers.js`; and a painter named
   after its id in `src/render/art/items-legends.js`. `node tools/measure-legendaries.mjs` says what it is worth.
+- What playing together asks of something new: a rolling list the horde publishes is read in `createReaders` (`src/sim/hero-side.js`), and named in
+  `MUST_ARRIVE` (`src/sim/rolling.js`) if losing one of it would matter; what an enemy or an encounter remembers and does not publish is gone when
+  the horde moves to another device, unless `src/sim/handover.js` can work it out; and what everybody has to agree on before a mission starts goes
+  into what `main.js` gives `party.setOff`. `node tools/measure-party.mjs 4 1 weak <missions>` plays new missions with four.
 - Judgment calls are listed in `docs/DECISIONS.md` and the `docs/decisions-*.md` files. Add to them.
 
 ## Waiting on the owner
 
 - `CLAUDE.md` links to the private plan doc. Only the owner can open it, but the address is visible here.
-- The co-op connection and the final name are still to decide (see the plan).
+- Playing together: a mission with a friend on another network.
+- Whose level the enemies go by when a party plays a harder tier. It is whoever sets off (`docs/decisions-coop.md`, 19).
+- The final name is still to decide (see the plan).
 - What a person makes of Deepwarren, of the Foundry and of the Long Siege, on a phone above all, and of the harder tiers.
 - The level cap: it is 30, and heroes leave the Long Siege at about 29 (`docs/decisions-tiers.md`, 3).

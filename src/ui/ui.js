@@ -75,6 +75,11 @@ function paperGrain() {
  * @property {function():void} resume    pause: carry on
  * @property {function():void} restart   pause: the same mission again
  * @property {function():void} quit      pause: leave the mission
+ * @property {ReturnType<import('../party/party.js').createParty>|null} [party]  playing together; without it there is no word of it
+ * @property {function():void} [startParty]
+ * @property {function(string):boolean} [joinParty]  with a code as somebody typed it; false if it is none
+ * @property {function():void} [leaveParty]
+ * @property {function():void} [inviteToParty]
  */
 
 /**
@@ -116,6 +121,8 @@ export function createUi(root, host) {
     state,
     ready,
     toast,
+    /** Where a card over the screen goes. */
+    get layer() { return app; },
     /** Ask before something that cannot be taken back. Resolves true or false. */
     confirm: (options) => (app && current ? confirmDialog(app, { ...options, signal: current.abort.signal }) : Promise.resolve(false)),
     /** Aborted when the screen goes away: pass it to anything added outside the screen's own elements. */
@@ -236,6 +243,8 @@ export function createUi(root, host) {
       clearToast();
     },
     toast,
+    /** Somebody has come or gone, or set off: whatever shows the party is drawn again. */
+    partyChanged() { if (current && current.view && current.view.partyChanged) current.view.partyChanged(); },
     /** 'title' | 'camp' | 'results' | 'pause' | 'loading' | null */
     get screen() { return current ? current.name : null; },
     /** Resolves once the stylesheet has loaded. Screens can be shown before that; they appear when it has. */

@@ -1072,6 +1072,12 @@ try {
       page = await open('state=new&screen=results&mission=barrowfields-5&stars=2');
       assert.match(await page.locator('[data-clapper]').textContent(), /It opens Deepwarren.*Tier 2 of the Barrowfields is open/);
       await page.close();
+      // somebody who came along with a friend has won at a tier that is not open to them: it counts, and opens nothing yet
+      page = await open('state=new&screen=results&mission=barrowfields-5&tier=2&stars=2');
+      const along = await page.locator('[data-clapper]').textContent();
+      assert.match(along, /still up at tier 1/);
+      assert.ok(!/is open/.test(along), `it says that a tier is open which is not: ${along}`);
+      await page.close();
       page = await open('state=hard&screen=loading&mission=barrowfields-5&tier=2');
       assert.match(await page.locator('.bb-loading-card').textContent(), /Tier 2/);
       await page.close();

@@ -19,7 +19,7 @@ const AIM_START = 24; // px of drag before it counts as aiming: a thumb that onl
 const TAP_MS = 200; // the stick's tap: this quick and
 const TAP_PX = 12; // this still
 const BUTTONS = ['dodge', 'shove', 'ability', 'heavy', 'use'];
-const USE = { chest: 'Open', shrine: 'Ask' }; // what is on it, by what it is for
+const USE = { chest: 'Open', shrine: 'Ask', ally: 'Help' }; // what is on it, by what it is for
 
 /** @param {HTMLElement} before the element the controls go under @param {() => void} pause */
 export function createTouch(before, pause) {

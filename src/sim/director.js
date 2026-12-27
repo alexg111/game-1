@@ -64,6 +64,21 @@ function zoneNow(H) {
   return z && z.phases[z.phase];
 }
 
+/** How long a Build of the active zone lasts just now. */
+function buildTime(H, zone) {
+  const pace = holdoutPace(H);
+  return zone.build || (pace ? pace.build : H.director.buildLen);
+}
+
+/** Pick the beat up where another horde side has left it. The wave of a Toll under way is taken to have all arrived. */
+export function resumeDirector(H, { zone, beat, tollIn }) {
+  const d = H.director;
+  d.zone = zone;
+  d.beat = beat;
+  const now = zoneNow(H);
+  if (now && tollIn !== null) d.beatT = Math.max(0, buildTime(H, now) - tollIn);
+}
+
 /** The short beats of a holdout zone whose timer is running, or null for the normal pace. */
 function holdoutPace(H) {
   const z = H.zones[H.director.zone];
@@ -189,7 +204,7 @@ export function stepDirector(H) {
         spawnArrival(H, zone, d.side, 'trickle');
       }
     }
-    const length = zone.build || (pace ? pace.build : d.buildLen);
+    const length = buildTime(H, zone);
     if (d.beatT >= length) startToll(H);
     else d.tollIn = length - d.beatT;
   } else if (d.beat === BEAT.TOLL) {

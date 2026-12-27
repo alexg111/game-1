@@ -14,6 +14,7 @@ import { emit } from './fx.js';
 import { createHero, healHero, stepBody } from './hero-body.js';
 import { createFervor, fervorKill, stepFervor } from './fervor.js';
 import { bannerOf, createHelp, stepAllies } from './allies.js';
+import { stepCompany } from './company.js';
 import { createWeapon, fireRing, sendWave, slamPower, stepMoves, stepPrimary, stepShield, stepShove } from './hero-attacks.js';
 import { chargeAbility, createAbility, createHeavy, stepAbility, stepHeavy } from './hero-specials.js';
 import { stepProjectiles } from './projectiles.js';
@@ -23,7 +24,7 @@ import { litterOf, payBack, rollDrops, spawnPickup, stepPickups, stepThieves } f
 import { createChests, stepBlessing, stepUse } from './use.js';
 import { blendSeen, createSeen, receiveHeroes, receiveHorde } from './seen.js';
 import { blastAt, blowOf } from './hero-damage.js';
-import { buildView } from './hero-view.js';
+import { buildView, ownAreas } from './hero-view.js';
 
 const T = TUNING;
 const GATE_HALF = 30; // half the thickness of a closed gate: as wide as the gate is drawn
@@ -74,7 +75,16 @@ const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 
  * @property {{seq:number, share:number}[]} gifts  rolling list: food for every other hero, as a share of their max health
  * @property {number[]} litter   where gold of this hero's lies, as [x, y, x, y, ...], while there is a thief to be seen
  * @property {Object[]} projs    this hero's projectiles, for the other players' screens
+ *
+ * And only in a party (company.js):
+ * @property {string|null} [raises]  the hero this one is getting up
+ * @property {number} [raise]    0..1, how far somebody has got this one up
+ * @property {Object[]} [deeds]  rolling list, and a short one: FX events of this hero's, for the others' screens
+ * @property {Object[]} [areas]  what this hero has left on the ground, as in ViewState
  */
+
+/** Readers of everything in the horde's state that has to be taken in once. */
+const createReaders = () => Object.fromEntries(['deaths', 'shots', 'explosions', 'boons', 'marks', 'cheers', 'escapes'].map((name) => [name, createRollingReader()]));
 
 function onDeath(ctx, death) {
   const totals = ctx.totals;
@@ -109,6 +119,10 @@ function onDeath(ctx, death) {
 
 /** React to a newly arrived horde state: must-arrive lists, then the things that show up as differences. */
 function onHordeState(ctx, state, was) {
+  if (was && was.by !== state.by) { // another horde side, which numbers its entries from one; or one from before, back again
+    if (!ctx.readersOf.has(state.by)) ctx.readersOf.set(state.by, createReaders());
+    ctx.readers = ctx.readersOf.get(state.by);
+  } else if (!was) ctx.readersOf.set(state.by, ctx.readers);
   ctx.readers.deaths.read(state.deaths, (d) => onDeath(ctx, d));
   ctx.readers.shots.read(state.shots, (s) => addShot(ctx, s));
   ctx.readers.explosions.read(state.explosions, (e) => onExplosion(ctx, e));
@@ -185,6 +199,11 @@ function publish(ctx) {
   const mine = ctx.projectiles;
   const n = Math.min(mine.length, SHARED_PROJECTILES);
   for (let i = 0; i < n; i++) projs.push(mine[i].net);
+  if (ctx.party) {
+    pub.raises = ctx.raises;
+    pub.raise = h.down ? Math.min(1, h.raiseT / T.raise.time) : 0;
+    pub.areas = ownAreas(ctx);
+  }
   ctx.endpoint.publish(pub);
 }
 
@@ -219,6 +238,8 @@ function makeResult(ctx) {
  * @param {import('../link/loopback.js').LinkEndpoint} options.endpoint
  * @param {import('../shared/contracts.js').DropRoller} options.dropRoller
  * @param {number} options.seed
+ * @param {boolean} [options.party]  a hero with company goes by the rules in company.js
+ * @param {{x:number, y:number}|null} [options.at]  where a hero who comes in the middle of a mission turns up
  * @returns {{step: (input: import('../shared/contracts.js').HeroInput, dt: number) => void,
  *   view: () => import('../shared/contracts.js').ViewState,
  *   result: () => import('../shared/contracts.js').MissionResult|null,
@@ -227,10 +248,10 @@ function makeResult(ctx) {
  *   `result` is null until the mission is over for this hero. `abandon` leaves the mission early: it ends as a
  *   failure for this hero, keeping what was collected. `debug` is the side's internal state, for tests and tools only
  */
-export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, seed }) {
+export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, seed, party = false, at = null }) {
   const level = createLevel(mission);
   const ctx = {
-    heroId, mission, level, endpoint, dropRoller, seed,
+    heroId, mission, level, endpoint, dropRoller, seed, party,
     rng: createRng(hash32(seed, 'hero', heroId)),
     ownStats: stats, // and ctx.stats, the same under whatever blessing there is
     stats,
@@ -242,7 +263,8 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     aimY: 0,
     walls: wallsOf(mission, mission.zones.map((z, i) => i)),
     seen: createSeen(),
-    readers: { deaths: createRollingReader(), shots: createRollingReader(), explosions: createRollingReader(), boons: createRollingReader(), marks: createRollingReader(), cheers: createRollingReader(), escapes: createRollingReader() },
+    readers: createReaders(),
+    readersOf: new Map(), // which horde side (HordeState.by) -> its readers
     reports: createRollingList(T.link.rollWindow),
     events: [],
     nextId: 1,
@@ -270,6 +292,9 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     stood: false, // the lastStand power has been used
     gifts: createRollingList(T.link.rollWindow), // food shared with the other heroes (sharedFood)
     giftReaders: new Map(), // hero id -> reader of what that hero shares
+    raises: null, // the hero this one is getting up
+    deeds: party ? createRollingList(T.link.deedWindow) : null, // what this hero does, for the others' screens
+    deedReaders: new Map(), // hero id -> reader of what that hero does
     totals: { gold: 0, xp: 0, kills: 0, downs: 0, items: [], deathsSeen: 0, hurtBy: { shot: 0, blast: 0 } }, // hurtBy counts hits taken, by source, for tuning
     enemyDamage: enemyDamageScale(mission.level),
     enemyHealth: enemyHealthScale(mission.level),
@@ -286,6 +311,8 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     pub: null,
   };
   ctx.pub = { id: heroId, classId: stats.classId, look: stats.look, aura: stats.aura, taunt: stats.taunt, reports: ctx.reports.list, gifts: ctx.gifts.list, projs: [] };
+  if (party) ctx.pub.deeds = ctx.deeds.list;
+  if (at) Object.assign(ctx.hero, { x: at.x, y: at.y, onGround: false, invulnT: T.secondWind.immune });
 
   function step(input, dt) {
     const inp = input || IDLE;
@@ -305,6 +332,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
 
     stepBlessing(ctx);
     stepAllies(ctx);
+    stepCompany(ctx);
     stepBody(ctx, inp);
     stepUse(ctx, inp);
     if (ctx.slamLanded) slamLanding(ctx);
@@ -330,6 +358,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
 
     ctx.reports.prune(ctx.t);
     ctx.gifts.prune(ctx.t);
+    if (party) ctx.deeds.prune(ctx.t);
     const prev = ctx.prevInput; // copied, in case the caller reuses its input object
     prev.jump = inp.jump;
     prev.down = inp.down;
@@ -346,6 +375,8 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     step,
     view: () => buildView(ctx),
     result: () => ctx.result,
+    /** The newest state of the horde this side has heard of, for a horde side that carries on from it; null before the first. */
+    horde: () => ctx.seen.horde,
     /**
      * Leave the mission early. If it is not over yet it ends now, for this hero, as a failure: gold, XP, kills
      * and items collected so far are kept, and there are no stars. Returns the result (the same object

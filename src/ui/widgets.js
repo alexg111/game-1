@@ -193,6 +193,51 @@ export function soundControl(host) {
 }
 
 /**
+ * Lay a card over everything else in `layer`, which cannot be reached until it is gone. Escape, a press beside it, or the screen
+ * going away close it, without an answer.
+ * @param {HTMLElement} layer  where it goes (the app element)
+ * @param {HTMLElement} dialog
+ * @param {{signal?:AbortSignal, closed?:function(any):void}} options  closed is told what `close` was given
+ * @returns {function(any=):void} close
+ */
+export function openModal(layer, dialog, { signal, closed = () => {} } = {}) {
+  const before = document.activeElement;
+  const others = [...layer.children];
+  const modal = h('div', { class: 'bb-modal' }, dialog);
+  let open = true;
+  const close = (answer) => {
+    if (!open) return;
+    open = false;
+    window.removeEventListener('keydown', onKey, true);
+    if (signal) signal.removeEventListener('abort', onAbort);
+    for (const other of others) other.inert = false;
+    modal.remove();
+    if (before && before.isConnected && typeof before.focus === 'function') before.focus();
+    closed(answer);
+  };
+  function onAbort() { close(); }
+  function onKey(event) {
+    if (event.key === 'Escape') { // ours alone: the game's own Escape handler must not hear this one
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    } else if (event.key === 'Tab') {
+      const stops = tabbable(dialog);
+      if (stops.length === 0) return;
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (!dialog.contains(document.activeElement)) { event.preventDefault(); first.focus(); } else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+  }
+  window.addEventListener('keydown', onKey, true);
+  if (signal) signal.addEventListener('abort', onAbort, { once: true });
+  modal.addEventListener('mousedown', (event) => { if (event.target === modal) close(); });
+  for (const other of others) other.inert = true;
+  layer.append(modal);
+  return close;
+}
+
+/**
  * Ask before something that cannot be taken back. Escape and the quiet button say no.
  * @param {HTMLElement} layer   where the dialog goes (the app element)
  * @param {Object} options
@@ -207,8 +252,6 @@ export function soundControl(host) {
  */
 export function confirmDialog(layer, { title, lines = [], yes = 'Yes', no = 'No, leave it', danger = false, check = '', signal } = {}) {
   return new Promise((resolve) => {
-    const before = document.activeElement;
-    const others = [...layer.children];
     const yesButton = button(yes, { action: 'confirm-yes', kind: danger ? 'danger' : 'main', off: Boolean(check) });
     const noButton = button(no, { action: 'confirm-no' });
     const box = check ? h('input', { type: 'checkbox', 'data-action': 'confirm-check' }) : null;
@@ -217,36 +260,7 @@ export function confirmDialog(layer, { title, lines = [], yes = 'Yes', no = 'No,
       h('div', { id: 'bb-dialog-text' }, lines.map((line) => h('p', { text: line }))),
       box ? h('label', { class: 'bb-dialog-check' }, box, h('span', { text: check })) : null,
       h('div', { class: 'bb-dialog-actions' }, noButton, yesButton));
-    const modal = h('div', { class: 'bb-modal' }, dialog);
-    let open = true;
-
-    const close = (answer) => {
-      if (!open) return;
-      open = false;
-      window.removeEventListener('keydown', onKey, true);
-      if (signal) signal.removeEventListener('abort', onAbort);
-      for (const other of others) other.inert = false;
-      modal.remove();
-      if (before && before.isConnected && typeof before.focus === 'function') before.focus();
-      resolve(answer);
-    };
-    function onAbort() { close(false); }
-    function onKey(event) {
-      if (event.key === 'Escape') { // ours alone: the game's own Escape handler must not hear this one
-        event.preventDefault();
-        event.stopPropagation();
-        close(false);
-      } else if (event.key === 'Tab') {
-        const stops = tabbable(dialog);
-        if (stops.length === 0) return;
-        const first = stops[0];
-        const last = stops[stops.length - 1];
-        if (!dialog.contains(document.activeElement)) { event.preventDefault(); first.focus(); } else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-      }
-    }
-    window.addEventListener('keydown', onKey, true);
-    if (signal) signal.addEventListener('abort', onAbort, { once: true });
-    modal.addEventListener('mousedown', (event) => { if (event.target === modal) close(false); });
+    const close = openModal(layer, dialog, { signal, closed: (answer) => resolve(answer === true) });
     noButton.addEventListener('click', () => close(false));
     yesButton.addEventListener('click', () => {
       if (box && !box.checked) { shake(box.parentElement); box.focus(); return; }
@@ -254,8 +268,6 @@ export function confirmDialog(layer, { title, lines = [], yes = 'Yes', no = 'No,
     });
     if (box) box.addEventListener('change', () => { if (box.checked) yesButton.removeAttribute('aria-disabled'); else yesButton.setAttribute('aria-disabled', 'true'); });
 
-    for (const other of others) other.inert = true;
-    layer.append(modal);
     focusFirst(danger || check ? noButton : yesButton);
   });
 }

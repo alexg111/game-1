@@ -2,10 +2,13 @@
 // audio to play on. The sounds are data (sounds.js), made into samples once, at the first tap (synth.js).
 import { SOUNDS, soundFor } from './sounds.js';
 import { RATE, render } from './synth.js';
+import { FX } from '../shared/contracts.js';
 import { clamp } from '../shared/math.js';
 
 const GAIN = 1.8; // from the levels in sounds.js to a comfortable phone; the limiter takes care of the peaks
 const TRIM = 0.85; // the limiter lets the first edge of a big moment through: this leaves it room
+const THEIRS = 0.4; // how loud another player's hero is, against one's own
+const PRIVATE = new Set([FX.JUMP, FX.DODGE, FX.HERO_HURT]); // and what is not heard of them: it would be taken for one's own
 const STUCK_MS = 1000; // an iPhone can leave audio stopped for good after a call or a trip to another app
 
 /** @param {() => AudioContext} open */
@@ -44,7 +47,7 @@ export function createSound(open = () => new AudioContext()) {
     ctx.resume().catch(() => {});
   }
 
-  function play(name, wait = 0, side = 0) {
+  function play(name, wait = 0, side = 0, loud = 1) {
     const { max, vary = 0.08, placed } = SOUNDS[name];
     if (!level || !ctx || ctx.state !== 'running' || playing[name] >= max) return;
     const count = playing;
@@ -54,10 +57,16 @@ export function createSound(open = () => new AudioContext()) {
     source.playbackRate.value = 1 + (Math.random() * 2 - 1) * vary; // no two arrows quite alike
     source.onended = () => { count[name]--; };
     let to = out;
-    if (placed) {
-      to = ctx.createStereoPanner();
-      to.pan.value = clamp(side, -0.8, 0.8); // never all in one ear: a hand may be over that end of the phone
+    if (loud !== 1) {
+      to = ctx.createGain();
+      to.gain.value = loud;
       to.connect(out);
+    }
+    if (placed) {
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = clamp(side, -0.8, 0.8); // never all in one ear: a hand may be over that end of the phone
+      pan.connect(to);
+      to = pan;
     }
     source.connect(to);
     source.start(ctx.currentTime + wait);
@@ -68,16 +77,18 @@ export function createSound(open = () => new AudioContext()) {
      * Play what a frame brought. The same frame drawn again, as while paused, is not heard again.
      * @param {(x:number) => number} [across]  where a world x is on the screen: -1 its left edge, 1 its right
      * @param {string} [faction]  whose mission it is
+     * @param {string} [me]  the hero whose screen it is, in a party
      */
-    react(events, across = () => 0, faction) {
+    react(events, across = () => 0, faction, me) {
       if (!events || events === seen) return;
       seen = events;
       const heard = {};
       for (const event of events) {
-        const name = soundFor(event, faction);
+        const theirs = me !== undefined && event.hero !== undefined && event.hero !== me;
+        const name = theirs && PRIVATE.has(event.type) ? null : soundFor(event, faction);
         if (!name) continue;
         heard[name] = (heard[name] || 0) + 1;
-        play(name, (heard[name] - 1) * 0.03, across(event.x)); // several at once land one after another, not as one louder one
+        play(name, (heard[name] - 1) * 0.03, across(event.x), theirs ? THEIRS : 1); // several at once land one after another, not as one louder one
       }
     },
     /** How loud. A change is answered with one arrow at the new volume. */

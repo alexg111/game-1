@@ -18,6 +18,7 @@ import { icon } from '../icons.js';
 import { missionLocks, sheetSections } from '../model.js';
 import { portrait } from '../portrait.js';
 import { button, stars } from '../widgets.js';
+import { PARTY } from '../party-words.js';
 import { CLAPPER, className, encounterLine, factionLine, missionShut, RealmName, tierLine } from '../words.js';
 
 export function missionsTab(camp) {
@@ -27,15 +28,17 @@ export function missionsTab(camp) {
   const going = h('aside', { class: 'bb-card bb-going bb-scroll', 'aria-label': 'Who is going' });
   const el = h('div', { class: 'bb-missions' }, road, list, going);
   let picked = null; // a mission id, once somebody has pressed one
+  let out = null; // where the rest of the party is, which anybody in it can join: { mission, tier, level }
   let tier = 1; // the one the road is being looked at
 
   const shut = (save, id) => missionBlocker(save, id, host.missions, host.missionOrder, tier);
+  const theirs = (id) => out !== null && id === out.mission;
   /** Look at a realm at the tier asked for, or the highest it has. */
   const lookAt = (save, realm, wanted) => { tier = Math.min(wanted, topTier(save, realm, host.missions)); };
 
   function start(id, node) {
     const save = camp.save();
-    const blocker = shut(save, id);
+    const blocker = theirs(id) ? null : shut(save, id);
     if (blocker) camp.refuse(missionShut(blocker, host.missions, tier), node);
     else {
       state.harder = tier > 1 ? { realm: host.missions[id].realm, tier } : null;
@@ -98,9 +101,9 @@ export function missionsTab(camp) {
   }
 
   function missionCard(save, id) {
-    const mission = atTier(host.missions[id], tier, activeCharacter(save).level);
+    const mission = atTier(host.missions[id], tier, theirs(id) ? out.level : activeCharacter(save).level);
     const record = recordOf(save, id, tier);
-    const blocker = shut(save, id);
+    const blocker = theirs(id) ? null : shut(save, id);
     const ready = !blocker;
     const faction = enemies.FACTIONS ? enemies.FACTIONS[mission.faction] : null;
     const goals = Array.isArray(mission.stars) ? mission.stars.filter((n) => Number.isFinite(n)) : [];
@@ -121,10 +124,10 @@ export function missionsTab(camp) {
           stars(record ? record.stars : 0),
           h('div', { class: 'bb-record-text' },
             h('span', { class: 'bb-record-best', text: record ? `Best score ${whole(record.bestScore)}` : 'Not finished yet' }),
-            h('span', { class: 'bb-muted', text: record ? `${titleCase(count(record.stars, 'star'))} so far.${mission.type === 'belfry' && tier === 1 && clappers(save, host.missions).includes(mission.realm) ? ` ${CLAPPER.held}` : ''}` : blocker ? missionShut(blocker, host.missions, tier) : mission.type === 'vigil' ? 'Bring a cushion.' : 'The bell is still up there.' }))),
-        tierPicker(save, id),
+            h('span', { class: 'bb-muted', text: theirs(id) ? PARTY.others : record ? `${titleCase(count(record.stars, 'star'))} so far.${mission.type === 'belfry' && tier === 1 && clappers(save, host.missions).includes(mission.realm) ? ` ${CLAPPER.held}` : ''}` : blocker ? missionShut(blocker, host.missions, tier) : mission.type === 'vigil' ? 'Bring a cushion.' : 'The bell is still up there.' }))),
+        theirs(id) ? null : tierPicker(save, id),
         h('div', null,
-          button('Let\'s go!', { action: 'start-mission', kind: 'main', size: 'big', off: !ready, data: { mission: id }, onClick: (event) => start(id, event.currentTarget) }))));
+          button(theirs(id) ? PARTY.joinThem : 'Let\'s go!', { action: 'start-mission', kind: 'main', size: 'big', off: !ready, data: { mission: id }, onClick: (event) => start(id, event.currentTarget) }))));
   }
 
   function drawGoing(save) {
@@ -158,6 +161,9 @@ export function missionsTab(camp) {
 
   function update() {
     const save = camp.save();
+    const was = out;
+    out = host.party ? host.party.out : null;
+    if ((out && out.tag) !== (was && was.tag)) picked = out && out.mission;
     const order = Array.isArray(host.missionOrder) ? host.missionOrder.filter((id) => host.missions && host.missions[id]) : [];
     if (order.length === 0) {
       fill(list, h('p', { class: 'bb-card bb-more', text: 'No bells within reach. Suspicious.' }));
@@ -172,6 +178,7 @@ export function missionsTab(camp) {
         current = open.find((id) => !recordOf(save, id, tier)) || open.at(-1);
       }
       current ||= order.filter((id) => !shut(save, id)).at(-1);
+      if (theirs(current)) tier = out.tier; // whether it is open here or not
       const at = realms.findIndex((ids) => ids.includes(current));
       fill(road, way(save, realms[at - 1], true), realms[at].map((id) => stop(save, id, current)), way(save, realms[at + 1], false));
       fill(list, missionCard(save, current));

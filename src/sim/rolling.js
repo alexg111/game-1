@@ -2,6 +2,9 @@
 // The sender numbers each entry and repeats recent entries in every state it publishes.
 // The receiver applies every sequence number once, however many states it gets or misses.
 
+/** Those of which nothing may be lost: what is paid for, what does damage to the horde, what is given. The rest is old news soon. */
+export const MUST_ARRIVE = Object.freeze(['deaths', 'boons', 'escapes', 'reports', 'gifts']);
+
 /**
  * Sender half. `list` is the array to put in the published state.
  * @param {number} span seconds an entry stays in the list
@@ -33,9 +36,8 @@ export function createRollingList(span) {
   };
 }
 
-/** Receiver half: `read(list, fn)` calls fn once for every entry not seen before, in order. */
-export function createRollingReader() {
-  let last = 0;
+/** Receiver half: `read(list, fn)` calls fn once for every entry not seen before, in order. `last`: what somebody else has read already. */
+export function createRollingReader(last = 0) {
   return {
     read(list, fn) {
       if (!list) return;

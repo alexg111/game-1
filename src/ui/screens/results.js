@@ -2,12 +2,14 @@
 // mission chest, what was picked up on the way, and what the full stash made the camp sell.
 
 import { RARITY_NAMES } from '../../game/items.js';
+import { topTier } from '../../game/unlocks.js';
 import { h, focusFirst } from '../dom.js';
 import { clock, count, sentenceList, whole } from '../format.js';
 import { backdrop } from '../backdrop.js';
 import { icon } from '../icons.js';
 import { resultsView } from '../model.js';
 import { button, itemCard, itemTile, stars } from '../widgets.js';
+import { PARTY } from '../party-words.js';
 import { CLAPPER, levelUpLine, outcome, tierWon } from '../words.js';
 
 export function mountResults(ctx, { summary }) {
@@ -38,9 +40,10 @@ export function mountResults(ctx, { summary }) {
     cell('flame', 'Peak Fervor', view.fervorPeak > 0 ? `+${view.fervorPeak * 25}%` : 'None'),
     cell('broken', 'Downed', view.downs === 1 ? 'Once' : view.downs > 0 ? `${whole(view.downs)} times` : 'Never'));
   const clapper = Boolean(summary && summary.clapper);
+  const open = clapper ? topTier(host.getSave(), mission.realm, host.missions) : 0; // less than this one for somebody who came along with a friend
   const levelUps = view.levelUps.length > 0 || clapper
     ? h('div', { class: 'bb-levelups' },
-      clapper ? h('div', { class: 'bb-levelup', 'data-clapper': mission.realm }, icon('bell'), h('span', { text: [tier === 1 ? CLAPPER.won(mission.realm) : '', tierWon(mission.realm, tier)].filter(Boolean).join(' ') })) : null,
+      clapper ? h('div', { class: 'bb-levelup', 'data-clapper': mission.realm }, icon('bell'), h('span', { text: [tier === 1 ? CLAPPER.won(mission.realm) : '', open < tier ? PARTY.outOfTurn(open) : tierWon(mission.realm, tier)].filter(Boolean).join(' ') })) : null,
       view.levelUps.map((up) => h('div', { class: 'bb-levelup', 'data-levelup': up.to }, icon('star'), h('span', { text: levelUpLine(up) }))))
     : null;
 
