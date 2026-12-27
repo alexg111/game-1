@@ -52,6 +52,7 @@ import { VIEW_H, VIEW_W } from '../src/shared/contracts.js';
 import { ZOOM } from '../src/render/camera.js';
 import { createRenderer } from '../src/render/renderer.js';
 import { CLASSES, CLASS_IDS } from '../src/data/classes.js';
+import { BASES } from '../src/data/items.js';
 import { createGfx, textStyle } from '../src/render/gfx.js';
 import { drawPortrait } from '../src/render/portrait.js';
 import { createScene } from '../src/render/scene.js';
@@ -226,6 +227,10 @@ function buildPortraits() {
   add("pose 'down'", { classId: 'warden', pose: 'down' }, 122, 120);
   add('unknown class: the Fletcher', { classId: 'bard' }, 122, 120);
   add('no options at all', undefined, 122, 120);
+  for (const slot of ['helm', 'armor', 'boots', 'cloak']) {
+    heading(`Everything there is to wear: ${slot}`);
+    BASES.filter((b) => b.slot === slot).forEach((b, i) => add(b.id, { classId: CLASS_IDS[i % CLASS_IDS.length], look: { [slot]: b.id } }, 122, 120));
+  }
   heading('Any canvas size, any background: the hero is centred and scaled to fit, and the canvas stays transparent around it');
   add('48 x 48', { classId: 'fletcher' }, 48, 48, '#5aa585');
   add('72 x 110', { classId: 'reaver' }, 72, 110, INK);

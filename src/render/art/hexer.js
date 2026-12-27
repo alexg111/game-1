@@ -5,6 +5,7 @@ import { rgba, mix, darken, lighten } from './color.js';
 import { MAT } from './tex.js';
 import { paint, strand, spline, rrect, fold, ellipse, glow } from './paint.js';
 import { RAD, frame, ik, limb } from './parts.js';
+import { cloakBehind, cloakFront, dressed } from './outfit.js';
 import { bone, clamp, layDown, legs, lerp, lerp2, turn } from './rig.js';
 import { censer, staff, tome } from '../weapon-art.js';
 import { freeHand } from './poses.js';
@@ -97,8 +98,8 @@ function hold(pen, family, at, { aim, push, clock, held, swing, raise }, ready) 
   else pen.part(`wand${push > 0.4 ? 1 : 0}`, at, aim + 58 * Math.max(0, -push), [-34, -14, 7, 14], wand(push > 0.4 ? 1 : 0));
 }
 
-/** The head, centre at (0, 0): spectacles, a singed beard, and the hat. */
-const head = (out) => (ctx, K) => {
+/** The head, centre at (0, 0): spectacles, a singed beard, and the hat, or (`bare`) what is under it. */
+const head = (out, bare) => (ctx, K) => {
   const C = K.pal;
   const Ls = K.light.shadowCol;
   paint(ctx, K, spline([[1.6, -2], [5, -1.6], [5.6, 2.4], [4, 5.6, 0.2], [2.6, 3.4], [1.4, 5, 0.2], [0.8, 1.6]], true, 0.5), { col: GREY, box: [0.6, -2.2, 5.8, 5.8], kind: 'soft', tex: [['fiber', 0.1, 'overlay', 0.7]], ao: 0.6 }); // hair, over the collar
@@ -115,7 +116,12 @@ const head = (out) => (ctx, K) => {
   // the beard on this side burnt shorter than it was
   const B = spline([[-4.9, 3.2, 0.3], [-5.6, 5.6], [-5, 9.6, 0.2], [-3.6, 7.4, 0.2], [-2.6, 8.4, 0.2], [-1.4, 6, 0.2], [0.8, 5.6, 0.3], [2, 1.6, 0.4], [-0.6, 3], [-3, 4.2]], true, 0.5);
   paint(ctx, K, B, { col: GREY, box: [-5.8, 1.6, 2.1, 9.7], kind: 'ball', tex: [['fiber', 0.09, 'overlay', 0.9]], ao: 0.7, detail: (c) => { c.strokeStyle = rgba(darken(GREY, 0.4), 0.7); c.lineWidth = 0.3; c.beginPath(); for (let i = 0; i < 9; i++) { c.moveTo(-5 + i * 0.7, 3); c.quadraticCurveTo(-5.2 + i * 0.6, 6, -4.8 + i * 0.5, 10); } c.stroke(); c.fillStyle = rgba('#1d1418', 0.55); c.fillRect(-2.6, 6, 5, 4); } });
+  if (bare) { // not much
+    paint(ctx, K, spline([[-4.4, -2.4, 0.3], [-4.4, -5], [-1.6, -7], [2.4, -6.6], [5, -3.8], [5.2, -1, 0.3], [1.8, -1.4]], true, 0.6), { col: mix(C.skin, C.bone, 0.25), box: [-4.6, -7, 5.4, -0.8], kind: 'ball', tex: MAT.skin, ao: 0.6, gloss: 0.5, cast: false });
+    paint(ctx, K, spline([[0.8, -2.2, 0.3], [2.8, -3.4], [5.4, -3.2], [6.2, -0.6], [5.6, 2.2, 0.3], [1.6, 1.4]], true, 0.6), { col: GREY, box: [0.8, -3.5, 6.3, 2.3], kind: 'soft', tex: [['fiber', 0.1, 'overlay', 0.7]], ao: 0.6 });
+  }
   spectacles(ctx, K);
+  if (bare) return;
   // the hat
   const cone = spline([[-5.8, -3.6, 0.3], [-5, -10], [-3.4, -18], [0.6, -27], [5.4, -32], [11.4, -32.6], [15.2, -28.8, 0.2], [10.6, -28.4], [7.6, -24], [6.8, -15], [7, -4, 0.3]], true, 0.6);
   paint(ctx, K, cone, {
@@ -142,9 +148,17 @@ function spectacles(ctx, K) {
   ctx.restore();
 }
 
-/** Draw him. act: aim, raise, push (-1 drawn back, 1 a spell just cast), family of the weapon, clock. Returns where the spell leaves the wand. */
-export function hexer(pen, p, act) {
+/** How gear sits on him: see outfit.js. A coat goes on over the robe. */
+const FIT = {
+  torso: TORSO, shoulder: SHOULDER, arm: [UPPER, 6.4, 5.8], leg: [16.2, 5.6, 4.6], fore: 0, ankle: 3.2,
+  chest: 'chest', skirted: false, skirt: [7, 9, 2, 5.2], helm: [0.5, -2.9, 0.98],
+  bare: { head: (out) => head(out, true) },
+};
+
+/** Draw him. act: aim, raise, push (-1 drawn back, 1 a spell just cast), family of the weapon, clock, wear (outfit.js). Returns where the spell leaves the wand. */
+export function hexer(plain, p, act) {
   const { aim } = act;
+  const pen = dressed(plain, act.wear, FIT);
   const ready = (0.45 + 0.55 * act.raise) * (1 - p.low);
   const lean = p.lean * 0.8 + (2 - aim * 0.1 + 7 * act.push + 13 * (act.follow || 0)) * (1 - p.low);
   const hip = [-p.u, -p.h];
@@ -157,6 +171,7 @@ export function hexer(pen, p, act) {
   const headC = turn(neck, nod * 0.5, -1.6, -6);
   const av = [-Math.cos(aim * RAD), -Math.sin(aim * RAD)];
   layDown(pen, p, 8);
+  cloakBehind(pen, act, p, neck);
   legs(pen, p, lean, LEGS);
 
   const q = (v) => Math.round(v / 5) * 5;
@@ -172,6 +187,7 @@ export function hexer(pen, p, act) {
   bone(pen, 'armF', shF, elbowF, UPPER, 4, upperArm(0.3));
   const tq = clamp(Math.round((tilt + lean) / 8), -4, 4) * 8;
   pen.part(`chest${tq}`, hip, -lean, [-11, -28, 11, 6], chest(tq), true);
+  cloakFront(pen, act, neck, tilt, FIT);
   bone(pen, 'foreF', elbowF, handF, FORE, 5.4, forearm(0.2), true);
   const cocked = Math.max(0, -act.push);
   const span = 20 + (act.push > 0 ? 4 : 13) * act.push; // the arm is thrust out with a spell, and before one drawn in and up

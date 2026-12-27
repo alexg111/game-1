@@ -46,6 +46,7 @@ with Canvas 2D, once, into sprites; the game then only copies sprites.
 | The Clockwork Host | `clockwork-art.js` (poses), `enemies.js` (drawing, and what shows that one is wound), `art/footman.js` (the tin man most of them are, and what he carries), `clockwork.js` (the cuckoo clock and the alarm clock), `waiter.js`, `escapement.js`; its weights: `areas.js` |
 | The Standing Army | `army-art.js` (poses), `enemies.js` (drawing, and the door one in five carries), `art/soldier.js` (the man most of them are, his hats and his kit), `pigeon.js`, `horse.js`, `bellfounder.js`; his falling bells: `areas.js`; his small ones: `traps.js` |
 | Heroes and what they hold | `heroes.js`, `portrait.js`, `art/rig.js`, `art/poses.js` and a file per class |
+| What heroes wear | `art/outfit.js`, with the painters of `art/items-worn.js` and `art/items-wardrobe.js`; `FIT` in each class's file |
 | Shots | `projectiles.js`, `weapon-art.js` |
 | Pickups, burning ground, effects | `pickups.js`, `areas.js`, `fx.js`, `particles.js`, `bits.js` |
 | The interface in play | `hud.js` with `art/ui.js` |
@@ -73,6 +74,14 @@ Everything else done with the hands is a **deed**: a heavy (by its kind), the sh
 one from its event. `DEEDS` in `art/poses.js` says what the body does with it and where the free hand goes, and `own` in
 `heroes.js` which deeds a class does with its weapon. The next shot takes the hands back at once; the body sees the deed
 through. A new deed needs a row in `DEEDS`.
+
+## What a hero has on
+
+The helm, armor, boots and cloak in `look` are drawn on him, in play and in the camp, by the same painters that make their pictures
+for the stash. A class draws itself as if it had nothing on, through the pen `dressed` gives it (`art/outfit.js`), which draws
+each thing with the part it goes on or in its place; `FIT` in the class's file says where things sit on that body. A new helm,
+coat, pair of boots or cloak needs its painter to take `worn` and a row in `HELMS`, `COATS`, `BOOTS` or `CLOAKS`; until it has
+one it is simply not seen, and `test/render-heroes.test.js` fails.
 
 ## Baking ahead
 

@@ -7,6 +7,7 @@ import { paint, spline, poly, rrect, fold, ellipse } from './paint.js';
 import { RAD, ik, limb } from './parts.js';
 import { bone, clamp, layDown, legs, lerp, lerp2, turn, within } from './rig.js';
 import { boathook, darts, harpoonHeld, javelin } from '../weapon-art.js';
+import { cloakBehind, cloakFront, dressed } from './outfit.js';
 import { freeHand } from './poses.js';
 import { table } from '../util.js';
 import { barnDoor, barrow, curtainPole, lid } from './arsenal.js';
@@ -94,8 +95,8 @@ const skirt = (a, b) => (ctx, K) => {
   ctx.strokeStyle = lighten(C.brass, 0.3); ctx.lineWidth = 0.35; ctx.beginPath(); ctx.moveTo(5.8, -3); ctx.lineTo(6.2, 2); ctx.stroke();
 };
 
-/** The head in profile, centre at (0, 0): a broken nose, a long plait, a kettle helm. */
-const head = (out) => (ctx, K) => {
+/** The head in profile, centre at (0, 0): a broken nose, a long plait, a kettle helm, or (`bare`) her hair. */
+const head = (out, bare) => (ctx, K) => {
   const C = K.pal;
   const Ls = K.light.shadowCol;
   paint(ctx, K, spline([[1, -3], [5.6, -2.6], [6.4, 2.4], [4.8, 6.4], [2, 6], [0.2, 2]], true, 0.6), { col: HAIR, box: [0, -3.2, 6.6, 6.6], kind: 'ball', tex: [['fiber', 0.1, 'overlay', 0.8]], ao: 0.7 });
@@ -113,6 +114,10 @@ const head = (out) => (ctx, K) => {
       c.strokeStyle = rgba(mix(C.skin, Ls, 0.5), 0.8); c.lineWidth = 0.26; c.beginPath(); c.moveTo(-3.4, 0.9); c.lineTo(-2, 2.6); c.stroke(); // a scar she does not discuss
     },
   });
+  if (bare) {
+    paint(ctx, K, spline([[-4.9, -2.6, 0.3], [-4.8, -5.2], [-1.6, -7.3], [2.8, -6.8], [6, -3.6], [6.6, 0.4], [4.6, 3.4, 0.3], [2, 0.8], [0.4, -1.6], [-2, -3]], true, 0.6), { col: HAIR, box: [-5, -7.4, 6.7, 3.5], kind: 'ball', tex: [['fiber', 0.1, 'overlay', 0.8]], ao: 0.7, detail: (c) => { fold(c, K, [[-3.8, -4.8], [1.4, -4.4], [5.4, 0.8]], 0.4, 0.5); fold(c, K, [[-1.6, -6.6], [3, -5], [6, -1]], 0.35, 0.4); } });
+    return;
+  }
   // strap and helm: a broad iron brim like an upturned basin
   ctx.strokeStyle = C.leatherDark; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(0.8, -2); ctx.quadraticCurveTo(0.2, 4, -3.4, 6); ctx.stroke();
   paint(ctx, K, spline([[-6, -3.4, 0.3], [-5.6, -7], [-3, -10], [0.6, -11], [4.2, -9.8], [6.6, -6.8], [6.8, -3.4, 0.3]], true, 0.6), {
@@ -166,12 +171,20 @@ const HELD = table({
   boathook: ['boathook', boathook, [-87, -9, 2, 5], [40, 26]],
 });
 
+/** How gear sits on her: see outfit.js. Boots go on under the greaves' knees. */
+const FIT = {
+  torso: TORSO, shoulder: SHOULDER, arm: [UPPER, 7.6, 6.6], leg: [SHIN, 6.6, 5.6], fore: 6.4, ankle: 3.6,
+  chest: 'trunk', skirted: true, skirt: [9.8, 11.6, 3, 6], helm: [0.5, -2.8, 1.03],
+  bare: { head: (out) => head(out, true) },
+};
+
 /**
  * Draw her. act: aim, raise, push (-1 drawn back, 1 just thrown), loaded, guard 0..1 (the door held up in front), family of
- * the weapon, clock. Returns where the javelin leaves her hand.
+ * the weapon, clock, wear (outfit.js). Returns where the javelin leaves her hand.
  */
-export function warden(pen, p, act) {
+export function warden(plain, p, act) {
   const { aim } = act;
+  const pen = dressed(plain, act.wear, FIT);
   const ready = act.raise * (1 - p.low);
   const lean = p.lean + (3 + 9 * act.push - aim * 0.08) * (1 - p.low);
   const hip = [-p.u, -p.h];
@@ -184,6 +197,7 @@ export function warden(pen, p, act) {
   const headC = turn(neck, nod * 0.5, -1.8, -5.8);
   const av = [-Math.cos(aim * RAD), -Math.sin(aim * RAD)];
   layDown(pen, p, 10);
+  cloakBehind(pen, act, p, neck);
   const [ka, kb] = legs(pen, p, lean, LEGS);
 
   // the javelin stands beside her until it is wanted; then it goes over her shoulder, the hand by her ear
@@ -207,6 +221,7 @@ export function warden(pen, p, act) {
   const tq = clamp(Math.round((tilt + lean) / 8), -4, 4) * 8;
   pen.part(`trunk${tq}`, hip, -lean, [-13, -30, 13, -2], trunk(tq));
   pen.part(`skirt${ka},${kb}`, hip, -lean, [-22, -10, 22, 18], skirt(ka, kb), true);
+  cloakFront(pen, act, neck, tilt, FIT);
   pen.part('plait', turn(headC, nod, 4.6, 4.6), -6 - p.wind * 22 + p.lift * 40 - lean * 0.5, [-4, -2, 4, 24], plait, true);
   pen.part(p.low > 0.5 ? 'headOut' : 'head', headC, nod, [-12.5, -12, 13, 8], head(p.low > 0.5), true);
   if (act.loaded && p.low < 0.5 && !wheels) pen.part(part, [handF[0] - along[0] * grip, handF[1] - along[1] * grip], point, box, draw);

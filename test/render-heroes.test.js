@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FX } from '../src/shared/contracts.js';
+import { BASES } from '../src/data/items.js';
 import { createFx } from '../src/render/fx.js';
 import { stand } from '../src/render/heroes.js';
 
@@ -91,6 +92,57 @@ test('heroes: no arm comes out of its socket', () => {
         for (const anim of ['jump', 'fall']) check(anim, { anim, animT: t }, { sinceJump: t });
       }
     }
+  }
+});
+
+/** The names of everything drawn of a hero, by which the pictures of his parts are kept. */
+function names(classId, look, more = {}) {
+  const all = [];
+  const pen = { K: { pal: { linen: '#cccccc' }, light: { shadowCol: '#222222', amb: 0 } }, lay() {}, line() {}, part(name) { all.push(name); } };
+  const s = stand({ id: 1, classId, x: 0, y: 0, vx: 0, facing: 1, aim: 0, anim: 'idle', animT: 1, look: { primary: WEAPONS[classId][0], ...look }, ...more }, {}, null, 0);
+  s.cls.draw(pen, s.pose, s.act);
+  return all;
+}
+const WORN = ['helm', 'armor', 'boots', 'cloak'];
+
+test('heroes: every helm, coat, pair of boots and cloak shows on every class, and each as itself', () => {
+  for (const classId of CLASSES) {
+    const plain = names(classId, {});
+    for (const slot of WORN) {
+      const seen = new Set();
+      const bases = BASES.filter((b) => b.slot === slot);
+      assert.ok(bases.length > 0, slot);
+      for (const { id } of bases) {
+        const fresh = names(classId, { [slot]: id }).filter((n) => !plain.includes(n));
+        assert.ok(fresh.length > 0, `${classId} in ${id} looks like ${classId} without`);
+        for (const n of fresh) assert.ok(n === 'neck' || n.includes(id), `${classId} in ${id}: the picture of ${n} would be kept for whatever is worn next`);
+        seen.add(fresh.join());
+      }
+      assert.equal(seen.size, bases.length, `${classId}: two of ${slot} look alike`);
+    }
+  }
+});
+
+test('heroes: gear moves nothing: hands, feet and head are where they were', () => {
+  const look = { helm: 'kettlehelm', armor: 'quiltedcoat', boots: 'hobnailboots', cloak: 'sweepscloak' };
+  for (const classId of CLASSES) {
+    for (const anim of ['idle', 'run', 'jump', 'glide', 'down']) {
+      const bare = figure(classId, { anim, down: anim === 'down' });
+      const dressed = figure(classId, { anim, down: anim === 'down', look: { primary: WEAPONS[classId][0], ...look } });
+      const worn = Object.fromEntries(Object.entries(dressed).map(([n, v]) => [n.replace(/^\w+\|/, ''), v])); // a part with gear on it is named for both
+      const same = Object.keys(bare).filter((n) => worn[n]);
+      for (const n of ['foreN', 'footN', 'footF', 'head']) assert.ok(classId === 'fletcher' && n === 'foreN' || anim === 'down' || same.includes(n), `${classId} ${anim}: no ${n}`);
+      for (const n of same) assert.deepEqual(worn[n], bare[n], `${classId} ${anim}: ${n}`);
+    }
+  }
+});
+
+test('heroes: gear nobody has heard of is not drawn, and nothing worn is the class as it always was', () => {
+  for (const classId of CLASSES) {
+    const plain = names(classId, {});
+    assert.deepEqual(names(classId, { helm: 'fez', armor: 'toString', boots: 7, cloak: '__proto__' }), plain, classId);
+    assert.deepEqual(names(classId, { helm: null, armor: null, boots: null, cloak: null }), plain, classId);
+    assert.ok(!plain.some((n) => BASES.some((b) => WORN.includes(b.slot) && n.includes(b.id))), classId);
   }
 });
 

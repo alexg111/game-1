@@ -15,6 +15,7 @@ import { clamp, clamp01, easeOut, frac, idNum, list, num, table } from './util.j
 import { rgba } from './art/color.js';
 import * as FLETCHER from './art/fletcher.js';
 import * as HEXER from './art/hexer.js';
+import { wearOf } from './art/outfit.js';
 import { between, deedShows, gaitOf, poseOf, throwBodyInto } from './art/poses.js';
 import * as REAVER from './art/reaver.js';
 import { livePen, penFor } from './art/rig.js';
@@ -231,7 +232,7 @@ export function stand(h, info, m, clock) {
 
   const level = whirl ? 0 : Math.atan2(-Math.sin(aim), Math.cos(aim) * face) * DEG; // degrees above level
   const act = {
-    aim: sky === undefined ? level : level + (sky - level) * handsW, raise, guard, clock, family: familyOf(h.look && h.look.primary), held: heldAs(h.look && h.look.primary), swung: !!info.swung || pathOf(h.look && h.look.primary) === 'swing', shots: num(info.shots), out: !!info.out,
+    aim: sky === undefined ? level : level + (sky - level) * handsW, raise, guard, clock, family: familyOf(h.look && h.look.primary), held: heldAs(h.look && h.look.primary), swung: !!info.swung || pathOf(h.look && h.look.primary) === 'swing', shots: num(info.shots), out: !!info.out, wear: wearOf(h.look),
     deed: info.deed, deedT, deedW: own ? 0 : handsW,
   };
   Object.assign(act, cls.arm({ ...act, x: num(h.x) * face, firing, charge: handsW > 0 ? 0 : clamp01(num(h.charge)), since: own ? deedT : shot, whirl }));
