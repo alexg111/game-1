@@ -34,6 +34,8 @@ with Canvas 2D, once, into sprites; the game then only copies sprites.
 | Ground, ledges, walls, gates, tower, scenery | `world.js` with `art/ground.js`, `art/props.js`, `art/yard.js`; the inside of a tower: `tower.js` with `art/belfry.js` |
 | Deepwarren | the caves behind it: `cavern.js`; ground, roof, luggage, the shaft and the works bell: `art/cave.js`, placed by `world.js` and `tower.js` (`PLACES`, `TOWERS`) |
 | Graves, tunnel mouths | `spawners.js`, `art/tunnel.js` |
+| Hills and gangplanks | `ramps.js` with `art/earthwork.js`: earth that touches is painted as one hill, however many pieces it is in |
+| Barrels, hanging loads and their crane, beds | `traps.js` with `art/traps.js` |
 | Chests, shrines, the light round a blessed hero | `fixtures.js` with `art/shrine.js` |
 | The dead | `enemy-art.js` (poses), `enemies.js` (drawing), `art/skeleton.js`, `parish.js` (what the clerk and the robber wear over the same bones), `knight.js`, `crow.js`, `burster.js`, `marks.js` |
 | The Warren-folk | `warren-art.js` (poses; `ARTS` in `enemy-art.js` picks by faction), `enemies.js` (drawing), `art/gob.js` (the body they share, hats, tools), `warren.js` (the boiler and the bat), `mover.js`, `pitboss.js` |

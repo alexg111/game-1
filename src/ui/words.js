@@ -16,7 +16,7 @@ export const CONTROLS = Object.freeze([
   { action: 'Aim and shoot', keys: [['Mouse']], note: 'hold the left button' },
   { action: 'Heavy weapon', keys: [['Right button'], ['R']] },
   { action: 'Dodge', keys: [['Shift']] },
-  { action: 'Shove', keys: [['E']] },
+  { action: 'Shove', note: 'enemies, arrows and barrels', keys: [['E']] },
   { action: 'Class ability', keys: [['Q']] },
   { action: 'Use a chest or a shrine', keys: [['F']] },
   { action: 'Pause', keys: [['Esc']] },
@@ -43,7 +43,7 @@ export const PAD_CONTROLS = Object.freeze([
   { action: 'Shoot the nearest', keys: [['RT']], note: 'or wherever you aim' },
   { action: 'Heavy weapon', keys: [['LT']] },
   { action: 'Dodge', keys: [['RB']] },
-  { action: 'Shove', keys: [['X']] },
+  { action: 'Shove', note: 'enemies, arrows and barrels', keys: [['X']] },
   { action: 'Class ability', keys: [['Y']] },
   { action: 'Use a chest or a shrine', keys: [['B']] },
   { action: 'Pause', keys: [['Start']] },
@@ -191,12 +191,15 @@ const LOADING = {
     'Asking the dead to wait their turn.',
     'Oiling the bell. It rings either way.',
     'Straightening the headstones, for now.',
+    'Leaving the turnip wine where it is. It has gone off.',
+    'Making the beds. Nobody sleeps in them, but they do bounce.',
   ],
   deepwarren: [
     'Pairing the socks. There are none.',
     'Lighting the lamps. Somebody keeps taking them.',
     'Counting the spoons. It is worse than anybody thought.',
     'Propping up the roof. It was fine until somebody looked at it.',
+    'Putting the pickled eggs somewhere safe. There is nowhere safe.',
   ],
 };
 let said = 0;

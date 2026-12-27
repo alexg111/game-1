@@ -95,7 +95,20 @@ A default `dropRoller` (gold, XP and food only) lives in `src/sim` so the simula
 A mission is one file in `src/data/missions`, built from the pieces in `terrain.js`, and listed in `index.js` in the
 order it opens, a realm at a time (`REALMS`). `src/game/unlocks.js` works out what is open from the missions a save has finished,
 so nothing about unlocking, or about the clapper a broken bell yields and the realm it opens, is stored in the save. The typedefs are `MissionDef`, `ZoneLock`
-and `ZonePhase` in `src/shared/contracts.js`. What the types of mission use:
+and `ZonePhase` in `src/shared/contracts.js`.
+
+What the ground is made of and what stands on it is data too, and the same in every type of mission:
+
+- `platforms`: ledges (feet only, from above) and blocks. A block marked `earth` is the top of a hill.
+- `ramps`: a **bank** is solid earth down to the ground; a **plank** only holds feet, so it can be passed under and dropped through. It is
+  the middle of a body's feet that rests on a slope. Everything that asks where the ground is asks `src/sim/level.js`.
+- `barrels`, `loads`: traps (`src/sim/traps.js`). The horde side owns them and publishes those not yet set off. To a hero side they are
+  targets like a spawner (`seen.standing`), so every weapon works on them. What they do when they go off is a burster's blast that spares heroes.
+- `beds`: only a hero's jump looks at them, so nothing about them crosses the link.
+
+`test/sim-missions-ground.test.js` has the rules a layout keeps: how steep, what a ramp leads to, what may hang over what.
+
+What the types of mission use:
 
 - **March**: zones from left to right, a gate at the end of each, a bell to walk to (`end`).
 - **Vigil**: one zone with a `holdout` lock, and no `end`: it is complete when the lock is met, and whatever is still up
@@ -178,6 +191,10 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Burster | 20 health, 220 px/s, 0.5 s fuse, 120 px blast, 25 to heroes and 30 to enemies |
 | Support | 40 health, holds 300 to 460 px away; every 7 s, after a 0.9 s tell, 20 health and 25% more haste for 4 s to whoever is within 260 px, and bone piles get up |
 | Thief | 60 health, 235 to 250 px/s, 180 with something in the bag; five coins at most, a 5 s run, 1.6 s to dig; pays back double |
+| Ramps | at most 0.6 up for 1 along; heroes and enemies keep their speed on them |
+| Barrel | 30 health, 0.4 s fuse, 150 px blast, 45 to enemies and 100 to a grave; a shove rolls it off at 320 px/s, and downhill it gains speed until it meets somebody |
+| Hanging load | 8 health; where it lands, 90 to enemies within 130 px and 160 to a grave |
+| Bed | a jump from it starts 1.45 times as fast, which is about twice as high |
 | Shrine | 20 s: 2 more projectiles; or 2x attack speed; or no damage; or 1.35x speed and 1.15x jump; or 2x gold |
 | Chest | a key from 1 elite in 4; 2 or 3 items, one of them rare or better |
 | Brute | 200 health, 70 px/s, 0.8 s wind-up then a 520 px/s charge, 30 damage and knockback |

@@ -56,6 +56,10 @@ the blue hour, a night that turns into morning, and lamplight underground).
 10. "Add controller support for pc". Done: `docs/DECISIONS.md`, 105 to 107. Checked with a made-up controller in a browser, not yet with
    a real one in anybody's hands.
 
+11. "We need to add more varied enemies and levels. Add ramps and other world interactions. Make the arenas more interesting." The second
+   half is done for the ten missions there were: `docs/decisions-ground.md`. New enemies and new levels wait for the Foundry to be on `main`,
+   because it is changing the same files.
+
 ## Next steps, in order
 
 v1 is the solo game; online co-op is the first big update after it (`docs/DECISIONS.md`, 33). The briefs are in the
@@ -124,6 +128,9 @@ nobody ever down). They are not equal, and all of it is too easy:
 - This repository is public. Nothing private goes in it: no personal details, no private links, no local paths.
 - Everything a player sees is original. Another game may be a reference for how real or how gritty something
   feels, or for how a kind of weapon works, never for what is drawn or written.
+- A new layout uses the pieces in `src/data/missions/terrain.js`; `test/sim-missions-ground.test.js` says what they may do. Look at it in the game before
+  believing it.
+- Run `touch.mjs` with nothing beside it: on a machine with four cores its phones time out while a mission is being painted.
 - `node tools/measure-campaign.mjs` also says what became of the shrines, keys, chests and thieves. To compare one mission before and
   after a change, give both the same character: over a campaign, whoever loses a mission more often comes to the next one stronger.
 - A new primary has to play like no other of its class: `test/game-data.test.js` checks. `node tools/measure-weapons.mjs`
