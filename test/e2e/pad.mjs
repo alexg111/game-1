@@ -135,8 +135,8 @@ async function game() {
   await sticks(-1, 0, 0, 0);
   await wait(100);
   check((await inputs()).at(-1).moveX === -1, 'and the controller takes it back');
+  await sticks(0, 0, 0, 0); // (first: a stick that is still pushed is a controller in use)
   await page.keyboard.down('KeyD');
-  await sticks(0, 0, 0, 0);
   await wait(100);
   check((await inputs()).at(-1).moveX === 1, 'and so do the keys');
   await page.keyboard.up('KeyD');

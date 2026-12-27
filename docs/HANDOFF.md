@@ -16,8 +16,7 @@ A single-player slice, playable from title to camp and back, all of it in the lo
   (`docs/DECISIONS.md`, 108 to 120). It is on `main` at the owner's word, and only bots have played it;
 - the Foundry, the third and last realm: five more, opened by Deepwarren's clapper, against a clockwork household whose guests never
   came. They start slowly and wind themselves up the longer they are about; the Great Escapement keeps the bell at the top of the clock
-  tower (`docs/DECISIONS.md`, 121 to 134). It is on the branch `claude/foundry` until the owner says otherwise, and only bots have
-  played it;
+  tower (`docs/DECISIONS.md`, 121 to 134). It is on `main` at the owner's word, and only bots have played it;
 - shrines that bless for 20 seconds, chests that want a key, and two more kinds of trouble: a parish clerk who has the others
   up and hurrying, and a grave robber who takes gold off the ground (`docs/DECISIONS.md`, 96 to 104);
 - keyboard and mouse, touch controls for a phone, and a controller (`src/pad`; `docs/DECISIONS.md`, 105 to 107);
@@ -158,4 +157,3 @@ nobody ever down). They are not equal, and all of it is too easy:
 - The co-op connection and the final name are still to decide (see the plan).
 - Whether there should be more ways for a gate to open, and which (`docs/DECISIONS.md`, 103, 119 and 134).
 - What a person makes of Deepwarren and of the Foundry, on a phone above all.
-- Whether the Foundry should go on `main`.
