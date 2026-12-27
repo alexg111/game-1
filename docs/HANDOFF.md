@@ -63,7 +63,7 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
    like a flamethrower or similar sprays. Many different ways to play." Done: sixteen more, `docs/DECISIONS.md`, 89 to 95.
    Measured and looked at, not yet played by a person.
 9. "By end game there should be variety enough to use any of them. We'll build the rest of the levels first and balance
-   after." So no balance pass yet: see "For the balance pass" below.
+   after." Done: `docs/decisions-balance.md`. Measured, not yet played by a person.
 10. "Add controller support for pc". Done: `docs/DECISIONS.md`, 105 to 107. Checked with a made-up controller in a browser, not yet with
    a real one in anybody's hands.
 
@@ -95,50 +95,26 @@ plan doc's Build briefs tab.
    The level cap is 30, and the owner has been asked whether it stays: nothing in the tiers depends on the answer. Heroes leave the Long Siege at level 29.
    Should there be a fifth realm, it gets its tiers by itself, and `git show --stat` of the commits that added the Long Siege says what one is made of: data,
    a boss, figures, a place, a light, lines, a picture for the camp and sounds, nearly all of it rows in tables.
-4. The balance pass, once all the missions and tiers are there: by end game any primary weapon should be a fair choice.
+4. The balance pass is built (`docs/decisions-balance.md`): by end game any primary weapon should be a fair choice, and by measurement it is. With it everything
+   Brief 4 asks for is there. The owner has not played it yet.
 5. Online co-op (Brief 5) wants one more thing: a mission finished by two people on different networks.
 
-## For the balance pass
+## Balance, as it stands
 
-- **Deepwarren is as easy as the Barrowfields for a hero who comes to it with their loot.** The stand-in for a person finished 80 of
-  80 first attempts and hardly ever went down; the much weaker one 78 of 80. It lost both in the last encounter of the
-  third mission, against the Landlord.
-- **In plain gear of its own level it is a fair fight:** 34 of 40 first attempts, and only 3 of 8 at the Belfry (two of the five losses are the
-  bot stuck beside the bell with a hand axe).
-- **The Pit Boss hits a hero less than once a fight.** His marks are generous, as the Sexton's are.
-- **Heroes run ahead of the missions:** they arrive a level or two above each, and leave the realm at 18, where the plan has 15.
-- **The Foundry is much the same for a hero with loot, and harder without.** The stand-in for a person finished 79 of 80 first attempts, the much
-  weaker one 75 of 80. In plain gear of its own level: 27 of 40, and 4 of 8 at the Belfry. Heroes arrive at 18, 19, 20, 22 and 22, and leave at 24.
-  The Great Escapement hits a hero with its own hands about once a fight; its weights do more.
-- **The Great Escapement takes anything from one minute to nine,** by weapon. Over all the measuring, both stand-ins ran out of their twenty
-  minutes there now and then: with the Hazel Wand, the Weathervane, the Javelin, the Bottled Draught, a Wheelbarrow many levels out of date, and the
-  Burning Glass (which is fire, and this household resists fire). They were hardly ever in danger. It is only long.
-- **A hero who is quick earns fewer stars,** since the score is gold and there is less time to pick it up. One very strong Fletcher finished "Parts and
-  Labour" in under five minutes and had to go back to it five times for the star that opened the Belfry.
+The balance pass is built (`docs/decisions-balance.md` has what was decided, the numbers before and after, and what was left alone on purpose). To know before changing any of it:
 
-- **Every campaign number for Deepwarren and the Foundry above was measured in gear many levels out of date:** the stand-in never sold anything, so its stash filled up and it kept nothing new. With one that sells, first attempts
-  finished: Deepwarren 120 of 120, the Foundry 120, the Long Siege 120; the much weaker one 120, 119 and 120, and 115 in the Barrowfields. So for a hero with loot the first realm is the hardest of the four.
-  Numbers from before and after this change of the tool do not compare.
-- **The tiers are tougher than tier 1, and still not hard for a grown hero.** Sixteen campaigns through the Barrowfields at all three (`node tools/measure-campaign.mjs 4 strict all barrowfields-5 3`),
-  first attempts finished of 80: the stand-in for a person 79, 79 and 75, the much weaker one 78, 70 and 78, and nobody was stuck anywhere. The step into tier 2 is the steepest: the weaker one lost 5 of 16 first missions there.
-  At tiers 2 and 3 of the other two realms the weaker one finished 157 of 160 in Deepwarren (heroes of 18 to 30) and all 160 in the Foundry (23 to 30).
-- **Levels are a weak lever.** Seven levels more on the enemies change next to nothing for a hero in good gear; how hard they hit does (`hits` in `src/data/tiers.js`).
-- **A leeching elite beside a champion heals the champion as well,** by a quarter of all it has. It is in tier 1 too, where it hardly ever happens; at tier 3 it happened in 3 runs of 18.
-
-What follows was measured before there was a Deepwarren, by setting the Barrowfields' Belfry and its enemies to level 30, with level-30 epic gear and every talent point spent. All 44 weapons finish it (264 of 264 runs with each of two bots,
-nobody ever down). They are not equal, and all of it is too easy:
-
-- **A finished hero outgrows the enemies.** Enemy health follows item level and a little Might (`src/shared/scaling.js`);
-  rarity, bonuses and talents come on top. Against one target a built weapon does 1.5 to 14 times what it did at level 1.
-- **One for Luck** (Fletcher, Volley) roughly triples the damage of most of his weapons, 2 to 4 times over a build without.
-- **The Champion Conker rolls for a critical hit once, when it is thrown**, and then every hit is one or none is, for as
-  long as it is held out. Each Loose Goose does the same for its 7 seconds. This one is a fault, not a matter of taste.
-- **The Coat Hanger and the Dustbin Lid gain next to nothing from attack speed**, since they have to come back first, and
-  the Loose Goose little. A Frenzy shrine does nothing for the first two. They grow 3% on enemy health by level 30 where the other Fletcher weapons grow about 60%.
-- **The Tent Mallet, the Anvil on a Stick and the Bell Clapper get little from the Butcher branch**: reach, size, piercing and
-  coming back do nothing for a burst's damage. They do about half of what the other Reaver weapons do in that build.
-- The harpoon, the javelin, the Weathervane and the Bottled Draught do the least damage of their classes at 30. All but the
-  javelin hold, freeze or push for it.
+- **Two tools.** `node tools/measure-weapons.mjs 1 all all strict 3` (about three minutes on four cores) puts every weapon in a finished hero's hands at tier 3 and says how often it got through and its pace
+  (1 is the usual weapon in the same encounter, 2 takes twice as long). Without a tier its heroes go with half their slots empty, which nobody does in the later realms: it is for comparing weapons, not for saying whether a mission can be won.
+  `node tools/measure-campaign.mjs` plays the realms in order. With `weak` for `strict` it is a much clumsier player. Compare a weapon with the others of its class,
+  within about a quarter either way, and not with everybody's.
+- **What a hero wears decides more than the mission does.** At tier 3 "Kindly Stop Ringing" was finished 31 times of 44 in one set of epics and 44 of 44 in the next. One seed says nothing about a mission.
+- **How danger goes with level is one number,** `enemyDamageScale` in `src/shared/scaling.js`, and the harder tiers are made of it. It is a strong one: at 10% a level instead of 9, the weaker stand-in goes down in the Long Siege about once in three runs instead of once in eight.
+  How many enemies there are is not for tuning: the owner has settled it.
+- **Damage slows or speeds a weapon less than expected** once one blow fells a foot soldier. How often it strikes, how far it reaches and how many it strikes at once move it more.
+- **Hardest, for the weaker stand-in:** at tier 3 whatever works close up without much to stand behind (the Bread Knives, the Toasting Fork, the Overdue Book and the Dinner Gong: two first attempts in three, where all 44 together finish nine in ten),
+  and the Barrowfields' Belfry at tier 3 for a hero fresh from tier 2 (one in two, as before).
+- **The stand-in has a fault left:** on its way to a grave on a ledge far ahead, with nobody near, it can turn round for ever at the foot of a hill, since `climbTo` (`src/sim/bot.js`) does not know that a hill can be walked over.
+  2 runs of 1,760 ran out of time that way, both in "Service Not Included". Mending it changes every run, so do it before the next measuring and not in the middle of one.
 
 ## Known rough edges in the art
 
@@ -187,4 +163,5 @@ nobody ever down). They are not equal, and all of it is too easy:
 - Whose level the enemies go by when a party plays a harder tier. It is whoever sets off (`docs/decisions-coop.md`, 19).
 - The final name is still to decide (see the plan).
 - What a person makes of Deepwarren, of the Foundry and of the Long Siege, on a phone above all, and of the harder tiers.
+- Whether the later realms and the harder tiers may be as hard as they are now. Enemies there hit harder than they did, and are no more than they were (`docs/decisions-balance.md`, 3).
 - The level cap: it is 30, and heroes leave the Long Siege at about 29 (`docs/decisions-tiers.md`, 3).

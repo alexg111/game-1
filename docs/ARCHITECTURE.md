@@ -168,7 +168,7 @@ A mission may have a **roof** (`MissionDef.roof`): so many px above the ground, 
 ### Tiers
 
 Every mission can be played at three tiers. Tier 1 is the mission as its file has it. What the others change is a table, `src/data/tiers.js`:
-how far above the hero the enemies are, how hard they hit, how often elites come and with how many modifiers, and the odds of each rarity.
+how far above the hero the enemies are (which is also how much harder they hit), how often elites come and with how many modifiers, and the odds of each rarity.
 
 - `src/game/tiers.js` makes the mission of a tier: `atTier(mission, tier, heroLevel)` is a copy with another `level`, other `stars` and a `tier`; for the first
   tier it is the mission itself. Everything that scales reads `mission.level` as before, and only what the level does not say asks `tierOf(mission.tier)`.
@@ -212,9 +212,10 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Ground moves | dash as above; slide 340 px, low; sprint 60% faster for 1.5 s, the cooldown after it; blink 240 px at once; slam 3 x primary damage over 120 px; stomp 2.5 x primary on a head, and a bounce |
 | Air moves | an air jump at 0.92 of a jump; glide at 110 px/s; hover for 1.6 s in all; updraft at 1.25 times a jump, every 4 s; air dash as the dodge; dive at 620 by 900 px/s, 1.5 x primary over 95 px on landing |
 | Shove | reach 70 px, 4 damage, knockback 420 px/s, 0.6 s cooldown, turns hostile shots around |
-| Primary weapons (level 1) | `src/data/items.js`: 44 of them, from 4 damage 14 times a second to 116 in one blow, 90 px to right across the screen; a common enemy has 10 health. Every weapon also changes its owner's health, damage reduction or speed |
+| Primary weapons (level 1) | `src/data/items.js`: 44 of them, from 4 damage 14 times a second to 132 in one blow, 95 px to right across the screen; a common enemy has 10 health. Every weapon also changes its owner's health, damage reduction or speed |
 | A hero's blow | 10, 10, 12 and 13 for the Fletcher, Reaver, Hexer and Warden: what abilities, moves and most perks go by, whatever is in the hand (`HeroStats.blow`) |
-| A swing | lands at once on whoever is in reach (speed x life + size) and inside its arc (`spread`), 1 + pierce of them; knocks hostile shots down; an extra projectile makes it 40% harder; one that comes back is worth half |
+| A swing | lands at once on whoever is in reach (speed x life + size) and inside its arc (`spread`), 1 + pierce of them; knocks hostile shots down; one that comes back is worth half |
+| An extra projectile | from gear or talents: 30% more damage in all. A shot shares it out among them, a swing is that much harder, and of what is planted one more may stand. A shrine's two more are whole ones |
 | Barbs, burning ground | darts stay in for 3 s, at most 6 count, each for a share of its hit a second; a censer's cloud leaves a pool where it ends |
 | Chill | by how heavy the hit is against the hero's blow, from 0.4 to 2 times, so that a rapid weapon does not freeze everybody |
 | Volley | 2 s of falling arrows over 600 px ahead, 100 kill points to charge |
@@ -255,7 +256,7 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Director | Build 25 s, Toll (a wave from both sides), Breather 10 s with food; each cycle's Build is 15% shorter, floor 10 s |
 | Food | heals 25% of max health; 4.5% drop chance |
 | Second winds | 2 per mission: up after 2 s at 50% health, briefly immune |
-| Enemy and item scaling | about 8% per level |
+| Enemy and item scaling | 8% a level for what items give, 9% for how hard enemies hit; their health a little more than items (`src/shared/scaling.js`) |
 
 ## Tests and commands
 
@@ -269,7 +270,7 @@ node test/e2e/pad.mjs             # a controller: title to fight and back, every
 node test/e2e/coop.mjs            # playing together: three pages by hand, from the invitation to coming back in, a beginner at a harder tier, and four bots. Takes --only people|tiers|bots
 node test/e2e/sound.mjs           # sound: every effect and a whole mission by numbers, mute, volume, going out of sight
 node tools/measure-campaign.mjs   # the realms played in order by a stand-in for a person: completion, length, downs, scores. Takes [seeds] [strict|weak] [classes, or class:branch, with commas] [last mission] [tiers]
-node tools/measure-weapons.mjs    # every primary weapon by itself, plain, played by the stand-in. Takes [seeds] [missions: 1,3,5] [a class, family or base, with commas] [strict|weak]
+node tools/measure-weapons.mjs    # every primary weapon by itself, plain, played by the stand-in. Takes [seeds] [missions: 1,3,5, ids, or all] [a class, family or base, with commas] [strict|weak] [tier: then the heroes are finished ones]
 node tools/measure-legendaries.mjs # what each legendary's power changes in one mission. Takes [seeds] [mission] [ids, with commas]
 node tools/measure-party.mjs      # every mission played by a party: completion, length, downs, and whether they counted the same dead. Takes [players] [seeds] [strict|weak] [missions]
 node tools/serve.js 8080          # static server for the browser build and Playwright, with a relay beside it

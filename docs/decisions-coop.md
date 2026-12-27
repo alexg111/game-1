@@ -38,7 +38,7 @@ sessions". Biggest first; each says what else it could have been. How it works i
 What was measured, by stand-ins for people in plain gear of each mission's own level (`tools/measure-party.mjs`):
 
 - Four of them finish all twenty missions, even the much weaker ones, and hardly ever go down. More players bring more enemies and not tougher ones, as the plan says, and four of them make short work of it.
-  That is for the balance pass.
+  The balance pass has left it at that: `decisions-balance.md`, 11.
 - In 48 more games, players left, hid the page, fell asleep and lost the line at random, and in half of them the relay started again as well. Every game went on to its end, and in the half that could tell,
   the two who stayed all the way through had counted exactly the same dead.
 - Over the relay at Cloudflare, from a data centre: from one player to another typically 32 to 51 ms, and more than 56 in the worst 5%. The plan asks for 150 and 300. A phone's own connection comes on top, at both ends.
