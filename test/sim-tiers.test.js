@@ -55,8 +55,28 @@ test('tiers in play: enemies are as tough as their level says, past the level ca
   const rig = createRig({ mission: flatMission({ tier: 3, level: 36 }), stats: calm() });
   const id = rig.spawn(ENEMY.RUSHER, rig.h.x + 400, GROUND, { inert: true });
   assert.ok(Math.abs(rig.enemy(id).maxHp - ENEMIES[ENEMY.RUSHER].health * enemyHealthScale(36)) < 1e-9);
-  assert.equal(rig.H.damageScale, enemyDamageScale(36));
   assert.ok(enemyHealthScale(36) > enemyHealthScale(30) && enemyDamageScale(36) > enemyDamageScale(30));
+});
+
+test('tiers in play: everything that hurts a hero hurts more at a harder tier than its level says: a blow, an arrow, a blast', () => {
+  /** The health the first hit of a kind costs a hero who stands still, at enemy level 12. */
+  const cost = (tier, bring) => {
+    const rig = createRig({ mission: flatMission({ tier, level: 12 }), stats: calm({ damageReduction: 0 }) });
+    rig.place(2000);
+    bring(rig);
+    const { hp } = rig.h;
+    for (let i = 0; i < 600 && rig.h.hp === hp; i++) rig.step();
+    return hp - rig.h.hp;
+  };
+  const blow = (rig) => rig.spawn(ENEMY.RUSHER, rig.h.x + 60, GROUND);
+  const arrow = (rig) => rig.spawn(ENEMY.SHOOTER, rig.h.x + 350, GROUND);
+  const blast = (rig) => rig.spawn(ENEMY.BURSTER, rig.h.x + 90, GROUND);
+  for (const [name, bring] of Object.entries({ blow, arrow, blast })) {
+    const plain = cost(1, bring);
+    assert.ok(plain > 0, name);
+    for (const { tier, hits } of TIERS) assert.ok(Math.abs(cost(tier, bring) / plain - hits) < 1e-6, `${name} at tier ${tier}: ${cost(tier, bring)}, where the first tier's costs ${plain}`);
+  }
+  assert.deepEqual(TIERS.map((t) => t.hits), [1, 1.5, 2]);
 });
 
 test('two modifiers: both count, whichever comes first, and both cross the link', () => {
@@ -132,4 +152,15 @@ test('tiers in play: a result says which tier it was', () => {
     rig.run(0.2);
     assert.equal(rig.side.abandon().tier, tier || 1);
   }
+});
+
+test('tiers in play: a champion is never given leeching as its second modifier: a quarter of its health for every blow it lands would undo the fight', () => {
+  const seconds = new Set();
+  for (let seed = 1; seed <= 60; seed++) {
+    const lock = { type: 'slay', enemy: ENEMY.BRUTE, elite: ELITE_MOD.MOLTEN, healthMult: 3 };
+    const rig = createRig({ mission: flatMission({ tier: 2, zones: [zone({ lock, mix: { rusher: 1 } })], start: { x: 1600 }, end: { x: 3400 } }), stats: calm(), quiet: false, seed });
+    rig.run(0.1);
+    seconds.add(rig.H.enemies.find((e) => e.champion).elite2);
+  }
+  assert.deepEqual([...seconds].sort(), [ELITE_MOD.HASTED, ELITE_MOD.SHIELDED, ELITE_MOD.SPLITTING].sort());
 });

@@ -15,10 +15,10 @@ export const recordId = (id, tier = 1) => (tier > 1 ? `${id}@${tier}` : id);
  * @returns {import('../shared/contracts.js').MissionDef}  the first tier is the mission itself
  */
 export function atTier(mission, tier, heroLevel) {
-  const { tier: which, above, gold } = tierOf(tier);
+  const { tier: which, above } = tierOf(tier);
   if (which === 1) return mission;
   const level = Math.max(mission.level, heroLevel) + above;
-  const more = (gold * rewardScale(Math.min(MAX_LEVEL, level))) / rewardScale(mission.level); // no enemy pays more than one at the cap
+  const more = rewardScale(Math.min(MAX_LEVEL, level)) / rewardScale(mission.level); // no enemy pays more than one at the cap
   return { ...mission, tier: which, level, stars: mission.stars.map((need) => Math.round((need * more) / 100) * 100) };
 }
 

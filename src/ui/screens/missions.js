@@ -66,13 +66,14 @@ export function missionsTab(camp) {
   function way(save, ids, back) {
     if (!ids) return null;
     const { realm } = host.missions[ids[0]];
+    const top = topTier(save, realm, host.missions);
     return h('button', {
       type: 'button',
       class: `bb-stop bb-way${back ? ' bb-is-back' : ''}`,
       'data-action': 'pick-realm',
       'data-realm': realm,
       onClick: () => { lookAt(save, realm, tier); picked = ids.filter((id) => !shut(save, id)).at(-1) || ids[0]; camp.refresh(); focusFirst(road.querySelector('[aria-pressed="true"]')); },
-    }, h('span', { class: 'bb-stop-name', text: RealmName(realm) }), icon('down'));
+    }, h('span', { class: 'bb-stop-text' }, h('span', { class: 'bb-stop-name', text: RealmName(realm) }), top > 1 ? h('span', { class: 'bb-stop-sub', text: `Tier ${top}` }) : null), icon('down'));
   }
 
   /** The tiers of a realm, once there is more than one to choose from: the whole road goes by it. */

@@ -17,6 +17,8 @@ A single-player slice, playable from title to camp and back, all of it in the lo
 - the Foundry, the third realm: five more, opened by Deepwarren's clapper, against a clockwork household whose guests never
   came. They start slowly and wind themselves up the longer they are about; the Great Escapement keeps the bell at the top of the clock
   tower (`docs/DECISIONS.md`, 121 to 134). It is on `main` at the owner's word, and only bots have played it;
+- three difficulty tiers for every realm: breaking its bell opens the next. Enemies a few levels above whoever is going, who hit harder, more elites with two
+  modifiers each, and better odds of something rare (`docs/decisions-tiers.md`). On branch `claude/difficulty-tiers`; only bots have played them;
 - shrines that bless for 20 seconds, chests that want a key, and two more kinds of trouble: a parish clerk who has the others
   up and hurrying, and a grave robber who takes gold off the ground (`docs/DECISIONS.md`, 96 to 104);
 - keyboard and mouse, touch controls for a phone, and a controller (`src/pad`; `docs/DECISIONS.md`, 105 to 107);
@@ -81,11 +83,8 @@ plan doc's Build briefs tab.
    keys and chests, and shrines (96 to 104), is on `main` at the owner's word, and only a bot has played it. The extra gate
    conditions were left out, and the owner does not want them (134).
    Its fifth batch is Deepwarren (108 to 120) and its sixth the Foundry (121 to 134), each with everything the brief asks for.
-   Next are the fourth realm (Brief 4a) and the difficulty tiers: "Clearing a realm unlocks its next tier: higher enemy level, more elites with two
-   modifiers each, and better rarity odds" (the plan). What they will run into: a mission's level is a number in its file, and everything
-   that scales reads it; the save keeps stars by mission id and nothing by tier; an elite has one modifier (`e.elite` is a name, not a
-   list, in the simulation, on the link and in the pictures); and heroes leave the Foundry at level 24, two above its last mission.
-   For the tiers the level cap has to be settled first: it is 30, and the fourth realm ends at about 27.
+   The difficulty tiers are built too (`docs/decisions-tiers.md`). Next is the fourth realm (Brief 4a), which gets its tiers by itself.
+   The level cap is 30, and the owner has been asked whether it stays: nothing in the tiers depends on the answer.
    As for the fourth realm, `git show --stat` of the commits that added the Foundry says what one is made of: data,
    a boss, figures, a place, a light, lines, a picture for the camp and sounds, nearly all of it rows in tables.
 4. The balance pass, once all the missions and tiers are there: by end game any primary weapon should be a fair choice.
@@ -108,6 +107,14 @@ plan doc's Build briefs tab.
   Burning Glass (which is fire, and this household resists fire). They were hardly ever in danger. It is only long.
 - **A hero who is quick earns fewer stars,** since the score is gold and there is less time to pick it up. One very strong Fletcher finished "Parts and
   Labour" in under five minutes and had to go back to it five times for the star that opened the Belfry.
+
+- **The Deepwarren and Foundry numbers above are for heroes in the Barrowfields' gear.** The stand-in never sold anything, so its stash was full after the first
+  realm and it kept nothing it found later: it went into the Foundry at level 18 in gear of level 7. `tools/measure-campaign.mjs` sells now. Dressed as a person would be, both
+  stand-ins finished 80 of 80 first attempts in the two realms (8 campaigns each), and the weaker one went down once in forty missions. Numbers from before and after this change do not compare.
+- **The tiers are tougher than tier 1 at the same hero level, and still not hard for a grown hero.** Going straight from one tier to the next (16 heroes each): in the Barrowfields the stand-in for a
+  person finished 80 and 79 of 80 first attempts at tiers 2 and 3, the much weaker one 72 of 80 and 71 of 75. In the Foundry, where heroes are 23 to 30, the weaker one finished all 160.
+- **Levels are a weak lever.** Seven levels more on the enemies change next to nothing for a hero in good gear; how hard they hit does (`hits` in `src/data/tiers.js`).
+- **A leeching elite beside a champion heals the champion as well,** by a quarter of all it has. It is in tier 1 too, where it hardly ever happens; at tier 3 it happened in 3 runs of 18.
 
 What follows was measured before there was a Deepwarren, by setting the Barrowfields' Belfry and its enemies to level 30, with level-30 epic gear and every talent point spent. All 44 weapons finish it (264 of 264 runs with each of two bots,
 nobody ever down). They are not equal, and all of it is too easy:
@@ -163,4 +170,5 @@ nobody ever down). They are not equal, and all of it is too easy:
 
 - `CLAUDE.md` links to the private plan doc. Only the owner can open it, but the address is visible here.
 - The co-op connection and the final name are still to decide (see the plan).
-- What a person makes of Deepwarren and of the Foundry, on a phone above all.
+- What a person makes of Deepwarren and of the Foundry, on a phone above all, and of the harder tiers.
+- Whether the level cap stays at 30 (`docs/decisions-tiers.md`, 3).

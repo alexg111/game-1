@@ -7,6 +7,7 @@ import { createRng, hash32 } from '../shared/rng.js';
 import { enemyDamageScale, enemyHealthScale } from '../shared/scaling.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMIES, SPAWNER } from '../data/enemies.js';
+import { tierOf } from '../data/tiers.js';
 import { roofOver } from '../shared/view.js';
 import { createLevel } from './level.js';
 import { createRollingList, createRollingReader } from './rolling.js';
@@ -271,7 +272,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     gifts: createRollingList(T.link.rollWindow), // food shared with the other heroes (sharedFood)
     giftReaders: new Map(), // hero id -> reader of what that hero shares
     totals: { gold: 0, xp: 0, kills: 0, downs: 0, items: [], deathsSeen: 0, hurtBy: { shot: 0, blast: 0 } }, // hurtBy counts hits taken, by source, for tuning
-    enemyDamage: enemyDamageScale(mission.level),
+    enemyDamage: enemyDamageScale(mission.level) * tierOf(mission.tier).hits,
     enemyHealth: enemyHealthScale(mission.level),
     left: false, // this hero abandoned the mission
     over: null, // MISSION_STATE.COMPLETE or FAILED once this side has seen the mission end

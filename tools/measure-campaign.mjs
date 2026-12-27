@@ -1,5 +1,5 @@
 // Plays the realms in order, as a player would: a new save, each mission with whatever the ones before it left the
-// character (levels, the best gear that fits, talents down the first branch), the same mission again after losing it,
+// character (levels, the best gear that fits, talents down the first branch; what is not worn is sold), the same mission again after losing it,
 // and an earlier one of the realm again when its Belfry wants more stars. The merchant is never used. Reports each mission's
 // first attempts: how many were finished, the length, the downs, the level on arrival and the score; what became of its shrines,
 // keys, chests and thieves; and the items found.
@@ -17,7 +17,7 @@ import { TALENT_TREES } from '../src/data/talents.js';
 import { TIERS } from '../src/data/tiers.js';
 import { createDropRoller, rollMissionChest } from '../src/game/drops.js';
 import { itemPower } from '../src/game/items.js';
-import { activeCharacter, applyMissionResult, equip, newSave, rankUpTalent, switchClass } from '../src/game/save.js';
+import { activeCharacter, applyMissionResult, equip, newSave, rankUpTalent, sell, switchClass } from '../src/game/save.js';
 import { computeHeroStats } from '../src/game/stats.js';
 import { atTier, itemLevelAt, recordId } from '../src/game/tiers.js';
 import { firstBell, missionBlocker, recordOf } from '../src/game/unlocks.js';
@@ -34,7 +34,7 @@ const BOTS = {
 const MAX_MINUTES = 20;
 const MAX_TRIES = 6 * MISSION_ORDER.length; // missions in one campaign and tier, replays included
 
-/** Wear the strongest thing that fits in every slot, then spend the talent points down the branches, `first` before the others. */
+/** Wear the strongest thing that fits in every slot, spend the talent points down the branches, `first` before the others, and sell the rest: a full stash keeps out everything that comes after. */
 function dress(save, first) {
   let next = save;
   for (const item of [...save.stash].sort((a, b) => itemPower(a) - itemPower(b))) { // weakest first, so the strongest stays on
@@ -50,6 +50,7 @@ function dress(save, first) {
       for (let r = rankUpTalent(next, talent.id); r.ok; r = rankUpTalent(next, talent.id)) next = r.save;
     }
   }
+  for (const item of next.stash) { const sold = sell(next, item.uid); if (sold.ok) next = sold.save; }
   return next;
 }
 

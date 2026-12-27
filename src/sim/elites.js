@@ -21,10 +21,10 @@ export function rollElite(H, zone) {
   return MODS[Math.floor(H.rng.next() * MODS.length)];
 }
 
-/** The second modifier of an elite that has `mod`: another one, at a tier where they have two. */
-export function rollSecond(H, mod) {
+/** The second modifier of an elite that has `mod`: another one, at a tier where they have two. Never leeching for a champion, who would get a quarter of all that health back with every blow. */
+export function rollSecond(H, mod, champion) {
   if (H.tier.mods < 2) return null;
-  const others = MODS.filter((other) => other !== mod);
+  const others = MODS.filter((other) => other !== mod && !(champion && other === ELITE_MOD.LEECHING));
   return others[Math.floor(H.rng.next() * others.length)];
 }
 

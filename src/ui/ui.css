@@ -371,6 +371,7 @@ button.bb-tile:active { transform: translateY(calc(1 * var(--u))); filter: brigh
 /* the way to the next realm along, at that end of the road */
 .bb-stop.bb-way { flex: 0 0 auto; background: #43343f; color: var(--cream); }
 .bb-way .bb-stop-name { width: min-content; overflow-wrap: normal; }
+.bb-stop.bb-way .bb-stop-sub { color: #e8c877; }
 .bb-stop.bb-way > svg { width: calc(17 * var(--u)); height: calc(17 * var(--u)); transform: rotate(-90deg); }
 .bb-stop.bb-way.bb-is-back { flex-direction: row-reverse; }
 .bb-stop.bb-way.bb-is-back > svg { transform: rotate(90deg); }

@@ -46,10 +46,10 @@ test('tiers: only the level, the stars and the tier itself are different: the pl
 
 test('tiers: the stars cost more, as the gold is worth more', () => {
   for (const id of MISSION_ORDER) {
-    for (const { tier, above, gold } of TIERS.slice(1)) {
+    for (const { tier, above } of TIERS.slice(1)) {
       const base = MISSIONS[id];
       const hard = atTier(base, tier, 20);
-      const more = (gold * rewardScale(Math.min(MAX_LEVEL, Math.max(base.level, 20) + above))) / rewardScale(base.level);
+      const more = rewardScale(Math.min(MAX_LEVEL, Math.max(base.level, 20) + above)) / rewardScale(base.level);
       hard.stars.forEach((need, i) => {
         assert.ok(Math.abs(need - base.stars[i] * more) <= 50, `${id} at ${tier}: ${need}`);
         assert.equal(need % 100, 0, 'in round numbers');

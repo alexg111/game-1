@@ -84,7 +84,7 @@ function spawn(H, type, x, y, opts = {}) {
   };
   const mod = opts.elite || (ROLLS_ELITE.has(e.from) ? rollElite(H, e.zone) : null);
   if (mod) {
-    makeElite(e, mod, opts.elite2 || rollSecond(H, mod), opts.healthMult ? 1 : undefined); // a champion's health comes from its lock, not from the usual five times
+    makeElite(e, mod, opts.elite2 || rollSecond(H, mod, opts.from === 'champion'), opts.healthMult ? 1 : undefined); // a champion's health comes from its lock, not from the usual five times
     H.counters.elites += 1;
   }
   e.net = {
@@ -431,7 +431,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
     dt: 0,
     nextId: 1,
     healthScale: enemyHealthScale(mission.level),
-    damageScale: enemyDamageScale(mission.level),
+    damageScale: enemyDamageScale(mission.level) * tierOf(mission.tier).hits,
     enemies: [],
     byId: new Map(),
     spawners: [],

@@ -142,6 +142,19 @@ the link (`wound`) to be drawn. Pictures, effects, sounds and the narrator's lin
 A mission may have a **roof** (`MissionDef.roof`): so many px above the ground, or above each floor of a tower. `src/shared/view.js`
 (`roofOver`) says where it is, for both sides and the picture. It stops a hero's head and nothing else.
 
+### Tiers
+
+Every mission can be played at three tiers. Tier 1 is the mission as its file has it. What the others change is a table, `src/data/tiers.js`:
+how far above the hero the enemies are, how hard they hit, how often elites come and with how many modifiers, and the odds of each rarity.
+
+- `src/game/tiers.js` makes the mission of a tier: `atTier(mission, tier, heroLevel)` is a copy with another `level`, other `stars` and a `tier`; for the first
+  tier it is the mission itself. Everything that scales reads `mission.level` as before, and only what the level does not say asks `tierOf(mission.tier)`.
+- A new realm has its tiers by itself: nothing about them is written in a mission's file.
+- What is open is worked out in `unlocks.js`, like everything else about unlocking: a tier opens when the realm's bell has been broken at the one before.
+- A save keeps stars and best score by `recordId(id, tier)`: the mission's id for the first tier, `barrowfields-1@2` for the next. No new save version: older saves and
+  codes are read as they are, and an older build keeps what it does not know.
+- An elite's second modifier is `elite2`, beside `elite`. Ask with `hasMod(e, mod)` (`src/sim/elites.js`), on either side, never by comparing `e.elite`.
+
 ### How the page fits together (`src/main.js`)
 
 `main.js` owns the save and the flow: title, camp, mission, results, camp.
@@ -149,7 +162,8 @@ A mission may have a **roof** (`MissionDef.roof`): so many px above the ground, 
 ```js
 loadSave(localStorage)                                   // src/game/save.js: { save, status }
 computeHeroStats(activeCharacter(save), save)            // src/game/stats.js: HeroStats for the session
-createDropRoller({ missionLevel, classId })              // src/game/drops.js: per-hero loot
+atTier(missions[id], tier, character.level)              // src/game/tiers.js: the mission as it is at a tier
+createDropRoller({ missionLevel, classId, tier, itemLevel }) // src/game/drops.js: per-hero loot
 applyMissionResult(save, result, rollMissionChest(...))  // banks gold, XP, items and stars; restocks the merchant
 createUi(root, host)                                     // src/ui/ui.js: showTitle, showCamp, showLoading, showResults, showPause, hide
 renderer.prepare(mission, onProgress, hero)              // src/render/renderer.js: paints the mission's art behind the loading card
@@ -228,7 +242,7 @@ node test/e2e/ui-camp.mjs         # the camp screens: screenshots and click-thro
 node test/e2e/touch.mjs           # the touch controls on two sizes of phone, and handing over to keyboard and mouse
 node test/e2e/pad.mjs             # a controller: title to fight and back, every control in the camp within reach, handing over to keyboard and mouse
 node test/e2e/sound.mjs           # sound: every effect and a whole mission by numbers, mute, volume, going out of sight
-node tools/measure-campaign.mjs   # the realms played in order by a stand-in for a person: completion, length, downs, scores. Takes [seeds] [strict|weak] [classes, or class:branch, with commas] [last mission]
+node tools/measure-campaign.mjs   # the realms played in order by a stand-in for a person: completion, length, downs, scores. Takes [seeds] [strict|weak] [classes, or class:branch, with commas] [last mission] [tiers]
 node tools/measure-weapons.mjs    # every primary weapon by itself, plain, played by the stand-in. Takes [seeds] [missions: 1,3,5] [a class, family or base, with commas] [strict|weak]
 node tools/measure-legendaries.mjs # what each legendary's power changes in one mission. Takes [seeds] [mission] [ids, with commas]
 node tools/serve.js 8080          # static server for the browser build and Playwright
