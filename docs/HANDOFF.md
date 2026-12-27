@@ -13,8 +13,7 @@ A single-player slice, playable from title to camp and back, all of it in the lo
   open in order, and the tower wants 8 stars from the others;
 - Deepwarren, the second realm: five more missions, opened by the clapper of the Barrowfields' bell. The Warren-folk climb the
   walls, come along the roof and drop, and bring twice the thieves; the Pit Boss keeps the bell at the top of the shaft
-  (`docs/DECISIONS.md`, 108 to 120). It is on the branch `claude/deepwarren` until the owner says to merge it, and only bots have
-  played it;
+  (`docs/DECISIONS.md`, 108 to 120). It is on `main` at the owner's word, and only bots have played it;
 - shrines that bless for 20 seconds, chests that want a key, and two more kinds of trouble: a parish clerk who has the others
   up and hurrying, and a grave robber who takes gold off the ground (`docs/DECISIONS.md`, 96 to 104);
 - keyboard and mouse, touch controls for a phone, and a controller (`src/pad`; `docs/DECISIONS.md`, 105 to 107);
@@ -144,4 +143,4 @@ nobody ever down). They are not equal, and all of it is too easy:
 - `CLAUDE.md` links to the private plan doc. Only the owner can open it, but the address is visible here.
 - The co-op connection and the final name are still to decide (see the plan).
 - Whether there should be more ways for a gate to open, and which (`docs/DECISIONS.md`, 103 and 119).
-- Whether Deepwarren goes on the public page (merge `claude/deepwarren` into `main`), and what a person makes of it.
+- What a person makes of Deepwarren, on a phone above all.
