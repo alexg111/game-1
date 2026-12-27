@@ -12,6 +12,8 @@ with Canvas 2D, once, into sprites; the game then only copies sprites.
 - `g.light(name)` switches kits and drops every sprite, because a sprite is baked under a light. Never keep a kit in
   a module variable.
 - A new hour is a new entry in `LIGHTS` and in `LIGHT`. Nothing else should need to know.
+- Underground there are two more, lamps and lamps under a hole in the roof (`lamplight`, `skylight`). They carry a `cave` (the rock,
+  the lamps, what glows), and whatever is painted differently down there asks for `K.level.cave`: no grass, planks for turf.
 - The dawn is painted for the minute the sun comes up. Its `night` (a second sky, and a colour multiplied into the
   picture in `art/air.js`) lies over that and thins as a holdout's clock runs down: `dayOf` in `renderer.js`. So one
   set of sprites serves the whole night.
@@ -29,10 +31,12 @@ with Canvas 2D, once, into sprites; the game then only copies sprites.
 | Part of the picture | Files in `src/render` |
 | --- | --- |
 | Sky, clouds, moon, hills, mist | `backdrop.js`; the vignette and the light in the air: `art/air.js` |
-| Ground, ledges, walls, gates, tower, scenery | `world.js` with `art/ground.js`, `art/props.js`, `art/yard.js` |
-| Graves | `spawners.js` |
+| Ground, ledges, walls, gates, tower, scenery | `world.js` with `art/ground.js`, `art/props.js`, `art/yard.js`; the inside of a tower: `tower.js` with `art/belfry.js` |
+| Deepwarren | the caves behind it: `cavern.js`; ground, roof, luggage, the shaft and the works bell: `art/cave.js`, placed by `world.js` and `tower.js` (`PLACES`, `TOWERS`) |
+| Graves, tunnel mouths | `spawners.js`, `art/tunnel.js` |
 | Chests, shrines, the light round a blessed hero | `fixtures.js` with `art/shrine.js` |
 | The dead | `enemy-art.js` (poses), `enemies.js` (drawing), `art/skeleton.js`, `parish.js` (what the clerk and the robber wear over the same bones), `knight.js`, `crow.js`, `burster.js`, `marks.js` |
+| The Warren-folk | `warren-art.js` (poses; `ARTS` in `enemy-art.js` picks by faction), `enemies.js` (drawing), `art/gob.js` (the body they share, hats, tools), `warren.js` (the boiler and the bat), `mover.js`, `pitboss.js` |
 | Heroes and what they hold | `heroes.js`, `portrait.js`, `art/rig.js`, `art/poses.js` and a file per class |
 | Shots | `projectiles.js`, `weapon-art.js` |
 | Pickups, burning ground, effects | `pickups.js`, `areas.js`, `fx.js`, `particles.js`, `bits.js` |
@@ -93,6 +97,11 @@ on the game's address draws any mission at the blue hour.
    out pixel by pixel instead (`backdrop.js`, `art/air.js`).
 5. **Stretching a picture every frame is slow without a graphics card.** Bake at the size drawn, or enlarge once
    (`enlarge` in `sprites.js`).
-6. **Reading the live canvas back, or drawing it onto itself, is very slow.** Two effects tried it and were rebuilt.
-7. **The gallery test fails on any request off localhost**, so it runs without the web fonts.
-8. **`Math.random` and the clock have no place in a painter**: the same scene must give the same pixels.
+6. **Pieces that fade into each other are baked one by one.** The ground and the roof are laid in tiles whose left edge is rubbed
+   out over the last one (`art/ground.js`). Painted straight onto a picture, that rubs out what is behind them too.
+7. **Reading the live canvas back, or drawing it onto itself, is very slow.** Two effects tried it and were rebuilt.
+8. **The gallery test fails on any request off localhost**, so it runs without the web fonts.
+9. **`Math.random` and the clock have no place in a painter**: the same scene must give the same pixels.
+10. **The pictures of one frame add up.** Somewhere above 35 MB of them the browser stops in the middle of a frame to copy what it has,
+    which shows as a slow frame with nothing new painted in it. The caves' backdrop is laid in narrow tiles, and starts below the
+    roof that hides it, for that reason. The gallery check times a crowd above ground and one below.

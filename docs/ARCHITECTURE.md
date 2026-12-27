@@ -92,8 +92,8 @@ A default `dropRoller` (gold, XP and food only) lives in `src/sim` so the simula
 ### Missions as data
 
 A mission is one file in `src/data/missions`, built from the pieces in `terrain.js`, and listed in `index.js` in the
-order it opens. `src/game/unlocks.js` works out what is open from the missions a save has finished, so nothing about
-unlocking, or about the clapper a broken bell yields, is stored in the save. The typedefs are `MissionDef`, `ZoneLock`
+order it opens, a realm at a time (`REALMS`). `src/game/unlocks.js` works out what is open from the missions a save has finished,
+so nothing about unlocking, or about the clapper a broken bell yields and the realm it opens, is stored in the save. The typedefs are `MissionDef`, `ZoneLock`
 and `ZonePhase` in `src/shared/contracts.js`. What the types of mission use:
 
 - **March**: zones from left to right, a gate at the end of each, a bell to walk to (`end`).
@@ -101,14 +101,25 @@ and `ZonePhase` in `src/shared/contracts.js`. What the types of mission use:
   lies down. `phases` change the mix, the Tolls and the beats at set seconds, and a grave with a `phase` opens with it.
 - **Belfry**: zones stacked upward. Each has a `floor` (the y it is fought on) and a `hatch` (the y of the floor above),
   which is a ceiling to heroes until the lock is met. Encounters start when a hero sets foot on the floor. An enemy a
-  storey below every hero is forgotten, so that it does not take up room in the crowd. The last champion's `phases` go
+  storey below every hero is forgotten, so that it does not take up room in the crowd; how high a storey is, the floors say. The last champion's `phases` go
   by the share of health left (`below`), and the last lock is `bell`: a spawner that hangs, sends nobody out and cracks.
 
 Any mission may list `shrines` and `chests` ({ x, y }, standing on something). `test/sim-missions.test.js` has the rules: a chest only
 after an encounter elites come to, nothing within reach of anything else.
 
-The Sexton is an enemy like the others (`src/data/enemies.js`) with his behaviour in `src/sim/sexton.js`. He is sent over
-the link like any enemy; his phase is not, because both sides can read it off his health.
+The Sexton and the Pit Boss are enemies like the others (`src/data/enemies.js`) with their behaviour in `src/sim/sexton.js` and
+`pitboss.js`. They are sent over the link like any enemy; their phase is not, because both sides can read it off their health.
+
+### Factions
+
+A mission names its `faction`, and `FACTIONS` in `src/data/enemies.js` says everything that is different about it: what it is weak
+to, what its shooters loose (`shot`), what it comes out of (`spawners`: 'graves', 'tunnels'), what each trade is called, and its
+twist as numbers. The behaviours read those numbers and never the faction's name: `piles` for the Risen, `climbs` for the
+Warren-folk, whose going up walls and along the roof is in `src/sim/enemy-ai.js`. Pictures, effects, sounds and the narrator's
+lines go by the faction as well: `ARTS` in `src/render/enemy-art.js`, `INSTEAD` in `src/audio/sounds.js`, tables in `hud.js`.
+
+A mission may have a **roof** (`MissionDef.roof`): so many px above the ground, or above each floor of a tower. `src/shared/view.js`
+(`roofOver`) says where it is, for both sides and the picture. It stops a hero's head and nothing else.
 
 ### How the page fits together (`src/main.js`)
 
@@ -121,7 +132,7 @@ createDropRoller({ missionLevel, classId })              // src/game/drops.js: p
 applyMissionResult(save, result, rollMissionChest(...))  // banks gold, XP, items and stars; restocks the merchant
 createUi(root, host)                                     // src/ui/ui.js: showTitle, showCamp, showLoading, showResults, showPause, hide
 renderer.prepare(mission, onProgress, hero)              // src/render/renderer.js: paints the mission's art behind the loading card
-createSound()                                            // src/audio/player.js: .react(view.events, across) every frame, .set(soundOf(save)), .tap() on every tap and key, .away(hidden)
+createSound()                                            // src/audio/player.js: .react(view.events, across, faction) every frame, .set(soundOf(save)), .tap() on every tap and key, .away(hidden)
 ```
 
 The camp never changes the save itself: it calls the pure actions in `src/game/save.js` and hands the new save
@@ -170,6 +181,9 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Chest | a key from 1 elite in 4; 2 or 3 items, one of them rare or better |
 | Brute | 200 health, 70 px/s, 0.8 s wind-up then a 520 px/s charge, 30 damage and knockback |
 | Risen twist | 20% of rushers leave a bone pile that reassembles after 2.5 s unless hit again, burned or blasted; the second death gives no reward |
+| Warren-folk twist | up any wall in the way at 260 px/s; 40% of the rushers from the sides come along the roof, hang 0.5 s over a mark, and drop; no swing for 0.4 s after |
+| The Pit Boss | 1000 health before the mission's sixfold; a prop, 22 damage after 0.8 s; a cart, 14, at 430 px/s, to the wall and back; from two thirds a drop from the roof, 22 over 120 px after a mark of 0.85 s; from one third a whistle for 3 more |
+| Roof | 470 px above the ground; in Deepwarren's shaft, 480 above each floor |
 | Spawner | 400 health, three stages by thirds, one enemy every 3 / 4.5 / 6.5 s, never more than 12 of its own alive |
 | Crowd cap | 20 alive for one hero, +10 per extra hero |
 | Director | Build 25 s, Toll (a wave from both sides), Breather 10 s with food; each cycle's Build is 15% shorter, floor 10 s |
@@ -186,7 +200,7 @@ node test/e2e/render-gallery.mjs  # every piece of art and the HUD, as screensho
 node test/e2e/ui-camp.mjs         # the camp screens: screenshots and click-through checks
 node test/e2e/touch.mjs           # the touch controls on two sizes of phone, and handing over to keyboard and mouse
 node test/e2e/sound.mjs           # sound: every effect and a whole mission by numbers, mute, volume, going out of sight
-node tools/measure-campaign.mjs   # the realm played in order by a stand-in for a person: completion, length, downs, scores. Takes [seeds] [strict|weak] [classes, or class:branch, with commas]
+node tools/measure-campaign.mjs   # the realms played in order by a stand-in for a person: completion, length, downs, scores. Takes [seeds] [strict|weak] [classes, or class:branch, with commas] [last mission]
 node tools/measure-weapons.mjs    # every primary weapon by itself, plain, played by the stand-in. Takes [seeds] [missions: 1,3,5] [a class, family or base, with commas] [strict|weak]
 node tools/measure-legendaries.mjs # what each legendary's power changes in one mission. Takes [seeds] [mission] [ids, with commas]
 node tools/serve.js 8080          # static server for the browser build and Playwright

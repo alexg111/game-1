@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MISSIONS } from '../../src/data/missions/index.js';
 import { newSave, switchClass } from '../../src/game/save.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -213,13 +214,16 @@ async function phone(name, width, height) {
   check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
 }
 
-/** The Belfry is the one mission that goes up: a thumb has to be able to climb it, with a hero who has no air jump. */
-async function tower() {
-  const t = await open('tower', { viewport: { width: 750, height: 340 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 'reaver');
+/**
+ * A Belfry goes up: a thumb has to be able to climb it, with a hero who has no air jump. `route` is the way up its first floor:
+ * where to stand and how far to lean, ledge by ledge.
+ */
+async function tower(name, id, route) {
+  const t = await open(name, { viewport: { width: 750, height: 340 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 'reaver');
   const { page, check, fingers, hero } = t;
   await page.touchscreen.tap(300, 200); // fingers are what is being used
-  await page.evaluate(async () => {
-    await window.__bb.startMission('barrowfields-5');
+  await page.evaluate(async (mission) => {
+    await window.__bb.startMission(mission);
     const { horde } = window.__bb.run.session; // only the climb is being tested: nobody else about, and the first hatch open
     horde.setSpawning(false);
     for (const s of horde.debug.spawners) if (s.zone === 0) horde.hurt(s.id, 1e9);
@@ -228,19 +232,20 @@ async function tower() {
     const step = session.step.bind(session);
     window.__left = 0;
     session.step = (inputs, dt) => { if (window.__left > 0) { window.__left--; step(inputs, dt); } };
-  });
+  }, id);
   const stick = [100, 250];
   /** So much of the game's own time, and no more: a scripted finger is slow to react, the more so on a busy machine. */
   const play = async (ms) => { await page.evaluate((n) => { window.__left = n; }, Math.ceil(ms * 0.06)); await page.waitForFunction(() => window.__left === 0, null, { timeout: 60000, polling: 16 }); };
   const lean = async (dx, dy, ms) => { await fingers('touchStart', [1, ...stick]); await fingers('touchMove', [1, stick[0] + dx, stick[1] + dy]); await play(ms); await fingers('touchEnd'); };
   const walkTo = async (x) => { for (let i = 0; i < 60; i++) { const off = x - (await hero()).x; if (Math.abs(off) < 22) return; await lean(off > 0 ? 40 : -40, 0, Math.min(400, Math.abs(off) * 2.4)); await play(100); } };
-  for (const [x, dx] of [[290, 0], [410, 45], [745, 45], [830, -45], [610, 0]]) { // the ledges of the first floor, from the ground up
+  const [, next] = MISSIONS[id].zones;
+  for (const [x, dx] of route) {
     const from = (await hero()).y;
     for (let tries = 0; tries < 4 && (await hero()).y > from - 60; tries++) { await walkTo(x); await lean(dx, -55, 480); await play(500); }
   }
-  check((await hero()).y === 0, `a thumb climbs a whole floor (to ${Math.round((await hero()).y)})`);
+  check((await hero()).y === next.floor, `a thumb climbs a whole floor (to ${Math.round((await hero()).y)})`);
   await t.shot('climbed');
-  check(await page.evaluate(() => window.__bb.view.hud.objective.timeLeft < 110), 'and that floor begins');
+  check(await page.evaluate((all) => window.__bb.view.hud.objective.timeLeft < all, next.lock.seconds), 'and that floor begins');
   check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
 }
 
@@ -384,8 +389,8 @@ async function everything() {
 }
 
 try {
-  await Promise.all([phone('phone', 750, 340), phone('short phone', 667, 280), everything(), tower(), shield()]);
-  await Promise.all([using('using', 750, 340), using('using, short', 667, 280)]);
+  await Promise.all([phone('phone', 750, 340), phone('short phone', 667, 280), everything(), tower('tower', 'barrowfields-5', [[290, 0], [410, 45], [745, 45], [830, -45], [610, 0]]), shield()]);
+  await Promise.all([using('using', 750, 340), using('using, short', 667, 280), tower('shaft', 'deepwarren-5', [[240, 0], [350, 45], [710, 45], [950, 0]])]);
 } catch (e) {
   failures.push(e.message);
   console.error(e);

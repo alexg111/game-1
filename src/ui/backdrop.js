@@ -17,7 +17,7 @@ import { mix, rgb, rgba, lighten } from '../render/art/color.js';
 import { clamp, fbm, rng, smooth, vnoise } from '../render/art/rand.js';
 import { kitFor } from '../render/art/style.js';
 import { skeleton } from '../render/art/skeleton.js';
-import { paintRock } from '../render/cavern.js';
+import { TILE as ROCK, paintRock } from '../render/cavern.js';
 import { bake, castShadow, makeCanvas } from '../render/sprites.js';
 import { MOB, WARREN, WARREN_ART } from '../render/warren-art.js';
 
@@ -429,7 +429,7 @@ function deepJobs(ctx, light) {
   const stand = (x, k, box, draw, foot) => () => place(ctx, K, PW / 2 + x, FLOOR, PK * k, box, 0, draw, foot);
   const folk = (x, which, frame, left = true) => { const art = WARREN_ART[which]; const [x0, y0, x1, y1] = art.box; return stand(x, 1, left ? art.box : [-x1, y0, -x0, y1], (c) => { if (!left) c.scale(-1, 1); art.draw(c, frame, 0, kit); }, 14); };
   const caves = [];
-  for (let li = 0; li < 3; li++) for (let i = 0; i * 640 * far < PW; i++) caves.push(() => { ctx.save(); ctx.beginPath(); ctx.rect(i * 640 * far, 0, 640 * far + 1, PH); ctx.clip(); ctx.scale(far, far); ctx.translate(0, -36); paintRock(ctx, kit, li, 63, i); ctx.restore(); });
+  for (let li = 0; li < 3; li++) for (let i = 0; i * ROCK * far < PW; i++) caves.push(() => { ctx.save(); ctx.beginPath(); ctx.rect(i * ROCK * far, 0, ROCK * far + 1, PH); ctx.clip(); ctx.scale(far, far); ctx.translate(0, -36); paintRock(ctx, kit, li, 63, i); ctx.restore(); });
   /** Pieces of the ground or the roof, end to end: each fades in over the one before it (art/ground.js), so each is baked by itself. */
   const along = (T, y, draw) => { const all = []; for (let i = 0; i * T.step * PK < PW; i++) all.push(() => place(ctx, K, i * T.step * PK, y, PK, [-T.seam, -T.up, T.step, T.down], 0, (c) => draw(c, K, i % T.kinds))); return all; };
   const [run, climb] = [MOB.RUN, MOB.CLIMB];

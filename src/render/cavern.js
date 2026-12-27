@@ -8,13 +8,14 @@ import { isTower, ZOOM } from './camera.js';
 import { makeCanvas } from './sprites.js';
 import { TAU } from './shapes.js';
 import { num } from './util.js';
-import { darken, mix, rgba } from './art/color.js';
+import { mix, rgba } from './art/color.js';
 import { glow } from './art/paint.js';
 import { fbm, hash, rng } from './art/rand.js';
 import { pattern } from './art/tex.js';
 
-const TILE = 640;
+export const TILE = 400; // view pixels to a tile
 const MIST_DRIFT = 5; // px/s
+const TOP = 34; // where a tile starts, in view pixels: the rock overhead (world.js) hides whatever would be above that, however far the view rises
 /** From the farthest to the nearest: how fast it goes by, where its floor and its roof are on the screen, and how rough they are. */
 const LAYERS = [
   { par: 0.1, floor: 470, roof: 120, rough: 70 },
@@ -116,13 +117,12 @@ function bridge(c, x0, x1, y, dark, lit, r, s, K) {
 export function createCavern() {
   const seedOf = (mission) => num(mission && mission.decor && mission.decor.seed, 1) | 0;
   const cached = (g, key, make) => { let v = g.cache.get(key); if (!v) { v = make(); g.cache.set(key, v); } return v; };
-  const TOP = 80; // how far above the view a tile goes, for when it rises
   const tile = (g, li, seed, i) => cached(g, `cv|${li}|${seed}|${i}`, () => {
     const D = Math.min(g.S, 1.5);
     const w = Math.round(TILE * D);
-    const img = makeCanvas(w + 2, (FLOOR + TOP) * D);
+    const img = makeCanvas(w + 2, (FLOOR - TOP) * D);
     const c = img.getContext('2d');
-    c.setTransform(w / TILE, 0, 0, D, 1 - i * w, TOP * D);
+    c.setTransform(w / TILE, 0, 0, D, 1 - i * w, -TOP * D);
     paintRock(c, g.kit, li, seed, i);
     return img;
   });
@@ -157,10 +157,9 @@ export function createCavern() {
           const img = tile(g, li, seed, i);
           const x = Math.round((i * TILE - off) * S);
           const w = Math.round(((i + 1) * TILE - off) * S) - x;
-          ctx.drawImage(img, 1, 0, img.width - 2, img.height, g.ox + x, g.oy - Math.round(TOP * S), w, (FLOOR + TOP) * S);
+          ctx.drawImage(img, 1, 0, img.width - 2, img.height, g.ox + x, g.oy + Math.round(TOP * S), w, (FLOOR - TOP) * S);
         }
       });
-      if (sink(2) > 0) { ctx.fillStyle = darken(cave.back, 0.2); ctx.fillRect(0, 0, ctx.canvas.width, Math.max(0, lby + (sink(2) - TOP) * S)); }
       const off = camera.x * 0.6 + g.t * MIST_DRIFT;
       const img = mist(g);
       for (let x = -(((off % MIST_W) + MIST_W) % MIST_W); x < VIEW_W; x += MIST_W) ctx.drawImage(img, lbx + Math.round(x * S), lby + Math.round(MIST_Y * S), Math.round(MIST_W * S), Math.round((FLOOR - MIST_Y) * S));

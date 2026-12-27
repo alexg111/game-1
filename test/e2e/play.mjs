@@ -8,7 +8,7 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { createRequire } from 'node:module';
-import { MISSIONS, MISSION_ORDER } from '../../src/data/missions/index.js';
+import { MISSIONS, MISSION_ORDER, REALMS } from '../../src/data/missions/index.js';
 import { generateItem } from '../../src/game/items.js';
 import { applyMissionResult, equip, newSave, switchClass } from '../../src/game/save.js';
 import { createRng } from '../../src/shared/rng.js';
@@ -146,8 +146,8 @@ try {
     }
     await page.close();
 
-    // 4. The rest of the realm, side by side.
-    await Promise.all(MISSION_ORDER.slice(1).map(async (id) => {
+    // 4. The rest of them, a realm at a time and side by side within it.
+    for (const realm of REALMS) await Promise.all(MISSION_ORDER.slice(1).filter((id) => MISSIONS[id].realm === realm.id).map(async (id) => {
       const other = await newPage();
       await other.addInitScript(([key, save]) => localStorage.setItem(key, save), [SAVE_KEY, JSON.stringify(savedAt(id))]);
       await other.goto(url(`?bot=1&speed=${speed}&seed=2&class=${classId}&mission=${id}`));

@@ -1,6 +1,6 @@
 # Handoff: where the work stands
 
-Written on 26 December 2026 for whoever continues, human or model. The public page is https://alexg111.github.io/game-1/,
+Written on 27 December 2026 for whoever continues, human or model. The public page is https://alexg111.github.io/game-1/,
 served by GitHub Pages from `main`. Read `CLAUDE.md` first, then this file. For anything visual, read
 `docs/art/README.md` (the look) and `docs/art/HOW.md` (how it is made). Private links (the plan doc, the playable
 preview, the design canvas) are not in this repository: they are in the plan doc's Build briefs tab, under "Handoff".
@@ -11,6 +11,10 @@ A single-player slice, playable from title to camp and back, all of it in the lo
 
 - the Barrowfields: three Marches, a Vigil held until dawn, and a bell tower to climb with the Sexton at the top. They
   open in order, and the tower wants 8 stars from the others;
+- Deepwarren, the second realm: five more missions, opened by the clapper of the Barrowfields' bell. The Warren-folk climb the
+  walls, come along the roof and drop, and bring twice the thieves; the Pit Boss keeps the bell at the top of the shaft
+  (`docs/DECISIONS.md`, 105 to 117). It is on the branch `claude/deepwarren` until the owner says to merge it, and only bots have
+  played it;
 - shrines that bless for 20 seconds, chests that want a key, and two more kinds of trouble: a parish clerk who has the others
   up and hurrying, and a grave robber who takes gold off the ground (`docs/DECISIONS.md`, 96 to 104);
 - sound effects made by code (`src/audio`), with mute and volume in the camp and on the pause screen;
@@ -24,7 +28,7 @@ A single-player slice, playable from title to camp and back, all of it in the lo
 - saves in the browser, with export and import codes.
 
 All art is painted by code when a mission loads, under a light the mission chooses (`decor.light`: a low afternoon sun,
-the blue hour, or a night that turns into morning).
+the blue hour, a night that turns into morning, and lamplight underground).
 
 ## What the owner has decided most recently (their words)
 
@@ -65,16 +69,27 @@ plan doc's Build briefs tab.
    (61 to 75), and has been measured, looked at and tested, but not played by a person. Its fourth batch, the Support and the Thief,
    keys and chests, and shrines (96 to 104), is on `main` at the owner's word, and only a bot has played it. The extra gate
    conditions were left out: the owner has been asked twice whether they want them and has not said yet (103).
-   Next is Deepwarren. What it needs from this batch: names in `FACTIONS` (`src/data/enemies.js`), painters for its clerk and its
-   thief (`src/render/enemy-art.js` picks by kind today, not yet by faction), and a line in `CHEER_LINES` (`src/render/hud.js`).
-   Then the Foundry and the difficulty tiers, in the brief's order.
+   Its fifth batch is Deepwarren (105 to 117), with everything the brief asks for but those extra gate conditions, which the
+   owner has now been asked about a third time (116).
+   Next is the Foundry, then the difficulty tiers, in the brief's order. What a third realm needs, now that there has been a second:
+   a row in `REALMS` and five missions (`src/data/missions`); a faction in `FACTIONS` with its twist as numbers; its boss in
+   `src/sim`; its figures in `ARTS` (`src/render/enemy-art.js`), its places in `PLACES` (`world.js`) and `TOWERS` (`tower.js`), a light;
+   its lines in `src/render/hud.js` (`CHEER_LINES`, `ARRIVAL_LINES`, `BOSS_LINES`, `HATCH_LINES`, and `GATE_LINES` for whatever it comes out
+   of) and in `src/ui/words.js` (`LOADING`); its picture in `src/ui/backdrop.js`; and its sounds in `INSTEAD` (`src/audio/sounds.js`).
 4. The balance pass, once all the missions and tiers are there: by end game any primary weapon should be a fair choice.
 5. After v1: the co-op connection decision, then online co-op (Brief 5).
 
 ## For the balance pass
 
-The missions end at level 8 and heroes at 30, so what follows was measured by setting the Belfry and its enemies to level
-30, with level-30 epic gear and every talent point spent. All 44 weapons finish it (264 of 264 runs with each of two bots,
+- **Deepwarren is as easy as the Barrowfields for a hero who comes to it with their loot.** The stand-in for a person finished 80 of
+  80 first attempts and hardly ever went down; the much weaker one 78 of 80. It lost both in the last encounter of the
+  third mission, against the Landlord.
+- **In plain gear of its own level it is a fair fight:** 34 of 40 first attempts, and only 3 of 8 at the Belfry (two of the five losses are the
+  bot stuck beside the bell with a hand axe).
+- **The Pit Boss hits a hero less than once a fight.** His marks are generous, as the Sexton's are.
+- **Heroes run ahead of the missions:** they arrive a level or two above each, and leave the realm at 18, where the plan has 15.
+
+What follows was measured before there was a Deepwarren, by setting the Barrowfields' Belfry and its enemies to level 30, with level-30 epic gear and every talent point spent. All 44 weapons finish it (264 of 264 runs with each of two bots,
 nobody ever down). They are not equal, and all of it is too easy:
 
 - **A finished hero outgrows the enemies.** Enemy health follows item level and a little Might (`src/shared/scaling.js`);
@@ -95,12 +110,14 @@ nobody ever down). They are not equal, and all of it is too easy:
 - A hero knocked flat has slightly tangled limbs up close.
 - The champion's walk is about seven poses a second.
 - The first mission of a visit takes a few seconds to paint (about 3 on a slow machine without a graphics card).
+- The results screen is cramped on a phone held sideways: "Downed" breaks in two, and the buttons cover the line about a new level.
 - On a very dense screen without a graphics card the game draws slowly; at ordinary density it holds 60 frames a second.
 
 ## How to work here
 
 - Run before every push: `npm test`, `node test/e2e/play.mjs`, `node test/e2e/ui-camp.mjs`, `node test/e2e/touch.mjs`,
   `node test/e2e/sound.mjs`, `node test/e2e/render-gallery.mjs`. Commit only what passes. Run the gallery on its own: it measures draw time.
+  `ui-camp.mjs` takes `--only shots` and `--only flows`, which can run side by side.
 - Keep to the module lanes in `docs/ARCHITECTURE.md`. `src/shared/contracts.js` changes deliberately.
 - This repository is public. Nothing private goes in it: no personal details, no private links, no local paths.
 - Everything a player sees is original. Another game may be a reference for how real or how gritty something
@@ -123,4 +140,5 @@ nobody ever down). They are not equal, and all of it is too easy:
 
 - `CLAUDE.md` links to the private plan doc. Only the owner can open it, but the address is visible here.
 - The co-op connection and the final name are still to decide (see the plan).
-- Whether there should be more ways for a gate to open, and which (`docs/DECISIONS.md`, 103).
+- Whether there should be more ways for a gate to open, and which (`docs/DECISIONS.md`, 103 and 116).
+- Whether Deepwarren goes on the public page (merge `claude/deepwarren` into `main`), and what a person makes of it.
