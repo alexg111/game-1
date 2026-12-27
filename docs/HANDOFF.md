@@ -176,6 +176,7 @@ nobody ever down). They are not equal, and all of it is too easy:
 ## Waiting on the owner
 
 - `CLAUDE.md` links to the private plan doc. Only the owner can open it, but the address is visible here.
-- The relay for playing together: it needs their Cloudflare account (`relay/README.md`). After that, a mission with a friend on another network.
+- The relay for playing together, which goes into their Cloudflare account. A session can put it there once they have connected Cloudflare among their
+  connectors on claude.ai; by hand it is one command (`relay/README.md`). After that, a mission with a friend on another network.
 - The final name is still to decide (see the plan).
 - What a person makes of Deepwarren and of the Foundry, on a phone above all.
