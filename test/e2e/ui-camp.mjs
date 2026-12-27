@@ -623,7 +623,7 @@ try {
       assert.equal(await page.evaluate(() => document.activeElement.dataset.tier), '2', 'the keyboard stays where it was');
       assert.equal(await page.locator('[data-action="start-mission"]').getAttribute('data-mission'), 'barrowfields-1', 'and so does the mission');
       assert.equal(await starsOf('barrowfields-2'), '3 of 3 stars', 'the stars are those of the tier');
-      assert.match(await mission.textContent(), /Tier 2 · Level 17.*Tier 2: enemies three levels above whoever is going, who hit half as hard again\. Twice as many elites, with two modifiers each/s);
+      assert.match(await mission.textContent(), /Tier 2 · Level 17.*Tier 2: enemies three levels above whoever is going, who hit 1\.3 times as hard\. Twice as many elites, with two modifiers each/s);
       assert.match(await mission.textContent(), /Best score 14,250/);
       await press(page, '[data-action="pick-tier"][data-tier="3"]');
       assert.match(await toastText(page), /Opens once the bell of the Barrowfields is broken at tier 2/);

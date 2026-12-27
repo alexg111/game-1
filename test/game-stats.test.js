@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import { ELEMENT, SLOT } from '../src/shared/contracts.js';
 import { createRng } from '../src/shared/rng.js';
 import { weaponReach } from '../src/shared/math.js';
-import { enemyHealthScale, itemScale } from '../src/shared/scaling.js';
-import { CLASSES } from '../src/data/classes.js';
+import { enemyDamageScale, enemyHealthScale, itemScale } from '../src/shared/scaling.js';
+import { CLASSES, CLASS_IDS } from '../src/data/classes.js';
 import { BASES, BASE_BY_ID } from '../src/data/items.js';
 import { AFFIX_BY_ID } from '../src/data/affixes.js';
 import { LEGENDARIES } from '../src/data/legendaries.js';
@@ -595,6 +595,23 @@ test('stats: a projectile more is worth the same on every weapon, however many i
   for (const [classId, id] of [['reaver', 'greataxe'], ['hexer', 'glowwormjar']]) { // the one hits harder by itself, the other stands about in greater numbers
     const [one, two] = [[], more].map((affixes) => statsWith(classId, 20, [item(id, 20, affixes)]).primary);
     assert.equal(two.damage, one.damage, id);
+  }
+});
+
+test('stats: enemies hit harder as gear gets better, so that nobody in rare gear of their level stands more of their blows later on than early on', () => {
+  const stands = (level) => CLASS_IDS.reduce((sum, classId) => {
+    let all = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const rng = createRng(seed * 31 + level);
+      const stash = ['primary', 'heavy', 'helm', 'armor', 'boots', 'cloak', 'trinket1', 'trinket2'].map((slot) => ({ ...generateItem({ ilvl: level, classId, rng, slot, rarity: 2 }), uid: slot }));
+      const stats = computeHeroStats({ classId, level, xp: 0, talents: {}, equipped: Object.fromEntries(stash.map((i) => [i.uid, i.uid])) }, { stash });
+      all += stats.maxHealth / (1 - stats.damageReduction) / enemyDamageScale(level);
+    }
+    return sum + all;
+  }, 0);
+  for (const level of [10, 15, 20, 25, 30]) {
+    const share = stands(level) / stands(5);
+    assert.ok(share > 0.45 && share < 1.05, `level ${level}: ${share.toFixed(2)} times as many as at level 5`); // before any talents
   }
 });
 

@@ -433,7 +433,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
     dt: 0,
     nextId: 1,
     healthScale: enemyHealthScale(mission.level),
-    damageScale: enemyDamageScale(mission.level) * tierOf(mission.tier).hits,
+    damageScale: enemyDamageScale(mission.level),
     enemies: [],
     byId: new Map(),
     spawners: [],

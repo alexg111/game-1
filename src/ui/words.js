@@ -3,6 +3,7 @@
 
 import { CLASSES } from '../data/classes.js';
 import { REALMS } from '../data/missions/index.js';
+import { enemyDamageScale } from '../shared/scaling.js';
 import { clock, count, sentenceList, spoken, titleCase, whole } from './format.js';
 
 export const GAME_NAME = 'Bellbreakers';
@@ -179,8 +180,8 @@ export const CLAPPER = Object.freeze({
   held: 'You have its clapper.',
 });
 
-/** What a harder tier (a row of data/tiers.js) comes to, plainly. */
-export const tierLine = ({ tier, above, hits, elites, mods }) => `Tier ${tier}: enemies ${spoken(above)} levels above whoever is going, who hit ${hits === 1.5 ? 'half as hard again' : hits === 2 ? 'twice as hard' : `${hits} times as hard`}. ${elites === 2 ? 'Twice' : titleCase(`${spoken(elites)} times`)} as many elites, with ${spoken(mods)} modifiers each. Better odds of something rare.`;
+/** What a harder tier (a row of data/tiers.js) comes to, plainly. How hard they hit is against enemies of the hero's own level. */
+export const tierLine = ({ tier, above, elites, mods }) => `Tier ${tier}: enemies ${spoken(above)} levels above whoever is going, who hit ${enemyDamageScale(1 + above).toFixed(1)} times as hard. ${elites === 2 ? 'Twice' : titleCase(`${spoken(elites)} times`)} as many elites, with ${spoken(mods)} modifiers each. Better odds of something rare.`;
 /** Said when a realm's bell is broken for the first time at a tier: what that opens. */
 export const tierWon = (realm, tier) => [
   `Somebody has already hung the bell back up. Tier 2 of ${realmName(realm)} is open.`,

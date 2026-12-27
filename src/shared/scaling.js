@@ -13,8 +13,11 @@ export const itemScale = (ilvl) => Math.pow(1.08, ilvl - 1);
  */
 export const enemyHealthScale = (level) => Math.pow(1.08, level - 1) * (1 + 0.028 * (level - 1));
 
-/** Enemy damage at `level` relative to level 1. Hero health grows roughly linearly with level and armor. */
-export const enemyDamageScale = (level) => 1 + 0.12 * (level - 1);
+/**
+ * Enemy damage at `level` relative to level 1: 9% a level, one more than items, since a hero with better gear is also done with them sooner.
+ * Enemies of a harder tier hit harder by their levels and nothing else (data/tiers.js), so this is what makes it dangerous.
+ */
+export const enemyDamageScale = (level) => Math.pow(1.09, level - 1);
 
 /** Gold and XP value of an enemy at `level` relative to level 1. */
 export const rewardScale = (level) => 1 + 0.15 * (level - 1);

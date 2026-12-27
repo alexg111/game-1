@@ -58,10 +58,10 @@ test('tiers in play: enemies are as tough as their level says, past the level ca
   assert.ok(enemyHealthScale(36) > enemyHealthScale(30) && enemyDamageScale(36) > enemyDamageScale(30));
 });
 
-test('tiers in play: everything that hurts a hero hurts more at a harder tier than its level says: a blow, an arrow, a blast', () => {
-  /** The health the first hit of a kind costs a hero who stands still, at enemy level 12. */
-  const cost = (tier, bring) => {
-    const rig = createRig({ mission: flatMission({ tier, level: 12 }), stats: calm({ damageReduction: 0 }) });
+test('tiers in play: everything that hurts a hero hurts as much as its level says, at whatever tier: a blow, an arrow, a blast', () => {
+  /** The health the first hit of a kind costs a hero who stands still. */
+  const cost = (tier, level, bring) => {
+    const rig = createRig({ mission: flatMission({ tier, level }), stats: calm({ damageReduction: 0 }) });
     rig.place(2000);
     bring(rig);
     const { hp } = rig.h;
@@ -72,11 +72,14 @@ test('tiers in play: everything that hurts a hero hurts more at a harder tier th
   const arrow = (rig) => rig.spawn(ENEMY.SHOOTER, rig.h.x + 350, GROUND);
   const blast = (rig) => rig.spawn(ENEMY.BURSTER, rig.h.x + 90, GROUND);
   for (const [name, bring] of Object.entries({ blow, arrow, blast })) {
-    const plain = cost(1, bring);
+    const plain = cost(1, 12, bring);
     assert.ok(plain > 0, name);
-    for (const { tier, hits } of TIERS) assert.ok(Math.abs(cost(tier, bring) / plain - hits) < 1e-6, `${name} at tier ${tier}: ${cost(tier, bring)}, where the first tier's costs ${plain}`);
+    for (const { tier, above } of TIERS) {
+      const more = enemyDamageScale(12 + above) / enemyDamageScale(12);
+      assert.ok(Math.abs(cost(tier, 12 + above, bring) / plain - more) < 1e-6, `${name} at tier ${tier}: ${cost(tier, 12 + above, bring)}, where the first tier's costs ${plain}`);
+    }
   }
-  assert.deepEqual(TIERS.map((t) => t.hits), [1, 1.5, 2]);
+  assert.ok(enemyDamageScale(18) / enemyDamageScale(12) > 1.5 && enemyDamageScale(36) / enemyDamageScale(30) > 1.5, 'and that is a good deal harder at the third');
 });
 
 test('two modifiers: both count, whichever comes first, and both cross the link', () => {
