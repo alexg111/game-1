@@ -140,7 +140,7 @@ function aimStep(aim, right) {
 const spinner = (g) => g.sprite('ov|spinner', -9, -9, 9, 9, (c) => { const { K } = g.kit; for (let i = 0; i < 4; i++) { c.save(); c.rotate((i / 4) * Math.PI); c.globalAlpha = 0.35 + 0.18 * i; c.fillStyle = K.pal.brass; for (const d of [-1, 1]) { c.beginPath(); c.ellipse(0, d * 4, 2.4, 3.6, 0, 0, Math.PI * 2); c.fill(); } c.restore(); } });
 
 /** What one in five of the Standing Army carries in front of him, either way round (it has a number on it). */
-const doorOf = (g, right) => g.sprite(`ov|door|${right}`, -16, -64, 16, 4, (c) => { if (right) c.translate(3, 0); door(c, g.kit.KF); });
+const doorOf = (g, right, down) => g.sprite(`ov|door|${right}|${down}`, -30, -66, 30, 6, (c) => { c.scale(0.88, 0.88); c.rotate(down ? 0.2 : right ? 0.03 : -0.03); if (right) c.translate(3, 0); door(c, g.kit.KF); });
 
 // ---- which picture -------------------------------------------------------------------------------------------------
 
@@ -517,7 +517,9 @@ export function createEnemies(options = {}) {
     if (o.door) { // held out in front of him, and set down a little ahead whenever he means it
       const out = st === 'windup' || st === 'attack' ? 20 : 15;
       const joggle = st === 'move' || st === undefined ? Math.abs(Math.sin(num(e.x) * 0.125 + o.id)) * 2.6 : 0;
-      g.blitRot(doorOf(g, o.right), x + (o.right ? out : -out) * o.sc, y - joggle, st === 'stun' ? 0.2 : 0.03 * (o.right ? 1 : -1), 0.88 * o.sc);
+      const d = doorOf(g, o.right, st === 'stun');
+      const at = x + (o.right ? out : -out) * o.sc;
+      if (o.sc === 1) g.blit(d, at, y - joggle); else g.blitK(d, at, y - joggle, o.sc);
     }
 
     const struck = g.t - num(e.flash, 99);

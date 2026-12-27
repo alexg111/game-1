@@ -116,8 +116,8 @@ export function cavalry(ctx, K, pose) {
   // the lance: a fence rail, with the last of the bunting on it
   const lance = () => {
     ctx.save(); ctx.translate(hand[0], hand[1]); ctx.rotate(p.lance * RAD);
-    paint(ctx, K, poly([[-104, -1.6], [-104, 1.6], [46, 4], [46, -4]]), { col: '#d3bd8c', box: [-104, -4, 46, 4], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, texUnit: 1.6, ao: 0.4, light: 1.15, detail: (c) => { c.fillStyle = RED; for (let x = -100; x < 46; x += 22) { c.beginPath(); c.moveTo(x, -5); c.lineTo(x + 9, -5); c.lineTo(x + 15, 5); c.lineTo(x + 6, 5); c.fill(); } } });
-    paint(ctx, K, spline([[-101, -4, 0.2], [-118, 0, 0.1], [-101, 4, 0.2]], true, 0.4), { col: '#c4ccd0', box: [-118, -4, -101, 4], kind: 'cyl', axis: 'x', tex: MAT.tin, gloss: 1, ao: 0.4 });
+    paint(ctx, K, poly([[-84, -1.8], [-84, 1.8], [40, 4], [40, -4]]), { col: '#d3bd8c', box: [-84, -4, 40, 4], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, texUnit: 1.6, ao: 0.4, light: 1.15, detail: (c) => { c.fillStyle = RED; for (let x = -80; x < 40; x += 22) { c.beginPath(); c.moveTo(x, -5); c.lineTo(x + 9, -5); c.lineTo(x + 15, 5); c.lineTo(x + 6, 5); c.fill(); } } });
+    paint(ctx, K, spline([[-81, -4, 0.2], [-98, 0, 0.1], [-81, 4, 0.2]], true, 0.4), { col: '#c4ccd0', box: [-98, -4, -81, 4], kind: 'cyl', axis: 'x', tex: MAT.tin, gloss: 1, ao: 0.4 });
     paint(ctx, K, spline([[-13, -3, 0.2], [-5, -11, 0.2], [-3, 0], [-5, 11, 0.2], [-13, 3, 0.2]], true, 0.4), { col: steel, box: [-13, -11, -3, 11], kind: 'cyl', axis: 'x', tex: MAT.iron, texUnit: 2, gloss: 0.9, ao: 0.5 });
     ctx.restore();
   };

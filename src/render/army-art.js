@@ -152,7 +152,8 @@ function drawPigeon(ctx, f, kit) {
 
 export const CAVALRY = { WALK: 0, WALK_N: 8, IDLE: 8, WIND: 9, WIND_N: 3, CHARGE: 12, CHARGE_N: 4, SLAM: 16, SLAM_N: 2, STUN: 18 };
 const CAVALRY_STEP = 15;
-const CAVALRY_STRIDE = 4 * CAVALRY_STEP;
+const CAVALRY_SIZE = 0.92;
+const CAVALRY_STRIDE = 4 * CAVALRY_STEP * CAVALRY_SIZE;
 function cavalryWalk(f) {
   const ph = (f / CAVALRY.WALK_N) * TAU;
   return { bob: 0, turn: -f * 22.5, footN: tread(ph, 0, CAVALRY_STEP, 9), footF: tread(ph + Math.PI, 12, CAVALRY_STEP, 9), nod: 2 * Math.sin(ph * 2), lean: 3 + 1.4 * Math.sin(ph * 2), lance: 56 + 2 * Math.sin(ph * 2), sway: 1.4 * Math.sin(ph) };
@@ -171,7 +172,7 @@ const CAVALRY_POSE = {
   [CAVALRY.SLAM + 1]: { tilt: -4, lean: 30, hand: [-28, -96], lance: -11, footN: [-12, 0], footF: [26, 0], nod: -14, sway: -9, jaw: 26, dust: 0.4 },
   [CAVALRY.STUN]: { x: 2, tilt: 0, lean: -16, hand: [-6, -84], lance: 76, footN: [-14, 0], footF: [26, 0], nod: -16, sway: 3, jaw: 18, out: true }, // it had said it did not do walls
 };
-const drawCavalry = (ctx, f, kit) => cavalry(ctx, kit.KBIG, f < CAVALRY.WALK_N ? cavalryWalk(f) : f >= CAVALRY.CHARGE && f < CAVALRY.SLAM ? cavalryCharge(f - CAVALRY.CHARGE) : CAVALRY_POSE[f]);
+const drawCavalry = (ctx, f, kit) => { ctx.scale(CAVALRY_SIZE, CAVALRY_SIZE); cavalry(ctx, kit.KBIG, f < CAVALRY.WALK_N ? cavalryWalk(f) : f >= CAVALRY.CHARGE && f < CAVALRY.SLAM ? cavalryCharge(f - CAVALRY.CHARGE) : CAVALRY_POSE[f]); };
 
 // ---- the Bellfounder: one of him, and he cannot hear you ----------------------------------------------------------------------------------------
 
@@ -220,7 +221,7 @@ export const ARMY_ART = [
   quarter('quartermaster', false), quarter('quartermaster-laden', true),
   { name: 'pigeon', as: 'flyer', F: PIGEON, box: [-44, -60, 44, 32], h: 36, w: 20, flies: true, frames: 16, gear: [-9, -8, 0.62], draw: (c, f, aim, kit) => drawPigeon(c, f, kit) },
   { name: 'sapper', as: 'burster', F: SAPPER, stride: 42, glow: '#ffb060', box: [-46, -96, 44, 12], h: 68, w: 20, foot: 14, frames: 14, gear: [-15, -22, 1], draw: (c, f, aim, kit) => drawSapper(c, f, kit) },
-  { name: 'cavalry', as: 'brute', F: CAVALRY, stride: CAVALRY_STRIDE, box: [-170, -250, 110, 16], h: 172, w: 54, foot: 52, frames: 19, spare: [CAVALRY.SLAM, CAVALRY.SLAM + 1], gear: [-44, -58, 2.3], draw: (c, f, aim, kit) => drawCavalry(c, f, kit) },
+  { name: 'cavalry', as: 'brute', F: CAVALRY, stride: CAVALRY_STRIDE, box: [-160, -230, 102, 16], h: 158, w: 50, foot: 48, frames: 19, spare: [CAVALRY.SLAM, CAVALRY.SLAM + 1], gear: [-44, -58, 2.3], draw: (c, f, aim, kit) => drawCavalry(c, f, kit) },
   { name: 'bellfounder', as: 'bellfounder', F: FOUNDER, stride: FOUNDER_STRIDE, box: [-190, -290, 150, 40], h: 218, w: 50, foot: 34, frames: 26, draw: (c, f, aim, kit) => drawFounder(c, f, kit) },
 ];
 export const ARMY = { PIKEMAN: [0, 1, 2, 3], ORDERLY: 4, DRUMMER: 5, QUARTER: 6, QUARTER_LADEN: 7, PIGEON: 8, SAPPER: 9, CAVALRY: 10, FOUNDER: 11 };
