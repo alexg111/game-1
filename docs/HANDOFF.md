@@ -88,7 +88,7 @@ plan doc's Build briefs tab.
    Next are the difficulty tiers: "Clearing a realm unlocks its next tier: higher enemy level, more elites with two
    modifiers each, and better rarity odds" (the plan). What they will run into: a mission's level is a number in its file, and everything
    that scales reads it; the save keeps stars by mission id and nothing by tier; an elite has one modifier (`e.elite` is a name, not a
-   list, in the simulation, on the link and in the pictures); and heroes leave the Long Siege at level @@LEAVE@@.
+   list, in the simulation, on the link and in the pictures); and heroes leave the Long Siege at level 29, two above its last mission.
    For the tiers the level cap has to be settled first: it is 30.
    Should there be a fifth realm, `git show --stat` of the commits that added the Long Siege says what one is made of: data,
    a boss, figures, a place, a light, lines, a picture for the camp and sounds, nearly all of it rows in tables.
@@ -112,6 +112,9 @@ plan doc's Build briefs tab.
   Burning Glass (which is fire, and this household resists fire). They were hardly ever in danger. It is only long.
 - **A hero who is quick earns fewer stars,** since the score is gold and there is less time to pick it up. One very strong Fletcher finished "Parts and
   Labour" in under five minutes and had to go back to it five times for the star that opened the Belfry.
+
+- **The Long Siege is about as hard as the Foundry** (`docs/decisions-siege.md`, 11). The slowest hero by far is the Warden: in campaigns, where he keeps whatever he has found, his median time grows from 5 minutes
+  at the start of the Foundry to 18 in the keep. In plain gear of the mission's level he is as quick there as in the clock tower, which points at his loot falling behind and not at the missions. Nobody has looked further.
 
 What follows was measured before there was a Deepwarren, by setting the Barrowfields' Belfry and its enemies to level 30, with level-30 epic gear and every talent point spent. All 44 weapons finish it (264 of 264 runs with each of two bots,
 nobody ever down). They are not equal, and all of it is too easy:

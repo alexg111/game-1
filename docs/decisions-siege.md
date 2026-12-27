@@ -20,13 +20,21 @@ what else it could have been.
 7. **The horse is oak, on wheels, and was built to be left outside the gates as a present.** Nobody came out for it. His boots reach the ground, and that is the engine. The hatch in its
    side is not to be mentioned. Alternative: a horse, which somebody would have to be seen hitting.
 8. **The Bellfounder made every bell that has been broken, and hears nothing.** He has the smallest of them on his head. His ladle comes round in front of him, so step back or get
-   behind him; he tips it out, and bronze runs along the floor where it was marked and burns until it has set, so get off the floor, and then he has to see to the ladle, which is the
-   time to hit him; and he has a row of bells let down from one wall to the other, with one missing. Alternative: any two of these.
-9. **From two thirds of his health he also hangs small bells,** which ring for another pikeman every four seconds until somebody hits them. A thumb on a phone aims at them without being
+   behind him; he tips it out, and bronze runs along the floor where it was marked and has set again within a second, so one jump clears it if it is the right one, and then he has to see to the
+   ladle, which is the time to hit him; and he has a row of bells let down from one wall to the other, with one missing. Alternative: any two of these.
+9. **From two thirds of his health he also hangs small bells,** which ring for another pikeman every five seconds until somebody hits them. A thumb on a phone aims at them without being
    asked, as the stand-in does. Alternative: more tents, which is what every other boss does as well.
 10. **The missions are levels 23 to 27, not 22 to 30.** The Foundry's are 18 to 22, and heroes leave it at 24. The level cap is 30, which leaves three levels for the difficulty tiers:
     that has to be settled before they are built. Alternative: raise the cap now.
-@@NUMBERS@@
+11. **It is about as hard as the Foundry, by measurement, and the first three realms have not changed.** Campaigns through all four realms, six a class, with a limit of twenty
+    minutes a mission. The stand-in for a person finished 116 of 120 first attempts in the siege, in 4.6, 5.3, 8.0, 6.7 and 9.9 minutes, and hardly ever went down; the four it did not finish were Wardens
+    who ran out of time without going down, most likely with a weapon that had fallen behind their level (in one of its own level nobody does). The much weaker one, four a class: 79 of 80 in the
+    siege, and 75 of 80 in the Foundry. In plain gear of the missions' own level, all 44 weapons, two runs each: 88 of 88 at the top of the keep in 6.1
+    minutes, where the clock tower's are 87 of 88 in 6.3. Six missions of the first three realms, played by the same stand-in on both versions, are the same to the last step.
+    Alternative: harder than the Foundry, which is what a fourth realm would usually be, and which the owner has twice asked for less of.
+12. **The Bellfounder was too hard at first, and was let off some of it.** His bronze burnt for two and a half seconds, which no jump clears, and did most of the harm in the fight. It is 0.6 now and
+    hurts a little less, he has four times his base health and not five, and he hangs two small bells at a time, never three. The star scores follow the other realms' rule (`docs/DECISIONS.md`, 120).
+    Alternative: a longer burn, and a ledge to wait on, which is a slower fight.
 13. **The realm's champions are its own trades with something the matter with them:** the Drill Sergeant, twice the height and behind a shield; the Last Charge, in a great hurry; the Dispatch, a
     very large pigeon; the General, who will not come out from behind his; and the Castellan, who comes apart into two. Alternative: new enemies, which would be five more things to draw.
 14. **Two more lights: noon, and the Barrowfields' sunrise over the camp.** After two realms indoors it is a summer's day, with the castle on the hill behind every encounter until the last mission, which is
