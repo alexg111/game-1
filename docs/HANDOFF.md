@@ -85,6 +85,8 @@ plan doc's Build briefs tab.
    Its fifth batch is Deepwarren (108 to 120) and its sixth the Foundry (121 to 134), each with everything the brief asks for.
    The difficulty tiers are built too (`docs/decisions-tiers.md`). Next is the fourth realm (Brief 4a), which gets its tiers by itself.
    The level cap is 30, and the owner has been asked whether it stays: nothing in the tiers depends on the answer.
+   Where the siege's branch and the tiers' meet: the game code merges by itself, and the siege's missions work at every tier (tried out, not kept). What asks `e.elite !== ELITE_MOD.SHIELDED`
+   about a pikeman's door, in `horde-side.js` and `hero-damage.js`, has to become `!hasMod(e, ELITE_MOD.SHIELDED)`, or a blast breaks the shield of an elite that has it as its second modifier.
    As for the fourth realm, `git show --stat` of the commits that added the Foundry says what one is made of: data,
    a boss, figures, a place, a light, lines, a picture for the camp and sounds, nearly all of it rows in tables.
 4. The balance pass, once all the missions and tiers are there: by end game any primary weapon should be a fair choice.
