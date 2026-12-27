@@ -86,7 +86,7 @@ test('marches: three to five gated encounters, left to right without gaps, with 
       const at = `${m.id}: platform at ${p.x},${p.y}`;
       assert.ok(p.x >= 0 && p.x + p.w <= lastGate && p.w > 0 && p.h > 0, `${at} is inside the level`);
       assert.ok(p.y < m.groundY && p.y >= m.groundY - 360, `${at} is above the ground and clear of the HUD`);
-      if (!p.oneWay) assert.ok(m.groundY - p.y <= (FACTIONS[m.faction].climbs ? 230 : 130), `${at} is low enough for the horde to climb`);
+      if (!p.oneWay && !p.earth) assert.ok(m.groundY - p.y <= (FACTIONS[m.faction].climbs ? 230 : 130), `${at} is low enough for the horde to climb`);
       for (const z of m.zones) assert.ok(!(p.x < z.x1 + 30 && p.x + p.w > z.x1 - 30), `${at} is not built across a gate`);
     }
     for (const z of m.zones) {
@@ -185,7 +185,8 @@ test('missions: every ledge can be reached by a hero who jumps once at a time', 
         if (reached.has(to)) continue;
         for (const from of reached) {
           const gap = Math.max(0, to.x - (from.x + from.w), from.x - (to.x + to.w));
-          if (from.y - to.y <= JUMP && gap <= ACROSS) { reached.add(to); grew = true; break; }
+          const walked = (m.ramps || []).some((r) => [[r.x, r.y0, r.x + r.w, r.y1], [r.x + r.w, r.y1, r.x, r.y0]].some(([ax, ay, bx, by]) => ay === from.y && ax >= from.x && ax <= from.x + from.w && by === to.y && bx >= to.x && bx <= to.x + to.w));
+          if (walked || (from.y - to.y <= JUMP && gap <= ACROSS)) { reached.add(to); grew = true; break; }
         }
       }
     }

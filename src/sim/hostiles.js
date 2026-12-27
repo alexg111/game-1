@@ -18,6 +18,7 @@ export function addShot(ctx, entry) {
   ctx.shots.push({
     id: entry.id, kind: entry.kind, x: entry.x, y: entry.y, vx: entry.vx, vy: entry.vy,
     life: entry.life, damage: entry.damage, size: entry.size, ownerId: entry.ownerId, turns: entry.turns || 0, deflected: false,
+    g: entry.g || 0, blast: entry.blast || 0, // something thrown: how it falls, and how near is too near when it lands
   });
   emit(ctx, FX.SHOT, entry.x, entry.y, { kind: entry.kind });
 }
@@ -36,6 +37,16 @@ function firstTargetTouching(ctx, shot) {
   return null;
 }
 
+/** Something thrown has come down. */
+function land(ctx, s) {
+  const h = ctx.hero;
+  emit(ctx, FX.EXPLODE, s.x, s.y, { r: s.blast, kind: s.kind, element: null });
+  if (!h.down && circleHitsFeetBox(s.x, s.y, s.blast, h.x, h.y, h.w, hitHeight(h)) && hurtHero(ctx, s.damage, s.x - s.vx)) {
+    ctx.totals.hurtBy.shot += 1;
+    if (s.ownerId) reportStruck(ctx, s.ownerId);
+  }
+}
+
 /** Move hostile shots; they hurt this hero, or, once batted away, the enemies they run into. */
 export function stepShots(ctx) {
   const shots = ctx.shots;
@@ -46,14 +57,18 @@ export function stepShots(ctx) {
   for (let i = 0; i < shots.length; i++) {
     const s = shots[i];
     s.x += s.vx * dt;
-    s.y += s.vy * dt;
+    s.y += (s.vy + (s.g * dt) / 2) * dt;
+    s.vy += s.g * dt;
     s.life -= dt;
     if (s.turns > 0 && (s.x < s.size || s.x > level.width - s.size)) { // it has met the wall, and comes back
       s.x = s.x < s.size ? s.size : level.width - s.size;
       s.vx = -s.vx;
       s.turns -= 1;
     }
-    if (s.life <= 0 || s.x < -60 || s.x > level.width + 60 || solidAt(level, s.x, s.y)) continue;
+    if (s.life <= 1e-9 || s.x < -60 || s.x > level.width + 60 || solidAt(level, s.x, s.y)) {
+      if (s.blast > 0 && !s.deflected) land(ctx, s);
+      continue;
+    }
     if (!s.deflected && ctx.projectiles.some((p) => p.swats && Math.hypot(p.x - s.x, p.y - s.y) <= p.size + s.size + 4)) deflectShot(ctx, s);
     if (s.deflected) {
       const target = firstTargetTouching(ctx, s);
@@ -127,7 +142,7 @@ export function onExplosion(ctx, entry) {
 export function stepMarked(ctx) {
   if (ctx.marks.length === 0) return;
   for (const m of ctx.marks) m.ttl -= ctx.dt;
-  ctx.marks = ctx.marks.filter((m) => m.ttl > 0 && ctx.seen.enemyById.has(m.ownerId));
+  ctx.marks = ctx.marks.filter((m) => m.ttl > 0 && (m.ownerId === 0 || ctx.seen.enemyById.has(m.ownerId))); // nobody's: it has left the hand
 }
 
 /** Lingering hostile fire (a molten elite's trail): standing in it burns. */

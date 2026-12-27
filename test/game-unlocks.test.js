@@ -45,7 +45,7 @@ test('unlocks: a mission nobody has heard of is not open', () => {
 test('unlocks: the realms open in order, from a new save and from one made when there was one mission', () => {
   const fresh = newSave();
   assert.equal(missionBlocker(fresh, 'barrowfields-1'), null);
-  for (const id of MISSION_ORDER.slice(1)) assert.equal(missionBlocker(fresh, id).reason, ['deepwarren-1', 'foundry-1'].includes(id) ? 'clapper' : 'finish', id);
+  for (const id of MISSION_ORDER.slice(1)) assert.equal(missionBlocker(fresh, id).reason, ['deepwarren-1', 'foundry-1', 'siege-1'].includes(id) ? 'clapper' : 'finish', id);
   const deep = withStars(Object.fromEntries(MISSION_ORDER.slice(0, 9).map((id) => [id, 3])));
   assert.deepEqual(missionBlocker(deep, 'foundry-1'), { reason: 'clapper', realm: 'deepwarren' });
   assert.equal(missionBlocker(withStars(Object.fromEntries(MISSION_ORDER.slice(0, 10).map((id) => [id, 3]))), 'foundry-1'), null);

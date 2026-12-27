@@ -151,7 +151,7 @@ export function buildView(ctx) {
   else ctx.mission.zones.forEach((z, i) => gates.push({ id: i, x: z.x1, zone: i, open: false }));
 
   const shots = [];
-  for (const s of ctx.shots) shots.push({ id: s.id, kind: s.kind, x: s.x, y: s.y, vx: s.vx, vy: s.vy, deflected: s.deflected });
+  for (const s of ctx.shots) shots.push({ id: s.id, kind: s.kind, x: s.x, y: s.y, vx: s.vx, vy: s.vy, g: s.g, deflected: s.deflected });
 
   const pickups = [];
   for (const p of ctx.pickups) pickups.push({ id: p.id, kind: p.kind, x: p.x, y: p.y - p.h / 2, amount: p.amount, rarity: p.rarity, ttl: p.ttl });

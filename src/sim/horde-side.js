@@ -16,6 +16,7 @@ import { createDirector, stepDirector } from './director.js';
 import { createZoneStates, stepLocks, writeObjective } from './locks.js';
 import { addBarb, addBlightStack, addChill, applyStatus, elementalDamage, freshStatuses, spreadFire, toughnessOf } from './statuses.js';
 import { stepMarks } from './marks.js';
+import { lob } from './lob.js';
 import { createTraps, hitTrap, setOffTrap, stepTraps, trapsSeen } from './traps.js';
 import { leech, makeElite, onEliteDeath, rollElite, stepHazards } from './elites.js';
 
@@ -86,6 +87,7 @@ function spawn(H, type, x, y, opts = {}) {
     makeElite(e, mod, opts.healthMult ? 1 : undefined); // a champion's health comes from its lock, not from the usual five times
     H.counters.elites += 1;
   }
+  if (!mod && type === ENEMY.RUSHER && H.faction.shields && ROLLS_ELITE.has(e.from)) e.shield = rng.next() < H.faction.shields;
   e.net = {
     id: e.id, type, x, y, vx: 0, facing: -1, hp: e.hp, max: e.maxHp, state, stateT: 0, elite: e.elite, atk: 0,
     burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: e.shield, scale: 1, champion: false, aim: null, cheered: false, bag: 0, wound: 0,
@@ -237,7 +239,7 @@ function applyReport(H, report, heroId) {
   // fire and other lingering damage get past it without breaking it
   if (e.shield && cause !== 'fire' && cause !== 'status') {
     const front = (report.fromX - e.x) * e.facing > 0;
-    if (cause !== 'shove' && front) {
+    if (cause !== 'shove' && front && !(cause === 'blast' && e.elite !== ELITE_MOD.SHIELDED)) { // (a door is not as good as whatever an elite has)
       H.counters.blocked += 1;
       return;
     }
@@ -476,6 +478,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
       sweep(H);
     },
     fireShot(e, target) {
+      if (H.faction.lobs) { lob(H, e, target); return; }
       const def = e.def;
       const x = e.x + e.facing * 14;
       const y = e.y - e.h * 0.7;

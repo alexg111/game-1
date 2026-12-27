@@ -1,25 +1,38 @@
-// Barrels and hanging loads, on the horde side: what stands or hangs about in a mission until somebody sets it off. A few hits light a
+// Barrels, hanging loads and the Bellfounder's small bells, on the horde side: what stands or hangs about in a mission until somebody sets it off. A few hits light a
 // barrel and a shove sends it rolling; a hit brings a load down. Either way it bursts among the horde and leaves the heroes alone.
 
 import { ENEMY } from '../shared/contracts.js';
 import { approach, feetBoxOverlap } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { SPAWNER } from '../data/enemies.js';
-import { heightOn, moveBody } from './level.js';
+import { crowdCap } from './director.js';
+import { heightOn, moveBody, standY } from './level.js';
 
 const T = TUNING.traps;
 
-/** The traps of a mission as it starts. */
-export function createTraps(H) {
-  const make = (kind, state) => ({ x, y }) => {
-    const def = T[kind];
-    const hp = def.health * H.healthScale;
-    return {
-      id: H.nextId++, kind, def, x, y, vx: 0, vy: 0, w: def.w, h: def.h, onGround: false, onOneWay: false, hitWall: 0, dropT: 0, hp, maxHp: hp, state, t: 0, by: null, gone: false,
-      net: { id: 0, kind, x, y, vx: 0, hp: 1, state },
-    };
+function make(H, kind, state, x, y, owner = null) {
+  const def = T[kind];
+  const hp = def.health * H.healthScale;
+  return {
+    id: H.nextId++, kind, def, x, y, vx: 0, vy: 0, w: def.w, h: def.h, onGround: false, onOneWay: false, hitWall: 0, dropT: 0, hp, maxHp: hp, state, t: 0, by: null, gone: false, owner,
+    net: { id: 0, kind, x, y, vx: 0, hp: 1, state },
   };
-  return [...(H.mission.barrels || []).map(make('barrel', 'still')), ...(H.mission.loads || []).map(make('load', 'hang'))];
+}
+
+/** The traps of a mission as it starts. */
+export const createTraps = (H) => [...(H.mission.barrels || []).map(({ x, y }) => make(H, 'barrel', 'still', x, y)), ...(H.mission.loads || []).map(({ x, y }) => make(H, 'load', 'hang', x, y))];
+
+/** Hang something up in the middle of a fight. It comes down with whoever hung it. */
+export function hang(H, kind, x, y, owner) {
+  H.traps.push(make(H, kind, 'hang', x, y, owner));
+}
+
+/** A small bell rings, and somebody comes, by whichever wall is nearer. */
+function ring(H, p) {
+  if (H.enemies.length >= crowdCap(H)) return;
+  const zone = H.mission.zones[p.owner.zone] || { x0: 0, x1: H.level.width };
+  const x = p.x < (zone.x0 + zone.x1) / 2 ? zone.x0 + 30 : zone.x1 - 30;
+  H.spawn(ENEMY.RUSHER, x, zone.floor === undefined ? standY(H.level, x) : zone.floor, { state: 'spawn', from: 'muster', zone: p.owner.zone });
 }
 
 /** What every hero side is told of them. */
@@ -31,7 +44,7 @@ export function setOffTrap(p, by) {
   p.hp = 0;
   p.t = 0;
   p.by = by || p.by;
-  p.state = p.kind === 'load' ? 'fall' : 'fuse';
+  p.state = p.kind === 'barrel' ? 'fuse' : 'fall';
 }
 
 /** A hero has hit one. */
@@ -63,6 +76,11 @@ export function stepTraps(H) {
   if (H.traps.length === 0) return;
   const { dt } = H;
   for (const p of H.traps) {
+    if (p.kind === 'muster' && p.state === 'hang') {
+      p.t += dt;
+      if (p.owner.dead) setOffTrap(p, null);
+      else if (p.t >= p.def.every) { p.t = 0; ring(H, p); }
+    }
     if (p.state === 'still' || p.state === 'hang') continue;
     p.t += dt;
     const slope = H.level.ramps.find((r) => p.x >= r.x && p.x <= r.x + r.w && Math.abs(heightOn(r, p.x) - p.y) < 2);
