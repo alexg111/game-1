@@ -1,8 +1,8 @@
 // The Risen, posed. Every pose is drawn facing LEFT with the centre of the feet at (0, 0), under the light of `kit`
 // (art/style.js); enemies.js bakes each one twice, once for each way it can face. The figures themselves are in art/.
 //
-// Each entry of ENEMY_ART has: box (an area no pose paints outside), frames (how many), draw(ctx, frame, aim, kit), and
-// what the overlays go by: h, the height of the head top, w, half the width, foot, how far the dark under it reaches,
+// Each entry of ENEMY_ART has: as (which behaviour it is a picture of), F (which of its frames is what), stride (world px one walk
+// cycle covers), box (an area no pose paints outside), frames (how many), draw(ctx, frame, aim, kit), and what the overlays go by: h, the height of the head top, w, half the width, foot, how far the dark under it reaches,
 // and gear, where an elite hangs its shield or its flask, as [x, y, size].
 
 import { burster } from './art/burster.js';
@@ -11,9 +11,12 @@ import { knight } from './art/knight.js';
 import { bag, disguise, gown, neckerchief, quill, register, wig } from './art/parish.js';
 import { sexton, sextonUnder } from './art/sexton.js';
 import { bonePile, skeleton } from './art/skeleton.js';
+import { table } from './util.js';
+import { WARREN, WARREN_ART } from './warren-art.js';
 
 const TAU = Math.PI * 2;
 const D2R = TAU / 360;
+
 
 // ---- rusher: bone rabble. A cut-out skeleton (art/skeleton.js) posed frame by frame; four of them go round ------
 
@@ -223,7 +226,7 @@ function drawBurster(ctx, f, kit) {
 export const BRUTE = { WALK: 0, WALK_N: 8, IDLE: 8, WIND: 9, WIND_N: 3, CHARGE: 12, CHARGE_N: 4, SLAM: 16, SLAM_N: 2, STUN: 18 };
 const BRUTE_SIZE = 0.92; // the figure is drawn about 184 units tall, and stands 170
 const BRUTE_STEP = 17; // how far each foot goes ahead of him and behind
-export const BRUTE_STRIDE = 4 * BRUTE_STEP * BRUTE_SIZE; // world px one walk cycle covers, so that a foot stays where it was put down
+const BRUTE_STRIDE = 4 * BRUTE_STEP * BRUTE_SIZE; // world px one walk cycle covers, so that a foot stays where it was put down
 
 /** One foot of a walk, `ph` into its cycle: on the ground it goes back with the ground, then it is swung through. */
 function tread(ph, at, step, high) {
@@ -271,7 +274,7 @@ function drawBrute(ctx, f, kit) {
 
 export const SEXTON = { WALK: 0, WALK_N: 8, IDLE: 8, WIND: 10, WIND_N: 3, SWEEP: 13, SWEEP_N: 2, THROW: 15, THROW_N: 4, RING: 19, RING_N: 3, STUN: 22, UNDER: 23, UNDER_N: 2, FUSE: 25, FUSE_N: 2 };
 const SEXTON_STEP = 14;
-export const SEXTON_STRIDE = 4 * SEXTON_STEP;
+const SEXTON_STRIDE = 4 * SEXTON_STEP;
 
 /** A shuffle, the spade over his shoulder: slippers do not care to be lifted. */
 function sextonWalk(f) {
@@ -314,26 +317,37 @@ function drawSexton(ctx, f, kit) {
 
 export const PILE = { SLEEP: 0, SLEEP_N: 2, RATTLE: 2, RATTLE_N: 2, FRAMES: 4 };
 
-const rusher = (name, look, h) => ({ name, box: [-50, -96, 30, 8], h, w: 14, foot: 12, frames: 16, gear: [-14, -26, 0.95], draw: (c, f, aim, kit) => drawRusher(c, f, look, kit) });
-const flyer = (name, helm, h) => ({ name, box: [-38, -54, 38, 28], h, w: 18, flies: true, frames: 16, gear: [-9, -7, 0.62], draw: (c, f, aim, kit) => drawFlyer(c, f, helm, kit) });
-const thief = (name, full) => ({ name, box: [-46, -88, 52, 10], h: 60, w: 15, foot: 13, frames: 15, gear: [-13, -24, 0.85], draw: (c, f, aim, kit) => drawThief(c, f, full, kit) });
+const rusher = (name, look, h) => ({ name, as: 'rusher', F: RUSHER, stride: 46, box: [-50, -96, 30, 8], h, w: 14, foot: 12, frames: 16, gear: [-14, -26, 0.95], draw: (c, f, aim, kit) => drawRusher(c, f, look, kit) });
+const flyer = (name, helm, h) => ({ name, as: 'flyer', F: FLYER, box: [-38, -54, 38, 28], h, w: 18, flies: true, frames: 16, gear: [-9, -7, 0.62], draw: (c, f, aim, kit) => drawFlyer(c, f, helm, kit) });
+const thief = (name, full) => ({ name, as: 'thief', F: THIEF, stride: full ? 44 : 58, box: [-46, -88, 52, 10], h: 60, w: 15, foot: 13, frames: 15, gear: [-13, -24, 0.85], draw: (c, f, aim, kit) => drawThief(c, f, full, kit) });
 /** Order matters: enemies.js packs the index into its sprite keys. */
 export const ENEMY_ART = [
   rusher('rusher', 0, 61),
   rusher('rusher-pot', 1, 67),
-  { name: 'shooter', box: [-48, -96, 40, 10], h: 66, w: 14, foot: 13, frames: 16, aimed: [SHOOTER.DRAW1, SHOOTER.LOOSE], gear: [-13, -22, 0.85], draw: drawShooter },
+  { name: 'shooter', as: 'shooter', F: SHOOTER, stride: 40, box: [-48, -96, 40, 10], h: 66, w: 14, foot: 13, frames: 16, aimed: [SHOOTER.DRAW1, SHOOTER.LOOSE], gear: [-13, -22, 0.85], draw: drawShooter },
   flyer('flyer', false, 26),
-  { name: 'burster', box: [-34, -116, 34, 8], h: 66, w: 20, foot: 14, frames: 14, gear: [-17, -25, 1.0], draw: (c, f, aim, kit) => drawBurster(c, f, kit) },
-  { name: 'brute', box: [-184, -250, 112, 14], h: 172, w: 52, foot: 42, frames: 19, spare: [BRUTE.SLAM, BRUTE.SLAM + 1], gear: [-52, -62, 2.4], draw: (c, f, aim, kit) => drawBrute(c, f, kit) }, // (spare: the simulation has no slam today, so nobody bakes one ahead)
-  { name: 'pile', box: [-36, -40, 38, 12], h: 24, w: 18, foot: 18, frames: 16, draw: (c, f, aim, kit) => bonePile(c, kit.KF, RUSHER_KIT[f >> 2], f % PILE.FRAMES) },
+  { name: 'burster', as: 'burster', F: BURSTER, stride: 40, glow: '#b4d850', box: [-34, -116, 34, 8], h: 66, w: 20, foot: 14, frames: 14, gear: [-17, -25, 1.0], draw: (c, f, aim, kit) => drawBurster(c, f, kit) },
+  { name: 'brute', as: 'brute', F: BRUTE, stride: BRUTE_STRIDE, box: [-184, -250, 112, 14], h: 172, w: 52, foot: 42, frames: 19, spare: [BRUTE.SLAM, BRUTE.SLAM + 1], gear: [-52, -62, 2.4], draw: (c, f, aim, kit) => drawBrute(c, f, kit) }, // (spare: the simulation has no slam today, so nobody bakes one ahead)
+  { name: 'pile', as: 'pile', box: [-36, -40, 38, 12], h: 24, w: 18, foot: 18, frames: 16, draw: (c, f, aim, kit) => bonePile(c, kit.KF, RUSHER_KIT[f >> 2], f % PILE.FRAMES) },
   rusher('rusher-colander', 2, 68),
   rusher('rusher-arm', 3, 61),
   flyer('flyer-helm', true, 28),
-  { name: 'sexton', box: [-150, -245, 110, 14], h: 180, w: 40, foot: 26, frames: 27, draw: (c, f, aim, kit) => drawSexton(c, f, kit) },
-  { name: 'support', box: [-48, -92, 36, 10], h: 67, w: 15, foot: 14, frames: 16, gear: [-13, -20, 0.85], draw: drawSupport },
+  { name: 'sexton', as: 'sexton', F: SEXTON, stride: SEXTON_STRIDE, box: [-150, -245, 110, 14], h: 180, w: 40, foot: 26, frames: 27, draw: (c, f, aim, kit) => drawSexton(c, f, kit) },
+  { name: 'support', as: 'support', F: SUPPORT, stride: 32, box: [-48, -92, 36, 10], h: 67, w: 15, foot: 14, frames: 16, gear: [-13, -20, 0.85], draw: drawSupport },
   thief('thief', false),
   thief('thief-laden', true),
 ];
-export const ART = { RUSHER: 0, RUSHER_POT: 1, SHOOTER: 2, FLYER: 3, BURSTER: 4, BRUTE: 5, PILE: 6, RUSHER_COLANDER: 7, RUSHER_ARM: 8, FLYER_HELM: 9, SEXTON: 10, SUPPORT: 11, THIEF: 12, THIEF_LADEN: 13 };
-/** The four looks of the bone rabble, by art index. */
-export const RUSHER_ARTS = [0, 1, 7, 8];
+const ART = { RUSHER: 0, RUSHER_POT: 1, SHOOTER: 2, FLYER: 3, BURSTER: 4, BRUTE: 5, PILE: 6, RUSHER_COLANDER: 7, RUSHER_ARM: 8, FLYER_HELM: 9, SEXTON: 10, SUPPORT: 11, THIEF: 12, THIEF_LADEN: 13 };
+/** Who is drawn as what, by faction and by ENEMY value: art indexes. Where there are several, enemies.js says which one goes to whom. */
+const FOLK = Object.fromEntries(Object.entries(WARREN).map(([name, at]) => [name, [at].flat().map((i) => i + ENEMY_ART.length)]));
+export const ARTS = table({
+  risen: table({
+    rusher: [ART.RUSHER, ART.RUSHER_POT, ART.RUSHER_COLANDER, ART.RUSHER_ARM], shooter: [ART.SHOOTER], flyer: [ART.FLYER, ART.FLYER_HELM], burster: [ART.BURSTER], brute: [ART.BRUTE],
+    support: [ART.SUPPORT], thief: [ART.THIEF, ART.THIEF_LADEN], pile: [ART.PILE], sexton: [ART.SEXTON],
+  }),
+  warren: table({
+    rusher: FOLK.MOB, shooter: FOLK.SLINGER, flyer: FOLK.BAT, burster: FOLK.BOILER, brute: FOLK.MOVER,
+    support: FOLK.TEA, thief: [...FOLK.TALLY, ...FOLK.TALLY_LADEN], pitboss: FOLK.PITBOSS,
+  }),
+});
+ENEMY_ART.push(...WARREN_ART);

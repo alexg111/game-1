@@ -19,7 +19,7 @@ import { pattern } from './art/tex.js';
 
 const DENSE = 1; // most device pixels baked per view pixel
 const HORIZON = GROUND_SCREEN_Y + 4;
-const FLOOR = GROUND_SCREEN_Y + 20; // hills run on behind the ground, so a shake never shows a gap
+export const FLOOR = GROUND_SCREEN_Y + 20; // hills run on behind the ground, so a shake never shows a gap
 
 // ---- the sky ------------------------------------------------------------------------------------------------------
 
@@ -376,13 +376,13 @@ function paintHills(c, kit, li, seed, i) {
 // ---- mist ---------------------------------------------------------------------------------------------------------
 
 const MIST_Q = 0.25;
-const MIST_W = 2560;
-const MIST_Y = 460; // top of the strip
+export const MIST_W = 2560;
+export const MIST_Y = 460; // top of the strip
 const MIST_PARALLAX = 0.6;
 const MIST_DRIFT = 7; // px/s
 
 /** Mist in the hollows behind the place where the fighting is: it sets the figures off against the dark. The strip joins up with itself. */
-function bakeMist(kit) {
+export function bakeMist(kit) {
   const { haze, mist } = kit.K.level.air;
   const img = makeCanvas(MIST_W * MIST_Q, (FLOOR - MIST_Y) * MIST_Q);
   const c = img.getContext('2d');

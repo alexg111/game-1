@@ -87,6 +87,38 @@ const LIGHTS = {
     hills: ['#76869a', '#5f8062', '#4d7242'], tree: '#23362b',
     grade: { vignette: 0.3 },
   },
+  // Underground: lamplight from one side, and along the other edge the cold light of whatever grows down there. `cave` is what the
+  // backdrop is painted from (cavern.js) where there is no sky: the dark at the back, and the rock from far to near.
+  [LIGHT.LAMPLIGHT]: {
+    light: {
+      dir: [-0.6, -0.8], keyCol: '#ffce8c', keyAmt: 0.6, shadowCol: '#191530', shadowAmt: 0.66, amb: '#d9c8c6', bounce: ['#8c6a50', 0.14],
+      farCol: '#1a1432', farAmt: 0.56,
+      cast: { col: '#0c0a1c', alpha: 0.54, blur: 1.7, dist: 1.7 },
+      ground: { col: '#0b0918', alpha: 0.6, blur: 1.6, flat: 0.15, shear: 1.1, passes: 1 },
+      rim: { dir: [0.8, -0.6], col: '#a6ead8', amt: 0.66, w: 0.32, px: 1.1 },
+    },
+    sky: { top: '#141021', high: '#1d1730', mid: '#2a2140', low: '#3a2c48', sun: [-0.1, 0.5, '#ffab58', 0.6], cloudLit: '#6a5570', cloudMid: '#3a2f4c', cloudDark: '#171226', cover: 0, moon: { col: '#f4ecd2', amt: 0, halo: 0 }, stars: 0 },
+    cave: { back: '#17122a', rock: ['#2c2544', '#3a2f4c', '#4a3b50'], lamp: '#ffb45e', glow: '#74dcc0' },
+    air: { haze: '#8a6f86', far: '#3d3356', amt: 0.5, mist: 0.35, glow: 1 },
+    hills: ['#3a3154', '#32294a', '#2b2340'], tree: '#1d1830',
+    grade: { vignette: 0.46 },
+  },
+  // The same, under a hole in the roof, painted for the minute the sun finds it. `night` lies over that until then.
+  [LIGHT.SKYLIGHT]: {
+    light: {
+      dir: [-0.42, -0.91], keyCol: '#ffe2ae', keyAmt: 0.62, shadowCol: '#1f1b3a', shadowAmt: 0.62, amb: '#e6d9d2', bounce: ['#a98a68', 0.16],
+      farCol: '#201a3a', farAmt: 0.52,
+      cast: { col: '#100d22', alpha: 0.5, blur: 1.7, dist: 1.7 },
+      ground: { col: '#0f0c1e', alpha: 0.56, blur: 1.6, flat: 0.15, shear: 0.6, passes: 1 },
+      rim: { dir: [0.8, -0.6], col: '#b6ead8', amt: 0.6, w: 0.32, px: 1.1 },
+    },
+    sky: { top: '#141021', high: '#1d1730', mid: '#2a2140', low: '#3a2c48', sun: [0.5, 0.1, '#ffd592', 0.7], cloudLit: '#6a5570', cloudMid: '#3a2f4c', cloudDark: '#171226', cover: 0, moon: { col: '#f4ecd2', amt: 0, halo: 0 }, stars: 0 },
+    night: { top: '#0b0818', high: '#120e24', mid: '#1b1530', low: '#241c38', sun: [0.5, 0.1, '#5a5f9a', 0.3], stars: 0, veil: '#c9c4ea' },
+    cave: { back: '#1a152e', rock: ['#332b4c', '#443856', '#55465a'], lamp: '#ffb45e', glow: '#74dcc0', hole: '#fff0cc' },
+    air: { haze: '#a58a92', far: '#463a5e', amt: 0.5, mist: 0.35, glow: 1 },
+    hills: ['#453a5e', '#3b3152', '#322846'], tree: '#1d1830',
+    grade: { vignette: 0.4 },
+  },
 };
 
 const freeze = (o) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze); } return o; };

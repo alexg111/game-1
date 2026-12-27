@@ -198,12 +198,48 @@ function lock(c, K) {
   paint(c, K, rrect(-8, -1, 16, 13, 2.4), { col: K.pal.brass, box: [-8, -1, 8, 12], kind: 'cyl', axis: 'y', tex: MAT.tin, gloss: 0.9, ao: 0.5, light: 1.3, detail: (d) => wear(d, 'lichen', 0.12, 4, 4, 13, 0.6), over: (d) => { d.fillStyle = hollow(K); d.beginPath(); d.arc(0, 4, 1.7, 0, TAU); d.fill(); d.fillRect(-0.8, 4, 1.6, 4); } });
 }
 
+// ---- what the Warren-folk leave: nobody has ever seen where they go, only what they were carrying ----------------
+
+/** A sock, on its way to being lost again. */
+function oddSock(c, K, i) {
+  const col = ['#a8493a', '#7d8fae', '#5f7a5c'][i];
+  const P = spline([[-7, -4.6, 0.2], [-1, -5, 0.2], [0.4, 1], [4.4, 2], [8, 4], [7.4, 7.4], [1, 7.2], [-4.6, 5.4], [-6.4, 1]], true, 0.6);
+  paint(c, K, P, { col, box: [-7, -5, 8.2, 7.6], kind: 'cyl', axis: 'y', tex: MAT.wool, ao: 0.5, detail: (d) => { d.fillStyle = rgba(K.pal.linen, 0.85); for (let y = -5; y < 8; y += i === 1 ? 20 : 3.8) d.fillRect(-9, y, 18, 1.7); } });
+}
+/** A spoon. */
+function spoon(c, K) {
+  paint(c, K, rrect(-9, -0.8, 13, 1.6, 0.7), { col: K.pal.tin, box: [-9, -0.8, 4, 0.8], kind: 'cyl', axis: 'x', gloss: 1.1, ao: 0.3, light: 1.3 });
+  paint(c, K, ellipse(6.4, 0, 3.8, 2.6), { col: K.pal.tin, box: [2.6, -2.6, 10.2, 2.6], kind: 'ball', gloss: 1.2, ao: 0.5, light: 1.3 });
+}
+/** A cup, for once without its saucer. */
+function teacup(c, K) {
+  const china = '#dfe3df';
+  const H = new Path2D(); H.arc(6, 0, 2.6, -1.4, 1.5); strand(c, K, H, china, 1.2, { dark: darken(china, 0.4) });
+  paint(c, K, spline([[-6, -4.4, 0.3], [6, -4.4, 0.3], [4.4, 2], [2, 4.6, 0.3], [-2, 4.6, 0.3], [-4.4, 2]], true, 0.6), { col: china, box: [-6, -4.4, 6, 4.6], kind: 'cyl', axis: 'y', gloss: 1, ao: 0.5, light: 1.3, detail: (d) => { d.strokeStyle = rgba('#3f6a8c', 0.85); d.lineWidth = 0.9; d.beginPath(); d.moveTo(-6, -2.8); d.lineTo(6, -2.8); d.stroke(); } });
+}
+/** A brass doorknob. */
+function knob(c, K) { paint(c, K, ellipse(0, 0, 4.2, 4.2), { col: K.pal.brass, box: [-4.2, -4.2, 4.2, 4.2], kind: 'ball', tex: MAT.tin, gloss: 1.2, ao: 0.5, light: 1.4 }); paint(c, K, rrect(3, -1, 5, 2, 0.4), { col: K.pal.iron, box: [3, -1, 8, 1], kind: 'cyl', axis: 'x', ao: 0.3 }); }
+/** Whatever it had on its head. */
+function cosy(c, K, i) {
+  const col = ['#b5553f', '#d9b46a', K.pal.copper][i];
+  paint(c, K, spline([[-8, 5, 0.3], [-8.4, 0], [-4, -6], [1, -7.4], [6, -5.4], [8.6, 0], [8, 5, 0.3], [0, 6.4]], true, 0.6), { col, box: [-8.5, -7.5, 8.7, 6.5], kind: 'ball', tex: i === 2 ? MAT.iron : MAT.wool, gloss: i === 2 ? 1 : 0, ao: 0.6, light: 1.2, detail: (d) => { d.fillStyle = rgba(K.pal.linen, 0.8); d.fillRect(-9, 1.6, 18, 1.8); } });
+}
+/** The lid of a copper, and a length of somebody's wardrobe. */
+function potLid(c, K) { paint(c, K, spline([[-10.6, 2.4, 0.3], [-8, -2], [0, -4], [8, -2], [10.6, 2.4, 0.3], [0, 4]], true, 0.6), { col: K.pal.copper, box: [-10.6, -4, 10.6, 4], kind: 'ball', tex: MAT.iron, gloss: 1, ao: 0.6, light: 1.3 }); paint(c, K, ellipse(0, -4.6, 2, 1.7), { col: K.pal.woodDark, box: [-2, -6.3, 2, -2.9], kind: 'ball', ao: 0.4 }); }
+function slat(c, K, i) { paint(c, K, poly([[-12, -3], [9, -3.4], [12.6, -1], [10, 0.6], [12, 3.2], [-11, 3.4], [-13, 0.4]]), { col: i ? '#6b4028' : '#7a4b30', box: [-13, -3.4, 12.6, 3.4], kind: 'flat', face: [-0.4, -0.7], tex: MAT.woodAcross, texUnit: 1.2, ao: 0.4, detail: (d) => { if (i) { d.fillStyle = K.pal.brass; d.beginPath(); d.arc(-4, 0, 1.7, 0, TAU); d.fill(); } } }); }
+/** The Pit Boss's hat, and first prize. */
+function bowler(c, K) { paint(c, K, spline([[-13, 4, 0.3], [-14, -4], [-8, -12], [2, -14], [11, -10], [15, -3], [14, 4, 0.3]], true, 0.6), { col: '#2f2a33', box: [-14, -14, 15, 4], kind: 'ball', tex: MAT.wool, ao: 0.6, light: 1.5, gloss: 0.4, detail: (d) => { d.fillStyle = K.pal.woolRed; d.fillRect(-15, -1, 31, 4); d.fillStyle = K.pal.brass; d.fillRect(-9, -9, 14, 7); } }); paint(c, K, spline([[-23, 4, 0.4], [-10, 2.4], [10, 2.6], [23, 2, 0.4], [14, 7.6], [-14, 7.6]], true, 0.6), { col: '#2f2a33', box: [-23, 2, 23, 7.6], kind: 'cyl', axis: 'x', tex: MAT.wool, ao: 0.5, light: 1.4 }); }
+function rosette(c, K) { for (const a of [0.3, -0.3]) { c.save(); c.rotate(a); paint(c, K, rrect(-2, 2, 4.4, 12, 0.5), { col: '#3f6fa8', box: [-2, 2, 2.4, 14], kind: 'cyl', axis: 'y', tex: MAT.linen, ao: 0.4 }); c.restore(); } paint(c, K, ellipse(0, 0, 7.6, 7.6), { col: '#3f6fa8', box: [-7.6, -7.6, 7.6, 7.6], kind: 'ball', tex: MAT.linen, ao: 0.4, light: 1.3 }); paint(c, K, ellipse(0, 0, 4.6, 4.6), { col: K.pal.gold, box: [-4.6, -4.6, 4.6, 4.6], kind: 'ball', gloss: 1, ao: 0.4, light: 1.3 }); }
+/** A tuft of wool, off a jumper. */
+function fluff(c, K, i) { paint(c, K, spline([[-3, 0], [-1.6, -1.8], [0.8, -2.2], [3, -0.6], [2.2, 1.4], [-0.6, 2]], true, 0.7), { col: ['#6d7f8e', '#a3553f', '#c2a75c'][i], box: [-3, -2.2, 3, 2], kind: 'ball', tex: MAT.wool, ao: 0.3 }); }
+
 /** A scrap of coloured paper. */
 const paper = (col) => (c, K, i) => paint(c, K, poly([[-5, -2.4 + i * 0.4], [4.6, -3], [5.2, 2.2], [-4.4, 2.8]]), { col, box: [-5, -3, 5.2, 2.8], kind: 'flat', face: [-0.3, -0.8], tex: [['mottle', 0.2, 'overlay', 0.4]], ao: 0, rimK: 0.5 });
 
-/** name -> [radius of the box it is painted in, draw(ctx, K, variant)]. */
+/** name -> [radius of the box it is painted in, draw(ctx, K, variant), and how many there are of it if there is more than one]. */
 export const DEBRIS = Object.freeze({
   skull: [9, skull], ribs: [10, ribs], bone: [10, bone], sliver: [5, sliver], pan: [16, pan], cap: [14, cap], club: [14, club], feather: [11, feather], rag: [8, (c, K) => rag(c, K)], scrap: [8, (c, K) => rag(c, K, K.pal.plum)], button: [4, button],
   helm: [18, helm], plate: [18, plate], boot: [17, boot], crown: [10, crown], chip: [8, chip], clod: [6, clod], board: [11, board], hoop: [15, hoop], boss: [6, boss], lock: [14, lock],
+  oddsock: [11, oddSock, 3], spoon: [12, spoon], teacup: [10, teacup], knob: [9, knob], cosy: [10, cosy, 3], potlid: [12, potLid], slat: [14, slat, 2], bowler: [24, bowler], rosette: [16, rosette], fluff: [4, fluff, 3],
   paperGold: [7, paper('#dba638')], paperRed: [7, paper('#b0402c')], paperCream: [7, paper('#efe2c0')],
 });

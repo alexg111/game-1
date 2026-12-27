@@ -55,5 +55,5 @@ export default {
   shrines: [{ x: 660, y: GROUND - 200 }, { x: 2040, y: GROUND - 200 }],
   start: { x: 1350 },
   stars: [2500, 5000, 7600],
-  decor: { theme: 'warren', seed: 92, light: LIGHT.SKYLIGHT },
+  decor: { theme: 'warren', seed: 92, light: LIGHT.SKYLIGHT, hole: 1350 },
 };

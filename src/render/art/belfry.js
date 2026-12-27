@@ -156,7 +156,7 @@ export function bracket(ctx, K, dir) {
 
 /** The great bell: the middle of its lower rim at (0, 0), its headstock at y = -BELL_TOP. `stage`: how far it has been broken, 0 to 2. */
 export const BELL_TOP = 158;
-export function greatBell(ctx, K, stage) {
+export function greatBell(ctx, K, stage, words = [['RISE', -82, 20], ['AND SHINE', -61, 14.5]]) {
   const C = K.pal;
   const Ls = K.light.shadowCol;
   paint(ctx, K, rrect(-52, -BELL_TOP - 9, 104, 20, 3), { col: C.woodDark, box: [-52, -BELL_TOP - 9, 52, -BELL_TOP + 11], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, texUnit: 1.6, ao: 0.5 });
@@ -171,9 +171,9 @@ export function greatBell(ctx, K, stage) {
       for (const [y, w, b] of [[-122, 42, 5], [-114, 43, 5], [-34, 59, 9], [-22, 66, 10]]) fold(c, K, [[-w, y - b], [0, y], [w, y - b]], 2, 0.55);
       c.globalAlpha = 0.45; c.fillStyle = pattern(c, 'rust', 0.9, 3, 9); c.fillRect(-80, -150, 160, 164);
       c.globalAlpha = 0.5; for (const [x, y, a, b, t] of [[-34, -60, 12, 26, 0.2], [30, -96, 8, 22, -0.1], [52, -18, 16, 8, 0.2], [-58, -12, 14, 7, -0.3], [4, -130, 16, 6, 0]]) { c.fillStyle = '#5f9a80'; c.beginPath(); c.ellipse(x, y, a, b, t, 0, TAU); c.fill(); } c.globalAlpha = 1; // verdigris
-      // the founder's good wishes, cast round the waist
+      // the founder's good wishes, cast round the waist: [words, y, size]
       c.textAlign = 'center';
-      [['RISE', -82, 20], ['AND SHINE', -61, 14.5]].forEach(([s, y, px]) => { c.font = `900 ${px}px ${FONT}`; c.fillStyle = rgba(K.light.keyCol, 0.55); c.fillText(s, -0.9, y - 0.9); c.fillStyle = rgba(mix(Ls, C.copper, 0.25), 0.9); c.fillText(s, 0.6, y + 0.7); });
+      words.forEach(([s, y, px]) => { c.font = `900 ${px}px ${FONT}`; c.fillStyle = rgba(K.light.keyCol, 0.55); c.fillText(s, -0.9, y - 0.9); c.fillStyle = rgba(mix(Ls, C.copper, 0.25), 0.9); c.fillText(s, 0.6, y + 0.7); });
       const crack = (pts, w) => { const Q = poly(pts, false); c.lineJoin = 'miter'; c.strokeStyle = rgba(K.light.keyCol, 0.6); c.lineWidth = w; c.save(); c.translate(1.6, 1); c.stroke(Q); c.restore(); c.strokeStyle = '#140c10'; c.lineWidth = w; c.stroke(Q); };
       if (stage >= 1) crack([[30, 8], [22, -16], [34, -34], [20, -58], [31, -80], [22, -98]], 3.4);
       if (stage >= 2) { crack([[-40, 6], [-28, -20], [-41, -44], [-24, -72], [-36, -104], [-20, -128], [-26, -146]], 4.2); crack([[-24, -72], [-4, -60], [12, -74], [20, -58]], 3); crack([[-28, -20], [-8, -10], [2, 8]], 2.6); }

@@ -23,6 +23,7 @@ import { FX, LIGHT, VIEW_H, VIEW_W } from '../shared/contracts.js';
 import { drawAir } from './art/air.js';
 import { warmTextures } from './art/tex.js';
 import { createBackdrop } from './backdrop.js';
+import { createCavern } from './cavern.js';
 import { createCamera, floorUnder, SEEN_W, ZOOM } from './camera.js';
 import { createFx } from './fx.js';
 import { createGfx } from './gfx.js';
@@ -40,7 +41,7 @@ const SLICE_MS = 24; // how long prepare() bakes before it lets the page breathe
 const lightOf = (mission) => mission.decor && mission.decor.light;
 /** How much of a holdout's night is over, 0..1: it stays dark for a while, and then it does not. Everywhere else it is day. */
 function dayOf(mission, hud) {
-  const zone = lightOf(mission) === LIGHT.DAWN && list(mission.zones)[0];
+  const zone = (lightOf(mission) === LIGHT.DAWN || lightOf(mission) === LIGHT.SKYLIGHT) && list(mission.zones)[0];
   const o = hud && hud.objective;
   if (!zone || !zone.lock || !(zone.lock.seconds > 0) || !o || o.gateOpen || typeof o.timeLeft !== 'number') return 1;
   return clamp((1 - o.timeLeft / zone.lock.seconds - 0.3) / 0.7, 0, 1) ** 1.5;
@@ -52,10 +53,12 @@ export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d', { alpha: false });
   const g = createGfx(ctx);
   const camera = createCamera();
-  const backdrop = createBackdrop();
+  const sky = createBackdrop();
+  const cavern = createCavern();
+  const behind = (mission) => (mission && mission.faction === 'warren' ? cavern : sky);
   const road = createWorld();
   const tower = createTower();
-  const worldOf = (mission) => (mission && mission.decor && mission.decor.theme === 'belfry' ? tower : road);
+  const worldOf = (mission) => (mission && mission.decor && (mission.decor.theme === 'belfry' || mission.decor.theme === 'shaft') ? tower : road);
   const scene = createScene({ prewarm: true });
   const fx = createFx();
   const hud = createHud();
@@ -105,7 +108,7 @@ export function createRenderer(canvas) {
     g.light(lightOf(mission));
     const kit = g.kit;
     const jobs = [...warmTextures()];
-    for (const [layer, zoom] of [[backdrop, 1], [worldOf(mission), ZOOM], [scene, ZOOM], [fx, ZOOM], [hud, 1]]) {
+    for (const [layer, zoom] of [[behind(mission), 1], [worldOf(mission), ZOOM], [scene, ZOOM], [fx, ZOOM], [hud, 1]]) {
       g.scale(S * zoom);
       for (const job of layer.warm(g, mission, hero)) jobs.push(() => { g.scale(S * zoom); job(); });
     }
@@ -142,7 +145,7 @@ export function createRenderer(canvas) {
       hooks.camY = camera.y;
       for (const ev of list(v.events)) {
         if (!ev || typeof ev !== 'object') continue;
-        if (ev.type === FX.TOLL) { world.toll(); backdrop.startle(); }
+        if (ev.type === FX.TOLL) { world.toll(); behind(mission).startle(); }
         fx.on(ev, v, hooks);
         hud.on(ev, v);
       }
@@ -156,10 +159,10 @@ export function createRenderer(canvas) {
 
     const day = dayOf(mission, v.hud);
 
-    backdrop.draw(g, camera, mission, dt, lbx, lby, shx, shy, day);
+    behind(mission).draw(g, camera, mission, dt, lbx, lby, shx, shy, day);
     g.scale(S * ZOOM);
     g.origin(lbx - Math.round(camera.x * g.S) + shx, lby - Math.round(camera.y * g.S) + shy);
-    world.draw(g, v, camera, dt);
+    world.draw(g, v, camera, dt, day);
     scene.draw(g, v, left, right, fx, floor);
     fx.draw(g, left, right, camera.y + VIEW_H / ZOOM / 2);
 

@@ -65,7 +65,43 @@ export function createFx() {
     }
   }
 
-  function killed(kind, x, y) {
+  /**
+   * One of the Warren-folk has had enough. Nobody has ever seen where they go: there is a puff of earth, and what they had on
+   * them is in the air. No bones about it.
+   */
+  function bolted(kind, x, y) {
+    const flying = kind === ENEMY.FLYER;
+    spray('earth', x, y - (flying ? 10 : 22), some(3), 90, 0.45, 1.2, PUFF);
+    if (kind === ENEMY.BRUTE) {
+      spray('dust', x, y - 60, some(7), 190, 0.7, 2.2, PUFF);
+      spray('slat', x - 20, y - 70, some(9), 360, 1.1, 1.3, DEBRIS, 900, 0.8, 12);
+      pieces([['oddsock', 90, 1], ['oddsock', 60, 1], ['knob', 80, 1], ['spoon', 70, 1], ['rag', 110, 1], ['scrap', 50, 1]], x, y, 1.15);
+      shake(0.4);
+      return;
+    }
+    if (kind === ENEMY.PITBOSS) { // he leaves by the nearest hole, which is a good deal smaller than he is
+      spray('earth', x, y - 40, some(12), 230, 0.9, 2.6, PUFF);
+      spray('clod', x, y - 20, some(12), 340, 1, 1.4, DEBRIS, 900, 0.9);
+      emit('bowler', x, y - 170, jitter() * 120, -480, 1.6, 1.2, DEBRIS, 900, 7);
+      emit('rosette', x + 14, y - 100, 120 + rng.next() * 80, -380, 1.5, 1.2, DEBRIS, 900, 8);
+      pieces([['button', 110, 1], ['button', 90, 1], ['button', 70, 1], ['button', 50, 1], ['oddsock', 20, 1], ['spoon', 60, 1], ['slat', 80, 1], ['slat', 90, 1]], x, y, 1.3);
+      shake(0.6);
+      return;
+    }
+    if (busy()) return;
+    if (kind === ENEMY.BURSTER) {
+      spray('steam', x, y - 34, some(6), 180, 0.7, 1.4, PUFF, -60);
+      pieces([['potlid', 60, 1], ['pan', 34, 1], ['knob', 26, 0.6], ['oddsock', 12, 1]], x, y);
+      return;
+    }
+    if (kind === ENEMY.SUPPORT) { spray('steam', x, y - 34, some(3), 90, 0.6, 1.1, PUFF, -50); pieces([['teacup', 40, 1], ['teacup', 36, 1], ['teacup', 30, 0.6], ['spoon', 30, 1]], x, y); }
+    if (kind === ENEMY.THIEF) for (let i = 0; i < 5; i++) emit('twinkle', x + jitter() * 44, y - 12 - rng.next() * 40, 0, -40, 0.5, 0.9, POP);
+    if (kind === ENEMY.SHOOTER) pieces([['knob', 30, 1], ['knob', 24, 0.6]], x, y);
+    pieces([['cosy', flying ? 20 : 50, flying ? 0.4 : 0.85], ['oddsock', flying ? 6 : 24, 1], ['spoon', 30, 0.35], ['scrap', 28, 0.3]], x, y);
+  }
+
+  function killed(kind, x, y, warren) {
+    if (warren && kind !== 'spawner') { bolted(kind, x, y); return; }
     if (kind === ENEMY.FLYER) {
       spray('feather', x, y - 10, some(6), 170, 1.1, 1, DEBRIS, 240, 0.4, 8);
       spray('dust', x, y - 10, 2, 60, 0.35, 0.8, PUFF);
@@ -101,9 +137,9 @@ export function createFx() {
     }
   }
 
-  function exploded(ev, x, y, floor) {
+  function exploded(ev, x, y, floor, warren) {
     const r = clamp(num(ev.r, 80), 16, 420);
-    if (ev.kind === ENEMY.SEXTON) { // no powder in it: a great deal of floor, all at once
+    if (ev.kind === ENEMY.SEXTON || ev.kind === ENEMY.PITBOSS) { // no powder in it: a great deal of floor, all at once
       spray('earth', x, y + 30, some(12), r * 2.6, 0.8, 2.4, PUFF);
       spray('clod', x, y + 40, some(16), r * 5, 0.9, 1.5, DEBRIS, 900, 0.9, 12);
       spray('chip', x, y + 40, some(6), r * 4, 0.8, 1.1, DEBRIS, 900, 0.8, 12);
@@ -191,6 +227,10 @@ export function createFx() {
       flash = Math.max(flash, 0.12);
       return;
     }
+    if (warren && ev.kind === ENEMY.BURSTER) { // it has boiled
+      spray('steam', x, y, some(9), r * 3, 0.9, 2, PUFF, -70);
+      for (let i = 0; i < 3; i++) emit('slat', x + jitter() * 20, y, jitter() * 500, -260 - rng.next() * 200, 0.8, 0.9, DEBRIS, 900, 12);
+    }
     fx.blast(x, y, r, el);
     ring(x, y, r * 0.35, r * 1.05, 0.36, elementColor(el)[1], Math.min(12, 4 + r / 24));
     spray(`fume|${el}`, x, y - r * 0.1, some(Math.round(3 + r / 34)), r * 2, 0.85, 0.8 + r / 70, PUFF, -90, 0.2);
@@ -213,25 +253,26 @@ export function createFx() {
     const y = num(ev.y);
     const value = num(ev.value, NaN);
     const mine = ev.hero === view.me || ev.hero == null;
+    const warren = !!view.mission && view.mission.faction === 'warren'; // cloth and crockery, where the dead would be bones
     switch (ev.type) {
       case FX.HIT:
         emit('hit', x, y, 0, 0, 0.17, 0.72 + rng.next() * 0.25, POP);
         if (!busy()) {
           emit('dust', x + jitter() * 8, y, jitter() * 60, -20, 0.3, 0.55, PUFF);
-          spray(elementColor(ev.element) ? 'sparkWhite' : 'sliver', x, y, 2, 230, 0.34, 0.9, DEBRIS, 500, 0.4, 20);
+          spray(elementColor(ev.element) ? 'sparkWhite' : warren ? 'fluff' : 'sliver', x, y, 2, 230, 0.34, 0.9, DEBRIS, 500, 0.4, 20);
         }
         if (value > 0) { if (pours(view, ev.hero)) tally(value, x, y - 14); else number(NUMBER.HIT, `${Math.round(value)}!`, x, y - 14); }
         break;
       case FX.CRIT:
         emit('crit', x, y, 0, 0, 0.24, 1, POP);
         spray('spark', x, y, some(5), 380, 0.3, 1.1, DEBRIS, 200, 0.2);
-        spray('sliver', x, y, some(3), 300, 0.5, 1.2, DEBRIS, 700, 0.5, 20);
+        spray(warren ? 'fluff' : 'sliver', x, y, some(3), 300, 0.5, 1.2, DEBRIS, 700, 0.5, 20);
         spray('dust', x, y, 1, 60, 0.36, 0.8, PUFF);
         if (value > 0) number(NUMBER.CRIT, `${Math.round(value)}!!`, x, y - 20);
         shake(0.07);
         break;
-      case FX.KILL: killed(ev.kind, x, y); break;
-      case FX.EXPLODE: exploded(ev, x, y, num(view.mission && view.mission.groundY, 600)); break;
+      case FX.KILL: killed(ev.kind, x, y, warren); break;
+      case FX.EXPLODE: exploded(ev, x, y, num(view.mission && view.mission.groundY, 600), warren); break;
       case FX.SHOT: // the hero's bow arm wants to know
         if (ev.hero != null) {
           const him = info(ev.hero);
@@ -333,6 +374,7 @@ export function createFx() {
         const r = clamp(num(ev.r, 200), 20, 600);
         ring(x, y - 10, 24, r, 0.5, '#fdf2d4', 9);
         ring(x, y - 10, 12, r * 0.72, 0.6, '#d9573f', 4);
+        if (warren) { spray('steam', x, y - 30, some(5), 120, 0.7, 1.3, PUFF, -60); break; }
         for (let i = 0; i < 4; i++) emit('paperCream', x + jitter() * 40, y - 20 - rng.next() * 20, jitter() * 160, -120, 0.9, 1, DEBRIS, 200, 6);
         break;
       }
@@ -450,7 +492,7 @@ export function createFx() {
         shake(0.3);
         break;
       case FX.SPAWNER_STAGE: // the headstone, which stands to the right of the hole, takes the damage
-        spray('chip', x + 50, y - 46, some(6), 250, 0.8, 1.1, DEBRIS, 900, 0.7, 12);
+        spray(warren ? 'slat' : 'chip', x + (warren ? 0 : 50), y - 46, some(6), 250, 0.8, 1.1, DEBRIS, 900, 0.7, 12);
         spray('dust', x + 40, y - 34, some(4), 120, 0.5, 1.2, PUFF);
         emit('hit', x + 50, y - 40, 0, 0, 0.16, 1.3, POP);
         shake(0.3);
@@ -458,7 +500,7 @@ export function createFx() {
       case FX.SPAWNER_DEAD:
         spray('earth', x, y - 10, some(8), 240, 0.8, 2, PUFF);
         spray('dust', x + 30, y - 30, some(4), 160, 0.8, 2, PUFF);
-        spray('chip', x + 50, y - 40, some(8), 300, 0.9, 1.2, DEBRIS, 900, 0.8, 12);
+        spray(warren ? 'slat' : 'chip', x + (warren ? 0 : 50), y - 40, some(8), 300, 0.9, 1.2, DEBRIS, 900, 0.8, 12);
         spray('clod', x, y - 6, some(8), 280, 0.8, 1.2, DEBRIS, 900, 0.9);
         emit('hit', x + 40, y - 40, 0, 0, 0.18, 1.8, POP);
         shake(0.55);

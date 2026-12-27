@@ -30,7 +30,7 @@ export function createScene(options) {
     warm: (g, mission, hero) => [
       ...enemies.warm(g, mission),
       ...warmFixtures(g, mission),
-      ...(hero ? [...warmHero(g, hero), ...warmProjectiles(g, hero.look && hero.look.primary, hero.element)] : []),
+      ...(hero ? [...warmHero(g, hero), ...warmProjectiles(g, hero.look && hero.look.primary, hero.element, !!mission && mission.faction === 'warren')] : []),
     ],
 
     /**
@@ -46,7 +46,7 @@ export function createScene(options) {
         drawSpawner(g, sp, mission);
       drawFixtures(g, view, left, right);
       areas.under(g, view.areas, left, right, gy);
-      enemies.draw(g, view.enemies, gy, left, right, fx);
+      enemies.draw(g, view.enemies, gy, left, right, fx, mission);
       drawPickups(g, view.pickups, left, right);
       drawShots(g, view.shots, left, right);
       drawProjectiles(g, view.projectiles, left, right);

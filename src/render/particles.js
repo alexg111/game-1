@@ -86,6 +86,7 @@ const SPRITES = {
   glint: { r: 22, n: 2, draw: flash('#bcd8ff', '#ffffff', 5, 21) },
   dust: { r: 16, n: 3, soft: true, draw: cloud('#cdbf9c', 0.62) }, // the dry dust of graves and old bones
   earth: { r: 16, n: 3, soft: true, draw: cloud('#957a58', 0.66) },
+  steam: { r: 16, n: 3, soft: true, draw: cloud('#efe8de', 0.6, true) },
   smoke: { r: 16, n: 3, soft: true, draw: cloud(SMOKE.fire, 0.62) },
   gas: { r: 16, n: 3, soft: true, draw: cloud('#a3bd4c', 0.6, true) }, // what a burster was holding in
   spark: { r: 14, rot: 24, turn: true, light: true, draw: streak('#ff9a2e', '#fff1c0') },
@@ -95,8 +96,8 @@ const SPRITES = {
   wisp: { r: 9, light: true, draw: ember('#7fd07a', '#e6ffd0') },
 };
 for (const name in PIECES) {
-  const [r, draw] = PIECES[name];
-  SPRITES[name] = { r, rot: 8, n: name === 'chip' || name === 'clod' || name === 'board' ? 2 : 1, draw, sway: name === 'feather' || name === 'rag' || name === 'scrap' || name.startsWith('paper') };
+  const [r, draw, n] = PIECES[name];
+  SPRITES[name] = { r, rot: 8, n: n || (name === 'chip' || name === 'clod' || name === 'board' ? 2 : 1), draw, sway: name === 'feather' || name === 'rag' || name === 'scrap' || name.startsWith('paper') };
 }
 for (const el in BURN) {
   const cols = BURN[el];

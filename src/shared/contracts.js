@@ -342,7 +342,7 @@ export const NO_PERKS = Object.freeze({
  * @property {{x:number}} [end]   reaching it after the last gate completes the mission; without one the mission is complete as soon as that gate opens
  * @property {number[]} stars     score needed for 1, 2 and 3 stars
  * @property {number} [needsStars]  stars needed from the realm's other missions before this one opens
- * @property {{theme:string, seed:number, light?:string}} decor  light: a LIGHT value, the afternoon when it is left out
+ * @property {{theme:string, seed:number, light?:string, hole?:number}} decor  light: a LIGHT value, the afternoon when it is left out. hole: x of a hole in the roof, for the morning to come down
  */
 
 /**

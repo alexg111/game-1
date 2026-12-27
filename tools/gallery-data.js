@@ -799,6 +799,10 @@ const walk = (t, v) => ({ x: ((t * v) % 46) - 23, vx: -v }); // paces on the spo
 
 const shrineCell = (gives, used = false) => ({ label: `shrine: ${gives}${used ? ', used' : ''}`, zoom: 1.7, make: () => ({ shrines: [{ id: 5, x: 0, y: 0, gives, used }] }) });
 
+/** A mission of the Warren-folk's, as far as a cell needs one, and one of them in it. */
+const BURROW = Object.freeze({ groundY: 0, faction: 'warren', decor: Object.freeze({ theme: 'warren' }) });
+const folk = (type, more, id = 1) => ({ ...one(E(type, more, id)), mission: BURROW });
+
 const ANIMS = ['idle', 'run', 'jump', 'fall', 'dodge', 'slide', 'slam', 'glide', 'down'];
 const heroRow = (classId, zoom) => ANIMS.map((anim) => ({
   label: `${classId}: ${anim}`, zoom, dx: anim === 'down' ? 16 : -20,
@@ -1094,6 +1098,54 @@ export const CLOSEUPS = [
         { label: 'chest, open', zoom: 2, make: () => ({ chests: [{ id: 1, x: 0, y: 0, open: true }] }) },
         { label: 'key', zoom: 2, make: () => pick('key') },
       ],
+    ],
+  },
+  {
+    title: 'The Warren-folk: every trade',
+    light: 'lamplight',
+    rows: [
+      [
+        ...[0, 1, 2, 3].map((look) => ({ label: `mob, look ${look + 1}`, zoom: 2.3, make: (t) => folk(ENEMY.RUSHER, walk(t, 150), look + 5) })),
+        { label: 'mob: windup', zoom: 2.3, make: () => folk(ENEMY.RUSHER, { state: 'windup', stateT: 0.1 }, 5) },
+        { label: 'mob: attack', zoom: 2.3, dx: 20, make: () => folk(ENEMY.RUSHER, { state: 'attack', stateT: 0.12 }, 6) },
+        { label: 'mob: up a wall', zoom: 2.3, make: () => folk(ENEMY.RUSHER, { state: 'climb' }, 7) },
+        { label: 'mob: along the roof', zoom: 2.3, lift: 34, make: (t) => folk(ENEMY.RUSHER, { state: 'cling', x: ((t * 150) % 60) - 30, vx: -150 }, 5) },
+        { label: 'mob: lets go (tell)', zoom: 2.3, lift: 34, make: () => folk(ENEMY.RUSHER, { state: 'hang', stateT: 0.35 }, 6) },
+      ],
+      [
+        { label: 'slinger', zoom: 2.3, make: (t) => folk(ENEMY.SHOOTER, walk(t, 100)) },
+        { label: 'slinger: windup', zoom: 2.3, make: () => folk(ENEMY.SHOOTER, { state: 'windup', stateT: 0.3 }) },
+        { label: 'slinger: looses', zoom: 2.3, make: () => ({ ...folk(ENEMY.SHOOTER, { state: 'attack', stateT: 0.05 }), shots: [{ id: 1, kind: 'doorknob', x: -38, y: -35, vx: -380, vy: 0, deflected: false }] }) },
+        { label: 'tea gob', zoom: 2.3, make: (t) => folk(ENEMY.SUPPORT, walk(t, 100)) },
+        { label: 'tea gob: windup', zoom: 2.3, make: () => folk(ENEMY.SUPPORT, { state: 'windup', stateT: 0.6 }) },
+        { label: 'tea gob: tea', zoom: 2.3, make: () => folk(ENEMY.SUPPORT, { state: 'attack', stateT: 0.1 }) },
+        { label: 'tallyman', zoom: 2.3, make: (t) => folk(ENEMY.THIEF, walk(t, 240)) },
+        { label: 'tallyman, laden', zoom: 2.3, make: (t) => folk(ENEMY.THIEF, { ...walk(t, 180), facing: 1, bag: 0.6 }) },
+        { label: 'tallyman: digs', zoom: 2.3, make: () => folk(ENEMY.THIEF, { state: 'dig', stateT: 0.4, bag: 0.6 }) },
+      ],
+      [
+        { label: 'bat rider', zoom: 2.2, w: 1.1, lift: 40, make: (t) => folk(ENEMY.FLYER, { ...walk(t, 90) }) },
+        { label: 'bat rider: dives', zoom: 2.2, w: 1.1, lift: 40, make: () => folk(ENEMY.FLYER, { state: 'attack', stateT: 0.1 }) },
+        { label: 'boiler gob', zoom: 2, make: (t) => folk(ENEMY.BURSTER, walk(t, 210)) },
+        { label: 'boiler gob: fuse', zoom: 2, make: (t) => folk(ENEMY.BURSTER, { state: 'fuse', stateT: (t * 0.5) % 0.5 }) },
+        { label: 'mover', zoom: 0.92, w: 1.3, dx: 8, make: (t) => folk(ENEMY.BRUTE, { ...walk(t, 70), hp: 0.8 }) },
+        { label: 'mover: windup', zoom: 0.92, w: 1.3, dx: 8, make: (t) => folk(ENEMY.BRUTE, { state: 'windup', stateT: 0.12 + (t % 0.4), hp: 0.8 }) },
+        { label: 'mover: charge', zoom: 0.92, w: 1.5, dx: 30, make: (t) => folk(ENEMY.BRUTE, { ...walk(t, 520), state: 'charge', stateT: 0.2, hp: 0.8 }) },
+        { label: 'mover: stun', zoom: 0.92, w: 1.3, dx: 16, make: () => folk(ENEMY.BRUTE, { state: 'stun', stateT: 0.3, hp: 0.8 }) },
+      ],
+    ],
+  },
+  {
+    title: 'The Pit Boss, tunnel mouths, and what they send',
+    light: 'lamplight',
+    rows: [
+      [['strolling', 1, 0, 0, (t) => walk(t, 95)], ['looking at his watch', 1, 0, 0, () => ({}), 11], ['windup', 1, 0, 0, (t) => ({ state: 'windup', stateT: t % 0.8 })], ['attack', 1.3, 40, 0, () => ({ state: 'attack', stateT: 0.2 })], ['a cart', 1.2, 10, 0, () => ({ state: 'cart', stateT: 0.7 })], ['whistle', 1, 0, 0, (t) => ({ state: 'whistle', stateT: 0.3 + (t % 0.6) })], ['stun', 1.1, 0, 0, () => ({ state: 'stun', stateT: 0.4 })]]
+        .map(([label, w, dx, lift, make, id]) => ({ label, w, dx, lift, zoom: 0.95, make: (t) => folk(ENEMY.PITBOSS, { champion: true, hp: 0.6, ...make(t) }, id) })),
+      [['leap: crouch', 0, () => ({ state: 'leap', stateT: 0.1 })], ['leap', 0, () => ({ state: 'leap', stateT: 0.5 })], ['along the roof', 60, (t) => ({ ...walk(t, 200), state: 'cling' })], ['picks his spot', 60, () => ({ state: 'hang', stateT: 0.7 })], ['drop', 20, () => ({ state: 'drop', stateT: 0.1 })]]
+        .map(([label, lift, make]) => ({ label, lift, zoom: 0.9, make: (t) => folk(ENEMY.PITBOSS, { champion: true, hp: 0.6, ...make(t) }) }))
+        .concat([{ label: 'cart', zoom: 1.7, make: () => ({ mission: BURROW, shots: [{ id: 1, kind: 'cart', x: 0, y: -22, vx: -430, vy: 0, deflected: false }] }) }, { label: 'cart, sent back', zoom: 1.7, make: () => ({ mission: BURROW, shots: [{ id: 1, kind: 'cart', x: 0, y: -22, vx: 600, vy: 0, deflected: true }] }) }]),
+      [0, 1, 2, 'closed'].map((stage) => ({ label: `tunnel mouth: ${stage === 'closed' ? stage : `stage ${stage}`}`, zoom: 1.2, w: 1.2, make: () => ({ mission: BURROW, spawners: [spawnerOf(3, 0, stage === 'closed' ? 0 : 1 - stage / 3, stage === 'closed' ? 2 : stage, { y: 0, dead: stage === 'closed' })] }) }))
+        .concat([0, 2].map((stage) => ({ label: `on a ledge: stage ${stage}`, zoom: 1.2, w: 1.2, make: () => ({ mission: { ...BURROW, groundY: 240 }, spawners: [spawnerOf(4, 0, 1 - stage / 3, stage, { y: 0 })] }) }))),
     ],
   },
 ];

@@ -493,3 +493,32 @@ export function ripple(ctx, K) {
     ctx.beginPath(); ctx.moveTo(x + 8, 20 - h); ctx.quadraticCurveTo(x - 9, 20 - h * 0.45, x + 5, 20); ctx.stroke();
   }
 }
+
+/** A brass doorknob, on its way over with its spindle behind it. Whoever's door it was will have noticed by now. */
+export function doorknob(ctx, K) {
+  const C = K.pal;
+  paint(ctx, K, rrect(3, -1.7, 11, 3.4, 0.5), { col: C.iron, box: [3, -1.7, 14, 1.7], kind: 'cyl', axis: 'x', tex: MAT.iron, ao: 0.4 });
+  paint(ctx, K, ellipse(4, 0, 2, 4.4), { col: C.brass, box: [2, -4.4, 6, 4.4], kind: 'cyl', axis: 'y', gloss: 1, ao: 0.5 });
+  paint(ctx, K, ellipse(-2, 0, 6, 6.2), { col: C.brass, box: [-8, -6.2, 4, 6.2], kind: 'ball', tex: MAT.tin, gloss: 1.2, ao: 0.6, light: 1.5, over: (c) => { c.strokeStyle = rgba(K.light.shadowCol, 0.45); c.lineWidth = 0.7; c.beginPath(); c.ellipse(-3, 0, 2.6, 3.2, 0, 0, 7); c.stroke(); } });
+}
+
+/** A cart, laden, the middle of it at (0, 0) and its wheels at y = 22: mostly spoil, and a chair. */
+export function mineCart(ctx, K) {
+  const C = K.pal;
+  const wood = mix(C.woodOld, C.woodDark, 0.3);
+  // what is in it
+  for (const [x, y, a, h] of [[6, -14, 0.3, 26], [15, -13, 0.34, 24]]) { ctx.save(); ctx.translate(x, y); ctx.rotate(a); paint(ctx, K, rrect(-1.5, -h, 3, h, 1), { col: '#8a5a38', box: [-1.5, -h, 1.5, 0], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.4 }); ctx.restore(); }
+  ctx.save(); ctx.translate(14, -32); ctx.rotate(0.3); paint(ctx, K, rrect(-6, -2, 13, 4, 1), { col: '#8a5a38', box: [-6, -2, 7, 2], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, ao: 0.4 }); ctx.restore();
+  paint(ctx, K, spline([[-27, -10], [-20, -21], [-8, -25], [4, -21], [16, -20], [26, -10], [0, -6]], true, 0.6), { col: '#6a5250', box: [-27, -25, 26, -6], kind: 'ball', tex: MAT.earth, texUnit: 0.5, ao: 0.6 });
+  // the cart
+  paint(ctx, K, poly([[-31, -13], [31, -13], [25, 11], [-25, 11]]), {
+    col: wood, box: [-31, -13, 31, 11], kind: 'soft', tex: MAT.woodAcross, texUnit: 1.4, ao: 0.6,
+    detail: (c) => { c.strokeStyle = rgba(K.light.shadowCol, 0.6); c.lineWidth = 1.1; for (const y of [-5, 3]) { c.beginPath(); c.moveTo(-32, y); c.lineTo(32, y); c.stroke(); } rusty(c, K, [-32, -14, 32, 12], 0.4, 3, 3); },
+  });
+  for (const x of [-22, 22]) paint(ctx, K, poly([[x - 3, -15], [x + 3, -15], [x * 0.82 + 3, 12], [x * 0.82 - 3, 12]]), { col: C.ironDark, box: [x * 0.82 - 4, -15, x + 4, 12], kind: 'cyl', axis: 'y', tex: MAT.iron, ao: 0.4 });
+  paint(ctx, K, rrect(-33, -16, 66, 5, 1.4), { col: C.ironDark, box: [-33, -16, 33, -11], kind: 'cyl', axis: 'x', tex: MAT.iron, gloss: 0.6, ao: 0.4 });
+  for (const x of [-15, 15]) paint(ctx, K, ellipse(x, 14, 8, 8), {
+    col: C.iron, box: [x - 8, 6, x + 8, 22], kind: 'ball', tex: MAT.iron, gloss: 0.5, ao: 0.6,
+    detail: (c) => { c.strokeStyle = rgba('#120d10', 0.8); c.lineWidth = 2; for (let i = 0; i < 3; i++) { const a = i * 1.047 + 0.3; c.beginPath(); c.moveTo(x - Math.cos(a) * 5.4, 14 - Math.sin(a) * 5.4); c.lineTo(x + Math.cos(a) * 5.4, 14 + Math.sin(a) * 5.4); c.stroke(); } c.beginPath(); c.arc(x, 14, 6, 0, 7); c.stroke(); },
+  });
+}
