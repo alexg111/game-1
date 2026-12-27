@@ -3,7 +3,7 @@
 
 import { chipped, ENAMEL, rivet, shoe, windingKey } from './footman.js';
 import { darken, lighten, mix, rgba } from './color.js';
-import { ellipse, fold, glow, paint, poly, rrect, spline, strand } from './paint.js';
+import { ellipse, glow, paint, poly, rrect, spline, strand } from './paint.js';
 import { RAD, frame, ik, seg } from './parts.js';
 import { MAT, pattern } from './tex.js';
 

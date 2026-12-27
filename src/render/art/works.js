@@ -4,7 +4,7 @@
 import { chipped, ENAMEL, rivet, windingKey } from './footman.js';
 import { dial } from './clockwork.js';
 import { darken, lighten, mix, rgba } from './color.js';
-import { escapeWheel, pendulum } from './escapement.js';
+import { pendulum } from './escapement.js';
 import { TILE } from './ground.js';
 import { ellipse, fold, glow, paint, poly, rrect, spline, strand, unitScale } from './paint.js';
 import { bell, hour, POST } from './props.js';
@@ -36,7 +36,7 @@ function wheel(x, y, R, n, turn = 0) {
   return P;
 }
 /** A cast wheel, with spokes: the holes between them are only dark. */
-export function cogwheel(ctx, K, x, y, R, n, col, turn = 0, o = {}) {
+function cogwheel(ctx, K, x, y, R, n, col, turn = 0, o = {}) {
   paint(ctx, K, wheel(x, y, R, n, turn), {
     col, box: [x - R, y - R, x + R, y + R], kind: 'ball', tex: MAT.iron, texUnit: R / 14, gloss: 0.6, ao: 0.5, ...o,
     detail: (c) => {
@@ -340,7 +340,6 @@ export function greatWindow(ctx, K, day) {
   ctx.strokeStyle = rgba('#17131c', 0.86); ctx.lineWidth = 2; for (const d of [0.7, 0.93]) { ctx.beginPath(); ctx.arc(0, 0, R * d, 0, TAU); ctx.stroke(); }
   ctx.lineWidth = 3; for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + TAU / 24; ctx.beginPath(); ctx.moveTo(Math.cos(a) * R * 0.14, Math.sin(a) * R * 0.14); ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R); ctx.stroke(); }
   ctx.restore();
-  const ring = new Path2D(); ring.arc(0, 0, R + 15, 0, TAU);
   ctx.save(); ctx.lineWidth = 26; ctx.strokeStyle = hour(K, BRICK); ctx.beginPath(); ctx.arc(0, 0, R + 11, 0, TAU); ctx.stroke(); ctx.lineWidth = 1.6; ctx.strokeStyle = rgba(K.light.shadowCol, 0.55); for (let i = 0; i < 48; i++) { const a = (i / 48) * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a) * R, Math.sin(a) * R); ctx.lineTo(Math.cos(a) * (R + 24), Math.sin(a) * (R + 24)); ctx.stroke(); } ctx.lineWidth = 7; ctx.strokeStyle = hour(K, C.brass); ctx.beginPath(); ctx.arc(0, 0, R + 1, 0, TAU); ctx.stroke(); ctx.lineWidth = 1.6; ctx.strokeStyle = rgba('#fff2c4', 0.6); ctx.beginPath(); ctx.arc(0, 0, R + 2, 3.4, 4.7); ctx.stroke(); ctx.restore();
 }
 /** One hand of it, along -y from (0, 0). */
@@ -353,7 +352,7 @@ export const WORKS_BAY = Object.freeze({ w: 400, h: 500 });
 const EVEN = WORKS_BAY.w / 256 / 2; // texture grain that comes out even at the edges of a bay (belfry.js)
 /** What each kind of bay has in it. */
 const KINDS = { brick: {}, gears: { gears: [[150, -300, 92, 26], [292, -218, 58, 18], [262, -374, 40, 13]] }, train: { gears: [[250, -260, 110, 30], [112, -352, 56, 17], [96, -196, 44, 14]] }, weights: { weights: true }, dial: { dial: [200, -262, 128] }, hours: { board: true }, pipes: { pipes: true } };
-export const WORKS_BAYS = Object.freeze(Object.keys(KINDS));
+const WORKS_BAYS = Object.freeze(Object.keys(KINDS));
 
 export function worksBay(ctx, K, kind) {
   const C = K.pal;
@@ -415,6 +414,3 @@ export function ironBracket(ctx, K, dir) {
 export function overheadRail(ctx, K, w) {
   paint(ctx, K, rrect(-6, -9, w + 12, 18, 1), { col: '#7c4a3e', box: [-6, -9, w + 6, 9], kind: 'cyl', axis: 'x', tex: MAT.iron, texUnit: 2, gloss: 0.5, ao: 0.5, light: 1.2, detail: (c) => { for (let x = 20; x < w; x += 40) rivet(c, K, x, 0, 2.2, K.pal.tin); chipped(c, K, -6, -9, w + 12, 18, 7, 1); } });
 }
-
-/** A wheel as big as a cartwheel, for what turns in the backdrop and behind the camp. */
-export const bigEscapeWheel = (ctx, K, R) => escapeWheel(ctx, K, R, 0, 24);

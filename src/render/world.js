@@ -17,7 +17,7 @@ import { GATE, LAMP, VEIL, bareTree, block, bush, fence, gateLeaf, lampGlow, lan
 import { SEEN_W } from './camera.js';
 import { warmGraves } from './spawners.js';
 import { castShadow } from './sprites.js';
-import { easeOutBack, hash2, list, num, rand2 } from './util.js';
+import { easeOutBack, hash2, list, num, rand2, table } from './util.js';
 
 const TOWER_TILT = -0.052; // 3 degrees, and counting
 const TOWER_SINK = 10; // how far below the ground line its foot is
@@ -83,7 +83,7 @@ const PLACES = {
   warren: { name: 'warren', tile: floorTile, block: (c, K, w, h) => luggage(c, K, w, h, 1 + ((w + h) % 7)), deck, post, frame: (c, K) => gateProps(c, K, GATE.half), leaf: (c, K, dir) => doorLeaf(c, K, dir, GATE.half), hangs: { draw: gallows, bell: WORKS_BELL }, curios: true, scenery: BURROWS, front: { mushroom: 2, pebble: 5 }, spaced: [['lantern', 760], ['props', 560]] },
   works: { name: 'works', tile: worksFloor, block: (c, K, w, h) => fixture(c, K, w, h, 1 + ((w + h) % 11)), deck: gantry, post: column, frame: (c, K) => worksGate(c, K, GATE.half), leaf: (c, K, dir) => worksLeaf(c, K, dir, GATE.half), hangs: { draw: crane, bell: CRANE_BELL }, scenery: STOCK, front: { pebble: 1 }, spaced: [['ladle', 980], ['lantern', 700]] },
 };
-const HOME = { warren: PLACES.warren, clockwork: PLACES.works }; // by faction; everybody else has a churchyard
+const HOME = table({ warren: PLACES.warren, clockwork: PLACES.works }); // by faction; everybody else has a churchyard
 const placeOf = (mission) => (mission && HOME[mission.faction]) || PLACES.yard;
 
 /** Things behind the fighting sit back in the air a little, so that whatever is in front of them reads first. */

@@ -5,7 +5,7 @@
 import { dial } from './clockwork.js';
 import { chipped, PLATE, rivet } from './footman.js';
 import { darken, lighten, mix, rgba } from './color.js';
-import { boxOf, ellipse, fold, glow, paint, poly, rrect, spline, strand } from './paint.js';
+import { ellipse, fold, glow, paint, poly, rrect, spline, strand } from './paint.js';
 import { RAD, along, frame, ik, seg } from './parts.js';
 import { MAT, pattern } from './tex.js';
 
@@ -26,12 +26,9 @@ export function escapeWheel(ctx, K, R, turn, n = 15) {
   const P = new Path2D();
   for (let i = 0; i < n; i++) { const a = turn + (i / n) * TAU; const b = turn + ((i + 0.62) / n) * TAU; const p = (t, r) => [Math.cos(t) * r, Math.sin(t) * r]; if (i) P.lineTo(...p(a - 0.05, R * 0.8)); else P.moveTo(...p(a - 0.05, R * 0.8)); P.lineTo(...p(a, R)); P.lineTo(...p(a + 0.07, R)); P.quadraticCurveTo(...p((a + b) / 2, R * 0.82), ...p(b, R * 0.8)); }
   P.closePath();
-  for (let i = 0; i < 5; i++) { const a = turn + (i / 5) * TAU; const H = new Path2D(); H.arc(0, 0, R * 0.68, a + 0.12, a + TAU / 5 - 0.12); H.arc(0, 0, R * 0.26, a + TAU / 5 - 0.3, a + 0.3, true); H.closePath(); P.addPath(H); }
-  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0)';
   // the holes between its spokes are holes
-  const ring = new Path2D(P);
-  paintEvenOdd(ctx, K, ring, R, C.brass);
-  ctx.restore();
+  for (let i = 0; i < 5; i++) { const a = turn + (i / 5) * TAU; const H = new Path2D(); H.arc(0, 0, R * 0.68, a + 0.12, a + TAU / 5 - 0.12); H.arc(0, 0, R * 0.26, a + TAU / 5 - 0.3, a + 0.3, true); H.closePath(); P.addPath(H); }
+  paintEvenOdd(ctx, K, P, R, C.brass);
   paint(ctx, K, ellipse(0, 0, R * 0.16, R * 0.16), { col: C.copper, box: [-R * 0.16, -R * 0.16, R * 0.16, R * 0.16], kind: 'ball', gloss: 1, ao: 0.4 });
 }
 

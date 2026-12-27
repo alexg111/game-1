@@ -111,6 +111,21 @@ test('clockwork: a Tinker mends twice what a clerk does', () => {
   assert.equal(mended('clockwork'), ENEMIES[ENEMY.SUPPORT].heal * repairs);
 });
 
+test('clockwork: a Tinker who is the one to bring down keeps away, but not out of his own encounter', () => {
+  const zones = [{ x0: 0, x1: 1000, spawners: [], mix: { rusher: 1 }, tollSize: 0 }, { x0: 1000, x1: 3000, spawners: [], mix: { rusher: 1 }, tollSize: 0, lock: { type: 'slay', enemy: 'support', elite: null, healthMult: 30, name: 'the Master Tinker' } }];
+  const rig = createRig({ mission: works({ zones, end: { x: 5800 } }), stats: tank() });
+  rig.place(2100);
+  rig.run(1);
+  const him = rig.H.enemies.find((e) => e.champion);
+  assert.equal(him.type, ENEMY.SUPPORT);
+  for (const [side, edge] of [[1, 1000], [-1, 3000]]) {
+    let far = him.x;
+    rig.run(26, () => { rig.place(him.x + side * 120); far = side > 0 ? Math.min(far, him.x) : Math.max(far, him.x); return null; });
+    assert.ok(Math.abs(far - edge) < 120 && (far - edge) * side > 0, `chased as far as ${Math.round(far)}, and no further than ${edge}`);
+  }
+  assert.equal(rig.h.hp, rig.h.maxHp, 'and he never lays a finger on anybody');
+});
+
 test('clockwork: no piles of bones, nobody up the walls, and a bolt thrower throws bolts', () => {
   const rig = createRig({ mission: works({ platforms: [{ x: 1500, y: GROUND - 200, w: 120, h: 200, oneWay: false }] }), stats: tank() });
   for (let i = 0; i < 80; i++) rig.H.spawn(ENEMY.RUSHER, 3000, GROUND, { inert: true });

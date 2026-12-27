@@ -245,7 +245,8 @@ async function tower(name, id, route) {
   }
   check((await hero()).y === next.floor, `a thumb climbs a whole floor (to ${Math.round((await hero()).y)})`);
   await t.shot('climbed');
-  check(await page.evaluate((all) => window.__bb.view.hud.objective.timeLeft < all, next.lock.seconds), 'and that floor begins');
+  const { timeLeft, targetHp } = await page.evaluate(() => window.__bb.view.hud.objective);
+  check(next.lock.type === 'slay' ? targetHp !== null : timeLeft < next.lock.seconds, 'and that floor begins'); // its champion has come, or its clock is running
   check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
 }
 
@@ -390,7 +391,7 @@ async function everything() {
 
 try {
   await Promise.all([phone('phone', 750, 340), phone('short phone', 667, 280), everything(), tower('tower', 'barrowfields-5', [[290, 0], [410, 45], [745, 45], [830, -45], [610, 0]]), shield()]);
-  await Promise.all([using('using', 750, 340), using('using, short', 667, 280), tower('shaft', 'deepwarren-5', [[240, 0], [350, 45], [710, 45], [950, 0]])]);
+  await Promise.all([using('using', 750, 340), using('using, short', 667, 280), tower('shaft', 'deepwarren-5', [[240, 0], [350, 45], [710, 45], [950, 0]]), tower('clock tower', 'foundry-5', [[270, 0], [385, 45], [800, 0], [800, 0]])]);
 } catch (e) {
   failures.push(e.message);
   console.error(e);

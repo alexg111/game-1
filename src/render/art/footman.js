@@ -11,7 +11,7 @@ import { MAT, pattern } from './tex.js';
 
 const TAU = Math.PI * 2;
 export const ENAMEL = '#f0e3cc';
-export const LIVERY = '#97303a';
+const LIVERY = '#97303a';
 const GLOVE = '#f4eee0';
 const BLACK = '#2a2630';
 export const PLATE = [['mottle', 0.22, 'overlay', 0.4], ['grain', 0.07, 'overlay', 0.35]];

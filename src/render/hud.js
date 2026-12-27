@@ -16,7 +16,7 @@ import { BLESSING_COLOR, key, offering } from './art/shrine.js';
 import { TUNING } from '../data/tuning.js';
 import { padMode } from '../pad/pad.js';
 import { touchMode } from '../touch/touch.js';
-import { ZOOM } from './camera.js';
+import { SEEN_W, ZOOM } from './camera.js';
 import { textStyle } from './gfx.js';
 import { BLESSING_WORDS, abilityName, championName, className, itemName } from './names.js';
 import { TAU } from './shapes.js';
@@ -102,6 +102,7 @@ const FIRSTS = table({
   thief: ['Stop, thief!', 'He has your gold. Catch him and it comes back double.'],
   key: ['A key.', 'It fits a chest somewhere about here.'],
   chest: ['Finders keepers.', 'The owner is past minding.'],
+  wound: ['That one is wound right up.', 'The longer they are about, the faster they go. Do not leave any for later.'],
 });
 /** The first good word of a mission, by faction: who it is that looks after the others, and that he should not be let. */
 const CHEER_LINES = table({
@@ -313,6 +314,7 @@ export function createHud() {
       else if (state === MISSION_STATE.FAILED) show('failed', FAILED_LINES, Infinity);
       lastState = state;
     }
+    if (!over && !said.has('wound') && list(view.enemies).some((e) => e && e.wound >= 1 && e.x > camX + 60 && e.x < camX + SEEN_W - 60)) first('wound', FIRSTS.wound);
 
     // ---- top left: who you are, health, Fervor, second winds --------------------------------------------------
     if (me) {

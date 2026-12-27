@@ -13,7 +13,7 @@ import { gravePips } from './art/ui.js';
 import { MOUTH, forge, forgeOut } from './art/forge.js';
 import { DARK, tunnelClosed, tunnelMouth } from './art/tunnel.js';
 import { castShadow, silhouetteHalf } from './sprites.js';
-import { clamp01, hash2, idNum, list, num } from './util.js';
+import { clamp01, hash2, idNum, list, num, table } from './util.js';
 
 const EPITAPHS = ['BRB', 'NOT\nNOW', 'OUT', 'BACK\nIN 5', 'TOLD\nYOU', 'SHH'];
 const LINTELS = ['OUT', 'STAFF', 'ALSO OUT', 'PULL', 'NO. 2', 'KNOCK'];
@@ -147,10 +147,10 @@ const isRaised = (y, mission) => Math.abs(y - num(mission && mission.groundY, y)
 const wordsOn = (n) => n % EPITAPHS.length;
 const hasSign = (n) => n % 3 === 0;
 /** Where they come out of something that is neither a grave nor on the ground: how one is painted, by how far gone it is and which it is, closed, and where the dark is in it. */
-const HOLES = {
+const HOLES = table({
   warren: { open: (g, stage, n) => mouthOf(g, stage, n % LINTELS.length), shut: (g) => shutOf(g), words: LINTELS.length, dark: DARK },
   clockwork: { open: (g, stage, n) => forgeOf(g, stage, n % STAFF.length), shut: (g) => outOf(g), words: STAFF.length, dark: MOUTH, fire: true },
-};
+});
 const holeOf = (mission) => (mission && HOLES[mission.faction]) || null;
 
 /** Small jobs that bake the graves of a mission, for the renderer's prepare(). */

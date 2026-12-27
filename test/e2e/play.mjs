@@ -10,6 +10,7 @@ import { dirname, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { MISSIONS, MISSION_ORDER, REALMS } from '../../src/data/missions/index.js';
 import { generateItem } from '../../src/game/items.js';
+import { xpToNext } from '../../src/game/progression.js';
 import { applyMissionResult, equip, newSave, switchClass } from '../../src/game/save.js';
 import { createRng } from '../../src/shared/rng.js';
 
@@ -30,17 +31,19 @@ mkdirSync(outDir, { recursive: true });
 const url = (query = '') => `http://localhost:${port}/${query}`;
 const SAVE_KEY = 'bellbreakers.save';
 
-/** A save as a player has it on arriving at mission `id`: everything before it done, and wearing what that brings. */
+/** A save as a player has it on arriving at mission `id`: everything before it done, of the mission's level, and wearing what that brings. */
 function savedAt(id) {
   const before = MISSION_ORDER.slice(0, MISSION_ORDER.indexOf(id));
   const rng = createRng(41);
   let save = switchClass(newSave({ seed: 5 }), classId).save;
-  for (const done of before) {
+  before.forEach((done, n) => {
+    let xp = 0;
+    for (let level = save.characters[classId].level; level < MISSIONS[MISSION_ORDER[n + 1]].level; level++) xp += xpToNext(level);
     const { level: ilvl } = MISSIONS[done];
     const items = ['primary', 'heavy', 'helm', 'armor', 'boots', 'cloak', 'trinket'].map((slot) => generateItem({ ilvl: ilvl + 1, classId, rng, slot, rarity: 1 }));
-    save = applyMissionResult(save, { missionId: done, state: 'complete', time: 400, kills: 300, gold: 2000, xp: 3400, downs: 1, score: 2000, stars: 2, items, fervorPeak: 4 }, []).save;
+    save = applyMissionResult(save, { missionId: done, state: 'complete', time: 400, kills: 300, gold: 2000, xp, downs: 1, score: 2000, stars: 2, items, fervorPeak: 4 }, []).save;
     for (const item of save.stash.slice(-items.length)) { const worn = equip(save, item.uid); if (worn.ok) save = worn.save; }
-  }
+  });
   return save;
 }
 

@@ -1,5 +1,5 @@
 // The Foundry, mission 4: a Vigil. One arena under the great window, which is the back of the clock on the front of the building,
-// from last orders until it is light, when the staff may go off duty. A mould stands in the middle under a long gantry, with a block and
+// from last orders until it is light, when the staff may go off duty. A kitchen range stands in the middle under a long gantry, with a block and
 // a pair of gantries out to either side. The night has four watches; each rings in more of them than the last and opens more
 // forges. Closing one slows the flood and is never required. A shrine stands on each of the two blocks. There is no chest: elites
 // do not come here, and they have the keys.
@@ -24,7 +24,7 @@ export default {
     block(700, 180, 110),
     ledge(960, TIER1, 200),
     ledge(1140, TIER2, 420),
-    block(1200, 300, 60), // the mould, with a bell in it that is not ready yet
+    block(1200, 300, 60), // a range somebody has left on
     ledge(1540, TIER1, 200),
     block(1820, 180, 110),
     ledge(2120, TIER1, 420),

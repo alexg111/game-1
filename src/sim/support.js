@@ -6,6 +6,8 @@
 import { ENEMY } from '../shared/contracts.js';
 import { hopOver, onScreen, paceOf, reassemble, setState, walk } from './enemy-ai.js';
 
+const EDGE = 60; // px
+
 /** Whoever in earshot could do with a word from it. */
 const needy = (H, e) => H.enemies.filter((o) => o !== e && !o.dead && !o.dying && !o.champion && o.type !== ENEMY.SUPPORT
   && Math.hypot(o.x - e.x, o.y - e.y) <= e.def.hears && (o.type === ENEMY.PILE || o.hp < o.maxHp || o.cheerT <= 0));
@@ -20,6 +22,12 @@ function cheer(H, e) {
     o.cheerBy = haste;
   }
   H.cheers.push({ x: e.x, y: e.y - e.h / 2, r: e.def.hears }, H.t);
+}
+
+/** Is this the way out of its own encounter? One who is the goal of it does not get to leave. */
+function leaving(H, e, dir) {
+  const { x0, x1 } = H.mission.zones[e.zone];
+  return dir < 0 ? e.x < x0 + EDGE : dir > 0 && e.x > x1 - EDGE;
 }
 
 /** Advance a support one tick against `target`, the nearest hero still up. */
@@ -41,7 +49,8 @@ export function support(H, e, target) {
   }
   e.facing = dx >= 0 ? 1 : -1;
   const d = Math.abs(dx);
-  const dir = d < def.holdMin ? -e.facing : d > def.holdMax || !seen ? e.facing : 0;
+  let dir = d < def.holdMin ? -e.facing : d > def.holdMax || !seen ? e.facing : 0;
+  if (e.champion && leaving(H, e, dir)) dir = 0;
   walk(H, e, dir, e.speed);
   hopOver(H, e, dir);
   if (e.cd <= 0 && e.knockT <= 0 && seen && needy(H, e).length > 0) {

@@ -159,7 +159,7 @@ const drawAlarm = (ctx, f, kit) => alarm(ctx, kit.KF, f < ALARM.RUN_N ? alarmRun
 export const WAITER = { WALK: 0, WALK_N: 8, IDLE: 8, WIND: 9, WIND_N: 3, CHARGE: 12, CHARGE_N: 4, SLAM: 16, SLAM_N: 2, STUN: 18 };
 const WAITER_SIZE = 0.96;
 const WAITER_STEP = 15;
-export const WAITER_STRIDE = 4 * WAITER_STEP * WAITER_SIZE;
+const WAITER_STRIDE = 4 * WAITER_STEP * WAITER_SIZE;
 function waiterWalk(f) { // the dish stays level. It is the only thing he has ever been praised for
   const ph = (f / WAITER.WALK_N) * TAU;
   const two = ph * 2;
@@ -189,7 +189,7 @@ function drawWaiter(ctx, f, kit) {
 
 export const ESCAPE = { WALK: 0, WALK_N: 8, IDLE: 8, WIND: 10, WIND_N: 3, SWEEP: 13, SWEEP_N: 2, STRIKE: 15, STRIKE_N: 2, REACH: 17, REACH_N: 2, SWING: 19, SWING_N: 5, CHIME: 24, CHIME_N: 3, STUN: 27 };
 const ESCAPE_STEP = 14;
-export const ESCAPE_STRIDE = 4 * ESCAPE_STEP;
+const ESCAPE_STRIDE = 4 * ESCAPE_STEP;
 const TICK = [-26, 26]; // its moustache, at twenty past eight
 const TOCK = [30, -30]; // and at ten to two, which is the nearest it comes to a smile
 function escapeWalk(f) {

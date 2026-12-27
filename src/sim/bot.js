@@ -394,7 +394,7 @@ export function botInput(view, stats) {
   } else if (objective.lock === 'slay' && !objective.gateOpen) {
     // press on to the middle, where the champion appears; then let it come, and keep out of its charge
     if (!champion) wish = 1;
-    else if (brawler) wish = band(champion.x, 0, range * 0.7);
+    else if (brawler || champion.type === ENEMY.SUPPORT) wish = band(champion.x, 0, range * 0.7); // (he hits nobody, and does not come)
     else if (Math.abs(champion.x - me.x) < Math.min(CHAMPION_NEAR, range * 0.8)) wish = champion.x > me.x ? -1 : 1;
   } else if (target && !target.spawner && target.d < 300) {
     wish = 0; // finish what is in front first

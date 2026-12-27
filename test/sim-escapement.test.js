@@ -10,7 +10,7 @@ const GROUND = 600;
 const W = 1600;
 const def = ENEMIES[ENEMY.ESCAPEMENT];
 const tank = (over) => ({ ...testHeroStats('fletcher'), maxHealth: 1e9, ...over });
-const field = () => flatMission({
+const field = (over) => flatMission({
   faction: 'clockwork', width: W,
   zones: [{
     x0: 0, x1: W, mix: { rusher: 1 }, tollSize: 4,
@@ -20,10 +20,11 @@ const field = () => flatMission({
   }],
   start: { x: 820 },
   end: undefined,
+  ...over,
 });
 /** A rig with the boss up, and a hero held at `dx` from it. Records every state it goes through. */
-function meet({ stats = tank(), dx = -300 } = {}) {
-  const rig = createRig({ mission: field(), stats });
+function meet({ stats = tank(), dx = -300, over } = {}) {
+  const rig = createRig({ mission: field(over), stats });
   rig.boss = () => rig.H.enemies.find((e) => e.type === ENEMY.ESCAPEMENT);
   rig.states = [];
   rig.note = () => { const b = rig.boss(); if (b && rig.states.at(-1) !== b.state) rig.states.push(b.state); return b; };
@@ -172,6 +173,37 @@ test('escapement: it takes hold of the beam, marks where it will be lowest, and 
   assert.equal(rig.ctx.totals.hurtBy.escapement, 0);
   rig.run(1, out);
   assert.ok(Math.abs(b.y - GROUND) < 1, 'and on its feet again');
+});
+
+test('escapement: with ledges about it comes down on the floor all the same, and strikes the floor', () => {
+  const ledge = (x) => ({ x, y: GROUND - 120, w: 300, h: 16, oneWay: true });
+  const rig = meet({ over: { platforms: [0, 330, 660, 990, 1300].map(ledge) } });
+  const b = rig.boss();
+  rig.wear(0.66);
+  for (let i = 0; i < 4; i++) {
+    rig.until('reach');
+    rig.until('stun');
+    rig.run(0.7, rig.stand());
+    assert.ok(Math.abs(b.y - GROUND) < 1, `down at ${Math.round(GROUND - b.y)}`);
+    rig.run(0.5, rig.stand());
+  }
+  rig.run(12, rig.stand());
+  for (const bang of rig.bangs()) assert.equal(bang.y, GROUND - 60);
+});
+
+test('escapement: knocked off the beam on to a ledge, it gets down before it does anything else, the next phase included', () => {
+  for (const left of [0.6, 0.3]) {
+    const rig = meet({ over: { platforms: [{ x: 0, y: GROUND - 120, w: W, h: 16, oneWay: true }] } });
+    const b = rig.boss();
+    rig.wear(0.66);
+    rig.until('swing');
+    rig.H.reportFrom('h1', { enemyId: b.id, damage: 1, stun: 1 });
+    rig.run(0.9, rig.stand());
+    assert.equal(Math.round(GROUND - b.y), 120, 'it has landed on it');
+    rig.wear(left);
+    rig.run(3, () => { if (b.state !== 'move' && b.state !== 'stun') assert.ok(b.y >= GROUND - 1, `${b.state} from ${Math.round(GROUND - b.y)} up`); return rig.stand(-150)(); });
+    assert.ok(rig.states.at(-1) !== 'move', 'and then it gets on with it');
+  }
 });
 
 test('escapement: whoever stays on the mark is hit, and whoever goes over it or is up on a ledge is not', () => {

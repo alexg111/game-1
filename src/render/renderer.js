@@ -30,7 +30,7 @@ import { createGfx } from './gfx.js';
 import { createHud } from './hud.js';
 import { INK } from './palette.js';
 import { createScene } from './scene.js';
-import { clamp, list, num } from './util.js';
+import { clamp, list, num, table } from './util.js';
 import { createTower } from './tower.js';
 import { createWorkshop } from './workshop.js';
 import { createWorld } from './world.js';
@@ -55,7 +55,7 @@ export function createRenderer(canvas) {
   const g = createGfx(ctx);
   const camera = createCamera();
   const sky = createBackdrop();
-  const indoors = { warren: createCavern(), clockwork: createWorkshop() }; // a faction with no sky over it
+  const indoors = table({ warren: createCavern(), clockwork: createWorkshop() }); // a faction with no sky over it
   const behind = (mission) => (mission && indoors[mission.faction]) || sky;
   const road = createWorld();
   const tower = createTower();
