@@ -13,7 +13,9 @@ with Canvas 2D, once, into sprites; the game then only copies sprites.
   a module variable.
 - A new hour is a new entry in `LIGHTS` and in `LIGHT`. Nothing else should need to know.
 - Underground there are two more, lamps and lamps under a hole in the roof (`lamplight`, `skylight`). They carry a `cave` (the rock,
-  the lamps, what glows), and whatever is painted differently down there asks for `K.level.cave`: no grass, planks for turf.
+  the lamps, what glows), and whatever is painted differently down there asks for `K.level.cave`.
+- In the works there are two more, the furnaces and the furnaces until the morning finds the window (`furnace`, `embers`). They carry
+  `works` (the walls, the fires, the window panes). All four indoor lights say `indoors`: no moon, no grass, no turf.
 - The dawn is painted for the minute the sun comes up. Its `night` (a second sky, and a colour multiplied into the
   picture in `art/air.js`) lies over that and thins as a holdout's clock runs down: `dayOf` in `renderer.js`. So one
   set of sprites serves the whole night.
@@ -33,12 +35,14 @@ with Canvas 2D, once, into sprites; the game then only copies sprites.
 | Sky, clouds, moon, hills, mist | `backdrop.js`; the vignette and the light in the air: `art/air.js` |
 | Ground, ledges, walls, gates, tower, scenery | `world.js` with `art/ground.js`, `art/props.js`, `art/yard.js`; the inside of a tower: `tower.js` with `art/belfry.js` |
 | Deepwarren | the caves behind it: `cavern.js`; ground, roof, luggage, the shaft and the works bell: `art/cave.js`, placed by `world.js` and `tower.js` (`PLACES`, `TOWERS`) |
-| Graves, tunnel mouths | `spawners.js`, `art/tunnel.js` |
+| The Foundry | the hall behind it, wheels and all: `workshop.js`; floor, furniture, gantries, stock, the crane and the clock tower: `art/works.js`, placed by `world.js` and `tower.js` (`PLACES`, `TOWERS`) |
+| Graves, tunnel mouths, forges | `spawners.js`, `art/tunnel.js`, `art/forge.js` |
 | Hills and gangplanks | `ramps.js` with `art/earthwork.js`: earth that touches is painted as one hill, however many pieces it is in |
 | Barrels, hanging loads and their crane, beds | `traps.js` with `art/traps.js` |
 | Chests, shrines, the light round a blessed hero | `fixtures.js` with `art/shrine.js` |
 | The dead | `enemy-art.js` (poses), `enemies.js` (drawing), `art/skeleton.js`, `parish.js` (what the clerk and the robber wear over the same bones), `knight.js`, `crow.js`, `burster.js`, `marks.js` |
 | The Warren-folk | `warren-art.js` (poses; `ARTS` in `enemy-art.js` picks by faction), `enemies.js` (drawing), `art/gob.js` (the body they share, hats, tools), `warren.js` (the boiler and the bat), `mover.js`, `pitboss.js` |
+| The Clockwork Host | `clockwork-art.js` (poses), `enemies.js` (drawing, and what shows that one is wound), `art/footman.js` (the tin man most of them are, and what he carries), `clockwork.js` (the cuckoo clock and the alarm clock), `waiter.js`, `escapement.js`; its weights: `areas.js` |
 | Heroes and what they hold | `heroes.js`, `portrait.js`, `art/rig.js`, `art/poses.js` and a file per class |
 | Shots | `projectiles.js`, `weapon-art.js` |
 | Pickups, burning ground, effects | `pickups.js`, `areas.js`, `fx.js`, `particles.js`, `bits.js` |
@@ -106,4 +110,5 @@ on the game's address draws any mission at the blue hour.
 9. **`Math.random` and the clock have no place in a painter**: the same scene must give the same pixels.
 10. **The pictures of one frame add up.** Somewhere above 35 MB of them the browser stops in the middle of a frame to copy what it has,
     which shows as a slow frame with nothing new painted in it. The caves' backdrop is laid in narrow tiles, and starts below the
-    roof that hides it, for that reason. The gallery check times a crowd above ground and one below.
+    roof that hides it, for that reason. The hall of the Foundry is three layers of tiles, each no taller than what is in it. The gallery check times a crowd in
+    each of the three realms.

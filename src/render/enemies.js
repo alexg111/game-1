@@ -25,9 +25,13 @@ const FUSE_TIME = ENEMIES[ENEMY.BURSTER].fuse;
 const DIVE_TIME = ENEMIES[ENEMY.FLYER].diveTime;
 const BOSS = ENEMIES[ENEMY.SEXTON];
 const PIT_BOSS = ENEMIES[ENEMY.PITBOSS];
+const CLOCK = ENEMIES[ENEMY.ESCAPEMENT];
+/** How far over its floor the beam is that the Great Escapement goes along (the top of the works in tower.js has one there), and where its hands are over its feet. */
+export const BEAM = 448;
+const HANDS = 226;
 const HANG_TIME = FACTIONS.warren.climbs.tell;
 /** Off the ground and staying there, or on the way down again: nothing for a shadow to fall from. */
-const ALOFT = new Set(['cling', 'hang', 'leap', 'drop']);
+const ALOFT = new Set(['cling', 'hang', 'leap', 'drop', 'swing']);
 const DIG_TIME = ENEMIES[ENEMY.THIEF].dig;
 
 // What a figure is dressed as (3 bits in a set's key): nothing, an elite of some kind, or a shielded one with no shield.
@@ -130,6 +134,9 @@ function aimStep(aim, right) {
   return clamp(Math.round(rot / AIM_STEP), -AIM_LEVEL, AIM_LEVEL) + AIM_LEVEL;
 }
 
+/** A key going round too fast to be read: what is seen of one that is wound as far as it goes. */
+const spinner = (g) => g.sprite('ov|spinner', -9, -9, 9, 9, (c) => { const { K } = g.kit; for (let i = 0; i < 4; i++) { c.save(); c.rotate((i / 4) * Math.PI); c.globalAlpha = 0.35 + 0.18 * i; c.fillStyle = K.pal.brass; for (const d of [-1, 1]) { c.beginPath(); c.ellipse(0, d * 4, 2.4, 3.6, 0, 0, Math.PI * 2); c.fill(); } c.restore(); } });
+
 // ---- which picture -------------------------------------------------------------------------------------------------
 
 /** Which of the four looks a rusher has (and the pile it leaves, and what gets up out of that): two in five are the plain one. */
@@ -207,6 +214,15 @@ function frameOf(g, k, e, id, sc) {
       if (st === 'drop') return F.DROP;
       if (st === 'stun') return F.STUN;
       return still || st === 'spawn' ? idle(g, st, id, F) : F.WALK + step(F.WALK_N);
+    case 'escapement':
+      if (st === 'windup') return F.WIND + part(CLOCK.windup / 1.3, F.WIND_N);
+      if (st === 'attack') return F.SWEEP + (stT < 0.14 ? 0 : 1);
+      if (st === 'strike') return F.STRIKE + (stT > CLOCK.strikeAt * 0.8 && frac((stT - CLOCK.strikeAt) / CLOCK.beat + 0.1) < 0.45 ? 1 : 0);
+      if (st === 'reach') return F.REACH + (stT < CLOCK.grip * 0.45 ? 0 : 1);
+      if (st === 'swing') return F.SWING + clamp(Math.round(2 + 2 * Math.cos(Math.PI * Math.min(1, stT / CLOCK.swingTime))), 0, F.SWING_N - 1);
+      if (st === 'chime') return F.CHIME + (stT < CLOCK.chimeAt * 0.8 ? 0 : stT < CLOCK.chimeAt + CLOCK.tock * 0.8 ? 1 : 2);
+      if (st === 'stun') return F.STUN;
+      return still || st === 'spawn' ? idle(g, st, id, F) : F.WALK + step(F.WALK_N);
     case 'support':
       if (st === 'spawn') return F.RISE + rising;
       if (st === 'windup') return F.READ + (stT < 0.3 ? 0 : 1);
@@ -239,6 +255,7 @@ function frameOf(g, k, e, id, sc) {
 const TRICKLE_MS = 1.2; // what baking ahead may cost a frame of play, on average
 const clock = () => (typeof performance !== 'undefined' ? performance.now() : 0);
 const NEVER = -1e7; // far off any canvas
+const WOUND_FROM = 0.4; // how far one of the Clockwork Host is wound before it shows
 const GRASS = 23; // how far the ground comes toward us before it is cut away
 
 /** @param {{prewarm?: boolean}} [options] prewarm: when a kind turns up that has not been baked, bake the rest of its poses a few a frame (the game does; the gallery's close-ups do not) */
@@ -344,7 +361,7 @@ export function createEnemies(options = {}) {
     o.x = Math.round(num(e.x) * g.S) / g.S;
     o.y = Math.round((num(e.y) + dy) * g.S) / g.S;
     o.rise = st === 'spawn' && num(e.stateT) < SPAWN_TIME ? clamp01(num(e.stateT) / SPAWN_TIME) : 1;
-    o.at = art.flies || ALOFT.has(st) ? 0 : standing(e.id, num(e.y), dt);
+    o.at = art.flies || (ALOFT.has(st) && st !== 'swing') ? 0 : st === 'swing' || st === 'reach' ? (feet.get(e.id) || { at: num(e.y) }).at : standing(e.id, num(e.y), dt);
     return o;
   }
 
@@ -400,7 +417,7 @@ export function createEnemies(options = {}) {
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = up * (0.7 + 0.08 * Math.sin(g.t * 0.9) + 0.04 * Math.sin(g.t * 2.3));
     g.blitK(s, x, y, s.up);
-    const night = g.kit.K.level.air.glow && !g.kit.K.level.cave;
+    const night = g.kit.K.level.air.glow && !g.kit.K.level.indoors;
     const dust = mote(g, night ? '#b9ccff' : '#ffdf9c', 'dust');
     const lean = (night ? 0.42 : -0.46) * h;
     for (let i = 0; i < 14; i++) { // dust, turning over in it
@@ -425,6 +442,14 @@ export function createEnemies(options = {}) {
     g.blitK(v, o.x, o.y, v.up * k);
     if (add) ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
+  }
+
+  /** What it hangs from: a length of chain, let out from a hook on the beam overhead. */
+  function chainUp(g, x, y, floor) {
+    const top = floor - BEAM;
+    const link = g.sprite('ov|chain', -4, -13, 4, 1, (c) => { const { K } = g.kit; for (const [cy, w] of [[-3, 2.6], [-9, 1.3]]) { const P = new Path2D(); P.ellipse(0, cy, w, 3.7, 0, 0, Math.PI * 2); c.strokeStyle = K.pal.ironDark; c.lineWidth = 1.9; c.stroke(P); c.strokeStyle = K.pal.tin; c.lineWidth = 0.9; c.stroke(P); } });
+    for (let cy = y - HANDS + 6; cy > top; cy -= 12) g.blit(link, x, cy);
+    g.blit(g.sprite('ov|trolley', -20, -12, 20, 12, (c) => { const { K } = g.kit; c.fillStyle = K.pal.ironDark; c.fillRect(-15, -4, 30, 9); for (const wx of [-10, 10]) { c.fillStyle = K.pal.iron; c.beginPath(); c.arc(wx, -4, 5.4, 0, Math.PI * 2); c.fill(); c.fillStyle = K.pal.brass; c.beginPath(); c.arc(wx, -4, 2, 0, Math.PI * 2); c.fill(); } }), x, top);
   }
 
   function body(g, o, fx) {
@@ -454,6 +479,7 @@ export function createEnemies(options = {}) {
       g.blitK(g.sprite('ov|earth1.0', -30, -12, 30, 8, (c) => earth(c, g.kit.K)), x, y + 1, 0.7 + 0.6 * Math.min(1, stT / DIG_TIME) + 0.05 * Math.sin(stT * 40));
       return;
     }
+    if (art.as === 'escapement' && (st === 'reach' || st === 'swing')) chainUp(g, x, y, o.at);
     let beat = 0;
     if (art.as === 'burster') {
       const ctx = g.ctx;
@@ -511,7 +537,7 @@ export function createEnemies(options = {}) {
   // ---- over the bodies ----
 
   /** Whether anything is drawn over this one at all: most have nothing. */
-  const marked = (o) => o.skin || o.art.as === 'brute' || o.e.champion === true || o.e.state === 'stun' || o.e.state === 'frozen' || o.e.state === 'hang' || o.e.cheered === true ||
+  const marked = (o) => o.skin || num(o.e.wound) > WOUND_FROM || o.art.as === 'brute' || o.e.champion === true || o.e.state === 'stun' || o.e.state === 'frozen' || o.e.state === 'hang' || o.e.cheered === true ||
     (o.e.state === 'windup' && (o.art.as === 'shooter' || o.art.as === 'support' || o.art.flies)) ||
     num(o.e.burn) > 0.05 || num(o.e.frost) > 0.05 || num(o.e.shock) > 0.05 || num(o.e.blight) > 0.05 || num(o.e.barbs) > 0;
 
@@ -601,11 +627,23 @@ export function createEnemies(options = {}) {
       }
     }
 
+    if (num(e.wound) > WOUND_FROM && st !== 'frozen' && st !== 'stun') { // wound up: it steams a little, and a little more, and the works can be heard
+      const k = (num(e.wound) - WOUND_FROM) / (1 - WOUND_FROM);
+      const puff = mote(g, '#e8efe9', 'puff');
+      for (let i = 0; i < 3; i++) {
+        const p = frac(t * (0.7 + 0.8 * k) + i / 3 + id * 0.23);
+        g.ctx.globalAlpha = k * Math.sin(p * Math.PI) * 0.75;
+        g.blitK(puff, x - ahead * (w * 0.55 + p * 12) + Math.sin(i * 2 + t * 3) * 2, y - h * 0.62 - p * 22 * sc, (0.7 + 1.5 * p) * sc);
+      }
+      g.ctx.globalAlpha = 1;
+      if (k > 0.9) g.blitRot(spinner(g), x - ahead * (w * 0.95), y - h * 0.55, t * 13 + id, sc);
+    }
+
     if (st === 'hang') { // about to let go, and there is no room over its head to say so
       const big = as === 'pitboss' ? 1.5 : 1;
       g.blitK(bang(g), x, y + (as === 'pitboss' ? 74 : 26 * sc), big * (1 + 0.14 * Math.sin(t * 26)));
     }
-    let top = ALOFT.has(st) ? y + 30 * sc : y - h - 9; // where the next thing above the head goes (or under the feet, of whoever has the roof there)
+    let top = ALOFT.has(st) && st !== 'swing' ? y + 30 * sc : y - h - 9; // where the next thing above the head goes (or under the feet, of whoever has the roof there)
     if (as === 'pitboss' && ALOFT.has(st)) top = y + 116;
     if (as === 'brute' || skin || champion) {
       const big = as === 'brute';
@@ -616,8 +654,8 @@ export function createEnemies(options = {}) {
       if (champion) g.blit(barCrown(g), x - bw / 2 - 12, top + bh / 2);
       if (skin) g.blit(eliteStud(g, SKIN_NAME[skin], skin === SPENT), champion ? x + bw / 2 + 11 : x - bw / 2 - 7, top + bh / 2);
     } else if (e.cheered === true) g.blitK(tick(g), x + w * 0.5, top - 5, 0.95 + 0.12 * Math.sin(t * 9 + id)); // present, and correct
-    if (st === 'windup' && as !== 'rusher') {
-      const big = as === 'brute' || as === 'sexton' || as === 'pitboss' ? 1.5 : 1;
+    if ((st === 'windup' && as !== 'rusher') || st === 'reach' || (as === 'escapement' && st === 'chime' && num(e.stateT) < CLOCK.chimeAt)) {
+      const big = as === 'brute' || as === 'sexton' || as === 'pitboss' || as === 'escapement' ? 1.5 : 1;
       g.blitK(bang(g), x, top - 14 * big, big * (1 + 0.14 * Math.sin(t * 26)));
     }
   }
@@ -661,7 +699,7 @@ export function createEnemies(options = {}) {
         if (!(x > left && x < right)) continue;
         if (e.champion === true) champions.push(e);
         if (e.type === ENEMY.FLYER) rows[4].push(e);
-        else if (e.type === ENEMY.BRUTE || e.type === ENEMY.SEXTON || e.type === ENEMY.PITBOSS) rows[0].push(e);
+        else if (e.type === ENEMY.BRUTE || e.type === ENEMY.SEXTON || e.type === ENEMY.PITBOSS || e.type === ENEMY.ESCAPEMENT) rows[0].push(e);
         else rows[1 + (e.type === ENEMY.BURSTER ? 2 : (((idNum(e.id) * 7) % 3) + 3) % 3)].push(e);
       }
       for (const e of champions) spotlight(g, e);

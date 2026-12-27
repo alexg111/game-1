@@ -34,6 +34,7 @@ function assertCarriesOn({ before, after, events }, what) {
   assert.ok(still.length >= before.enemies.length - after.deaths.length, `${what}: everybody is still there`);
   for (const e of still) {
     const was = before.enemies.find((o) => o.id === e.id);
+    near(e.wound, was.wound, 0.02, `${what}: how far it is wound`);
     for (const key of ['type', 'elite', 'champion', 'scale', 'atk']) assert.equal(e[key], was[key], `${what}: ${was.type}'s ${key}`);
     near(e.max, was.max, 0.06, `${what}: full health`);
     near(e.x, was.x, 14, `${what}: ${was.type} in state ${was.state} has not jumped`);
@@ -53,7 +54,7 @@ function assertCarriesOn({ before, after, events }, what) {
 }
 
 test('handover: every few seconds of every type of mission, the horde goes on as it was', () => {
-  for (const id of ['barrowfields-1', 'barrowfields-4', 'deepwarren-2', 'deepwarren-5']) {
+  for (const id of ['barrowfields-1', 'barrowfields-4', 'deepwarren-2', 'deepwarren-5', 'foundry-3', 'foundry-5']) {
     const crew = pair(id);
     let n = 0;
     for (; n < 14 && crew.horde.debug.state === MISSION_STATE.PLAYING; n++) {
@@ -65,14 +66,14 @@ test('handover: every few seconds of every type of mission, the horde goes on as
   }
 });
 
-for (const [id, seed] of [['barrowfields-1', 2], ['barrowfields-4', 3], ['barrowfields-5', 4], ['deepwarren-5', 5]]) {
+for (const [id, seed] of [['barrowfields-1', 2], ['barrowfields-4', 3], ['barrowfields-5', 4], ['deepwarren-5', 5], ['foundry-5', 6]]) {
   test(`handover: ${id} is finished by two who swap the horde every 20 seconds`, (t) => {
     const crew = pair(id, { seed });
     let swaps = 0;
     const phases = new Set();
     for (let s = 0; s < 14 * 60 && crew.clients.some((c) => !c.side.result()); s++) {
       crew.run(1, bots);
-      for (const e of crew.clients[0].view.enemies) if (e.type === ENEMY.SEXTON || e.type === ENEMY.PITBOSS) phases.add(crew.horde.debug.zones[crew.horde.debug.zone].phase);
+      for (const e of crew.clients[0].view.enemies) if ([ENEMY.SEXTON, ENEMY.PITBOSS, ENEMY.ESCAPEMENT].includes(e.type)) phases.add(crew.horde.debug.zones[crew.horde.debug.zone].phase);
       if (s % 20 !== 19 || crew.horde.debug.state !== MISSION_STATE.PLAYING) continue;
       crew.host = crew.host === 'h1' ? 'h2' : 'h1';
       swaps += 1;

@@ -12,6 +12,7 @@ import { bag, disguise, gown, neckerchief, quill, register, wig } from './art/pa
 import { sexton, sextonUnder } from './art/sexton.js';
 import { bonePile, skeleton } from './art/skeleton.js';
 import { table } from './util.js';
+import { CLOCKWORK, CLOCKWORK_ART } from './clockwork-art.js';
 import { WARREN, WARREN_ART } from './warren-art.js';
 
 const TAU = Math.PI * 2;
@@ -339,7 +340,9 @@ export const ENEMY_ART = [
 ];
 const ART = { RUSHER: 0, RUSHER_POT: 1, SHOOTER: 2, FLYER: 3, BURSTER: 4, BRUTE: 5, PILE: 6, RUSHER_COLANDER: 7, RUSHER_ARM: 8, FLYER_HELM: 9, SEXTON: 10, SUPPORT: 11, THIEF: 12, THIEF_LADEN: 13 };
 /** Who is drawn as what, by faction and by ENEMY value: art indexes. Where there are several, enemies.js says which one goes to whom. */
-const FOLK = Object.fromEntries(Object.entries(WARREN).map(([name, at]) => [name, [at].flat().map((i) => i + ENEMY_ART.length)]));
+const from = (first, its) => Object.fromEntries(Object.entries(its).map(([name, at]) => [name, [at].flat().map((i) => i + first)]));
+const FOLK = from(ENEMY_ART.length, WARREN);
+const HOST = from(ENEMY_ART.length + WARREN_ART.length, CLOCKWORK);
 export const ARTS = table({
   risen: table({
     rusher: [ART.RUSHER, ART.RUSHER_POT, ART.RUSHER_COLANDER, ART.RUSHER_ARM], shooter: [ART.SHOOTER], flyer: [ART.FLYER, ART.FLYER_HELM], burster: [ART.BURSTER], brute: [ART.BRUTE],
@@ -349,5 +352,9 @@ export const ARTS = table({
     rusher: FOLK.MOB, shooter: FOLK.SLINGER, flyer: FOLK.BAT, burster: FOLK.BOILER, brute: FOLK.MOVER,
     support: FOLK.TEA, thief: [...FOLK.TALLY, ...FOLK.TALLY_LADEN], pitboss: FOLK.PITBOSS,
   }),
+  clockwork: table({
+    rusher: HOST.FOOTMAN, shooter: HOST.THROWER, flyer: HOST.WHIRLIGIG, burster: HOST.ALARM, brute: HOST.WAITER,
+    support: HOST.TINKER, thief: [...HOST.CLOAK, ...HOST.CLOAK_LADEN], escapement: HOST.ESCAPEMENT,
+  }),
 });
-ENEMY_ART.push(...WARREN_ART);
+ENEMY_ART.push(...WARREN_ART, ...CLOCKWORK_ART);

@@ -30,8 +30,9 @@ import { createGfx } from './gfx.js';
 import { createHud } from './hud.js';
 import { INK } from './palette.js';
 import { createScene } from './scene.js';
-import { clamp, list, num } from './util.js';
+import { clamp, list, num, table } from './util.js';
 import { createTower } from './tower.js';
+import { createWorkshop } from './workshop.js';
 import { createWorld } from './world.js';
 
 /** Most device pixels drawn per view pixel: the backing store never exceeds 2560 x 1440. */
@@ -41,7 +42,7 @@ const SLICE_MS = 24; // how long prepare() bakes before it lets the page breathe
 const lightOf = (mission) => mission.decor && mission.decor.light;
 /** How much of a holdout's night is over, 0..1: it stays dark for a while, and then it does not. Everywhere else it is day. */
 function dayOf(mission, hud) {
-  const zone = (lightOf(mission) === LIGHT.DAWN || lightOf(mission) === LIGHT.SKYLIGHT) && list(mission.zones)[0];
+  const zone = [LIGHT.DAWN, LIGHT.SKYLIGHT, LIGHT.EMBERS].includes(lightOf(mission)) && list(mission.zones)[0];
   const o = hud && hud.objective;
   if (!zone || !zone.lock || !(zone.lock.seconds > 0) || !o || o.gateOpen || typeof o.timeLeft !== 'number') return 1;
   return clamp((1 - o.timeLeft / zone.lock.seconds - 0.3) / 0.7, 0, 1) ** 1.5;
@@ -54,11 +55,11 @@ export function createRenderer(canvas) {
   const g = createGfx(ctx);
   const camera = createCamera();
   const sky = createBackdrop();
-  const cavern = createCavern();
-  const behind = (mission) => (mission && mission.faction === 'warren' ? cavern : sky);
+  const indoors = table({ warren: createCavern(), clockwork: createWorkshop() }); // a faction with no sky over it
+  const behind = (mission) => (mission && indoors[mission.faction]) || sky;
   const road = createWorld();
   const tower = createTower();
-  const worldOf = (mission) => (mission && mission.decor && (mission.decor.theme === 'belfry' || mission.decor.theme === 'shaft') ? tower : road);
+  const worldOf = (mission) => (mission && mission.decor && ['belfry', 'shaft', 'works'].includes(mission.decor.theme) ? tower : road);
   const scene = createScene({ prewarm: true });
   const fx = createFx();
   const hud = createHud();

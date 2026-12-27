@@ -21,7 +21,7 @@ test('realms: each has five missions in a row: three Marches, a Vigil and the Be
 });
 
 test('realms: Deepwarren is played at levels 8 to 15, has more thieves than the Barrowfields, and rock over every gallery', () => {
-  const [above, below] = REALMS.map((r) => all.filter((m) => m.realm === r.id));
+  const [above, below, works] = REALMS.map((r) => all.filter((m) => m.realm === r.id));
   for (const m of below) assert.ok(m.level > 8 && m.level <= 15, `${m.id}: ${m.level}`);
   const thieves = (ms) => { const mixes = ms.flatMap((m) => m.zones).map((z) => z.mix); return mixes.reduce((n, mix) => n + (mix.thief || 0), 0) / mixes.length; };
   assert.ok(thieves(below) > 1.8 * thieves(above), `${thieves(below)} and ${thieves(above)}`);
@@ -34,7 +34,14 @@ test('realms: Deepwarren is played at levels 8 to 15, has more thieves than the 
       assert.ok(floor - p.y + head < m.roof && floor - p.y + ENEMIES.brute.h * 1.2 < m.roof, `${m.id}: there is room to stand on ${p.x},${p.y}`);
     }
   }
-  for (const m of above) assert.equal(m.roof, undefined);
+  for (const m of [...above, ...works]) assert.equal(m.roof, undefined);
+});
+
+test('realms: the Foundry is played at levels 16 to 22, and nobody in it steals more than the dead do', () => {
+  const [above, , works] = REALMS.map((r) => all.filter((m) => m.realm === r.id));
+  for (const m of works) assert.ok(m.level > 15 && m.level <= 22, `${m.id}: ${m.level}`);
+  const most = (ms) => Math.max(...ms.flatMap((m) => m.zones).map((z) => z.mix.thief || 0));
+  assert.ok(most(works) <= most(above) + 1);
 });
 
 test('missions: every mission has a name, an intro, rising star scores and an hour the renderer knows', () => {
@@ -115,6 +122,7 @@ function vigil(m) {
 test('the Belfries: five floors one above the other, hatches between them, the realm\'s boss at the top and the bell after him', () => {
   belfry(MISSIONS['barrowfields-5'], ENEMY.SEXTON);
   belfry(MISSIONS['deepwarren-5'], ENEMY.PITBOSS);
+  belfry(MISSIONS['foundry-5'], ENEMY.ESCAPEMENT);
 });
 function belfry(m, keeper) {
   assert.equal(m.needsStars, 8);

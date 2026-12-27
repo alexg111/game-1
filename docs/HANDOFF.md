@@ -14,6 +14,9 @@ A single-player slice, playable from title to camp and back, all of it in the lo
 - Deepwarren, the second realm: five more missions, opened by the clapper of the Barrowfields' bell. The Warren-folk climb the
   walls, come along the roof and drop, and bring twice the thieves; the Pit Boss keeps the bell at the top of the shaft
   (`docs/DECISIONS.md`, 108 to 120). It is on `main` at the owner's word, and only bots have played it;
+- the Foundry, the third realm: five more, opened by Deepwarren's clapper, against a clockwork household whose guests never
+  came. They start slowly and wind themselves up the longer they are about; the Great Escapement keeps the bell at the top of the clock
+  tower (`docs/DECISIONS.md`, 121 to 134). It is on `main` at the owner's word, and only bots have played it;
 - shrines that bless for 20 seconds, chests that want a key, and two more kinds of trouble: a parish clerk who has the others
   up and hurrying, and a grave robber who takes gold off the ground (`docs/DECISIONS.md`, 96 to 104);
 - keyboard and mouse, touch controls for a phone, and a controller (`src/pad`; `docs/DECISIONS.md`, 105 to 107);
@@ -28,7 +31,7 @@ A single-player slice, playable from title to camp and back, all of it in the lo
 - saves in the browser, with export and import codes.
 
 All art is painted by code when a mission loads, under a light the mission chooses (`decor.light`: a low afternoon sun,
-the blue hour, a night that turns into morning, and lamplight underground).
+the blue hour, a night that turns into morning, lamplight underground, and the fires of the works).
 
 ## What the owner has decided most recently (their words)
 
@@ -58,8 +61,9 @@ the blue hour, a night that turns into morning, and lamplight underground).
 
 11. "We need to add more varied enemies and levels. Add ramps and other world interactions. Make the arenas more interesting." The second
    half is done for the ten missions there were (`docs/decisions-ground.md`) and is on `main` at the owner's word; only bots have played it.
-   Asked where new levels should go, the owner chose **a fourth realm**. It waits for the Foundry to be on `main`, because it goes in at the same
-   places, and it needs a brief first: the plan has three realms.
+   Asked where new levels should go, the owner chose **a fourth realm**. The Foundry it was waiting for is on `main`, and its brief, 4a, is
+   in the plan doc's Build briefs tab. The Foundry's own five missions have none of the ramps, barrels, loads and beds yet.
+12. More ways for a gate to open: "No gates. Keep it." So there are three, and that is settled (`docs/DECISIONS.md`, 134).
 
 ## Next steps, in order
 
@@ -75,14 +79,15 @@ plan doc's Build briefs tab.
    60), and nobody but a bot has played them. Its third batch, the rest of the items and the 20 legendaries, is built too
    (61 to 75), and has been measured, looked at and tested, but not played by a person. Its fourth batch, the Support and the Thief,
    keys and chests, and shrines (96 to 104), is on `main` at the owner's word, and only a bot has played it. The extra gate
-   conditions were left out: the owner has been asked twice whether they want them and has not said yet (103).
-   Its fifth batch is Deepwarren (108 to 120), with everything the brief asks for but those extra gate conditions, which the
-   owner has now been asked about a third time (119).
-   Next is the Foundry, then the difficulty tiers, in the brief's order. What a third realm needs, now that there has been a second:
-   a row in `REALMS` and five missions (`src/data/missions`); a faction in `FACTIONS` with its twist as numbers; its boss in
-   `src/sim`; its figures in `ARTS` (`src/render/enemy-art.js`), its places in `PLACES` (`world.js`) and `TOWERS` (`tower.js`), a light;
-   its lines in `src/render/hud.js` (`CHEER_LINES`, `ARRIVAL_LINES`, `BOSS_LINES`, `HATCH_LINES`, and `GATE_LINES` for whatever it comes out
-   of) and in `src/ui/words.js` (`LOADING`); its picture in `src/ui/backdrop.js`; and its sounds in `INSTEAD` (`src/audio/sounds.js`).
+   conditions were left out, and the owner does not want them (134).
+   Its fifth batch is Deepwarren (108 to 120) and its sixth the Foundry (121 to 134), each with everything the brief asks for.
+   Next are the fourth realm (Brief 4a) and the difficulty tiers: "Clearing a realm unlocks its next tier: higher enemy level, more elites with two
+   modifiers each, and better rarity odds" (the plan). What they will run into: a mission's level is a number in its file, and everything
+   that scales reads it; the save keeps stars by mission id and nothing by tier; an elite has one modifier (`e.elite` is a name, not a
+   list, in the simulation, on the link and in the pictures); and heroes leave the Foundry at level 24, two above its last mission.
+   For the tiers the level cap has to be settled first: it is 30, and the fourth realm ends at about 27.
+   As for the fourth realm, `git show --stat` of the commits that added the Foundry says what one is made of: data,
+   a boss, figures, a place, a light, lines, a picture for the camp and sounds, nearly all of it rows in tables.
 4. The balance pass, once all the missions and tiers are there: by end game any primary weapon should be a fair choice.
 5. After v1: the co-op connection decision, then online co-op (Brief 5).
 
@@ -95,6 +100,14 @@ plan doc's Build briefs tab.
   bot stuck beside the bell with a hand axe).
 - **The Pit Boss hits a hero less than once a fight.** His marks are generous, as the Sexton's are.
 - **Heroes run ahead of the missions:** they arrive a level or two above each, and leave the realm at 18, where the plan has 15.
+- **The Foundry is much the same for a hero with loot, and harder without.** The stand-in for a person finished 79 of 80 first attempts, the much
+  weaker one 75 of 80. In plain gear of its own level: 27 of 40, and 4 of 8 at the Belfry. Heroes arrive at 18, 19, 20, 22 and 22, and leave at 24.
+  The Great Escapement hits a hero with its own hands about once a fight; its weights do more.
+- **The Great Escapement takes anything from one minute to nine,** by weapon. Over all the measuring, both stand-ins ran out of their twenty
+  minutes there now and then: with the Hazel Wand, the Weathervane, the Javelin, the Bottled Draught, a Wheelbarrow many levels out of date, and the
+  Burning Glass (which is fire, and this household resists fire). They were hardly ever in danger. It is only long.
+- **A hero who is quick earns fewer stars,** since the score is gold and there is less time to pick it up. One very strong Fletcher finished "Parts and
+  Labour" in under five minutes and had to go back to it five times for the star that opened the Belfry.
 
 What follows was measured before there was a Deepwarren, by setting the Barrowfields' Belfry and its enemies to level 30, with level-30 epic gear and every talent point spent. All 44 weapons finish it (264 of 264 runs with each of two bots,
 nobody ever down). They are not equal, and all of it is too easy:
@@ -150,5 +163,4 @@ nobody ever down). They are not equal, and all of it is too easy:
 
 - `CLAUDE.md` links to the private plan doc. Only the owner can open it, but the address is visible here.
 - The co-op connection and the final name are still to decide (see the plan).
-- Whether there should be more ways for a gate to open, and which (`docs/DECISIONS.md`, 103 and 119).
-- What a person makes of Deepwarren, on a phone above all.
+- What a person makes of Deepwarren and of the Foundry, on a phone above all.

@@ -17,7 +17,7 @@ export const hour = (K, col) => (K.light.amb ? mix(mul(col, K.light.amb), K.ligh
 
 /** Blades of grass standing along a line from x0 to x1 at y: drawn dark first, then lit. */
 export function blades(ctx, K, x0, x1, y, o = {}) {
-  if (K.level.cave) return; // no grass grows down there
+  if (K.level.indoors) return; // no grass grows down there, or in the works
   const C = K.pal;
   const r = rng(o.seed || 1);
   const n = Math.round((x1 - x0) * (o.density || 1.1));
@@ -441,7 +441,7 @@ export function post(ctx, K, h, braces, seed = 1) {
 export function sod(ctx, K, x0, x1, seed) {
   const C = K.pal;
   const r = rng(seed * 57 + 5);
-  if (K.level.cave) { // nothing grows on these: planks laid across, and what has fallen off people's feet
+  if (K.level.indoors) { // nothing grows on these: planks laid across, and what has fallen off people's feet
     for (let x = x0 - 3; x < x1 + 2; x += 15) { const w = Math.min(14.2, x1 + 3 - x); const y = -0.6 + r() * 1.4; paint(ctx, K, rrect(x, y, w, 8.4, 1), { col: mix(C.woodOld, C.woodDark, 0.15 + r() * 0.4), box: [x, y, x + w, y + 8.4], kind: 'flat', face: [-0.2, -0.8], tex: MAT.wood, tx: x, ao: 0.6, rimK: 0.4 }); }
     clods(ctx, K, r, Math.round((x1 - x0) / 11), x0, -1.4, x1, 2);
     return;

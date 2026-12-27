@@ -29,6 +29,8 @@ function bringBack(H, wire, zone) {
     e.cheerT = 1;
     e.haste *= e.cheerBy;
   }
+  const { winds } = H.faction;
+  if (winds && wire.wound > 0) e.about = winds.after + wire.wound * winds.over; // as far wound as it was
   if (wire.champion) {
     e.champion = true;
     H.zones[zone].champion = e;

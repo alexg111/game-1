@@ -98,6 +98,7 @@ const LIGHTS = {
       rim: { dir: [0.8, -0.6], col: '#b4f2e0', amt: 0.95, w: 0.36, px: 1.3 },
     },
     sky: { top: '#141021', high: '#1d1730', mid: '#2a2140', low: '#3a2c48', sun: [-0.1, 0.5, '#ffab58', 0.6], cloudLit: '#6a5570', cloudMid: '#3a2f4c', cloudDark: '#171226', cover: 0, moon: { col: '#f4ecd2', amt: 0, halo: 0 }, stars: 0 },
+    indoors: true, // no moon, and no grass
     cave: { back: '#17122a', rock: ['#2c2544', '#3a2f4c', '#4a3b50'], lamp: '#ffb45e', glow: '#74dcc0' },
     air: { haze: '#8a6f86', far: '#3d3356', amt: 0.5, mist: 0.35, glow: 1 },
     hills: ['#3a3154', '#32294a', '#2b2340'], tree: '#1d1830',
@@ -114,10 +115,45 @@ const LIGHTS = {
     },
     sky: { top: '#141021', high: '#1d1730', mid: '#2a2140', low: '#3a2c48', sun: [0.5, 0.1, '#ffd592', 0.7], cloudLit: '#6a5570', cloudMid: '#3a2f4c', cloudDark: '#171226', cover: 0, moon: { col: '#f4ecd2', amt: 0, halo: 0 }, stars: 0 },
     night: { top: '#0b0818', high: '#120e24', mid: '#1b1530', low: '#241c38', sun: [0.5, 0.1, '#5a5f9a', 0.3], stars: 0, veil: '#c9c4ea' },
+    indoors: true,
     cave: { back: '#1a152e', rock: ['#332b4c', '#443856', '#55465a'], lamp: '#ffb45e', glow: '#74dcc0', hole: '#fff0cc' },
     air: { haze: '#a58a92', far: '#463a5e', amt: 0.5, mist: 0.35, glow: 1 },
     hills: ['#453a5e', '#3b3152', '#322846'], tree: '#1d1830',
     grade: { vignette: 0.4 },
+  },
+  // In the works: the furnaces from one side, and along the other edge what daylight gets in through the dirt on the windows. `works` is
+  // what the backdrop is painted from (workshop.js): the dark in the rafters, the iron from far to near, the fires, and the windows.
+  [LIGHT.FURNACE]: {
+    light: {
+      dir: [-0.74, -0.67], keyCol: '#ffe0b0', keyAmt: 0.66, shadowCol: '#1c2a38', shadowAmt: 0.54, amb: '#f6eee2', bounce: ['#e08a4a', 0.26],
+      farCol: '#1c2c38', farAmt: 0.5,
+      cast: { col: '#0c141c', alpha: 0.5, blur: 1.7, dist: 1.6 },
+      ground: { col: '#0c1218', alpha: 0.55, blur: 1.6, flat: 0.15, shear: 1.0, passes: 1 },
+      rim: { dir: [0.78, -0.62], col: '#cdf0ea', amt: 0.85, w: 0.34, px: 1.2 },
+    },
+    sky: { top: '#1a2a30', high: '#24383d', mid: '#3a5450', low: '#6d6a58', sun: [-0.1, 0.8, '#ff9a4a', 0.6], cloudLit: '#8a8a78', cloudMid: '#4a5a58', cloudDark: '#1c2a30', cover: 0, moon: { col: '#f4ecd2', amt: 0, halo: 0 }, stars: 0 },
+    indoors: true,
+    works: { back: '#16262c', wall: ['#4f6a66', '#3a5452', '#29403f'], brick: '#7c5546', fire: '#ff8a3c', hot: '#ffd27a', pane: '#cfe4d2' },
+    air: { haze: '#d8a070', far: '#5c7a74', amt: 0.5, mist: 0.3, glow: 1 },
+    hills: ['#4f6a66', '#3a5452', '#29403f'], tree: '#16262c',
+    grade: { vignette: 0.34 },
+  },
+  // The same after hours, with the furnaces banked, painted for the minute the morning gets in at the great window. `night` lies over that until then.
+  [LIGHT.EMBERS]: {
+    light: {
+      dir: [-0.5, -0.87], keyCol: '#ffe6bc', keyAmt: 0.7, shadowCol: '#1c2740', shadowAmt: 0.52, amb: '#f8ede2', bounce: ['#d8885a', 0.22],
+      farCol: '#1c2740', farAmt: 0.5,
+      cast: { col: '#0c1220', alpha: 0.5, blur: 1.7, dist: 1.6 },
+      ground: { col: '#0c101c', alpha: 0.55, blur: 1.6, flat: 0.15, shear: 0.7, passes: 1 },
+      rim: { dir: [0.74, -0.67], col: '#ffe9c4', amt: 0.85, w: 0.34, px: 1.2 },
+    },
+    sky: { top: '#1c2838', high: '#28384a', mid: '#46566a', low: '#8a7a70', sun: [0.5, 0.4, '#ffc27a', 0.6], cloudLit: '#8a8a88', cloudMid: '#4a5662', cloudDark: '#1c2634', cover: 0, moon: { col: '#f4ecd2', amt: 0, halo: 0 }, stars: 0 },
+    night: { top: '#0b1220', high: '#101a2c', mid: '#182438', low: '#2a2c3c', sun: [0.5, 0.4, '#54609a', 0.3], stars: 0, veil: '#aebbe4' },
+    indoors: true,
+    works: { back: '#17212e', wall: ['#5c6c78', '#445562', '#30404c'], brick: '#75534c', fire: '#ff7a3a', hot: '#ffc070', pane: '#ffe2ae' },
+    air: { haze: '#d2a284', far: '#66788a', amt: 0.5, mist: 0.35, glow: 1 },
+    hills: ['#5c6c78', '#445562', '#30404c'], tree: '#17212e',
+    grade: { vignette: 0.34 },
   },
 };
 

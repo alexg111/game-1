@@ -4,7 +4,9 @@
 // data/enemies.js and the looks in the faction's skins.
 
 import { ENEMY } from '../shared/contracts.js';
-import { hopOver, onScreen, reassemble, setState, walk } from './enemy-ai.js';
+import { hopOver, onScreen, paceOf, reassemble, setState, walk } from './enemy-ai.js';
+
+const EDGE = 60; // px
 
 /** Whoever in earshot could do with a word from it. */
 const needy = (H, e) => H.enemies.filter((o) => o !== e && !o.dead && !o.dying && !o.champion && o.type !== ENEMY.SUPPORT
@@ -14,12 +16,18 @@ function cheer(H, e) {
   const { heal, haste, cheer: time } = e.def;
   for (const o of needy(H, e)) {
     if (o.type === ENEMY.PILE) { reassemble(H, o); continue; }
-    o.hp = Math.min(o.maxHp, o.hp + heal * H.healthScale);
+    o.hp = Math.min(o.maxHp, o.hp + heal * (H.faction.repairs || 1) * H.healthScale);
     if (o.cheerT <= 0) o.haste *= haste;
     o.cheerT = time;
     o.cheerBy = haste;
   }
   H.cheers.push({ x: e.x, y: e.y - e.h / 2, r: e.def.hears }, H.t);
+}
+
+/** Is this the way out of its own encounter? One who is the goal of it does not get to leave. */
+function leaving(H, e, dir) {
+  const { x0, x1 } = H.mission.zones[e.zone];
+  return dir < 0 ? e.x < x0 + EDGE : dir > 0 && e.x > x1 - EDGE;
 }
 
 /** Advance a support one tick against `target`, the nearest hero still up. */
@@ -41,11 +49,12 @@ export function support(H, e, target) {
   }
   e.facing = dx >= 0 ? 1 : -1;
   const d = Math.abs(dx);
-  const dir = d < def.holdMin ? -e.facing : d > def.holdMax || !seen ? e.facing : 0;
+  let dir = d < def.holdMin ? -e.facing : d > def.holdMax || !seen ? e.facing : 0;
+  if (e.champion && leaving(H, e, dir)) dir = 0;
   walk(H, e, dir, e.speed);
   hopOver(H, e, dir);
   if (e.cd <= 0 && e.knockT <= 0 && seen && needy(H, e).length > 0) {
     setState(e, 'windup');
-    e.cd = def.every / e.haste; // from here on, so that one that is interrupted has to wait as well
+    e.cd = def.every / paceOf(e); // from here on, so that one that is interrupted has to wait as well
   }
 }

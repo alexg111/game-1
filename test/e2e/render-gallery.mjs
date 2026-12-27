@@ -52,6 +52,7 @@ async function pickPort() {
 const SHOTS = [
   ['crowd', 'scene=crowd&frame=75'],
   ['crowd-burrow', 'scene=burrow&frame=75'],
+  ['crowd-works', 'scene=works&frame=75'],
   ['mockup', 'scene=mockup&frame=40'],
   ['mockup-dawn', 'scene=mockup&frame=40&light=dawn'],
   ['closeups-1-enemies', 'scene=closeups&page=0&frame=20'],
@@ -67,12 +68,17 @@ const SHOTS = [
   ['closeups-11-dusk', 'scene=closeups&page=10&frame=20&light=blueHour'],
   ['closeups-12-warren-folk', 'scene=closeups&page=11&frame=20'],
   ['closeups-13-pit-boss-tunnels', 'scene=closeups&page=12&frame=20'],
+  ['closeups-14-clockwork-host', 'scene=closeups&page=13&frame=20'],
+  ['closeups-15-escapement-forges', 'scene=closeups&page=14&frame=20'],
   ['belfry-1', 'scene=belfry&page=0&frame=30'],
   ['belfry-2-sexton', 'scene=belfry&page=1&frame=30'],
   ['belfry-3-bell', 'scene=belfry&page=2&frame=30'],
   ['belfry-4-shaft', 'scene=belfry&page=3&frame=30'],
   ['belfry-5-pit-boss', 'scene=belfry&page=4&frame=30'],
   ['belfry-6-shaft-bell', 'scene=belfry&page=5&frame=30'],
+  ['belfry-7-clock-tower', 'scene=belfry&page=6&frame=30'],
+  ['belfry-8-escapement', 'scene=belfry&page=7&frame=30'],
+  ['belfry-9-clock-bell', 'scene=belfry&page=8&frame=30'],
   ['ground-1', 'scene=ground&page=0&frame=30'],
   ['ground-2-warren', 'scene=ground&page=1&frame=30'],
   ['fx-1', 'scene=fx&page=0&frame=98'],
@@ -83,6 +89,7 @@ const SHOTS = [
   ['fx-6-legendaries', 'scene=fx&page=5&frame=98'],
   ['fx-7-thieves-clerks-shrines', 'scene=fx&page=6&frame=98'],
   ['fx-8-warren-folk', 'scene=fx&page=7&frame=98'],
+  ['fx-9-clockwork-host', 'scene=fx&page=8&frame=98'],
   ['hud-01-fresh', 'scene=hud&frame=80'],
   ['hud-02-graves-toll', 'scene=hud&from=130&frame=230'],
   ['hud-03-holdout', 'scene=hud&from=280&frame=380'],
@@ -100,7 +107,7 @@ const SHOTS = [
 // The same scenes with every ViewState deep-frozen: any write to the input throws.
 const FROZEN = [
   'scene=crowd&frame=45&freeze=1', 'scene=mockup&frame=35&freeze=1', 'scene=fx&frame=120&freeze=1', 'scene=fx&page=2&frame=100&freeze=1',
-  'scene=hud&frame=1499&freeze=1', 'scene=burrow&frame=45&freeze=1', 'scene=belfry&page=4&frame=60&freeze=1',
+  'scene=hud&frame=1499&freeze=1', 'scene=burrow&frame=45&freeze=1', 'scene=works&frame=45&freeze=1', 'scene=belfry&page=7&frame=60&freeze=1', 'scene=belfry&page=4&frame=60&freeze=1',
 ];
 
 mkdirSync(outDir, { recursive: true });
@@ -206,7 +213,7 @@ try {
   }
 
   // Draw time. The machine may be busy with other work, so an over-budget run gets one second chance.
-  for (const scene of ['crowd', 'burrow']) {
+  for (const scene of ['crowd', 'burrow', 'works']) {
     console.log(`draw time, ${scene} scene, ${frames} frames at 1280 x 720 (budget: ${budgetMs} ms average; load average ${os.loadavg()[0].toFixed(1)} on ${os.cpus().length} cores)`);
     let best = null;
     for (let attempt = 1; attempt <= 2; attempt++) {

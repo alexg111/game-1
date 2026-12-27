@@ -201,6 +201,12 @@ const LOADING = {
     'Propping up the roof. It was fine until somebody looked at it.',
     'Putting the pickled eggs somewhere safe. There is nowhere safe.',
   ],
+  foundry: [
+    'Winding the staff. All of them, one at a time.',
+    'Laying the table for sixty. Nobody has said yes.',
+    'Polishing the silver. It bites.',
+    'Setting the clocks. They have been told.',
+  ],
 };
 let said = 0;
 export const loadingLine = (realm) => { const lines = LOADING[realm] || LOADING.barrowfields; return lines[said++ % lines.length]; };

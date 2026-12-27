@@ -63,6 +63,7 @@ const LOOKS = {
   ripple: { box: [-24, -30, 40, 22], flip: true, draw: (c, K) => W.ripple(c, K) },
   knob: { box: [-10, -9, 20, 9], turn: true, tip: 4, streak: [46, 7], draw: (c, K) => W.doorknob(c, K) },
   cart: { box: [-36, -40, 36, 24], flip: true, draw: (c, K) => W.mineCart(c, K) },
+  hexbolt: { box: [-9, -7, 22, 7], turn: true, tip: 4, streak: [44, 5], draw: (c, K) => W.hexBolt(c, K) },
   wave: { box: [-30, -30, 40, 28], flip: true, grow: 22, draw: (c, K) => W.crest(c, K) },
 };
 
@@ -73,7 +74,7 @@ const FAMILY_LOOK = new Map(Object.entries({
   shortbow: 'arrow', longbow: 'arrow', crossbow: 'bolt', handaxe: 'axe', greataxe: 'greataxe', hammer: 'hammer',
   knife: 'arrow', tome: 'orb', wand: 'orb', staff: 'orb', censer: 'smoke', javelin: 'javelin', dart: 'dart', harpoon: 'harpoon',
   lob: 'pot', bolt: 'spear', placed: 'keg',
-  volley: 'rain', wave: 'wave', cataclysm: 'strike', bonearrow: 'bone', doorknob: 'knob',
+  volley: 'rain', wave: 'wave', cataclysm: 'strike', bonearrow: 'bone', doorknob: 'knob', hexbolt: 'hexbolt',
   jarofjanuary: 'jar', beehive: 'hive', orbitgold: 'coin',
   champconker: 'conker', coathanger: 'hanger', homingpigeons: 'pigeon', loosegoose: 'goose', bellclapper: 'clapper', fireeatersflask: 'flame', gravypump: 'gravy',
   glowwormjar: 'worms', glowworm: 'orb', bottleddraught: 'gust', dustbinlid: 'lid',
@@ -306,9 +307,9 @@ export function drawShots(g, shots, left, right) {
 
 /**
  * Small jobs that bake what will be in the air: a hero's own shots (`kind`: the base id of the primary, `element`: its
- * element, if any) and the horde's: arrows, or for `warren` doorknobs and carts.
+ * element, if any) and the horde's, which go by its faction.
  */
-export function warmProjectiles(g, kind, element = null, warren = false) {
+export function warmProjectiles(g, kind, element = null, faction = 'risen') {
   const jobs = [];
   const mine = lookOf(kind, false);
   const headings = (look, el, danger, trails) => {
@@ -316,7 +317,8 @@ export function warmProjectiles(g, kind, element = null, warren = false) {
     for (let i = 0; i < steps; i++) for (const left of look.spin ? [false, true] : [false]) for (const trail of trails) jobs.push(() => sprite(g, look, el, danger, i, steps, left, trail));
   };
   headings(mine, element, null, mine.streak ? [true, false] : [false]);
-  if (warren) { headings(LOOKS.knob, null, HOT, [true]); jobs.push(() => sprite(g, LOOKS.cart, null, HOT, 0, 2, false, false), () => sprite(g, LOOKS.cart, null, HOT, 1, 2, false, false)); return jobs; }
+  if (faction === 'clockwork') { headings(LOOKS.hexbolt, null, HOT, [true]); return jobs; }
+  if (faction === 'warren') { headings(LOOKS.knob, null, HOT, [true]); jobs.push(() => sprite(g, LOOKS.cart, null, HOT, 0, 2, false, false), () => sprite(g, LOOKS.cart, null, HOT, 1, 2, false, false)); return jobs; }
   headings(LOOKS.bone, null, HOT, [true]);
   headings(LOOKS.clod, null, HOT, [false]); // (the Sexton's; a few small sprites, so every mission has them)
   return jobs;

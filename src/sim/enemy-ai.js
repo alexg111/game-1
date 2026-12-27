@@ -1,9 +1,9 @@
-// Enemy behaviours: rusher, shooter, flyer, burster, brute, the Risen bone pile, and the way the Warren-folk get about. The
-// bosses, the support and the thief have files of their own.
+// Enemy behaviours: rusher, shooter, flyer, burster, brute, the Risen bone pile, the way the Warren-folk get about, and the way the
+// Clockwork Host winds itself up. The bosses, the support and the thief have files of their own.
 // Everything works on the horde-side context `H` (see horde-side.js). Enemies never read hero objects:
 // their targets are the hero states the link has delivered.
 
-import { ENEMY } from '../shared/contracts.js';
+import { ELITE_MOD, ENEMY } from '../shared/contracts.js';
 import { approach, clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMIES, SPAWNER } from '../data/enemies.js';
@@ -13,6 +13,7 @@ import { tickStatuses } from './statuses.js';
 import { stepElite } from './elites.js';
 import { sexton } from './sexton.js';
 import { pitboss } from './pitboss.js';
+import { escapement } from './escapement.js';
 import { support } from './support.js';
 import { thief } from './thief.js';
 
@@ -46,10 +47,22 @@ function targetOf(H, e) {
   return best;
 }
 
+/** How much faster than usual an enemy goes, and gets round to the next thing: hasted, cheered, wound up. A tell is never shortened. */
+export const paceOf = (e) => e.haste * e.wind;
+
+/** One of a faction that is wound goes slowly at first, and faster the longer it is about. Champions go at their own pace, and so does whoever was hasted to begin with. */
+function windUp(H, e) {
+  const { from, to, after, over } = H.faction.winds;
+  if (e.champion || e.elite === ELITE_MOD.HASTED) return;
+  if (!e.guard && e.state !== 'spawn') e.about += H.dt; // (a forge's guard has not been let go yet)
+  e.wound = clamp((e.about - after) / over, 0, 1);
+  e.wind = from + (to - from) * e.wound;
+}
+
 /** Walk toward `dir` (-1, 0, 1) at `speed`, unless reeling from a knockback. */
 export function walk(H, e, dir, speed) {
   if (e.knockT > 0) e.vx = approach(e.vx, 0, KNOCK_FRICTION * H.dt);
-  else e.vx = approach(e.vx, dir * speed * e.slow * e.haste, e.def.accel * H.dt);
+  else e.vx = approach(e.vx, dir * speed * e.slow * paceOf(e), e.def.accel * H.dt);
 }
 
 function hop(H, e) {
@@ -120,7 +133,7 @@ function rusher(H, e, target) {
     walk(H, e, 0, 0);
     if (e.stateT >= def.attackTime) {
       setState(e, 'move');
-      e.cd = def.cooldown / e.haste;
+      e.cd = def.cooldown / paceOf(e);
     }
     return;
   }
@@ -152,7 +165,7 @@ function shooter(H, e, target) {
   const dx = target.x - e.x;
   const dy = target.y - e.y;
   const d = Math.abs(dx);
-  e.timer -= H.dt * e.haste;
+  e.timer -= H.dt * paceOf(e);
   if (e.state === 'windup') {
     walk(H, e, 0, 0);
     e.facing = dx >= 0 ? 1 : -1;
@@ -223,7 +236,7 @@ function brute(H, e, target) {
     const blocked = e.hitWall === e.facing && e.stateT > H.dt * 1.5;
     if (e.stateT >= def.chargeTime || blocked) {
       e.stunT = def.recover; // winded after the charge
-      e.cd = def.cooldown / e.haste;
+      e.cd = def.cooldown / paceOf(e);
       setState(e, 'stun');
     } else {
       e.vx = e.facing * def.chargeSpeed;
@@ -238,7 +251,7 @@ function brute(H, e, target) {
 }
 
 /** What each kind does with a target. One that has seen to its own movement this tick, off the ground, says so by returning true. */
-const GROUND_AI = { [ENEMY.RUSHER]: rusher, [ENEMY.SHOOTER]: shooter, [ENEMY.BURSTER]: burster, [ENEMY.BRUTE]: brute, [ENEMY.SEXTON]: sexton, [ENEMY.PITBOSS]: pitboss, [ENEMY.SUPPORT]: support, [ENEMY.THIEF]: thief };
+const GROUND_AI = { [ENEMY.RUSHER]: rusher, [ENEMY.SHOOTER]: shooter, [ENEMY.BURSTER]: burster, [ENEMY.BRUTE]: brute, [ENEMY.SEXTON]: sexton, [ENEMY.PITBOSS]: pitboss, [ENEMY.ESCAPEMENT]: escapement, [ENEMY.SUPPORT]: support, [ENEMY.THIEF]: thief };
 
 /** Flyers ignore the level entirely, but for the roof: they cruise above their target and swoop through it in an arc. */
 function stepFlyer(H, e, target) {
@@ -255,7 +268,7 @@ function stepFlyer(H, e, target) {
     e.y = ny;
     if (u >= 1) {
       setState(e, 'move');
-      e.timer = H.rng.range(def.diveEveryMin, def.diveEveryMax) / e.haste;
+      e.timer = H.rng.range(def.diveEveryMin, def.diveEveryMax) / paceOf(e);
       e.vx = clamp(e.vx, -e.speed, e.speed);
       e.vy = 0;
     }
@@ -280,7 +293,7 @@ function stepFlyer(H, e, target) {
   } else {
     const dx = target.x + e.offset - e.x;
     const wantY = target.y - e.hover + Math.sin(H.t * 3 + e.phase) * 26;
-    const speed = e.speed * e.slow * e.haste;
+    const speed = e.speed * e.slow * paceOf(e);
     if (e.knockT > 0) e.vx = approach(e.vx, 0, KNOCK_FRICTION * dt);
     else e.vx = approach(e.vx, clamp(dx * 2, -speed, speed), def.accel * dt);
     e.vy = approach(e.vy, clamp((wantY - e.y) * 3, -speed, speed), def.accel * dt);
@@ -340,6 +353,7 @@ export function stepEnemy(H, e) {
   if (e.cd > 0) e.cd -= dt;
   if (e.jumpCd > 0) e.jumpCd -= dt;
   if (e.cheerT > 0 && (e.cheerT -= dt) <= 0) e.haste /= e.cheerBy; // the good word has worn off
+  if (H.faction.winds) windUp(H, e);
 
   let acting = !e.inert;
   if (e.dying) { // a burster that was killed: nothing stops its last fuse

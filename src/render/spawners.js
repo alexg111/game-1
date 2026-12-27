@@ -10,12 +10,14 @@ import { PIT, clods, headstone, heap, hour, pit, signpost } from './art/props.js
 import { rng } from './art/rand.js';
 import { MAT, pattern } from './art/tex.js';
 import { gravePips } from './art/ui.js';
+import { MOUTH, forge, forgeOut } from './art/forge.js';
 import { DARK, tunnelClosed, tunnelMouth } from './art/tunnel.js';
 import { castShadow, silhouetteHalf } from './sprites.js';
-import { clamp01, hash2, idNum, list, num } from './util.js';
+import { clamp01, hash2, idNum, list, num, table } from './util.js';
 
 const EPITAPHS = ['BRB', 'NOT\nNOW', 'OUT', 'BACK\nIN 5', 'TOLD\nYOU', 'SHH'];
 const LINTELS = ['OUT', 'STAFF', 'ALSO OUT', 'PULL', 'NO. 2', 'KNOCK'];
+const STAFF = ['STAFF', 'MORE STAFF', 'SECONDS', 'HOT', 'STILL HOT', 'BUTLERS'];
 const FLASH_TIME = 0.08;
 const STONE_X = 56; // where the headstone, and the heap with the sign behind it, stand from the middle of the grave
 const HEAP_X = -74;
@@ -123,6 +125,9 @@ const bedOf = (g, stage) => g.sprite(`grave|bed|${stage}`, -62, -32, 52, 4, (c) 
 const signOf = (g) => g.sprite('@grave|sign', -46, -98, 46, 5, (c) => { c.scale(1.12, 1.12); signpost(c, g.kit.KF, ['MIND THE', 'GRAVE']); });
 const closedOf = (g) => g.sprite('@grave|closed', -64, -70, 92, 8, (c) => drawClosed(c, g.kit.KF));
 const mouthOf = (g, stage, n) => g.sprite(`@tunnel|${stage}|${n}`, -66, -82, 66, 12, (c) => tunnelMouth(c, g.kit.KF, stage, LINTELS[n]));
+const forgeOf = (g, stage, n) => g.sprite(`@forge|${stage}|${n}`, -66, -112, 66, 14, (c) => forge(c, g.kit.KF, stage, STAFF[n]));
+const outOf = (g) => g.sprite('@forge|out', -68, -72, 66, 8, (c) => forgeOut(c, g.kit.KF));
+const fireOf = (g) => g.sprite('forge|fire', -40, -40, 40, 40, (c) => glow(c, 0, 0, 40, '#ff9a4a', 0.6, 'source-over'));
 const shutOf = (g) => g.sprite('@tunnel|closed', -66, -72, 66, 8, (c) => tunnelClosed(c, g.kit.KF));
 const studOf = (g, lit) => g.sprite(`grave|stud|${lit}`, -11, -11, 11, 12, (c) => gravePips(c, g.kit.K, 0, 0, 1, lit));
 const eyesOf = (g) => g.sprite('grave|eyes', -13, -9, 13, 9, drawEyes);
@@ -141,13 +146,19 @@ function graveNo(mission, x, id) {
 const isRaised = (y, mission) => Math.abs(y - num(mission && mission.groundY, y)) > 2;
 const wordsOn = (n) => n % EPITAPHS.length;
 const hasSign = (n) => n % 3 === 0;
-const tunnels = (mission) => !!mission && mission.faction === 'warren';
+/** Where they come out of something that is neither a grave nor on the ground: how one is painted, by how far gone it is and which it is, closed, and where the dark is in it. */
+const HOLES = table({
+  warren: { open: (g, stage, n) => mouthOf(g, stage, n % LINTELS.length), shut: (g) => shutOf(g), words: LINTELS.length, dark: DARK },
+  clockwork: { open: (g, stage, n) => forgeOf(g, stage, n % STAFF.length), shut: (g) => outOf(g), words: STAFF.length, dark: MOUTH, fire: true },
+});
+const holeOf = (mission) => (mission && HOLES[mission.faction]) || null;
 
 /** Small jobs that bake the graves of a mission, for the renderer's prepare(). */
 export function warmGraves(g, mission) {
-  if (tunnels(mission)) {
-    const words = new Set(gravesIn(mission).map((s, i) => i % LINTELS.length));
-    return [() => { studOf(g, 0); studOf(g, 1); eyesOf(g); }, () => shadeOf(g, shutOf(g)), ...[...words].flatMap((n) => [0, 1, 2].map((stage) => () => { const s = mouthOf(g, stage, n); shadeOf(g, s); flashOf(s); }))];
+  const hole = holeOf(mission);
+  if (hole) {
+    const words = new Set(gravesIn(mission).map((s, i) => i % hole.words));
+    return [() => { studOf(g, 0); studOf(g, 1); eyesOf(g); if (hole.fire) fireOf(g); }, () => shadeOf(g, hole.shut(g)), ...[...words].flatMap((n) => [0, 1, 2].map((stage) => () => { const s = hole.open(g, stage, n); shadeOf(g, s); flashOf(s); }))];
   }
   const jobs = [() => { studOf(g, 0); studOf(g, 1); eyesOf(g); }, () => shadeOf(g, signOf(g)), () => shadeOf(g, closedOf(g))];
   const stones = new Map(gravesIn(mission).map((s, i) => { const at = [wordsOn(i), isRaised(num(s.y), mission)]; return [String(at), at]; }));
@@ -189,14 +200,23 @@ export function drawSpawner(g, sp, mission) {
   const y = num(sp.y);
   const id = idNum(sp.id);
   const n = graveNo(mission, x, sp.id);
-  const tunnel = tunnels(mission);
-  if (sp.dead) { stand(g, tunnel ? shutOf(g) : closedOf(g), x, y, false); return; }
+  const hole = holeOf(mission);
+  if (sp.dead) { stand(g, hole ? hole.shut(g) : closedOf(g), x, y, false); return; }
   const stage = Math.max(0, Math.min(CLOSED - 1, num(sp.stage) | 0));
   const flash = num(sp.flash, 99);
   const hit = flash >= 0 && flash < FLASH_TIME;
   const jolt = flash >= 0 && flash < 0.16 ? Math.sin(flash * 80) * 2.5 * (1 - flash / 0.16) : 0;
   const raised = isRaised(y, mission);
-  if (tunnel) stand(g, mouthOf(g, stage, n % LINTELS.length), x + jolt, y + 1, hit);
+  if (hole) {
+    stand(g, hole.open(g, stage, n), x + jolt, y + 1, hit);
+    if (hole.fire) { // the fire in it, breathing
+      g.ctx.globalCompositeOperation = 'lighter';
+      g.ctx.globalAlpha = 0.5 + 0.2 * Math.sin(g.t * 3.1 + id) + 0.1 * Math.sin(g.t * 11 + id * 2);
+      g.blitK(fireOf(g), x + hole.dark[0], y + hole.dark[1] + 10, 1.5 - stage * 0.3);
+      g.ctx.globalAlpha = 1;
+      g.ctx.globalCompositeOperation = 'source-over';
+    }
+  }
   else if (raised) {
     stand(g, stoneOf(g, stage, wordsOn(n), true), x + STONE_X + 15 + jolt, y, hit, true);
     stand(g, bedOf(g, stage), x + jolt, y, hit, true);
@@ -213,7 +233,7 @@ export function drawSpawner(g, sp, mission) {
   if (phase < 0.34) {
     const open = Math.min(1, phase / 0.03, (0.34 - phase) / 0.03);
     const ex = x - 20 + (hash2(Math.floor(beat), id) % 40);
-    if (tunnel) g.blitXY(eyesOf(g), x + DARK[0] + (ex - x) * 0.5, y + DARK[1] + 8 + stage * 4, 1.3, 1.3 * Math.max(0.12, open));
+    if (hole) g.blitXY(eyesOf(g), x + hole.dark[0] + (ex - x) * 0.5, y + hole.dark[1] + 8 + stage * 4, 1.3, 1.3 * Math.max(0.12, open));
     else g.blitXY(eyesOf(g), raised ? x - 4 + (ex - x) * 0.7 : ex, raised ? y + BED_Y : y + 7, 1, Math.max(0.12, open));
   }
   studs(g, x + jolt, y - 110, clamp01(num(sp.hp, 1)));

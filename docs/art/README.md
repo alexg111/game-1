@@ -8,7 +8,8 @@ the game was first built in. The dry, cheeky narrator has not changed.
 The pictures in this folder are the reference. When in doubt, match them.
 
 - `afternoon-in-play.jpg` and `blue-hour-in-play.jpg`: the game itself, at the two hours it can be lit by.
-- `deepwarren-in-play.jpg`: the second realm, by lamplight. It was built to match the others, and the owner has not seen it yet.
+- `deepwarren-in-play.jpg`: the second realm, by lamplight, and `foundry-in-play.jpg`: the third, by the light of its furnaces. Both were
+  built to match the others, and the owner has not seen either yet.
 - `afternoon-target.jpg`, `blue-hour-target.jpg` and `up-close-target.jpg`: the painted boards the game was built to
   match (`node tools/art-prototype/render.mjs m1 play`, `m2 play`, `m1 close`).
 
@@ -19,7 +20,7 @@ The pictures in this folder are the reference. When in doubt, match them.
 - **Edges.** No contour line round anything in the world. Light makes the edges: warm along the side that faces the
   afternoon sun, cold along the side that faces the moon.
 - **Light.** One light for the whole picture, chosen by the mission: a low afternoon sun from the upper left, or the
-  blue hour, with a moon, stars, mist and lit windows. Underground it is lamps, and a cold glow from whatever grows there. Forms turn into shade and throw soft shadows on each other and
+  blue hour, with a moon, stars, mist and lit windows. Underground it is lamps, and a cold glow from whatever grows there; in the works it is fire from one side and dirty daylight from the other. Forms turn into shade and throw soft shadows on each other and
   on the ground.
 - **Material.** Bone, rusted iron, leather, wool, timber and mossy stone all read apart.
 - **Wear.** Heavy: rust, verdigris, moss, fraying, patches, dents, soot and mud.

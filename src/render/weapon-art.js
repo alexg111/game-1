@@ -502,6 +502,14 @@ export function doorknob(ctx, K) {
   paint(ctx, K, ellipse(-2, 0, 6, 6.2), { col: C.brass, box: [-8, -6.2, 4, 6.2], kind: 'ball', tex: MAT.tin, gloss: 1.2, ao: 0.6, light: 1.5, over: (c) => { c.strokeStyle = rgba(K.light.shadowCol, 0.45); c.lineWidth = 0.7; c.beginPath(); c.ellipse(-3, 0, 2.6, 3.2, 0, 0, 7); c.stroke(); } });
 }
 
+/** A bolt, of the hardware kind, head first with its nut coming along behind. Nobody will say what it was holding up. */
+export function hexBolt(ctx, K) {
+  const C = K.pal;
+  paint(ctx, K, rrect(-2, -2.1, 17, 4.2, 0.6), { col: C.tin, box: [-2, -2.1, 15, 2.1], kind: 'cyl', axis: 'x', tex: MAT.iron, gloss: 1, ao: 0.4, light: 1.3, detail: (c) => { c.strokeStyle = rgba(K.light.shadowCol, 0.7); c.lineWidth = 0.6; c.beginPath(); for (let x = 2; x < 16; x += 1.7) { c.moveTo(x, -2.4); c.lineTo(x + 1, 2.4); } c.stroke(); } });
+  paint(ctx, K, poly([[9, -4.2], [12.6, -4.2], [12.6, 4.2], [9, 4.2]]), { col: C.brass, box: [9, -4.2, 12.6, 4.2], kind: 'cyl', axis: 'x', gloss: 1.1, ao: 0.4, light: 1.3 });
+  paint(ctx, K, poly([[-7.4, -3.4], [-5.6, -5.8], [-1.6, -5.8], [-1.6, 5.8], [-5.6, 5.8], [-7.4, 3.4]]), { col: C.tin, box: [-7.4, -5.8, -1.6, 5.8], kind: 'cyl', axis: 'x', tex: MAT.iron, gloss: 1.2, ao: 0.5, light: 1.4, detail: (c) => { c.strokeStyle = rgba(K.light.shadowCol, 0.55); c.lineWidth = 0.7; c.beginPath(); c.moveTo(-8, -1.9); c.lineTo(-1, -1.9); c.moveTo(-8, 1.9); c.lineTo(-1, 1.9); c.stroke(); } });
+}
+
 /** A cart, laden, the middle of it at (0, 0) and its wheels at y = 22: mostly spoil, and a chair. */
 export function mineCart(ctx, K) {
   const C = K.pal;

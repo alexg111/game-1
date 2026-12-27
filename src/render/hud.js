@@ -16,7 +16,7 @@ import { BLESSING_COLOR, key, offering } from './art/shrine.js';
 import { TUNING } from '../data/tuning.js';
 import { padMode } from '../pad/pad.js';
 import { touchMode } from '../touch/touch.js';
-import { ZOOM } from './camera.js';
+import { SEEN_W, ZOOM } from './camera.js';
 import { DOWN_LINES, FRIEND_LINES, RAISE, drawCompany, markFallen, othersIn, warmCompany } from './company.js';
 import { textStyle } from './gfx.js';
 import { BLESSING_WORDS, abilityName, championName, className, itemName } from './names.js';
@@ -47,6 +47,7 @@ const GATE_LINES = table({
   holdout: ['The gate gives up.', 'You are still here. It did not expect that.'],
   slay: ['The gate gives up.', 'Its champion is down. It has reconsidered.'],
   tunnels: ['The gate gives up.', 'Every tunnel closed. They will dig another. They always do.'],
+  forges: ['The gate gives up.', 'Every forge closed. That is the staff let go.'],
 });
 /** The same in a tower, where the way on is up. The last champion there keeps no gate, only a bell. */
 const HATCH_LINES = table({
@@ -54,15 +55,18 @@ const HATCH_LINES = table({
   holdout: ['The hatch gives up.', 'It was only ever stuck.'],
   slay: ['The hatch gives up.', 'One fewer on the stairs.'],
   tunnels: ['The hatch gives up.', 'Every tunnel closed. Mind your head.'],
+  forges: ['The hatch gives up.', 'Every forge closed. It has gone rather quiet.'],
   sexton: ['That is the Sexton seen to.', 'Now the bell. It has had a good run.'],
   pitboss: ['That is the Pit Boss clocked off.', 'Now the bell. The shift ends when you say so.'],
+  escapement: ['Time, please.', 'It has stopped. Now the bell, while nobody knows how late it is.'],
 });
-/** What this mission's horde comes out of: 'graves', 'tunnels'. */
+/** What this mission's horde comes out of: 'graves', 'tunnels', 'forges'. */
 const holesOf = (mission) => (FACTIONS[mission && mission.faction] || FACTIONS.risen).spawners;
 /** What is said when a boss has lost a third of his health, and then another. */
 const BOSS_LINES = table({
   sexton: [['He rings for help.', 'Two graves open. He dug them himself, he is quite proud of them.'], ['He rings again.', 'Two more. He has run out of patience, not graves.']],
   pitboss: [['He blows the whistle.', 'Two tunnels open, and all of it is overtime.'], ['He blows it again.', 'Two more. Nobody down here has ever seen the end of a shift.']],
+  escapement: [['It strikes the hour.', 'Two forges open. More staff have been sent for.'], ['It strikes thirteen.', 'Two more forges, and it has stopped being polite.']],
 });
 /** What held the gate that has just opened. The objective may already be the next encounter's, so the gate's place says which it was. */
 function lockOf(ev, view) {
@@ -99,16 +103,19 @@ const FIRSTS = table({
   thief: ['Stop, thief!', 'He has your gold. Catch him and it comes back double.'],
   key: ['A key.', 'It fits a chest somewhere about here.'],
   chest: ['Finders keepers.', 'The owner is past minding.'],
+  wound: ['That one is wound right up.', 'The longer they are about, the faster they go. Do not leave any for later.'],
 });
 /** The first good word of a mission, by faction: who it is that looks after the others, and that he should not be let. */
 const CHEER_LINES = table({
   risen: ['The clerk is reading out names.', 'Whoever he calls gets up and hurries. Start with him.'],
   warren: ['The tea has come round.', 'Whoever gets a cup gets better, and gets a move on. Start with the urn.'],
+  clockwork: ['A Tinker is putting them right.', 'Twice as good as new, and in more of a hurry. Start with the oil can.'],
 });
 /** A boss is introduced in his own words. */
 const ARRIVAL_LINES = table({
   sexton: ['The Sexton is in.', 'He would like to know who is responsible for the noise.'],
   pitboss: ['The Pit Boss is on site.', 'You are late, you have no hat, and he is docking you for both.'],
+  escapement: ['The Great Escapement will see you now.', 'You were expected at eight. It has been counting.'],
 });
 
 function clock(seconds) {
@@ -310,6 +317,7 @@ export function createHud() {
       else if (state === MISSION_STATE.FAILED) show('failed', FAILED_LINES, Infinity);
       lastState = state;
     }
+    if (!over && !said.has('wound') && list(view.enemies).some((e) => e && e.wound >= 1 && e.x > camX + 60 && e.x < camX + SEEN_W - 60)) first('wound', FIRSTS.wound);
 
     // ---- top left: who you are, health, Fervor, second winds --------------------------------------------------
     if (me) {

@@ -121,16 +121,23 @@ What the types of mission use:
 Any mission may list `shrines` and `chests` ({ x, y }, standing on something). `test/sim-missions.test.js` has the rules: a chest only
 after an encounter elites come to, nothing within reach of anything else.
 
-The Sexton and the Pit Boss are enemies like the others (`src/data/enemies.js`) with their behaviour in `src/sim/sexton.js` and
-`pitboss.js`. They are sent over the link like any enemy; their phase is not, because both sides can read it off their health.
+The Sexton, the Pit Boss and the Great Escapement are enemies like the others (`src/data/enemies.js`) with their behaviour in
+`src/sim/sexton.js`, `pitboss.js` and `escapement.js`. They are sent over the link like any enemy; their phase is not, because both
+sides can read it off their health.
+
+Anything may **mark** a spot before something comes down on it (`src/sim/marks.js`): the horde side puts where, how wide and how long
+from now on a rolling list, `marks`, every hero side shows it as a 'telegraph' area and counts it down by its own clock, and what
+lands is an explosion like any other. What a fallen enemy had marked is called off on both sides.
 
 ### Factions
 
 A mission names its `faction`, and `FACTIONS` in `src/data/enemies.js` says everything that is different about it: what it is weak
-to, what its shooters loose (`shot`), what it comes out of (`spawners`: 'graves', 'tunnels'), what each trade is called, and its
-twist as numbers. The behaviours read those numbers and never the faction's name: `piles` for the Risen, `climbs` for the
-Warren-folk, whose going up walls and along the roof is in `src/sim/enemy-ai.js`. Pictures, effects, sounds and the narrator's
-lines go by the faction as well: `ARTS` in `src/render/enemy-art.js`, `INSTEAD` in `src/audio/sounds.js`, tables in `hud.js`.
+to, what its shooters loose (`shot`), what it comes out of (`spawners`: 'graves', 'tunnels', 'forges'), what each trade is called, and
+its twist as numbers. The behaviours read those numbers and never the faction's name: `piles` for the Risen, `climbs` for the
+Warren-folk, whose going up walls and along the roof is in `src/sim/enemy-ai.js`, and `winds` and `repairs` for the Clockwork Host.
+How fast an enemy goes and gets round to the next thing is `paceOf` (hasted, cheered, wound up); how far one is wound is sent over
+the link (`wound`) to be drawn. Pictures, effects, sounds and the narrator's lines go by the faction as well: `ARTS` in
+`src/render/enemy-art.js`, `PLACES` in `world.js`, `HOLES` in `spawners.js`, `INSTEAD` in `src/audio/sounds.js`, tables in `hud.js`.
 
 A mission may have a **roof** (`MissionDef.roof`): so many px above the ground, or above each floor of a tower. `src/shared/view.js`
 (`roofOver`) says where it is, for both sides and the picture. It stops a hero's head and nothing else.
@@ -201,7 +208,9 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Risen twist | 20% of rushers leave a bone pile that reassembles after 2.5 s unless hit again, burned or blasted; the second death gives no reward |
 | Warren-folk twist | up any wall in the way at 260 px/s; 40% of the rushers from the sides come along the roof, hang 0.5 s over a mark, and drop; no swing for 0.4 s after |
 | The Pit Boss | 1000 health before the mission's sixfold; a prop, 22 damage after 0.8 s; a cart, 14, at 430 px/s, to the wall and back; from two thirds a drop from the roof, 22 over 120 px after a mark of 0.85 s; from one third a whistle for 3 more |
-| Roof | 470 px above the ground; in Deepwarren's shaft, 480 above each floor |
+| Clockwork twist | 85% of its pace at first; from 3 s on it winds up to 135%, over 15 s; champions and hasted elites do not wind; a Tinker mends 40 instead of 20 |
+| The Great Escapement | 1000 health before the mission's four and a half times; the pendulum, 22 damage after 0.9 s, 150 px to both sides and 56 up; weights, 14 over 100 px after a mark of 0.95 s, one every 0.55 s, 3 / 4 / 5 by phase; from two thirds a swing along the beam, 22, up to 280 px to either side of its mark; from one third every other 200 px of the floor and 1.15 s later the rest, then 1.9 s run down |
+| Roof | 470 px above the ground; in Deepwarren's shaft, 480 above each floor; none in the Foundry, whose floors are 500 apart |
 | Spawner | 400 health, three stages by thirds, one enemy every 3 / 4.5 / 6.5 s, never more than 12 of its own alive |
 | Crowd cap | 20 alive for one hero, +10 per extra hero |
 | Director | Build 25 s, Toll (a wave from both sides), Breather 10 s with food; each cycle's Build is 15% shorter, floor 10 s |

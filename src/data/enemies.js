@@ -38,6 +38,22 @@ export const FACTIONS = Object.freeze({
       burster: 'Boiler gob', brute: 'Furniture mover', support: 'Tea gob', thief: 'Tallyman', pitboss: 'The Pit Boss',
     }),
   }),
+  // The bellfounder built himself a household and sent out the invitations. Nobody came. They have kept dinner warm.
+  clockwork: Object.freeze({
+    name: 'The Clockwork Host',
+    weak: Object.freeze([ELEMENT.STORM, ELEMENT.FROST]),
+    resist: Object.freeze([ELEMENT.FIRE]),
+    spawners: 'forges',
+    shot: 'hexbolt',
+    // Their twist. Each one starts at `from` of its pace, and from `after` seconds on winds itself up to `to` of it, which takes
+    // `over` more. Champions go at their own pace, and a hasted elite was wound as far as it goes before it left the bench
+    winds: Object.freeze({ from: 0.85, to: 1.35, after: 3, over: 15 }),
+    repairs: 2, // what a support's visit puts right, against what anybody else's does
+    skins: Object.freeze({
+      rusher: 'Wind-up footman', shooter: 'Bolt thrower', flyer: 'Whirligig',
+      burster: 'Wake-up call', brute: 'Dumb waiter', support: 'Tinker', thief: 'Cloakroom attendant', escapement: 'The Great Escapement',
+    }),
+  }),
 });
 
 /** Every behaviour's level-1 numbers, by ENEMY value. Each has `gold` and `xp`: what one kill pays before Fervor and level scaling. */
@@ -118,6 +134,16 @@ export const ENEMIES = Object.freeze({
     crouch: 0.4, leapTime: 0.35, roofSpeed: 360, roofTime: 3, hang: 0.85, dropTime: 0.28, blastRadius: 120, blastHero: 22, recover: 1.4, // up to the roof, along it, a mark on the floor, and down
     whistleAt: 0.65, whistleTime: 1.1, whistled: 3, whistleSpread: 330,
     gold: 90, xp: 90, killPoints: 30, flies: false,
+  }),
+  // The boss of the Foundry: what it does with these numbers is in sim/escapement.js.
+  [ENEMY.ESCAPEMENT]: Object.freeze({
+    w: 52, h: 130, hitW: 84, hitH: 184, health: 1000, toughness: 0.2, noFreeze: true, speedMin: 80, speedMax: 120, accel: 900,
+    rest: Object.freeze([1.6, 1.35, 1.1]), // seconds between one thing and the next, by phase
+    damage: 22, reach: 150, reachUp: 56, reachDown: 30, inView: 50, windup: 0.9, attackTime: 0.5, swingWindow: 0.2, heroKnock: 560, pad: 8, // both sides of it: there is no getting behind a pendulum
+    strikes: Object.freeze([3, 4, 5]), strikeAt: 0.55, beat: 0.55, fuse: 0.95, weightRadius: 100, weightHero: 14, // weights, by phase: the first after `strikeAt`, one every `beat`, each on a spot it has marked for `fuse`
+    grip: 0.95, swingTime: 1.2, swingNear: 200, swingFar: 280, swingHigh: 190, swingLow: 12, swingH: 76, swingMark: 150, settle: 0.8, // on the beam overhead: how far it goes to either side of where it is lowest, how high it ends up, how much of it there is to run into, and how much of the floor it had better have to itself
+    chimeAt: 0.7, tock: 1.15, chimeTime: 2.4, stripe: 200, runDown: 1.9, // tick, and `tock` later the other half of the floor; then somebody has to wind it
+    gold: 120, xp: 120, killPoints: 30, flies: false,
   }),
   // What a fallen rusher sometimes leaves. Gets back up after `reassemble` seconds unless it is hit first.
   [ENEMY.PILE]: Object.freeze({

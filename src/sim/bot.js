@@ -250,6 +250,7 @@ export function botInput(view, stats) {
       if (level && (e.state === 'windup' || e.state === 'attack') && adx < def.reach + 60) runFrom(dx, 3);
     }
     if (e.type === ENEMY.RUSHER && e.state === 'hang' && adx < 60) runFrom(dx || 1, 1); // about to come down on its head
+    if (e.type === ENEMY.ESCAPEMENT && level && (e.state === 'windup' || e.state === 'attack') && adx < def.reach + 60) runFrom(dx, 3); // round both sides of it
 
     // a shield shrugs off anything from the front: shove it, do not shoot it
     const shielded = e.shield && dx * e.facing < 0;
@@ -333,6 +334,12 @@ export function botInput(view, stats) {
     if (Math.abs(dx) < a.r + 34) runFrom(dx || 1, 1);
   }
 
+  // ---- somewhere something is about to come down: out from under it, to whichever side has less of it
+  for (const a of view.areas) {
+    if (a.kind !== 'telegraph' || (a.by !== 'weight' && a.by !== 'pendulum') || Math.abs(a.x - me.x) > a.r + 40) continue;
+    runFrom(Math.abs(a.x - me.x) < 20 ? -Math.sign(me.vx) || 1 : a.x - me.x, 4);
+  }
+
   // ---- aim and fire
   if (target) {
     // aim with a small, slowly changing error, so that some shots miss as a person's would
@@ -409,7 +416,7 @@ export function botInput(view, stats) {
   } else if (objective.lock === 'slay' && !objective.gateOpen) {
     // press on to the middle, where the champion appears; then let it come, and keep out of its charge
     if (!champion) wish = 1;
-    else if (brawler) wish = band(champion.x, 0, range * 0.7);
+    else if (brawler || champion.type === ENEMY.SUPPORT) wish = band(champion.x, 0, range * 0.7); // (he hits nobody, and does not come)
     else if (Math.abs(champion.x - me.x) < Math.min(CHAMPION_NEAR, range * 0.8)) wish = champion.x > me.x ? -1 : 1;
   } else if (target && !target.spawner && target.d < 300) {
     wish = 0; // finish what is in front first

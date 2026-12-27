@@ -21,3 +21,18 @@ test('bot: a grave too high to shoot from the ground makes it climb, even withou
   assert.ok(highest <= 360, `it climbed to ${Math.round(highest)}`);
   assert.equal(rig.view.spawners[0].dead, true, 'and closed the grave');
 });
+
+test('bot: a champion who keeps away is gone after, even with something that does not reach far', () => {
+  const zones = [
+    { x0: 0, x1: 1000, spawners: [], mix: { rusher: 1 }, tollSize: 0 },
+    { x0: 1000, x1: 3000, spawners: [], mix: { rusher: 1 }, tollSize: 0, lock: { type: 'slay', enemy: 'support', elite: null, healthMult: 8, name: 'the one who keeps away' } },
+  ];
+  const stats = testHeroStats('fletcher');
+  stats.primary = { ...stats.primary, speed: 640, life: 0.375, gravity: 0 }; // 240 px, as a mouthful of fire goes
+  const rig = createRig({ mission: flatMission({ zones, start: { x: 2100 }, end: { x: 3400 } }), stats });
+  rig.run(1);
+  const him = rig.H.enemies.find((e) => e.champion);
+  rig.place(200); // it has been chased a long way off
+  rig.run(60, () => botInput(rig.view, stats));
+  assert.equal(him.dead, true, `it is at ${Math.round(rig.h.x)}, and he is at ${Math.round(him.x)}`);
+});

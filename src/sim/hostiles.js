@@ -93,18 +93,18 @@ export function stepSwings(ctx) {
     const e = enemies[i];
     if (e.atk !== e.atkSeen) {
       e.atkSeen = e.atk;
-      e.swingT = e.def.swingWindow || 0;
+      e.swingT = (e.state === 'swing' ? e.def.swingTime : e.def.swingWindow) || 0;
     }
     if (e.swingT <= 0) continue;
     e.swingT -= dt;
     const def = e.def;
     let hit;
-    if (def.reach) {
+    if (def.reach && e.state !== 'swing') {
       const far = Math.max(1, e.scale); // a champion's arms are longer; a split copy keeps the usual reach
       hit = Math.abs(h.x - e.x) <= def.reach * far && (!def.front || (h.x - e.x) * e.facing > -20) && h.y - e.y <= def.reachDown && e.y - h.y <= def.reachUp * far;
     } else {
-      if (e.state !== 'attack' && e.state !== 'charge') continue; // a dive or a charge only hurts while it is under way
-      hit = feetBoxOverlap(h.x, h.y, h.w, h.h, e.x, e.y, (def.w + 2 * def.pad) * e.scale, (def.h + def.pad) * e.scale); // its body, not its taller target box
+      if (e.state !== 'attack' && e.state !== 'charge' && e.state !== 'swing') continue; // a dive or a charge only hurts while it is under way
+      hit = feetBoxOverlap(h.x, h.y, h.w, h.h, e.x, e.y, (def.w + 2 * def.pad) * e.scale, (def.swingH || def.h + def.pad) * e.scale); // its body, not its taller target box, and of a pendulum the end
     }
     if (hit && hurtHero(ctx, def.damage * ctx.enemyDamage, e.x, def.heroKnock)) {
       e.swingT = 0;
@@ -121,6 +121,13 @@ export function onExplosion(ctx, entry) {
   if (entry.damage > 0 && circleHitsFeetBox(entry.x, entry.y, entry.r, h.x, h.y, h.w, h.h) && hurtHero(ctx, entry.damage, entry.x, 420)) {
     ctx.totals.hurtBy.blast += 1;
   }
+}
+
+/** Marks run out, whether or not anything came down on them; those of somebody who has fallen are called off. */
+export function stepMarked(ctx) {
+  if (ctx.marks.length === 0) return;
+  for (const m of ctx.marks) m.ttl -= ctx.dt;
+  ctx.marks = ctx.marks.filter((m) => m.ttl > 0 && ctx.seen.enemyById.has(m.ownerId));
 }
 
 /** Lingering hostile fire (a molten elite's trail): standing in it burns. */

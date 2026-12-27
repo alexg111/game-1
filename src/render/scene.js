@@ -32,7 +32,7 @@ export function createScene(options) {
       ...enemies.warm(g, mission),
       ...warmFixtures(g, mission),
       ...warmTraps(g, mission),
-      ...(hero ? [...warmHero(g, hero), ...warmProjectiles(g, hero.look && hero.look.primary, hero.element, !!mission && mission.faction === 'warren')] : []),
+      ...(hero ? [...warmHero(g, hero), ...warmProjectiles(g, hero.look && hero.look.primary, hero.element, mission ? mission.faction : undefined)] : []),
     ],
 
     /**

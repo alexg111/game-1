@@ -19,7 +19,7 @@ import { createWeapon, fireRing, sendWave, slamPower, stepMoves, stepPrimary, st
 import { chargeAbility, createAbility, createHeavy, stepAbility, stepHeavy } from './hero-specials.js';
 import { stepProjectiles } from './projectiles.js';
 import { stepPools } from './pools.js';
-import { addShot, onExplosion, stepHazards, stepShots, stepSwings } from './hostiles.js';
+import { addShot, onExplosion, stepHazards, stepMarked, stepShots, stepSwings } from './hostiles.js';
 import { litterOf, payBack, rollDrops, spawnPickup, stepPickups, stepThieves } from './pickups.js';
 import { createChests, stepBlessing, stepUse } from './use.js';
 import { blendSeen, createSeen, receiveHeroes, receiveHorde } from './seen.js';
@@ -84,7 +84,7 @@ const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 
  */
 
 /** Readers of everything in the horde's state that has to be taken in once. */
-const createReaders = () => Object.fromEntries(['deaths', 'shots', 'explosions', 'boons', 'cheers', 'escapes'].map((name) => [name, createRollingReader()]));
+const createReaders = () => Object.fromEntries(['deaths', 'shots', 'explosions', 'boons', 'marks', 'cheers', 'escapes'].map((name) => [name, createRollingReader()]));
 
 function onDeath(ctx, death) {
   const totals = ctx.totals;
@@ -123,6 +123,7 @@ function onHordeState(ctx, state, was) {
   ctx.readers.deaths.read(state.deaths, (d) => onDeath(ctx, d));
   ctx.readers.shots.read(state.shots, (s) => addShot(ctx, s));
   ctx.readers.explosions.read(state.explosions, (e) => onExplosion(ctx, e));
+  ctx.readers.marks.read(state.marks, (m) => ctx.marks.push({ ...m, ttl: m.after }));
   ctx.readers.boons.read(state.boons, (b) => spawnPickup(ctx, b.kind, b.x, b.y, 0));
   ctx.readers.cheers.read(state.cheers, (c) => emit(ctx, FX.CHEER, c.x, c.y, { r: c.r }));
   ctx.readers.escapes.read(state.escapes, (e) => {
@@ -270,6 +271,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     stolen: new Map(), // thief id -> how much of this hero's gold it has
     projectiles: [],
     shots: [],
+    marks: [], // where something is about to come down
     pickups: [],
     pools: [],
     weapon: createWeapon(),
@@ -345,6 +347,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     stepShots(ctx);
     stepSwings(ctx);
     stepHazards(ctx);
+    stepMarked(ctx);
     stepPickups(ctx);
     stepThieves(ctx);
     if (!ctx.over) stepFervor(ctx);
