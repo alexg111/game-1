@@ -63,7 +63,7 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
    like a flamethrower or similar sprays. Many different ways to play." Done: sixteen more, `docs/DECISIONS.md`, 89 to 95.
    Measured and looked at, not yet played by a person.
 9. "By end game there should be variety enough to use any of them. We'll build the rest of the levels first and balance
-   after." Done: `docs/decisions-balance.md`. Measured, not yet played by a person.
+   after." Done: `docs/decisions-balance.md`. It is on `main` at the owner's word, and only bots have played it.
 10. "Add controller support for pc". Done: `docs/DECISIONS.md`, 105 to 107. Checked with a made-up controller in a browser, not yet with
    a real one in anybody's hands.
 
@@ -96,7 +96,7 @@ plan doc's Build briefs tab.
    Should there be a fifth realm, it gets its tiers by itself, and `git show --stat` of the commits that added the Long Siege says what one is made of: data,
    a boss, figures, a place, a light, lines, a picture for the camp and sounds, nearly all of it rows in tables.
 4. The balance pass is built (`docs/decisions-balance.md`): by end game any primary weapon should be a fair choice, and by measurement it is. With it everything
-   Brief 4 asks for is there. The owner has not played it yet.
+   Brief 4 asks for is there. It is on `main` at the owner's word, and the owner has not played it yet.
 5. Online co-op (Brief 5) wants one more thing: a mission finished by two people on different networks.
 
 ## Balance, as it stands
