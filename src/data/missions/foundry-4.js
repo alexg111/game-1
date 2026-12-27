@@ -54,6 +54,6 @@ export default {
   ],
   shrines: [{ x: 790, y: GROUND - 110 }, { x: 1910, y: GROUND - 110 }],
   start: { x: 1350 },
-  stars: [4000, 8000, 12000],
+  stars: [3300, 6600, 10000], // of 11,200 (median): lower than the other missions', as in the other realms, since a night cannot be made longer
   decor: { theme: 'foundry', seed: 125, light: LIGHT.EMBERS, window: 1350 },
 };

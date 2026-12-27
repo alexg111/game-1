@@ -1,8 +1,8 @@
 // The level itself, at world depth: the leaning bell tower, the scenery placed from the mission's seed, gates (and
 // the ward over a closed one), ledges on their posts, lumps of old masonry, and the ground. Everything is drawn back
 // to front, tucked a couple of pixels into the ground so that its grass covers the feet of things, and painted once
-// into sprites (art/props.js, art/yard.js, art/ground.js). In Deepwarren (decor.theme 'warren') the same things stand in the same
-// way, but other ones: PLACES says what (art/cave.js), and there is rock overhead.
+// into sprites (art/props.js, art/yard.js, art/ground.js). In Deepwarren and in the Foundry the same things stand in the same way, but
+// other ones: PLACES says what, by the mission's faction (art/cave.js, art/works.js). Deepwarren has rock overhead.
 
 import { VIEW_W } from '../shared/contracts.js';
 import { createRng, hash32 } from '../shared/rng.js';
@@ -12,6 +12,7 @@ import { CURIOS, TILE, curio, groundTile, growth } from './art/ground.js';
 import { glow, paint, spline } from './art/paint.js';
 import { BELL_AT, POST, belfryOpening, bell, deck, headstone, hour, post, tower } from './art/props.js';
 import { MAT } from './art/tex.js';
+import { CRANE_BELL, WINDOW_R, bellStock, cogHeap, column, crane, fixture, gantry, greatWindow, ladle, pipework, spareCrate, standingClock, windowHand, worksFloor, worksGate, worksLeaf } from './art/works.js';
 import { GATE, LAMP, VEIL, bareTree, block, bush, fence, gateLeaf, lampGlow, lantern, padlock, pillars, veil } from './art/yard.js';
 import { SEEN_W } from './camera.js';
 import { warmGraves } from './spawners.js';
@@ -55,6 +56,16 @@ const BURROWS = {
   lost: { weight: 4, variants: 3, box: [-48, -122, 48, 6], tall: true, paint: (c, kit, v) => lostThing(c, kit.KF, v) },
   glowcaps: { weight: 3, variants: 3, box: [-86, -116, 86, 10], tall: true, paint: (c, kit, v) => glowcaps(c, kit.K, v) },
 };
+/** And for the Foundry, which has a good deal of stock. */
+const STOCK = {
+  ladle: { weight: 0, variants: 2, box: [-70, -224, 70, 8], tall: true, paint: (c, kit, v) => ladle(c, kit.KF, v) },
+  lantern: SCENERY.lantern,
+  cogs: { weight: 4, variants: 3, box: [-64, -76, 64, 8], paint: (c, kit, v) => cogHeap(c, kit.KF, v) },
+  bells: { weight: 4, variants: 3, box: [-68, -76, 74, 14], paint: (c, kit, v) => bellStock(c, kit.KF, v) },
+  crate: { weight: 3, variants: 3, box: [-44, -66, 44, 8], paint: (c, kit, v) => spareCrate(c, kit.KF, v) },
+  clock: { weight: 3, variants: 3, box: [-30, -162, 30, 8], tall: true, paint: (c, kit, v) => standingClock(c, kit.KF, v) },
+  pipes: { weight: 3, variants: 3, box: [-62, -112, 76, 8], tall: true, paint: (c, kit, v) => pipework(c, kit.KF, v) },
+};
 const FRONT_WEIGHTS = { tuft: 6, flower: 2, mushroom: 1, pebble: 2 };
 // Here and there, a stone that can still be read. Each turns up once before any turns up twice.
 const LAST_WORDS = ['WRONG\nPLOT', 'WORTH\nIT', 'PTO', 'MOST\nOF TOM', 'STILL\nHERE', 'ASK\nMAUD'];
@@ -64,11 +75,16 @@ const LAMP_EVERY = 900;
 const TREE_EVERY = 1150;
 
 // What stands about in each kind of place: `scenery`, `front` (what grows at our feet), and `spaced`, what is not left to chance.
+// And what each of these is like there: a piece of the ground, a block of `w` by `h` standing on y = 0, the deck of a ledge and what holds it up, the two
+// halves of a gate and what they hang in, and, unless there is a bell tower at the end of the road, what the bell there hangs from. `curios`: things have been
+// lost in the ground.
 const PLACES = {
-  yard: { name: 'yard', scenery: SCENERY, front: FRONT_WEIGHTS, spaced: [['lantern', LAMP_EVERY], ['tree', TREE_EVERY]] },
-  warren: { name: 'warren', scenery: BURROWS, front: { mushroom: 2, pebble: 5 }, spaced: [['lantern', 760], ['props', 560]] },
+  yard: { name: 'yard', tile: groundTile, block: (c, K, w, h) => { c.translate(0, -h); block(c, K, w, h, 1 + (w % 7)); }, deck, post, frame: pillars, leaf: gateLeaf, curios: true, scenery: SCENERY, front: FRONT_WEIGHTS, spaced: [['lantern', LAMP_EVERY], ['tree', TREE_EVERY]] },
+  warren: { name: 'warren', tile: floorTile, block: (c, K, w, h) => luggage(c, K, w, h, 1 + ((w + h) % 7)), deck, post, frame: (c, K) => gateProps(c, K, GATE.half), leaf: (c, K, dir) => doorLeaf(c, K, dir, GATE.half), hangs: { draw: gallows, bell: WORKS_BELL }, curios: true, scenery: BURROWS, front: { mushroom: 2, pebble: 5 }, spaced: [['lantern', 760], ['props', 560]] },
+  works: { name: 'works', tile: worksFloor, block: (c, K, w, h) => fixture(c, K, w, h, 1 + ((w + h) % 11)), deck: gantry, post: column, frame: (c, K) => worksGate(c, K, GATE.half), leaf: (c, K, dir) => worksLeaf(c, K, dir, GATE.half), hangs: { draw: crane, bell: CRANE_BELL }, scenery: STOCK, front: { pebble: 1 }, spaced: [['ladle', 980], ['lantern', 700]] },
 };
-const placeOf = (mission) => (mission && mission.faction === 'warren' ? PLACES.warren : PLACES.yard);
+const HOME = { warren: PLACES.warren, clockwork: PLACES.works }; // by faction; everybody else has a churchyard
+const placeOf = (mission) => (mission && HOME[mission.faction]) || PLACES.yard;
 
 /** Things behind the fighting sit back in the air a little, so that whatever is in front of them reads first. */
 function setBack(c, K, amt) {
@@ -92,7 +108,7 @@ function scenerySprite(g, d) {
 
 // ---- sprites of the rest ------------------------------------------------------------------------------------------
 
-const tileSprite = (g, v, place) => g.sprite(`${place.name}|${v}`, -TILE.seam, -TILE.up, TILE.step, TILE.down, (c) => (place === PLACES.warren ? floorTile : groundTile)(c, g.kit.K, v));
+const tileSprite = (g, v, place) => g.sprite(`${place.name}|${v}`, -TILE.seam, -TILE.up, TILE.step, TILE.down, (c) => place.tile(c, g.kit.K, v));
 /** The ground under the view: its pieces from left to right, each over the end of the last. */
 export function drawGround(g, camX, gy, seed, mission) {
   const place = placeOf(mission);
@@ -120,27 +136,21 @@ function postsOf(w) {
   if (w < POST.one) return [[w / 2, []]];
   return w < 170 ? [[POST.in, []], [w - POST.in, []]] : [[POST.in, [1]], [w - POST.in, [-1]]];
 }
-const deckSprite = (g, w, v) => g.sprite(`deck|${w}|${v}`, -4, -11, w + 6, 36, (c) => deck(c, g.kit.K, w, postsOf(w).map((p) => p[0]), v));
-const postSprite = (g, h, braces) => g.sprite(`post|${h}|${braces}`, braces.includes(-1) ? -52 : -10, 20 - h, braces.includes(1) ? 52 : 10, 5, (c) => post(c, g.kit.KF, h, braces, 1 + braces.length + (braces[0] || 0)));
+const deckSprite = (g, place, w, v) => g.sprite(`deck|${place.name}|${w}|${v}`, -4, -11, w + 6, 36, (c) => place.deck(c, g.kit.K, w, postsOf(w).map((p) => p[0]), v));
+const postSprite = (g, place, h, braces) => g.sprite(`post|${place.name}|${h}|${braces}`, braces.includes(-1) ? -52 : -10, 20 - h, braces.includes(1) ? 52 : 10, 5, (c) => place.post(c, g.kit.KF, h, braces, 1 + braces.length + (braces[0] || 0)));
 /** (its anchor is its left foot, not its top: that is where its shadow starts) */
-const blockSprite = (g, w, h, stacked) => g.sprite(`@block|${w}|${h}|${stacked}`, -4, -12 - h, w + 4, 27, (c) => { if (stacked) { luggage(c, g.kit.KF, w, h, 1 + ((w + h) % 7)); return; } c.translate(0, -h); block(c, g.kit.KF, w, h, 1 + (w % 7)); });
+const blockSprite = (g, place, w, h) => g.sprite(`@block|${place.name}|${w}|${h}`, -6, -16 - h, w + 6, 27, (c) => place.block(c, g.kit.KF, w, h));
 const deckVariant = (p) => hash2(num(p.x), 5) % 2;
 
 const towerSprite = (g) => g.sprite('tower', -92, -506, 72, 6, (c) => { c.rotate(TOWER_TILT); tower(c, g.kit.K); setBack(c, g.kit.K, 0.1); });
 const bellSprite = (g) => g.sprite('bell', -20, -4, 20, 44, (c) => bell(c, g.kit.K));
 
-const gallowsSprite = (g) => g.sprite('@gallows', -86, -330, 86, 8, (c) => { gallows(c, g.kit.KF); setBack(c, g.kit.K, 0.08); });
+const hangerSprite = (g, place) => g.sprite(`@hangs|${place.name}`, -90, -330, 90, 8, (c) => { place.hangs.draw(c, g.kit.KF); setBack(c, g.kit.K, 0.08); });
 
-const gateParts = (g, place) => (place === PLACES.warren ? {
-  pillars: g.sprite('@door|props', -66, -240, 74, 6, (c) => gateProps(c, g.kit.KF, GATE.half)),
-  leafL: g.sprite('door|leafL', -6, -200, 34, 4, (c) => doorLeaf(c, g.kit.KF, 1, GATE.half)),
-  leafR: g.sprite('door|leafR', -34, -200, 6, 4, (c) => doorLeaf(c, g.kit.KF, -1, GATE.half)),
-  locked: g.sprite('gate|locked', -20, -22, 20, 14, (c) => padlock(c, g.kit.KF, true)),
-  lock: g.sprite('gate|lock', -14, -18, 14, 14, (c) => padlock(c, g.kit.KF, false)),
-} : {
-  pillars: g.sprite('gate|pillars', -66, -240, 74, 6, (c) => pillars(c, g.kit.KF)),
-  leafL: g.sprite('gate|leafL', -6, -200, 34, 4, (c) => gateLeaf(c, g.kit.KF, 1)),
-  leafR: g.sprite('gate|leafR', -34, -200, 6, 4, (c) => gateLeaf(c, g.kit.KF, -1)), // painted, not mirrored: the light comes from one side
+const gateParts = (g, place) => ({
+  pillars: g.sprite(`@gate|${place.name}|pillars`, -66, -242, 74, 6, (c) => place.frame(c, g.kit.KF)),
+  leafL: g.sprite(`@gate|${place.name}|leafL`, -6, -200, 34, 4, (c) => place.leaf(c, g.kit.KF, 1)),
+  leafR: g.sprite(`@gate|${place.name}|leafR`, -34, -200, 6, 4, (c) => place.leaf(c, g.kit.KF, -1)), // painted, not mirrored: the light comes from one side
   locked: g.sprite('gate|locked', -20, -22, 20, 14, (c) => padlock(c, g.kit.KF, true)),
   lock: g.sprite('gate|lock', -14, -18, 14, 14, (c) => padlock(c, g.kit.KF, false)),
 });
@@ -202,12 +212,12 @@ function buildLayout(mission) {
     const item = { x, kind: rng.weighted(frontWeights), v: rng.int(0, 2), dy: rng.int(0, 11) };
     if (free(x)) front.push(item);
   }
-  return { back, front, seed: seed | 0, place: placeOf(mission) };
+  return { back, front, seed: seed | 0, place: placeOf(mission), mission };
 }
 
 export function createWorld() {
   let lastMission = null;
-  let layout = { back: [], front: [], seed: 1, place: PLACES.yard };
+  let layout = { back: [], front: [], seed: 1, place: PLACES.yard, mission: null };
   const gates = new Map(); // gate id -> { open: 0..1 }, how far each gate has swung
   let bellT = 99; // seconds since the bell last rang
 
@@ -238,7 +248,7 @@ export function createWorld() {
 
   /** One ledge with the left end of its walking surface at (x, y). */
   function drawLedge(g, x, y, w) {
-    g.blit(deckSprite(g, w, 0), x, y);
+    g.blit(deckSprite(g, layout.place, w, 0), x, y);
   }
 
   /**
@@ -332,11 +342,11 @@ export function createWorld() {
     ctx.globalAlpha = 1;
   }
 
-  /** The bell at the end of a March down here, swinging when it has rung, and the dust that comes out of the roof. */
-  function drawGallows(g, x, gy) {
-    g.blit(gallowsSprite(g), x, gy);
+  /** The bell at the end of a March where there is no tower, swinging when it has rung, and the dust that comes down. */
+  function drawHanging(g, x, gy, place) {
+    g.blit(hangerSprite(g, place), x, gy);
     const swing = 0.42 * Math.exp(-bellT * 1.1) * Math.sin(bellT * 9) + 0.04 * Math.sin(g.t * 1.4);
-    g.blitRot(bellSprite(g), x + WORKS_BELL[0], gy + WORKS_BELL[1] - 34, swing, 1.7);
+    g.blitRot(bellSprite(g), x + place.hangs.bell[0], gy + place.hangs.bell[1] - 34, swing, 1.7);
     if (bellT > 3) return;
     const dust = dustSprite(g);
     for (let i = 0; i < 12; i++) { const u = (bellT - i * 0.06) / (1.4 + rand2(i, 3) * 0.8); if (u <= 0 || u >= 1) continue; g.ctx.globalAlpha = (1 - u) * Math.min(1, u * 6) * 0.8; g.blitK(dust, x - 90 + rand2(i, 1) * 180, gy - 440 + 190 * u * u, 0.5 + u * 1.3); }
@@ -358,6 +368,28 @@ export function createWorld() {
     ctx.globalCompositeOperation = 'source-over';
   }
 
+  /** The great window at `x`, telling the time from behind: midnight when a holdout begins, and six when it is over. `day`: how light it is. */
+  function drawWindow(g, x, gy, day, hud) {
+    const { ctx } = g;
+    const step = Math.round(day * 8);
+    const y = gy - 300;
+    g.blit(g.sprite(`window|${step}`, -WINDOW_R - 28, -WINDOW_R - 28, WINDOW_R + 28, WINDOW_R + 28, (c) => greatWindow(c, g.kit.K, step / 8)), x, y);
+    const o = hud && hud.objective;
+    const zone = list(layout.mission && layout.mission.zones)[0];
+    const total = zone && zone.lock && num(zone.lock.seconds);
+    const hours = 6 * (total > 0 && o && typeof o.timeLeft === 'number' ? 1 - o.timeLeft / total : 1);
+    g.blitRot(g.sprite('window|hour', -16, -104, 16, 22, (c) => windowHand(c, g.kit.K, 98, 9)), x, y, (-hours / 12) * Math.PI * 2);
+    g.blitRot(g.sprite('window|minute', -12, -146, 12, 22, (c) => windowHand(c, g.kit.K, 140, 6.4)), x, y, -hours * Math.PI * 2);
+    const beam = g.sprite('windowbeam', -420, 0, 420, 480, (c) => {
+      for (const [w0, w1, a] of [[176, 400, 0.13], [140, 310, 0.13], [80, 190, 0.16]]) { const l = c.createLinearGradient(0, 0, 0, 470); l.addColorStop(0, `rgba(255,232,190,${a * 1.4})`); l.addColorStop(1, `rgba(255,214,150,${a * 0.4})`); c.fillStyle = l; c.beginPath(); c.moveTo(-w0, 0); c.lineTo(w0, 0); c.lineTo(w1, 470); c.lineTo(-w1, 470); c.closePath(); c.fill(); }
+    });
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.06 + 0.8 * day;
+    g.blit(beam, x, y + 6);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   const platformsOf = (mission) => list(mission && mission.platforms).filter((p) => p && p.w > 0);
 
   return {
@@ -366,7 +398,8 @@ export function createWorld() {
     bellPosition(mission) {
       const ex = num(mission && mission.end && mission.end.x, 0);
       const gy = num(mission && mission.groundY, 600);
-      if (placeOf(mission) === PLACES.warren) return { x: ex + WORKS_BELL[0], y: gy + WORKS_BELL[1] };
+      const { hangs } = placeOf(mission);
+      if (hangs) return { x: ex + hangs.bell[0], y: gy + hangs.bell[1] };
       return { x: ex - 20, y: gy - 303 }; // the middle of the bell, allowing for the tower's lean
     },
     drawGate,
@@ -376,22 +409,22 @@ export function createWorld() {
     /** Small jobs that bake everything a mission's scenery is made of, for the renderer's prepare(). */
     warm(g, mission) {
       const lay = layoutFor(mission);
-      const cave = lay.place === PLACES.warren;
+      const { place } = lay;
       const jobs = [...warmGround(g, mission), ...(mission && mission.roof ? warmRoof(g) : [])];
       const gy = num(mission && mission.groundY, 600);
-      for (let i = 0; i < CURIOS.length; i++) jobs.push(() => curioSprite(g, i));
+      if (place.curios) for (let i = 0; i < CURIOS.length; i++) jobs.push(() => curioSprite(g, i));
       for (const kind of Object.keys(lay.place.front)) for (let v = 0; v < 3; v++) jobs.push(() => growthSprite(g, kind, v));
       const met = new Set();
       for (const d of lay.back) { const key = d.words || `${d.kind}${d.v}`; if (!met.has(key)) { met.add(key); jobs.push(() => { const s = scenerySprite(g, d); if (d.kind !== 'tree') shadeOf(g, s, d.what.tall); }); } }
       for (const p of platformsOf(mission)) {
         const w = size(p.w, 4000);
-        if (p.oneWay === false) { jobs.push(() => shadeOf(g, blockSprite(g, w, size(num(p.h, 22), 2000), cave))); continue; }
-        jobs.push(() => deckSprite(g, w, deckVariant(p)));
+        if (p.oneWay === false) { jobs.push(() => shadeOf(g, blockSprite(g, place, w, size(num(p.h, 22), 2000)))); continue; }
+        jobs.push(() => deckSprite(g, place, w, deckVariant(p)));
         const h = Math.round(gy - num(p.y));
-        if (h > 40) for (const [, braces] of postsOf(w)) jobs.push(() => shadeOf(g, postSprite(g, size(h, 2000), braces), true));
+        if (h > 40) for (const [, braces] of postsOf(w)) jobs.push(() => shadeOf(g, postSprite(g, place, size(h, 2000), braces), true));
       }
       jobs.push(() => shadeOf(g, gateParts(g, lay.place).pillars, true), () => veilSprite(g, 0), () => veilSprite(g, 1), () => { moteSprite(g); lampSprite(g); dustSprite(g); });
-      if (cave && mission.end) jobs.push(() => shadeOf(g, gallowsSprite(g), true), () => bellSprite(g));
+      if (place.hangs && mission.end) jobs.push(() => shadeOf(g, hangerSprite(g, place), true), () => bellSprite(g));
       else if (mission && mission.end) jobs.push(() => shadeOf(g, towerSprite(g), true), () => bellSprite(g), () => { for (let f = 0; f < 3; f++) for (const dir of [-1, 1]) birdSprite(g, f, dir); });
       return [...jobs, ...warmGraves(g, mission)];
     },
@@ -404,18 +437,19 @@ export function createWorld() {
       const gy = num(mission.groundY, 600);
       const left = cam.x - MARGIN;
       const right = cam.x + SEEN_W + MARGIN;
-      const cave = lay.place === PLACES.warren;
+      const { place } = lay;
       bellT += dt;
       const shades = []; // [shadow sprite, x]: what stands here throws them on the turf, once the turf is there
 
       // the bell tower at the end of the mission
       if (mission.end && typeof mission.end.x === 'number' && mission.end.x > left - 60 && mission.end.x < right + 60) {
-        if (cave) drawGallows(g, mission.end.x, gy); else drawTower(g, mission.end.x, gy);
-        shades.push([shadeOf(g, cave ? gallowsSprite(g) : towerSprite(g), true), mission.end.x]);
+        if (place.hangs) drawHanging(g, mission.end.x, gy, place); else drawTower(g, mission.end.x, gy);
+        shades.push([shadeOf(g, place.hangs ? hangerSprite(g, place) : towerSprite(g), true), mission.end.x]);
       }
 
       if (mission.roof) drawRoof(g, cam.x, gy - mission.roof, lay.seed);
       if (mission.decor && mission.decor.hole) drawHole(g, mission.decor.hole, gy, mission.roof, day);
+      if (mission.decor && mission.decor.window) drawWindow(g, mission.decor.window, gy, day, view.hud);
 
       // headstones and friends
       const lit = g.kit.K.level.air.glow > 0;
@@ -451,16 +485,16 @@ export function createWorld() {
         const h = Math.round(gy - num(p.y));
         if (p.oneWay === false || !(h > 40)) continue;
         for (const [px, braces] of postsOf(size(p.w, 4000))) {
-          const s = postSprite(g, size(h, 2000), braces);
+          const s = postSprite(g, place, size(h, 2000), braces);
           g.blit(s, p.x + px, gy + 2);
           shades.push([shadeOf(g, s, true), p.x + px]);
         }
       }
       for (const p of plats) {
         const w = size(p.w, 4000);
-        if (p.oneWay !== false) { g.blit(deckSprite(g, w, deckVariant(p)), p.x, p.y); continue; }
+        if (p.oneWay !== false) { g.blit(deckSprite(g, place, w, deckVariant(p)), p.x, p.y); continue; }
         const h = size(num(p.h, 22), 2000);
-        const s = blockSprite(g, w, h, cave);
+        const s = blockSprite(g, place, w, h);
         g.blit(s, p.x, p.y + h);
         if (Math.abs(p.y + h - gy) < 3) shades.push([shadeOf(g, s), p.x]);
       }
@@ -471,7 +505,7 @@ export function createWorld() {
       ctx.globalAlpha = 1;
 
       // something somebody lost, down in the soil; then what grows in the grass
-      for (let i = Math.floor(left / CURIO_CELL); i * CURIO_CELL < right; i++) {
+      if (place.curios) for (let i = Math.floor(left / CURIO_CELL); i * CURIO_CELL < right; i++) {
         const r = hash2(i, lay.seed + 401);
         if (r % 4 !== 0) g.blit(curioSprite(g, (((i + lay.seed) % CURIOS.length) + CURIOS.length) % CURIOS.length), i * CURIO_CELL + 60 + ((r >>> 8) % (CURIO_CELL - 120)), gy + 54 + ((r >>> 20) % 26));
       }

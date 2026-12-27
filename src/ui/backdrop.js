@@ -10,7 +10,9 @@ import { ITEM_ART } from '../render/art/items.js';
 import * as props from '../render/art/props.js';
 import { ROOF_TILE, WORKS_BELL, floorTile, gallows, glowcaps, lostThing, luggage, props as propsUp, roofTile, sockHeap } from '../render/art/cave.js';
 import { TILE } from '../render/art/ground.js';
+import { forge } from '../render/art/forge.js';
 import { tunnelMouth } from '../render/art/tunnel.js';
+import { CRANE_BELL, bellStock, cogHeap, crane, fixture, ladle, spareCrate, standingClock, worksFloor } from '../render/art/works.js';
 import { MAT, pattern } from '../render/art/tex.js';
 import { ellipse, fold, glow, paint, poly, rrect, spline } from '../render/art/paint.js';
 import { mix, rgb, rgba, lighten } from '../render/art/color.js';
@@ -19,7 +21,9 @@ import { kitFor } from '../render/art/style.js';
 import { skeleton } from '../render/art/skeleton.js';
 import { TILE as ROCK, paintRock } from '../render/cavern.js';
 import { bake, castShadow, makeCanvas } from '../render/sprites.js';
+import { CLOCKWORK, CLOCKWORK_ART, FOOTMAN } from '../render/clockwork-art.js';
 import { MOB, WARREN, WARREN_ART } from '../render/warren-art.js';
+import { TILE as HALL, paintWheel, paintWorks } from '../render/workshop.js';
 
 const TAU = Math.PI * 2;
 const { bell, blades, headstone, kettleHelm, pit } = props;
@@ -448,7 +452,37 @@ function deepJobs(ctx, light) {
   ];
 }
 
+/** And for the Foundry: the hall, the last bell of the batch, the long table, and the staff on their way to say good evening. */
+function worksJobs(ctx, light) {
+  const kit = kitFor(light);
+  const { K } = kit;
+  const far = 0.5; // how large the hall stands in it
+  const stand = (x, k, box, draw, foot) => () => place(ctx, K, PW / 2 + x, FLOOR, PK * k, box, 0, draw, foot);
+  const host = (x, which, frame, left = true, up = 0) => { const art = CLOCKWORK_ART[which]; const [x0, y0, x1, y1] = art.box; const draw = (c) => { if (!left) c.scale(-1, 1); art.draw(c, frame, 0, kit); }; return () => place(ctx, K, PW / 2 + x, FLOOR - up * PK, PK, left ? art.box : [-x1, y0, -x0, y1], 0, draw, up ? 0 : 14); };
+  const hall = [];
+  const wheel = (x, y, R, n) => () => { ctx.save(); ctx.translate(x, y); ctx.scale(far, far); paintWheel(ctx, kit, R, n); ctx.restore(); };
+  for (let li = 0; li < 3; li++) {
+    for (let i = 0; i * HALL * far < PW; i++) hall.push(() => { ctx.save(); ctx.beginPath(); ctx.rect(i * HALL * far, 0, HALL * far + 1, PH); ctx.clip(); ctx.scale(far, far); ctx.translate(0, -36); paintWorks(ctx, kit, li, 104, i); ctx.restore(); });
+    if (li === 0) hall.push(wheel(PW * 0.2, 104, 92, 25), wheel(PW * 0.2 + 76, 148, 62, 17), wheel(PW * 0.72, 92, 78, 21));
+  }
+  const floor = []; for (let i = 0; i * TILE.step * PK < PW; i++) floor.push(() => place(ctx, K, i * TILE.step * PK, FLOOR, PK, [-TILE.seam, -TILE.up, TILE.step, TILE.down], 0, (c) => worksFloor(c, K, i % TILE.kinds)));
+  const [run, up] = [FOOTMAN.RUN, FOOTMAN.IDLE];
+  return [
+    ...hall,
+    stand(10, 0.8, [-100, -330, 100, 8], (c) => { crane(c, K); c.translate(CRANE_BELL[0], CRANE_BELL[1] - 34); c.scale(1.7, 1.7); bell(c, K); }, 30),
+    stand(-610, 1, [-70, -224, 70, 8], (c) => ladle(c, K, 0), 14), stand(700, 1, [-70, -224, 70, 8], (c) => ladle(c, K, 1), 14),
+    ...floor,
+    stand(330, 1, [-8, -84, 640, 8], (c) => fixture(c, K, 620, 60, 3), 0), stand(-520, 1, [-8, -112, 170, 8], (c) => fixture(c, K, 160, 96, 4), 0),
+    stand(-250, 1, [-66, -112, 66, 14], (c) => forge(c, K, 0, 'STAFF'), 20), stand(225, 1, [-66, -112, 66, 14], (c) => forge(c, K, 0, 'MORE STAFF'), 20),
+    stand(-140, 1, [-30, -162, 30, 8], (c) => standingClock(c, K, 2), 8), stand(140, 1, [-64, -76, 64, 8], (c) => cogHeap(c, K, 1), 8), stand(-370, 1, [-68, -76, 74, 14], (c) => bellStock(c, K, 1), 10), stand(-700, 1, [-44, -66, 44, 8], (c) => spareCrate(c, K, 2), 8),
+    host(-60, CLOCKWORK.FOOTMAN[0], run + 1), host(-190, CLOCKWORK.TINKER, 2), host(80, CLOCKWORK.FOOTMAN[1], run + 5, false), host(165, CLOCKWORK.ALARM, 2, false), host(290, CLOCKWORK.FOOTMAN[2], run + 3, false), host(-320, CLOCKWORK.THROWER, 4), host(-440, CLOCKWORK.CLOAK, 3),
+    host(420, CLOCKWORK.FOOTMAN[3], up, false, 61), host(560, CLOCKWORK.FOOTMAN[0], up + 1, false, 61), host(-470, CLOCKWORK.FOOTMAN[2], up, true, 97), host(-800, CLOCKWORK.WAITER, 2), host(-960, CLOCKWORK.FOOTMAN[1], run + 4), host(-110, CLOCKWORK.WHIRLIGIG, 1, true, 190), host(500, CLOCKWORK.WHIRLIGIG, 4, false, 170),
+  ];
+}
+
 const strips = new Map(); // light -> canvas: no two realms share one
+/** Who paints a realm's picture, by the theme of its missions; the Barrowfields are for everybody else. */
+const PICTURES = { warren: deepJobs, shaft: deepJobs, foundry: worksJobs, works: worksJobs };
 
 /**
  * A mission's picture: its realm as a wide panorama centred on a bell, at the mission's own hour. However wide the frame
@@ -457,7 +491,7 @@ const strips = new Map(); // light -> canvas: no two realms share one
  */
 export function missionPicture({ theme = 'barrowfields', light } = {}) {
   const { name } = kitFor(light);
-  const jobs = theme === 'warren' || theme === 'shaft' ? deepJobs : missionJobs;
+  const jobs = PICTURES[theme] || missionJobs;
   let strip = strips.get(name);
   if (!strip) {
     const S = clamp(window.devicePixelRatio || 1, 1, 1.5);

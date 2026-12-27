@@ -2,11 +2,14 @@
 // its own middle at the size it has on its owner (one unit is one pixel), and light enough to be turned as it tumbles:
 // the effects bake several headings of each, every one lit from the same side.
 
-import { darken, mix, rgba } from './color.js';
+import { dial } from './clockwork.js';
+import { darken, lighten, mix, rgba } from './color.js';
+import { glove, windingKey } from './footman.js';
 import { ellipse, fold, paint, poly, rrect, spline, strand } from './paint.js';
 import { limb } from './parts.js';
 import { rng } from './rand.js';
 import { MAT, pattern } from './tex.js';
+import { cloche } from './waiter.js';
 
 const TAU = Math.PI * 2;
 const hollow = (K) => mix(K.light.shadowCol, '#000000', 0.6);
@@ -233,6 +236,38 @@ function rosette(c, K) { for (const a of [0.3, -0.3]) { c.save(); c.rotate(a); p
 /** A tuft of wool, off a jumper. */
 function fluff(c, K, i) { paint(c, K, spline([[-3, 0], [-1.6, -1.8], [0.8, -2.2], [3, -0.6], [2.2, 1.4], [-0.6, 2]], true, 0.7), { col: ['#6d7f8e', '#a3553f', '#c2a75c'][i], box: [-3, -2.2, 3, 2], kind: 'ball', tex: MAT.wool, ao: 0.3 }); }
 
+// ---- what the Clockwork Host leave: they have only come undone ---------------------------------------------------------------------
+
+/** A wheel with teeth on it, from somewhere in the middle. */
+function cog(c, K, i) {
+  const r = [6.4, 4.8, 3.8][i];
+  const n = [11, 9, 8][i];
+  const col = [K.pal.brass, K.pal.tin, K.pal.copper][i];
+  const P = new Path2D();
+  for (let k = 0; k < n * 4; k++) { const a = (k / (n * 4)) * TAU; const d = k % 4 < 2 ? r : r * 0.76; if (k) P.lineTo(Math.cos(a) * d, Math.sin(a) * d); else P.moveTo(Math.cos(a) * d, Math.sin(a) * d); }
+  P.closePath();
+  paint(c, K, P, { col, box: [-r, -r, r, r], kind: 'ball', tex: MAT.iron, gloss: 1, ao: 0.4, light: 1.3, over: (d) => { d.fillStyle = hollow(K); d.beginPath(); d.arc(0, 0, r * 0.22, 0, TAU); for (let k = 0; k < 4; k++) { const a = (k / 4) * TAU + 0.4; d.moveTo(Math.cos(a) * r * 0.5 + r * 0.15, Math.sin(a) * r * 0.5); d.arc(Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, r * 0.15, 0, TAU); } d.fill(); } });
+}
+/** A spring, relieved. */
+function coil(c, K) { const P = new Path2D(); P.moveTo(-10, 0); for (let k = 0; k <= 40; k++) { const t = k / 40; P.lineTo(-10 + 20 * t + 2.2 * Math.sin(t * TAU * 5), 4.4 * Math.cos(t * TAU * 5)); } strand(c, K, P, K.pal.tin, 1.3, { dark: K.pal.ironDark, light: lighten(K.pal.tin, 0.35) }); }
+/** A nut, or a screw, one of which is always left over. */
+function nut(c, K, i) {
+  if (i) { paint(c, K, rrect(-4, -0.9, 7, 1.8, 0.4), { col: K.pal.tin, box: [-4, -0.9, 3, 0.9], kind: 'cyl', axis: 'x', gloss: 1, ao: 0.3 }); paint(c, K, rrect(-5.4, -2.4, 2, 4.8, 0.6), { col: K.pal.tin, box: [-5.4, -2.4, -3.4, 2.4], kind: 'cyl', axis: 'y', gloss: 1, ao: 0.3 }); return; }
+  const P = poly(Array.from({ length: 6 }, (_, k) => [Math.cos((k / 6) * TAU) * 3.6, Math.sin((k / 6) * TAU) * 3.6]));
+  paint(c, K, P, { col: K.pal.brass, box: [-3.6, -3.6, 3.6, 3.6], kind: 'ball', gloss: 1, ao: 0.4, light: 1.3, over: (d) => { d.fillStyle = hollow(K); d.beginPath(); d.arc(0, 0, 1.5, 0, TAU); d.fill(); } });
+}
+const looseKey = (c, K) => { c.translate(-4, 0); windingKey(c, K, 0, 1.1); };
+/** A powdered wig, with nobody in it. */
+function wig(c, K) { paint(c, K, spline([[-8, 4, 0.3], [-9, -2], [-4, -7.6], [3, -7.8], [8.4, -3], [9, 4], [6, 6.6, 0.4], [4, 2], [-2, 0.6], [-5, 3]], true, 0.6), { col: '#ece8e0', box: [-9, -7.8, 9, 6.6], kind: 'ball', tex: MAT.tin, ao: 0.6, light: 1.2, detail: (d) => { fold(d, K, [[-8, -2], [0, -5.4], [8, -2]], 0.5, 0.5); wear(d, 'grime', 0.12, 3, 5, 10, 0.5); } }); }
+const lostGlove = (c, K) => { c.translate(0, -3); glove(c, K, {}); };
+/** One hand of a clock. It does not mean anything by itself. */
+function clockHand(c, K) { c.fillStyle = '#241f28'; c.beginPath(); c.moveTo(-12, -1.2); c.quadraticCurveTo(-2, -2.4, 4, -1.8); c.lineTo(4, -4); c.lineTo(13, 0); c.lineTo(4, 4); c.lineTo(4, 1.8); c.quadraticCurveTo(-2, 2.2, -12, 1.2); c.closePath(); c.fill(); c.strokeStyle = rgba(K.light.keyCol, 0.5); c.lineWidth = 0.6; c.stroke(); }
+const lostDial = (c, K) => dial(c, K, 0, 0, 12, 4, 10);
+/** The cover of a dish, going round and round on its rim. */
+const dishCover = (c, K) => { c.translate(0, 9); c.scale(0.56, 0.56); cloche(c, K, 0, 0); };
+/** A brick, out of a forge. */
+function brick(c, K, i) { paint(c, K, poly([[-8, -4], [6 + i, -4.6], [8, -1], [7, 4], [-7.4, 4.4], [-9, 0]]), { col: i ? '#7c4a3a' : '#8c5642', box: [-9, -4.6, 8, 4.4], kind: 'soft', tex: MAT.stone, texUnit: 0.5, ao: 0.5, detail: (d) => wear(d, 'grime', 0.12, i * 7, 4, 10, 0.7) }); }
+
 /** A scrap of coloured paper. */
 const paper = (col) => (c, K, i) => paint(c, K, poly([[-5, -2.4 + i * 0.4], [4.6, -3], [5.2, 2.2], [-4.4, 2.8]]), { col, box: [-5, -3, 5.2, 2.8], kind: 'flat', face: [-0.3, -0.8], tex: [['mottle', 0.2, 'overlay', 0.4]], ao: 0, rimK: 0.5 });
 
@@ -241,5 +276,6 @@ export const DEBRIS = Object.freeze({
   skull: [9, skull], ribs: [10, ribs], bone: [10, bone], sliver: [5, sliver], pan: [16, pan], cap: [14, cap], club: [14, club], feather: [11, feather], rag: [8, (c, K) => rag(c, K)], scrap: [8, (c, K) => rag(c, K, K.pal.plum)], button: [4, button],
   helm: [18, helm], plate: [18, plate], boot: [17, boot], crown: [10, crown], chip: [8, chip], clod: [6, clod], board: [11, board], hoop: [15, hoop], boss: [6, boss], lock: [14, lock],
   oddsock: [11, oddSock, 3], spoon: [12, spoon], teacup: [10, teacup], knob: [9, knob], cosy: [10, cosy, 3], potlid: [12, potLid], slat: [14, slat, 2], bowler: [24, bowler], rosette: [16, rosette], fluff: [4, fluff, 3],
+  cog: [8, cog, 3], coil: [13, coil], nut: [6, nut, 2], key: [14, looseKey], wig: [11, wig], glove: [9, lostGlove], hand: [14, clockHand], dial: [14, lostDial], cover: [20, dishCover], brick: [10, brick, 2],
   paperGold: [7, paper('#dba638')], paperRed: [7, paper('#b0402c')], paperCream: [7, paper('#efe2c0')],
 });

@@ -11,6 +11,7 @@
 import { gravyPool } from './art/arsenal.js';
 import { BANNER_BOX, BANNER_FRAMES, banner } from './art/banner.js';
 import { rgb, rgba } from './art/color.js';
+import { clockWeight } from './art/escapement.js';
 import { clamp as within, fbm, smooth } from './art/rand.js';
 import { badFlame, bang, beeAt, billow, bubble, flame, haze, pixels, ramp, shard, snow, softSprite, twinkle, zap } from './bits.js';
 import { elementColor } from './palette.js';
@@ -22,6 +23,11 @@ const FADE = 0.45; // seconds over which a pool dies away
 const MAX_R = 1500; // no area is this big; guards the loops below against a wild radius
 const radius = (a, d) => clamp(num(a.r, d), 0, MAX_R);
 const UNIT = 100; // the radius these ground marks are baked at
+const WEIGHT_UP = 60; // how far over the floor the middle of a weight's mark is (sim/escapement.js)
+const WEIGHT_CHAIN = 560; // px of chain, which is more than a storey
+const WEIGHT_FALL = 0.2; // seconds of the mark it is seen coming down in, then how long it stays, and how long it takes to go up again
+const WEIGHT_STAYS = 0.3;
+const WEIGHT_RISE = 0.6;
 
 // ---- what is baked ---------------------------------------------------------------------------------------------
 
@@ -433,7 +439,24 @@ export const warmAreas = (g, hero) => [
   ...(hero && hero.classId === 'hexer' ? [0, 1, 2].map((v) => () => thunderhead(g, elementColor(hero.element) ? hero.element : 'storm', v)) : []),
 ];
 
+/** One of the Great Escapement's weights, its foot at (x, y), on the end of its chain. */
+const weightOf = (g) => g.sprite('area|weight', -19, -WEIGHT_CHAIN, 19, 3, (c) => clockWeight(c, g.kit.KF, WEIGHT_CHAIN));
+
 export function createAreas() {
+  const weights = new Map(); // area id -> { x, y, at }: where a weight comes down, and when (by g.t); it is wound up again after
+
+  /** The weights: down in the last moment of their mark, there long enough to be looked at, and up again. */
+  function drawWeights(g, all) {
+    for (const a of all) if (a && a.kind === 'telegraph' && a.by === 'weight') weights.set(a.id, { x: num(a.x), y: num(a.y) + WEIGHT_UP, at: g.t + num(a.ttl) });
+    for (const [id, w] of weights) {
+      const t = g.t - w.at; // seconds since it landed
+      if (t > WEIGHT_STAYS + WEIGHT_RISE || t < -30) { weights.delete(id); continue; }
+      if (t < -WEIGHT_FALL) continue;
+      const up = t < 0 ? (1 - (1 + t / WEIGHT_FALL) ** 2) * WEIGHT_CHAIN : t < WEIGHT_STAYS ? 0 : (((t - WEIGHT_STAYS) / WEIGHT_RISE) ** 2) * WEIGHT_CHAIN;
+      g.blit(weightOf(g), w.x, w.y - up);
+    }
+  }
+
   const firstTtl = new Map(); // area id -> the longest ttl seen, to know how far along a telegraph is
 
   function progressOf(a) {
@@ -466,6 +489,7 @@ export function createAreas() {
     },
     /** Warnings, hostile flames and the near side of the whirl, drawn after the characters. */
     over(g, areas, left, right, groundY) {
+      aboveGround(g, groundY, () => drawWeights(g, list(areas)));
       for (const a of list(areas)) {
         if (!a) continue;
         const r = num(a.r, 60);

@@ -89,6 +89,6 @@ export default {
   chests: [{ x: 6790, y: TIER3 }],
   start: { x: 150 },
   end: { x: 11200 },
-  stars: [4200, 8400, 12600],
+  stars: [4200, 8400, 12500], // of 12,700 (median)
   decor: { theme: 'foundry', seed: 111, light: LIGHT.FURNACE },
 };

@@ -89,6 +89,6 @@ export default {
   chests: [{ x: 5950, y: TIER3 }],
   start: { x: 150 },
   end: { x: 10400 },
-  stars: [4000, 8000, 12000],
+  stars: [3800, 7600, 11500], // of the 11,800 gold a person's stand-in collects here (median)
   decor: { theme: 'foundry', seed: 104, light: LIGHT.FURNACE },
 };

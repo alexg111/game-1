@@ -103,6 +103,6 @@ export default {
   chests: [{ x: 800, y: FLOOR[3] - 120 }],
   start: { x: 200 },
   needsStars: 8,
-  stars: [5500, 11000, 17000],
+  stars: [7000, 14000, 20500], // of the 23,000 gold a person's stand-in collects (median)
   decor: { theme: 'works', seed: 132, light: LIGHT.FURNACE },
 };

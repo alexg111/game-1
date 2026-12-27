@@ -36,6 +36,10 @@ export const SOUNDS = {
     { hz: [420, 760], q: 1.4, decay: 0.13, attack: 0.05, strikes: 2, over: 0.15 }, { hz: [900, 1700], q: 1.4, decay: 0.2, attack: 0.02, at: 0.17 },
     { hz: 330, decay: 0.07, at: 0.17, level: 0.5 }, { hz: 1870, decay: 0.12, at: 0.18, level: 0.35 },
   ] },
+  spring: { level: 0.16, max: 1, placed: true, layers: [ // a spring let go in a brass tube, and what it was holding on its way out
+    { hz: [310, 520], decay: 0.16, level: 0.7 }, { hz: [930, 1420], decay: 0.12, level: 0.5 }, { hz: 2210, decay: 0.16, strikes: 5, over: 0.13, stray: 0.05, level: 0.4 },
+    { hz: [1200, 2600], q: 1.2, decay: 0.08, attack: 0.004, level: 0.7 }, { hz: 640, decay: 0.05, at: 0.02, level: 0.5 },
+  ] },
   cart: { level: 0.3, max: 1, placed: true, layers: [ // a mine cart, a shove, and rails that have seen better days
     { hz: [260, 340], q: 0.8, decay: 0.95, attack: 0.08, level: 0.9 },
     { hz: 720, decay: 0.07, strikes: 9, over: 0.8, stray: 0.12, level: 0.55 }, { hz: 1510, decay: 0.05, strikes: 9, over: 0.8, at: 0.03, stray: 0.12, level: 0.35 },
@@ -157,6 +161,24 @@ export const SOUNDS = {
     { hz: 2650, q: 2, decay: 0.05, strikes: 7, over: 0.2, at: 0.12, stray: 0.4, level: 0.7 }, // the cup
     { hz: 1420, decay: 0.06, strikes: 8, over: 0.3, at: 0.22, stray: 0.03, level: 0.4 },
   ] },
+  clank: { level: 0.3, max: 2, layers: [ // pressed tin, with nobody in it
+    { hz: 1130, decay: 0.09, level: 0.7 }, { hz: 1870, decay: 0.07, level: 0.55 }, { hz: 3050, decay: 0.05, level: 0.35 },
+    { hz: [700, 330], q: 0.7, decay: 0.07, attack: 0.003 }, { hz: 390, decay: 0.05, level: 0.4 },
+  ] },
+  undone: { level: 0.4, max: 2, layers: [ // a mainspring, all of it at once, and then everything it was attached to
+    { hz: [420, 1500], decay: 0.24, level: 0.6 }, { hz: [860, 2900], decay: 0.2, level: 0.4 },
+    { hz: 1480, decay: 0.08, strikes: 6, over: 0.28, at: 0.06, stray: 0.35, level: 0.6 }, { hz: 2620, decay: 0.06, strikes: 8, over: 0.34, at: 0.08, stray: 0.4, level: 0.5 },
+    { hz: [900, 420], q: 0.7, decay: 0.09, attack: 0.004, level: 0.7 }, { hz: 980, decay: 0.05, strikes: 9, over: 0.3, at: 0.24, stray: 0.02, level: 0.35 },
+  ] },
+  alarm: { level: 0.6, max: 1, layers: [ // it goes off
+    { hz: 2090, decay: 0.12, strikes: 7, over: 0.3, stray: 0.01, level: 0.7 }, { hz: 2480, decay: 0.12, strikes: 7, over: 0.3, at: 0.02, stray: 0.01, level: 0.6 },
+    { hz: [1400, 160], q: 0.5, decay: 1.1, attack: 0.004 }, { hz: [130, 46], decay: 0.6, level: 0.9 }, { hz: 420, decay: 0.12, level: 0.5 },
+    { hz: 1700, decay: 0.06, strikes: 6, over: 0.4, at: 0.3, stray: 0.4, level: 0.3 },
+  ] },
+  weight: { level: 0.5, max: 1, placed: true, layers: [ // half a ton of iron, to the second, and a chime because it is the hour
+    { hz: [170, 74], decay: 0.34, level: 0.9 }, { hz: 366, decay: 0.2, level: 0.8 }, { hz: [900, 260], q: 0.6, decay: 0.18, attack: 0.003, level: 0.9 },
+    { hz: 587, decay: 0.9, at: 0.01, level: 0.35 }, { hz: 1244, decay: 0.7, at: 0.01, level: 0.22 }, { hz: 2090, decay: 0.05, strikes: 7, over: 0.3, at: 0.12, stray: 0.06, level: 0.25 },
+  ] },
   boom: { level: 0.6, max: 2, layers: [
     { hz: [1400, 160], q: 0.5, decay: 1.3, attack: 0.004 },
     { hz: [3000, 700], q: 0.6, decay: 0.16, level: 0.7 },
@@ -198,6 +220,11 @@ export const SOUNDS = {
     { hz: 2780, decay: 0.07, strikes: 6, over: 0.36, at: 0.1, stray: 0.05, level: 0.5 },
     { hz: [1150, 1720], decay: 0.5, attack: 0.2, at: 0.2, level: 0.6 }, { hz: [2300, 3440], q: 3, decay: 0.5, attack: 0.2, at: 0.2, level: 0.6 },
     { hz: [500, 700], q: 0.7, decay: 0.5, attack: 0.1, at: 0.1, level: 0.5 },
+  ] },
+  ratchet: { level: 0.2, max: 1, layers: [ // a drop of oil, and a key, nine clicks
+    { hz: [1900, 900], q: 3, decay: 0.09, attack: 0.02, level: 0.5 },
+    { hz: 1650, decay: 0.03, strikes: 9, over: 0.62, at: 0.12, stray: 0.02, level: 0.8 }, { hz: 3300, q: 2, decay: 0.02, strikes: 9, over: 0.62, at: 0.12, stray: 0.02, level: 0.6 },
+    { hz: [360, 720], decay: 0.5, attack: 0.2, at: 0.15, level: 0.4 },
   ] },
   chest: { level: 0.42, max: 1, vary: 0.03, layers: [ // a lock, a hinge, and what was in it
     { hz: 1450, decay: 0.05, level: 0.8 }, { hz: 2600, q: 2, decay: 0.04, level: 0.7 }, { hz: 420, decay: 0.09, level: 0.6 },
@@ -262,6 +289,7 @@ const HEARD = {
   [`${FX.SHOT}:dustbinlid`]: 'lid',
   [`${FX.SHOT}:barndoor`]: 'sweep',
   [`${FX.SHOT}:cart`]: 'cart',
+  [`${FX.EXPLODE}:escapement`]: 'weight',
   [`${FX.SHOT}:charge`]: null, // whoever it meets is heard
   [FX.HIT]: 'hit',
   [FX.CRIT]: 'crit',
@@ -294,8 +322,11 @@ const HEARD = {
   [FX.TOLL]: 'toll',
 };
 
-/** Where a faction other than the Risen has a sound of its own: what is heard instead of theirs. */
-const INSTEAD = { warren: { archer: 'sling', hit: 'thud', kill: 'spill', register: 'kettle' } };
+/** Where a faction other than the Risen has a sound of its own: what is heard instead of theirs, by the sound or, where that is not enough, by the event. */
+const INSTEAD = {
+  warren: { archer: 'sling', hit: 'thud', kill: 'spill', register: 'kettle' },
+  clockwork: { archer: 'spring', hit: 'clank', kill: 'undone', register: 'ratchet', [`${FX.EXPLODE}:burster`]: 'alarm' },
+};
 
 /**
  * The name of the sound an event makes, or undefined.
@@ -304,7 +335,8 @@ const INSTEAD = { warren: { archer: 'sling', hit: 'thud', kill: 'spill', registe
  */
 export function soundFor(event, faction) {
   const name = usual(event);
-  return (INSTEAD[faction] && INSTEAD[faction][name]) || name;
+  const theirs = INSTEAD[faction];
+  return (theirs && (theirs[`${event.type}:${event.kind}`] || theirs[name])) || name;
 }
 
 function usual({ type, kind, hero }) {

@@ -342,7 +342,7 @@ export function earth(c, K) {
     const clod = poly([[x - s, y + s * 0.3], [x - s * 0.5, y - s * 0.7], [x + s * 0.5, y - s * 0.8], [x + s, y - s * 0.05], [x + s * 0.4, y + s * 0.6]]);
     paint(c, K, clod, { col: i % 3 ? C.soil : C.soilDark, box: [x - s, y - s, x + s, y + s], kind: 'soft', tex: MAT.earth, texUnit: 0.3, ao: 0.3, rim: false, castK: 0.6 });
   }
-  if (!K.level.cave) for (const [x0, n] of [[-23, 7], [17, 7]]) { // turf, torn and thrown over
+  if (!K.level.indoors) for (const [x0, n] of [[-23, 7], [17, 7]]) { // turf, torn and thrown over
     for (let i = 0; i < n; i++) { const x = x0 + r() * 5; const col = r() < 0.5 ? C.grassDark : C.grass; const P = new Path2D(); P.moveTo(x, 4.6); P.quadraticCurveTo(x + (r() - 0.5) * 2, 3, x + (r() - 0.5) * 6, 1.6 - r() * 2.6); strand(c, K, P, K.light.amb ? mix(col, K.light.shadowCol, 0.5) : col, 0.55); }
   }
 }
@@ -352,7 +352,7 @@ export function earth(c, K) {
  * wide. Very soft, so it is baked small: draw it `up` times its size, with 'lighter'.
  */
 export function shaft(g, w, h) {
-  const night = g.kit.K.level.air.glow && !g.kit.K.level.cave; // (there is no moon down there: a lamp will have to do)
+  const night = g.kit.K.level.air.glow && !g.kit.K.level.indoors; // (there is no moon down there: a lamp will have to do)
   const col = night ? '#9db8f0' : '#ffd98a';
   const lean = (night ? 0.42 : -0.46) * h; // from where the light in the sky is
   const q = 0.25;
