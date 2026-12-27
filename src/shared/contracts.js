@@ -30,7 +30,7 @@ export const RARITY = Object.freeze(['common', 'fine', 'rare', 'epic', 'legendar
 export const PICKUP = Object.freeze({ GOLD: 'gold', FOOD: 'food', ITEM: 'item', CHARGE: 'charge', MOTE: 'mote', KEY: 'key' });
 export const BLESSING = Object.freeze({ SPLITSHOT: 'splitshot', FRENZY: 'frenzy', STONESKIN: 'stoneskin', GALE: 'gale', MIDAS: 'midas' }); // what a shrine can give
 export const BEAT = Object.freeze({ BUILD: 'build', TOLL: 'toll', BREATHER: 'breather' });
-export const LIGHT = Object.freeze({ AFTERNOON: 'afternoon', BLUE_HOUR: 'blueHour', DAWN: 'dawn', LAMPLIGHT: 'lamplight', SKYLIGHT: 'skylight', FURNACE: 'furnace', EMBERS: 'embers', NOON: 'noon' }); // the hour a mission is drawn at: a low sun, dusk with a moon and lamps lit, or a night that turns into morning as a holdout's clock runs down; underground, by lamps, or by lamps until the morning finds a hole in the roof; in the works, by the furnaces, or with the furnaces low until the morning comes in at the window
+export const LIGHT = Object.freeze({ AFTERNOON: 'afternoon', BLUE_HOUR: 'blueHour', DAWN: 'dawn', LAMPLIGHT: 'lamplight', SKYLIGHT: 'skylight', FURNACE: 'furnace', EMBERS: 'embers', NOON: 'noon', REVEILLE: 'reveille' }); // the hour a mission is drawn at: a low sun, dusk with a moon and lamps lit, or a night that turns into morning as a holdout's clock runs down; underground, by lamps, or by lamps until the morning finds a hole in the roof; in the works, by the furnaces, or with the furnaces low until the morning comes in at the window
 export const MISSION_STATE = Object.freeze({ PLAYING: 'playing', COMPLETE: 'complete', FAILED: 'failed' });
 
 // Discrete things the renderer and audio react to. Emitted hero-side in ViewState.events.

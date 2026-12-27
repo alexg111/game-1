@@ -11,6 +11,7 @@ import { ROOF_TILE, WORKS_BELL, doorLeaf, floorTile, gallows, gateProps, glowcap
 import { CURIOS, TILE, curio, groundTile, growth } from './art/ground.js';
 import { glow, paint, spline } from './art/paint.js';
 import { BELL_AT, POST, belfryOpening, bell, deck, headstone, hour, post, tower } from './art/props.js';
+import { ALARM_BELL, alarmFrame, banner, campFloor, cookfire, engine, gabions, pales, palisade, patch, rack, smallTent, stakes, tally } from './art/siege.js';
 import { MAT } from './art/tex.js';
 import { CRANE_BELL, WINDOW_R, bellStock, cogHeap, column, crane, fixture, gantry, greatWindow, ladle, pipework, spareCrate, standingClock, windowHand, worksFloor, worksGate, worksLeaf } from './art/works.js';
 import { GATE, LAMP, VEIL, bareTree, block, bush, fence, gateLeaf, lampGlow, lantern, padlock, pillars, veil } from './art/yard.js';
@@ -67,6 +68,17 @@ const STOCK = {
   clock: { weight: 3, variants: 3, box: [-30, -162, 30, 8], tall: true, paint: (c, kit, v) => standingClock(c, kit.KF, v) },
   pipes: { weight: 3, variants: 3, box: [-62, -112, 76, 8], tall: true, paint: (c, kit, v) => pipework(c, kit.KF, v) },
 };
+/** And for the camp, where they have settled in. */
+const CAMP = {
+  banner: { weight: 0, variants: 3, box: [-28, -180, 62, 8], tall: true, paint: (c, kit, v) => banner(c, kit.KF, v) },
+  engine: { weight: 0, variants: 3, box: [-128, -170, 96, 8], tall: true, paint: (c, kit, v) => engine(c, kit.KF, v) },
+  tent: { weight: 6, variants: 3, box: [-54, -92, 78, 8], tall: true, paint: (c, kit, v) => smallTent(c, kit.KF, v) },
+  stakes: { weight: 3, variants: 3, box: [-64, -60, 64, 8], paint: (c, kit, v) => stakes(c, kit.KF, v) },
+  fire: { weight: 3, variants: 3, box: [-40, -78, 70, 8], paint: (c, kit, v) => cookfire(c, kit.KF, v) },
+  patch: { weight: 3, variants: 3, box: [-64, -62, 80, 8], paint: (c, kit, v) => patch(c, kit.KF, v) },
+  rack: { weight: 3, variants: 3, box: [-44, -112, 44, 8], tall: true, paint: (c, kit, v) => rack(c, kit.KF, v) },
+  tally: { weight: 2, variants: 3, box: [-46, -96, 46, 8], tall: true, paint: (c, kit, v) => tally(c, kit.KF, v) },
+};
 const FRONT_WEIGHTS = { tuft: 6, flower: 2, mushroom: 1, pebble: 2 };
 // Here and there, a stone that can still be read. Each turns up once before any turns up twice.
 const LAST_WORDS = ['WRONG\nPLOT', 'WORTH\nIT', 'PTO', 'MOST\nOF TOM', 'STILL\nHERE', 'ASK\nMAUD'];
@@ -83,8 +95,9 @@ const PLACES = {
   yard: { name: 'yard', tile: groundTile, block: (c, K, w, h) => { c.translate(0, -h); block(c, K, w, h, 1 + (w % 7)); }, deck, post, frame: pillars, leaf: gateLeaf, curios: true, scenery: SCENERY, front: FRONT_WEIGHTS, spaced: [['lantern', LAMP_EVERY], ['tree', TREE_EVERY]] },
   warren: { name: 'warren', tile: floorTile, block: (c, K, w, h) => luggage(c, K, w, h, 1 + ((w + h) % 7)), deck, post, frame: (c, K) => gateProps(c, K, GATE.half), leaf: (c, K, dir) => doorLeaf(c, K, dir, GATE.half), hangs: { draw: gallows, bell: WORKS_BELL }, curios: true, scenery: BURROWS, front: { mushroom: 2, pebble: 5 }, spaced: [['lantern', 760], ['props', 560]] },
   works: { name: 'works', tile: worksFloor, block: (c, K, w, h) => fixture(c, K, w, h, 1 + ((w + h) % 11)), deck: gantry, post: column, frame: (c, K) => worksGate(c, K, GATE.half), leaf: (c, K, dir) => worksLeaf(c, K, dir, GATE.half), hangs: { draw: crane, bell: CRANE_BELL }, scenery: STOCK, front: { pebble: 1 }, spaced: [['ladle', 980], ['lantern', 700]] },
+  camp: { name: 'camp', tile: campFloor, block: (c, K, w, h) => { c.translate(0, -h); gabions(c, K, w, h, 1 + (w % 7)); }, deck, post, frame: (c, K) => palisade(c, K, GATE.half), leaf: (c, K, dir) => pales(c, K, dir, GATE.half), hangs: { draw: alarmFrame, bell: ALARM_BELL }, curios: true, scenery: CAMP, front: { tuft: 6, flower: 3, pebble: 2 }, spaced: [['engine', 1300], ['banner', 620]] },
 };
-const HOME = table({ warren: PLACES.warren, clockwork: PLACES.works }); // by faction; everybody else has a churchyard
+const HOME = table({ warren: PLACES.warren, clockwork: PLACES.works, army: PLACES.camp }); // by faction; everybody else has a churchyard
 const placeOf = (mission) => (mission && HOME[mission.faction]) || PLACES.yard;
 
 /** Things behind the fighting sit back in the air a little, so that whatever is in front of them reads first. */

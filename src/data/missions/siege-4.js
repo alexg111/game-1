@@ -58,5 +58,5 @@ export default {
   shrines: [{ x: 900, y: GROUND - 100 }, { x: 1800, y: GROUND - 100 }],
   start: { x: 1350 },
   stars: [5000, 10000, 15000],
-  decor: { theme: 'siege', seed: 161, light: LIGHT.DAWN },
+  decor: { theme: 'siege', seed: 161, light: LIGHT.REVEILLE },
 };

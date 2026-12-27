@@ -11,6 +11,7 @@
 import { gravyPool } from './art/arsenal.js';
 import { BANNER_BOX, BANNER_FRAMES, banner } from './art/banner.js';
 import { rgb, rgba } from './art/color.js';
+import { bellShape } from './art/bellfounder.js';
 import { clockWeight } from './art/escapement.js';
 import { clamp as within, fbm, smooth } from './art/rand.js';
 import { badFlame, bang, beeAt, billow, bubble, flame, haze, pixels, ramp, shard, snow, softSprite, twinkle, zap } from './bits.js';
@@ -270,7 +271,7 @@ function telegraphFill(g, a, progress) {
   const y = num(a.y);
   const r = radius(a, 60);
   const s = fillOf(g);
-  ctx.globalAlpha = 0.42 + 0.14 * Math.sin(g.t * 14);
+  ctx.globalAlpha = (0.42 + 0.14 * Math.sin(g.t * 14)) * (a.by === 'lob' ? 0.55 : 1); // (there may be a good many of those)
   g.blitK(s, x, y, (r / 98) * s.up);
   if (progress > 0) { ctx.globalAlpha = 0.75; g.blitK(s, x, y, ((r * progress) / 98) * s.up); } // fills up as time runs out
   ctx.globalAlpha = 1;
@@ -291,7 +292,7 @@ function telegraphRing(g, a) {
     g.blit(m, x + Math.cos(b) * r, y + Math.sin(b) * r - p * 26);
   }
   ctx.globalAlpha = 1;
-  if (r >= 40) g.blitK(bang(g), x, y - r, 1.1 + 0.12 * Math.sin(g.t * 20));
+  if (r >= 40 && a.by !== 'lob') g.blitK(bang(g), x, y - r, 1.1 + 0.12 * Math.sin(g.t * 20));
 }
 
 function volleyMark(g, a, id) {
@@ -442,7 +443,15 @@ export const warmAreas = (g, hero) => [
 /** One of the Great Escapement's weights, its foot at (x, y), on the end of its chain. */
 const weightOf = (g) => g.sprite('area|weight', -19, -WEIGHT_CHAIN, 19, 3, (c) => clockWeight(c, g.kit.KF, WEIGHT_CHAIN));
 
+/** One of the Bellfounder's, the size it is by the time it gets down, its lip at (x, y). */
+const fallenOf = (g) => g.sprite('area|bell', -56, -122, 56, 6, (c) => bellShape(c, g.kit.KBIG, 104));
+const BELL_UP = 34; // how far over the floor the middle of a bell's mark is (sim/bellfounder.js)
+const BELL_FALL = 0.24; // seconds of the mark it is seen coming down in, then how long it rocks where it landed, and how long it takes to be gone
+const BELL_STAYS = 0.4;
+const BELL_GOES = 0.35;
+
 export function createAreas() {
+  const bells = new Map(); // area id -> { x, y, at }: the same, for the Bellfounder's row of them
   const weights = new Map(); // area id -> { x, y, at }: where a weight comes down, and when (by g.t); it is wound up again after
 
   /** The weights: down in the last moment of their mark, there long enough to be looked at, and up again. */
@@ -454,6 +463,20 @@ export function createAreas() {
       if (t < -WEIGHT_FALL) continue;
       const up = t < 0 ? (1 - (1 + t / WEIGHT_FALL) ** 2) * WEIGHT_CHAIN : t < WEIGHT_STAYS ? 0 : (((t - WEIGHT_STAYS) / WEIGHT_RISE) ** 2) * WEIGHT_CHAIN;
       g.blit(weightOf(g), w.x, w.y - up);
+    }
+  }
+
+  /** The bells: each comes down in the last moment of its mark, rocks, and is broken up for the next. */
+  function drawBells(g, all) {
+    for (const a of all) if (a && a.kind === 'telegraph' && a.by === 'bell') bells.set(a.id, { x: num(a.x), y: num(a.y) + BELL_UP, at: g.t + num(a.ttl) });
+    for (const [id, b] of bells) {
+      const t = g.t - b.at;
+      if (t > BELL_STAYS + BELL_GOES || t < -30) { bells.delete(id); continue; }
+      if (t < -BELL_FALL) continue;
+      const gone = clamp01((t - BELL_STAYS) / BELL_GOES);
+      g.ctx.globalAlpha = 1 - gone;
+      g.blitRot(fallenOf(g), b.x, b.y - (t < 0 ? (1 - (1 + t / BELL_FALL) ** 2) * 620 : 0), t > 0 ? 0.13 * Math.exp(-t * 6) * Math.sin(t * 34) : 0);
+      g.ctx.globalAlpha = 1;
     }
   }
 
@@ -489,7 +512,7 @@ export function createAreas() {
     },
     /** Warnings, hostile flames and the near side of the whirl, drawn after the characters. */
     over(g, areas, left, right, groundY) {
-      aboveGround(g, groundY, () => drawWeights(g, list(areas)));
+      aboveGround(g, groundY, () => { drawWeights(g, list(areas)); drawBells(g, list(areas)); });
       for (const a of list(areas)) {
         if (!a) continue;
         const r = num(a.r, 60);

@@ -2,7 +2,9 @@
 // its own middle at the size it has on its owner (one unit is one pixel), and light enough to be turned as it tumbles:
 // the effects bake several headings of each, every one lit from the same side.
 
+import { bellShape } from './bellfounder.js';
 import { dial } from './clockwork.js';
+import { RED, STRAW, drum, kettle, loaf, snail, stick } from './soldier.js';
 import { darken, lighten, mix, rgba } from './color.js';
 import { glove, windingKey } from './footman.js';
 import { ellipse, fold, paint, poly, rrect, spline, strand } from './paint.js';
@@ -236,6 +238,26 @@ function rosette(c, K) { for (const a of [0.3, -0.3]) { c.save(); c.rotate(a); p
 /** A tuft of wool, off a jumper. */
 function fluff(c, K, i) { paint(c, K, spline([[-3, 0], [-1.6, -1.8], [0.8, -2.2], [3, -0.6], [2.2, 1.4], [-0.6, 2]], true, 0.7), { col: ['#6d7f8e', '#a3553f', '#c2a75c'][i], box: [-3, -2.2, 3, 2], kind: 'ball', tex: MAT.wool, ao: 0.3 }); }
 
+// ---- what the Standing Army leave: their kit. They have been told that they can go home -------------------------------------------------
+
+/** A kettle hat, still warm. */
+const kettleHat = (c, K) => { c.translate(0, 8); kettle()(c, K, {}); };
+/** The tabard, neatly dropped. */
+function tabard(c, K) { paint(c, K, spline([[-10, -6, 0.3], [-3, -8], [3, -8], [10, -5, 0.3], [8, 7, 0.2], [2, 5], [-7, 8, 0.2]], true, 0.4), { col: RED, box: [-10, -8, 10, 8], kind: 'soft', tex: MAT.wool, ao: 0.5, light: 1.2, detail: (d) => { d.fillStyle = STRAW; d.fillRect(1, -9, 12, 20); d.save(); d.translate(-4, 0); snail(d, STRAW, 8); d.restore(); } }); }
+/** The end of a pike that was worth keeping. */
+function pikeHead(c, K) { c.rotate(1.5); c.translate(0, 9); paint(c, K, rrect(-1, -4, 2, 14, 0.6), { col: K.pal.wood, box: [-1, -4, 1, 10], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.4 }); paint(c, K, spline([[-1.2, -4, 0.2], [-2.9, -8], [0, -17, 0.1], [2.9, -8], [1.2, -4, 0.2]], true, 0.4), { col: K.pal.tin, box: [-2.9, -17, 2.9, -4], kind: 'cyl', axis: 'y', gloss: 1, ao: 0.4 }); }
+/** Bread. It does not break; it chips. */
+function crust(c, K, i) { if (i) { paint(c, K, poly([[-3, -2], [2, -3], [3.4, 1], [-1, 2.6]]), { col: '#b9803e', box: [-3, -3, 3.4, 2.6], kind: 'ball', tex: [['pits', 0.12, 'multiply', 0.6]], ao: 0.4 }); return; } loaf(c, K, 1); }
+/** A wheel off the cavalry, and the end of the horse that went first. */
+function woodenWheel(c, K) { paint(c, K, ellipse(0, 0, 14, 14), { col: K.pal.ironDark, box: [-14, -14, 14, 14], kind: 'ball', tex: MAT.iron, ao: 0.4 }); paint(c, K, ellipse(0, 0, 12, 12), { col: '#a07748', box: [-12, -12, 12, 12], kind: 'ball', tex: MAT.wood, ao: 0.6, detail: (d) => { d.strokeStyle = rgba(K.light.shadowCol, 0.7); d.lineWidth = 1.2; for (const y of [-4, 4]) { d.beginPath(); d.moveTo(-14, y); d.lineTo(14, y); d.stroke(); } } }); paint(c, K, ellipse(0, 0, 3, 3), { col: K.pal.iron, box: [-3, -3, 3, 3], kind: 'ball', gloss: 0.8, ao: 0.4 }); }
+/** A drum, and a stick. */
+const lostDrum = (c, K) => { c.translate(9.6, -1); drum(c, K, {}); };
+const lostStick = (c, K) => { c.rotate(1.5); c.translate(0, 5); stick(false)(c, K); };
+/** The bell that was on his head. He will want to have a word with somebody. */
+const crownBell = (c, K) => { c.translate(0, 22); bellShape(c, K, 46, { words: ['TOP'] }); };
+/** A piece of a tent. */
+function canvas(c, K, i) { paint(c, K, poly([[-8, -4], [2, -6], [9, -2], [6, 5], [-4, 4]]), { col: i ? RED : '#e6dab8', box: [-8, -6, 9, 5], kind: 'soft', tex: MAT.linen, ao: 0.4, light: 1.15 }); }
+
 // ---- what the Clockwork Host leave: they have only come undone ---------------------------------------------------------------------
 
 /** A wheel with teeth on it, from somewhere in the middle. */
@@ -277,5 +299,6 @@ export const DEBRIS = Object.freeze({
   helm: [18, helm], plate: [18, plate], boot: [17, boot], crown: [10, crown], chip: [8, chip], clod: [6, clod], board: [11, board], hoop: [15, hoop], boss: [6, boss], lock: [14, lock],
   oddsock: [11, oddSock, 3], spoon: [12, spoon], teacup: [10, teacup], knob: [9, knob], cosy: [10, cosy, 3], potlid: [12, potLid], slat: [14, slat, 2], bowler: [24, bowler], rosette: [16, rosette], fluff: [4, fluff, 3],
   cog: [8, cog, 3], coil: [13, coil], nut: [6, nut, 2], key: [14, looseKey], wig: [11, wig], glove: [9, lostGlove], hand: [14, clockHand], dial: [14, lostDial], cover: [20, dishCover], brick: [10, brick, 2],
+  kettle: [15, kettleHat], tabard: [12, tabard], pikehead: [16, pikeHead], crust: [10, crust, 2], wheel: [15, woodenWheel], drum: [15, lostDrum], stick: [12, lostStick], crownbell: [32, crownBell], canvas: [10, canvas, 2],
   paperGold: [7, paper('#dba638')], paperRed: [7, paper('#b0402c')], paperCream: [7, paper('#efe2c0')],
 });

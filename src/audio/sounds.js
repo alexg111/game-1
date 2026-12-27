@@ -179,6 +179,26 @@ export const SOUNDS = {
     { hz: [170, 74], decay: 0.34, level: 0.9 }, { hz: 366, decay: 0.2, level: 0.8 }, { hz: [900, 260], q: 0.6, decay: 0.18, attack: 0.003, level: 0.9 },
     { hz: 587, decay: 0.9, at: 0.01, level: 0.35 }, { hz: 1244, decay: 0.7, at: 0.01, level: 0.22 }, { hz: 2090, decay: 0.05, strikes: 7, over: 0.3, at: 0.12, stray: 0.06, level: 0.25 },
   ] },
+  heave: { level: 0.2, max: 1, placed: true, layers: [ // a loaf, leaving
+    { hz: [260, 150], decay: 0.12, attack: 0.02, level: 0.7 }, { hz: [380, 900], q: 0.9, decay: 0.26, attack: 0.05, level: 0.8 },
+  ] },
+  crust: { level: 0.3, max: 1, layers: [ // and arriving. It does not sound like bread
+    { hz: [240, 150], decay: 0.12, level: 0.9 }, { hz: 610, decay: 0.07, level: 0.7 }, { hz: 1180, decay: 0.04, level: 0.4 }, { hz: [1500, 600], q: 0.8, decay: 0.08, attack: 0.003, level: 0.6 },
+    { hz: 720, decay: 0.05, strikes: 3, over: 0.2, at: 0.12, stray: 0.2, level: 0.4 },
+  ] },
+  dismiss: { level: 0.4, max: 2, layers: [ // a tin hat, a pike and two boots, handed in
+    { hz: [900, 380], q: 0.7, decay: 0.1, attack: 0.004, level: 0.8 }, { hz: 740, decay: 0.16, at: 0.04, level: 0.6 }, { hz: 1610, decay: 0.12, at: 0.04, level: 0.45 }, { hz: 2730, decay: 0.08, at: 0.04, level: 0.3 },
+    { hz: 420, decay: 0.06, strikes: 3, over: 0.16, at: 0.1, stray: 0.3, level: 0.7 }, { hz: 180, decay: 0.09, strikes: 2, over: 0.13, at: 0.16, stray: 0.1, level: 0.9 },
+    { hz: 760, decay: 0.05, strikes: 7, over: 0.26, at: 0.2, stray: 0.03, level: 0.35 },
+  ] },
+  drumroll: { level: 0.34, max: 1, layers: [ // a drum, and somebody who has only ever learnt the one tune
+    { hz: [230, 170], decay: 0.05, strikes: 11, over: 0.5, stray: 0.02, level: 0.8 }, { hz: 2100, q: 0.8, decay: 0.045, strikes: 11, over: 0.5, stray: 0.02, level: 0.6 },
+    { hz: [210, 120], decay: 0.24, at: 0.56, level: 1 }, { hz: 1800, q: 0.7, decay: 0.12, at: 0.56, level: 0.7 },
+  ] },
+  dong: { level: 0.44, max: 1, placed: true, layers: [ // a bell, put down rather suddenly
+    { hz: [150, 70], decay: 0.26, level: 0.9 }, { hz: 392, decay: 0.9, level: 0.7 }, { hz: 784, decay: 0.7, level: 0.45 }, { hz: 932, decay: 0.6, level: 0.4 }, { hz: 1174, decay: 0.45, level: 0.3 }, { hz: 1960, decay: 0.25, level: 0.2 },
+    { hz: [900, 300], q: 0.7, decay: 0.12, attack: 0.003, level: 0.7 },
+  ] },
   boom: { level: 0.6, max: 2, layers: [
     { hz: [1400, 160], q: 0.5, decay: 1.3, attack: 0.004 },
     { hz: [3000, 700], q: 0.6, decay: 0.16, level: 0.7 },
@@ -294,6 +314,9 @@ const HEARD = {
   [`${FX.SHOT}:barndoor`]: 'sweep',
   [`${FX.SHOT}:cart`]: 'cart',
   [`${FX.EXPLODE}:escapement`]: 'weight',
+  [`${FX.EXPLODE}:bellfounder`]: 'dong',
+  [`${FX.EXPLODE}:muster`]: 'dong',
+  [`${FX.EXPLODE}:loaf`]: 'crust',
   [`${FX.SHOT}:charge`]: null, // whoever it meets is heard
   [FX.HIT]: 'hit',
   [FX.CRIT]: 'crit',
@@ -332,6 +355,7 @@ const HEARD = {
 const INSTEAD = {
   warren: { archer: 'sling', hit: 'thud', kill: 'spill', register: 'kettle' },
   clockwork: { archer: 'spring', hit: 'clank', kill: 'undone', register: 'ratchet', [`${FX.EXPLODE}:burster`]: 'alarm' },
+  army: { archer: 'heave', hit: 'thud', kill: 'dismiss', register: 'drumroll' },
 };
 
 /**

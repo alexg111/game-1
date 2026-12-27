@@ -6,6 +6,7 @@ import { luggage } from './cave.js';
 import { ellipse, fold, glow, paint, poly, rrect, spline, strand } from './paint.js';
 import { headstone, hour, moss } from './props.js';
 import { rng } from './rand.js';
+import { boulder } from './siege.js';
 import { MAT, pattern } from './tex.js';
 
 const TAU = Math.PI * 2;
@@ -23,7 +24,7 @@ const hoop = (ctx, K, w, y) => paint(ctx, K, rrect(-w, y - 2.2, w * 2, 4.4, 1), 
 export function barrel(ctx, K) {
   const C = K.pal;
   const Ls = K.light.shadowCol;
-  const [leak, board, ...words] = K.level.works ? ['#e0b04a', '#3c4a4a', 'BRANDY', 'BUTTER'] : K.level.cave ? ['#8fae5a', '#4a4030', 'PICKLED', 'EGGS'] : ['#8a3f5e', '#5d3a35', 'TURNIP', 'WINE'];
+  const [leak, board, ...words] = K.level.works ? ['#e0b04a', '#3c4a4a', 'BRANDY', 'BUTTER'] : K.level.cave ? ['#8fae5a', '#4a4030', 'PICKLED', 'EGGS'] : K.level.camp ? ['#c08a3e', '#5a3a30', 'ARMY', 'SOUP'] : ['#8a3f5e', '#5d3a35', 'TURNIP', 'WINE'];
   paint(ctx, K, spline([[-15, -47, 0.2], [15, -47, 0.2], [20, -24], [15.4, 1, 0.2], [-15.4, 1, 0.2], [-20, -24]], true, 0.6), {
     col: mix(C.wood, C.woodDark, 0.15), box: [-20, -47, 20, 1], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.6, light: 1.15,
     detail: (c) => {
@@ -75,12 +76,12 @@ function chandelier(ctx, K) {
   }
 }
 
-/** Something heavy, the middle of its underside at (0, 0): spare headstones in a sling; in Deepwarren somebody's furniture; in the Foundry the lights. */
+/** Something heavy, the middle of its underside at (0, 0): spare headstones in a sling; in Deepwarren somebody's furniture, in the Foundry the lights, and outside the castle something for the castle. */
 export function load(ctx, K) {
   const C = K.pal;
   if (K.level.works) { chandelier(ctx, K); return; }
   for (const d of [-1, 1]) rope(ctx, K, [[d * 34, -8], [d * 26, -62], [0, -APEX]], 2);
-  if (K.level.cave) { ctx.save(); ctx.translate(-44, 0); luggage(ctx, K, 88, 62, 5); ctx.restore(); } else {
+  if (K.level.camp) boulder(ctx, K); else if (K.level.cave) { ctx.save(); ctx.translate(-44, 0); luggage(ctx, K, 88, 62, 5); ctx.restore(); } else {
     const lie = (x, y, a, o) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); headstone(ctx, K, { lines: false, ...o }); ctx.restore(); };
     lie(-46, -14, Math.PI / 2 + 0.03, { kind: 'round', w: 27, h: 84, seed: 4 }); // flat, as they come from the mason
     lie(47, -38, -Math.PI / 2 + 0.05, { kind: 'shoulder', w: 25, h: 80, seed: 9 });

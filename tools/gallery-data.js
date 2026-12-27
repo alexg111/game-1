@@ -20,6 +20,7 @@ import { createRng } from '../src/shared/rng.js';
 import BELFRY from '../src/data/missions/barrowfields-5.js';
 import SHAFT from '../src/data/missions/deepwarren-5.js';
 import CLOCK from '../src/data/missions/foundry-5.js';
+import KEEP from '../src/data/missions/siege-5.js';
 
 export const DT = 1 / 60;
 const TAU = Math.PI * 2;
@@ -599,9 +600,12 @@ export const FX_SPOTS_8 = [
 export const FX_SPOTS_9 = [
   ['hit', 11260], ['kill', 11350], ['crit', 11440], ['kill: thrower', 11530], ['kill: whirligig', 11620], ['kill: waiter', 11740], ['kill: tinker', 11870], ['mended', 11980], ['forge stage', 12100], ['closed', 12240], ['goes off', 12360],
 ];
+export const FX_SPOTS_10 = [
+  ['hit', 12960], ['kill', 13050], ['crit', 13140], ['kill: orderly', 13230], ['kill: pigeon', 13320], ['kill: cavalry', 13440], ['kill: drummer', 13570], ['drummed up', 13680], ['tent stage', 13800], ['closed', 13940], ['a loaf, a bell', 14060],
+];
 /** The labels of each page of the fx scene; the camera shows one screen of the stage per page. */
-export const FX_PAGES = [FX_SPOTS, FX_SPOTS_2, FX_SPOTS_3, FX_SPOTS_4, FX_SPOTS_5, FX_SPOTS_6, FX_SPOTS_7, FX_SPOTS_8, FX_SPOTS_9];
-const FX_HERO_X = [300, 1800, 3500, 4450, 5720, 6900, 8500, 10060, 11760]; // where the view's own hero hovers on each page: the camera follows it
+export const FX_PAGES = [FX_SPOTS, FX_SPOTS_2, FX_SPOTS_3, FX_SPOTS_4, FX_SPOTS_5, FX_SPOTS_6, FX_SPOTS_7, FX_SPOTS_8, FX_SPOTS_9, FX_SPOTS_10];
+const FX_HERO_X = [300, 1800, 3500, 4450, 5720, 6900, 8500, 10060, 11760, 13460]; // where the view's own hero hovers on each page: the camera follows it
 
 const FX_STAGE = deepFreeze({
   id: 'gallery-fx', name: 'Effects', intro: '', type: 'march', realm: 'barrowfields', faction: 'risen', level: 1, width: 9400, groundY: GROUND,
@@ -609,10 +613,12 @@ const FX_STAGE = deepFreeze({
   start: { x: 60 }, end: { x: 3690 }, stars: [1, 2, 3], decor: { theme: 'barrowfields', seed: 2 },
 });
 
-/** The last page but one is underground, and the last is in the works. */
+/** The last three pages are underground, in the works, and outside the castle. */
 const UNDER = { roof: 470, faction: 'warren', realm: 'deepwarren' };
 const FX_DEN = deepFreeze({ ...FX_STAGE, ...UNDER, id: 'gallery-fx-den', width: 10900, zones: [{ x0: 9400, x1: 10900, spawners: [{ x: 10400, y: GROUND }, { x: 10540, y: GROUND }], mix: {}, tollSize: 0 }], end: undefined, decor: { theme: 'warren', seed: 2, light: 'lamplight' } });
 const FX_HALL = deepFreeze({ ...FX_STAGE, faction: 'clockwork', realm: 'foundry', id: 'gallery-fx-hall', width: 12600, zones: [{ x0: 11100, x1: 12600, spawners: [{ x: 12100, y: GROUND }, { x: 12240, y: GROUND }], mix: {}, tollSize: 0 }], end: undefined, decor: { theme: 'foundry', seed: 2, light: 'furnace' } });
+
+const FX_FIELD = deepFreeze({ ...FX_STAGE, faction: 'army', realm: 'siege', id: 'gallery-fx-field', width: 14300, zones: [{ x0: 12800, x1: 14300, spawners: [{ x: 13800, y: GROUND }, { x: 13940, y: GROUND }], mix: {}, tollSize: 0 }], end: undefined, decor: { theme: 'siege', seed: 2, light: 'noon' } });
 
 /** Each page shows one screen of the stage: page 0 the first, page 1 the second, and so on. */
 function fxScene(frame, page = 0) {
@@ -646,6 +652,8 @@ function fxScene(frame, page = 0) {
     spawnerOf(4, 10540, 0, 2, { dead: f >= 1, flash: 99 }),
     spawnerOf(5, 12100, 0.6, round % 2 ? 2 : 1, { flash: s }),
     spawnerOf(6, 12240, 0, 2, { dead: f >= 1, flash: 99 }),
+    spawnerOf(7, 13800, 0.6, round % 2 ? 2 : 1, { flash: s }),
+    spawnerOf(8, 13940, 0, 2, { dead: f >= 1, flash: 99 }),
   ];
   const gates = [{ id: 1, x: 2090, zone: 0, open: f >= 1 }];
   if (f === 1) {
@@ -695,6 +703,11 @@ function fxScene(frame, page = 0) {
       events.push({ type: FX.HIT, x: 11260, y: y - 40, value: 24, hero: 'h1' }, { type: FX.CRIT, x: 11440, y: y - 40, value: 71, hero: 'h1' }, { type: FX.CHEER, x: 11980, y: y - 25, r: 200 }, { type: FX.SPAWNER_STAGE, x: 12100, y, value: 2 }, { type: FX.KILL, x: 12240, y, kind: 'spawner' }, { type: FX.SPAWNER_DEAD, x: 12240, y }, { type: FX.EXPLODE, x: 12360, y: y - 30, r: 120, kind: ENEMY.BURSTER, element: null });
       for (const [x, kind] of [[11350, ENEMY.RUSHER], [11530, ENEMY.SHOOTER], [11620, ENEMY.FLYER], [11740, ENEMY.BRUTE], [11870, ENEMY.SUPPORT]]) events.push({ type: FX.KILL, x, y: kind === ENEMY.FLYER ? y - 120 : y, kind });
     }
+    if (shown === 9) {
+      events.length = 0;
+      events.push({ type: FX.HIT, x: 12960, y: y - 40, value: 24, hero: 'h1' }, { type: FX.CRIT, x: 13140, y: y - 40, value: 71, hero: 'h1' }, { type: FX.CHEER, x: 13680, y: y - 25, r: 200 }, { type: FX.SPAWNER_STAGE, x: 13800, y, value: 2 }, { type: FX.KILL, x: 13940, y, kind: 'spawner' }, { type: FX.SPAWNER_DEAD, x: 13940, y }, { type: FX.EXPLODE, x: 14020, y: y - 10, r: 54, kind: 'loaf', element: null }, { type: FX.EXPLODE, x: 14120, y: y - 34, r: 74, kind: ENEMY.BELLFOUNDER, element: null });
+      for (const [x, kind] of [[13050, ENEMY.RUSHER], [13230, ENEMY.SHOOTER], [13320, ENEMY.FLYER], [13440, ENEMY.BRUTE], [13570, ENEMY.SUPPORT]]) events.push({ type: FX.KILL, x, y: kind === ENEMY.FLYER ? y - 120 : y, kind });
+    }
     if (shown === 6) events.push({ type: FX.SHRINE, x: 9000, y, kind: 'gale' });
     if (shown === 2) { events.push({ type: FX.BEAT, x: 3500, y, kind: 'toll' }); events.push({ type: FX.TOLL, x: 3500, y }); }
   }
@@ -711,7 +724,7 @@ function fxScene(frame, page = 0) {
   enemies.push(enemy(3, ENEMY.SUPPORT, 8560, y, { state: s < 0.4 ? 'attack' : 'move', stateT: s }), enemy(4, ENEMY.THIEF, 8130, y, { bag: 0.4, facing: 1 }), enemy(5, ENEMY.RUSHER, 8620, y, { cheered: true }));
   const pickups = [{ id: 9, kind: PICKUP.ITEM, x: 6570, y: y - 6, amount: 0, rarity: 4, ttl: 90 }];
   const areas = [{ id: 5, kind: 'pool', x: 5630, y, r: 130, ttl: Math.max(0.01, 5 - s), element: null }];
-  return viewOf(frame, [FX_DEN, FX_HALL][shown - 7] || FX_STAGE, {
+  return viewOf(frame, [FX_DEN, FX_HALL, FX_FIELD][shown - 7] || FX_STAGE, {
     areas, pickups, heroes, enemies, spawners, gates, events, projectiles, chests: [{ id: 1, x: 8860, y, open: true }], shrines: [{ id: 5, x: 9000, y, gives: 'gale', used: true }],
     hud: hudOf({ hp: 62, fervorStep: round % 2 ? 2 : 3, tollIn: null, gold: 5 * round, kills: round * 3, time: frame * DT }, { spawnersLeft: 1, spawnersTotal: 2, gateOpen: f >= 1 }),
   });
@@ -835,6 +848,9 @@ const folk = (type, more, id = 1) => ({ ...one(E(type, more, id)), mission: BURR
 /** The same for the Clockwork Host. */
 const WORKS = Object.freeze({ groundY: 0, faction: 'clockwork', decor: Object.freeze({ theme: 'foundry' }) });
 const host = (type, more, id = 1) => ({ ...one(E(type, more, id)), mission: WORKS });
+/** And the Standing Army, outside. */
+const FIELD = Object.freeze({ groundY: 0, faction: 'army', decor: Object.freeze({ theme: 'siege' }) });
+const man = (type, more, id = 1) => ({ ...one(E(type, more, id)), mission: FIELD });
 
 const ANIMS = ['idle', 'run', 'jump', 'fall', 'dodge', 'slide', 'slam', 'glide', 'down'];
 const heroRow = (classId, zoom) => ANIMS.map((anim) => ({
@@ -1231,20 +1247,69 @@ export const CLOSEUPS = [
         .concat([0, 2].map((stage) => ({ label: `on a gantry: stage ${stage}`, zoom: 1.2, w: 1.2, make: () => ({ mission: { ...WORKS, groundY: 240 }, spawners: [spawnerOf(4, 0, 1 - stage / 3, stage, { y: 0 })] }) }))),
     ],
   },
+  {
+    title: 'The Standing Army',
+    light: 'noon',
+    rows: [
+      [
+        ...['pike', 'washing day', 'the colours', 'mop'].map((what, id) => ({ label: `pikeman: ${what}`, zoom: 2.3, make: (t) => man(ENEMY.RUSHER, walk(t, 170), id) })),
+        { label: 'pikeman: idle', zoom: 2.3, make: () => man(ENEMY.RUSHER, {}) },
+        { label: 'pikeman: windup', zoom: 2.3, make: () => man(ENEMY.RUSHER, { state: 'windup', stateT: 0.15 }) },
+        { label: 'pikeman: attack', zoom: 2.3, make: (t) => man(ENEMY.RUSHER, { state: 'attack', stateT: (t * 0.5) % 0.2 }, 2) },
+        { label: 'pikeman: stun', zoom: 2.3, make: () => man(ENEMY.RUSHER, { state: 'stun', stateT: 0.2 }, 3) },
+        { label: 'with a door', zoom: 2.3, make: (t) => man(ENEMY.RUSHER, { ...walk(t, 170), shield: true }) },
+        { label: 'with a door: windup', zoom: 2.3, make: () => man(ENEMY.RUSHER, { state: 'windup', stateT: 0.15, shield: true, facing: 1 }, 1) },
+      ],
+      [
+        { label: 'mess orderly', zoom: 2.3, make: (t) => man(ENEMY.SHOOTER, walk(t, 100)) },
+        { label: 'orderly: tell', zoom: 2.3, make: () => man(ENEMY.SHOOTER, { state: 'windup', stateT: 0.3, aim: Math.PI }) },
+        { label: 'orderly: looses', zoom: 2.3, make: () => ({ ...man(ENEMY.SHOOTER, { state: 'attack', stateT: 0.1, aim: Math.PI }), shots: [{ id: 1, kind: 'loaf', x: -46, y: -52, vx: -300, vy: -300, deflected: false }] }) },
+        { label: 'drummer', zoom: 2.3, make: (t) => man(ENEMY.SUPPORT, walk(t, 100)) },
+        { label: 'drummer: tell', zoom: 2.3, make: (t) => man(ENEMY.SUPPORT, { state: 'windup', stateT: t % 0.9 }) },
+        { label: 'drummer: there', zoom: 2.3, make: () => man(ENEMY.SUPPORT, { state: 'attack', stateT: 0.2 }) },
+        { label: 'quartermaster', zoom: 2.3, make: (t) => man(ENEMY.THIEF, { ...walk(t, 240), bag: 0 }) },
+        { label: 'laden', zoom: 2.3, make: (t) => man(ENEMY.THIEF, { ...walk(t, 180), facing: 1, bag: 0.6 }) },
+        { label: 'digs', zoom: 2.3, make: () => man(ENEMY.THIEF, { state: 'dig', stateT: 0.4, bag: 0.6 }) },
+      ],
+      [
+        { label: 'pigeon', zoom: 2.2, w: 1.1, lift: 40, make: (t) => man(ENEMY.FLYER, { ...walk(t, 90) }) },
+        { label: 'pigeon: dives', zoom: 2.2, w: 1.1, lift: 40, make: () => man(ENEMY.FLYER, { state: 'attack', stateT: 0.1 }) },
+        { label: 'sapper', zoom: 2, make: (t) => man(ENEMY.BURSTER, walk(t, 210)) },
+        { label: 'sapper: fuse', zoom: 2, make: (t) => man(ENEMY.BURSTER, { state: 'fuse', stateT: (t * 0.5) % 0.5 }) },
+        { label: 'the cavalry', zoom: 0.92, w: 1.3, dx: 14, make: (t) => man(ENEMY.BRUTE, { ...walk(t, 70), hp: 0.8 }) },
+        { label: 'cavalry: windup', zoom: 0.92, w: 1.3, dx: 14, make: (t) => man(ENEMY.BRUTE, { state: 'windup', stateT: 0.12 + (t % 0.4), hp: 0.8 }) },
+        { label: 'cavalry: charge', zoom: 0.92, w: 1.5, dx: 30, make: (t) => man(ENEMY.BRUTE, { ...walk(t, 520), state: 'charge', stateT: 0.2, hp: 0.8 }) },
+        { label: 'cavalry: stun', zoom: 0.92, w: 1.3, dx: 16, make: () => man(ENEMY.BRUTE, { state: 'stun', stateT: 0.3, hp: 0.8 }) },
+      ],
+    ],
+  },
+  {
+    title: 'The Bellfounder, tents, and what he sends down',
+    light: 'noon',
+    rows: [
+      [['on his rounds', 1, 0, (t) => walk(t, 95)], ['what?', 1, 0, () => ({}), 11], ['windup', 1.2, -30, (t) => ({ state: 'windup', stateT: t % 0.8 })], ['attack', 1.3, 40, () => ({ state: 'attack', stateT: 0.05 })], ['pours', 1.3, 40, (t) => ({ state: 'pour', stateT: 0.5 + (t % 1.2) })]]
+        .map(([label, w, dx, make, id]) => ({ label, w, dx, zoom: 0.84, make: (t) => man(ENEMY.BELLFOUNDER, { champion: true, hp: 0.6, ...make(t) }, id) })),
+      [['here they come', () => ({ state: 'peal', stateT: 0.2 })], ['ding', () => ({ state: 'peal', stateT: 0.85 })], ['dong', () => ({ state: 'peal', stateT: 1.05 })], ['hangs one', () => ({ state: 'muster', stateT: 0.9 })], ['hears it', (t) => ({ state: 'stun', stateT: t })]]
+        .map(([label, make]) => ({ label, zoom: 0.76, make: (t) => man(ENEMY.BELLFOUNDER, { champion: true, hp: 0.6, ...make(t) }) }))
+        .concat([['marked', 0.6], ['here it is', 0.012]].map(([label, ttl], i) => ({ label, zoom: 0.8, make: () => ({ mission: FIELD, areas: [{ id: 60 + i, kind: 'telegraph', x: 0, y: -34, r: 74, ttl, element: null, by: 'bell' }] }) }))),
+      [0, 1, 2, 'closed'].map((stage) => ({ label: `tent: ${stage === 'closed' ? stage : `stage ${stage}`}`, zoom: 1.2, w: 1.2, make: () => ({ mission: FIELD, spawners: [spawnerOf(3, 0, stage === 'closed' ? 0 : 1 - stage / 3, stage === 'closed' ? 2 : stage, { y: 0, dead: stage === 'closed' })] }) }))
+        .concat([0, 2].map((stage) => ({ label: `on a rampart: stage ${stage}`, zoom: 1.2, w: 1.2, make: () => ({ mission: { ...FIELD, groundY: 240 }, spawners: [spawnerOf(4, 0, 1 - stage / 3, stage, { y: 0 })] }) }))),
+    ],
+  },
 ];
 
 // ---- the top of the tower ------------------------------------------------------------------------------------------
 
 /**
  * The real Belfry with nobody playing it: pages 0 to 2 are the ringing chamber, the Sexton at work, and his bell with a piece out
- * of it. Pages 3 to 5 are the same places in Deepwarren's, and 6 to 8 in the Foundry's.
+ * of it. Pages 3 to 5 are the same places in Deepwarren's, 6 to 8 in the Foundry's, and 9 to 11 in the castle's keep.
  */
 function belfry(frame, pages) {
   const t = frame * DT;
-  const where = Math.floor(pages / 3) % 3;
+  const where = Math.floor(pages / 3) % 4;
   const down = where === 1;
   const page = pages % 3;
-  const mission = [BELFRY, SHAFT, CLOCK][where];
+  const mission = [BELFRY, SHAFT, CLOCK, KEEP][where];
   const top = mission.zones.at(-1).floor;
   const gates = mission.zones.map((z, i) => ({ id: i, x: z.x1, zone: i, open: page > 0 }));
   const at = [[760, mission.zones[1].floor], [560, top], [560, top]][page];
@@ -1253,11 +1318,12 @@ function belfry(frame, pages) {
     [spawnerOf(2, 240, 1, 0, { y: top, zone: 4 }), spawnerOf(3, 1380, 0.3, 2, { y: top, zone: 4 })],
     [{ ...spawnerOf(4, 800, 0.2, 2, { y: top - 200, zone: 5 }), bell: true }],
   ][page];
-  const boss = where === 2 ? E(ENEMY.ESCAPEMENT, { x: 900, y: top - 40, champion: true, hp: 0.5, state: 'swing', stateT: 0.42 }, 9) : down ? E(ENEMY.PITBOSS, { x: 940, y: top, champion: true, hp: 0.5, state: 'cart', stateT: 0.75 }, 9) : E(ENEMY.SEXTON, { x: 940, y: top, champion: true, hp: 0.5, state: 'throw', stateT: 0.6 }, 9);
+  const boss = where === 3 ? E(ENEMY.BELLFOUNDER, { x: 940, y: top, champion: true, hp: 0.5, state: 'pour', stateT: 1.1 }, 9) : where === 2 ? E(ENEMY.ESCAPEMENT, { x: 900, y: top - 40, champion: true, hp: 0.5, state: 'swing', stateT: 0.42 }, 9) : down ? E(ENEMY.PITBOSS, { x: 940, y: top, champion: true, hp: 0.5, state: 'cart', stateT: 0.75 }, 9) : E(ENEMY.SEXTON, { x: 940, y: top, champion: true, hp: 0.5, state: 'throw', stateT: 0.6 }, 9);
   return {
     t, me: 'h1', mission, gates, spawners, pickups: [], events: [], projectiles: [],
     heroes: [hero('h1', CLASS.FLETCHER, at[0], at[1], { aim: -0.2, firing: true })],
-    areas: page === 1 && where === 2 ? [{ id: 50, kind: 'telegraph', x: 760, y: top - 50, r: 150, ttl: 0.2, element: null, by: 'pendulum' }, { id: 51, kind: 'telegraph', x: 330, y: top - 60, r: 100, ttl: 0.06, element: null, by: 'weight' }] : [],
+    areas: page === 1 && where === 2 ? [{ id: 50, kind: 'telegraph', x: 760, y: top - 50, r: 150, ttl: 0.2, element: null, by: 'pendulum' }, { id: 51, kind: 'telegraph', x: 330, y: top - 60, r: 100, ttl: 0.06, element: null, by: 'weight' }] : page === 1 && where === 3 ? [{ id: 50, kind: 'telegraph', x: 330, y: top - 34, r: 74, ttl: 0.4, element: null, by: 'bell' }, { id: 51, kind: 'telegraph', x: 502, y: top - 34, r: 74, ttl: 0.02, element: null, by: 'bell' }, ...[0, 1, 2].map((i) => ({ id: 52 + i, kind: i ? 'telegraph' : 'hazard', x: 884 - i * 56, y: i ? top - 8 : top, r: 32, ttl: 1, element: i ? null : 'fire', by: i ? 'pour' : undefined }))] : [],
+    traps: page === 1 && where === 3 ? [{ id: 60, kind: 'muster', x: 640, y: top - 215, vx: 0, hp: 1, state: 'hang', flash: 99 }] : [],
     enemies: page === 1 ? [boss, E(ENEMY.RUSHER, { x: 420, y: top, facing: 1 }, 2)] : [],
     shots: page === 1 && down ? [{ id: 20, kind: 'cart', x: 700, y: top - 22, vx: -430, vy: 0, deflected: false }] : page === 1 && where === 0 ? [0, 1, 2].map((i) => ({ id: 20 + i, kind: 'clod', x: 860 - i * 12, y: top - 160 + i * 42, vx: -390, vy: -60 + i * 60, deflected: false })).concat([-1, 1].map((d) => ({ id: 30 + d, kind: 'ripple', x: 940 + d * 230, y: top - 18, vx: d * 400, vy: 0, deflected: false }))) : [],
     hud: hudOf({ level: 8 }, { zone: [1, 4, 5][page], zones: 6, lock: ['holdout', 'slay', 'bell'][page], timeLeft: page ? null : 48, target: page === 1 ? boss.type : null, targetHp: page === 1 ? 0.5 : null, spawnersLeft: 1, spawnersTotal: 1 }),
@@ -1267,7 +1333,7 @@ function belfry(frame, pages) {
 // ---- what there is to do with a place --------------------------------------------------------------------------------
 
 /** Hills, gangplanks, barrels, hanging loads and a bed, with somebody on each: a page for each realm. */
-const ground = [['risen', { theme: 'barrowfields', seed: 11 }], ['warren', { theme: 'warren', seed: 5, light: 'lamplight' }, { roof: 470 }], ['clockwork', { theme: 'foundry', seed: 104, light: 'furnace' }]].map(([faction, decor, more]) => deepFreeze({
+const ground = [['risen', { theme: 'barrowfields', seed: 11 }], ['warren', { theme: 'warren', seed: 5, light: 'lamplight' }, { roof: 470 }], ['clockwork', { theme: 'foundry', seed: 104, light: 'furnace' }], ['army', { theme: 'siege', seed: 140, light: 'noon' }]].map(([faction, decor, more]) => deepFreeze({
   id: `gallery-ground-${faction}`, name: 'Ground', type: 'march', realm: 'barrowfields', faction, level: 1, width: 3000, groundY: GROUND, ...more,
   platforms: [{ x: 280, y: GROUND - 96, w: 170, h: 96, oneWay: false, earth: true }, { x: 850, y: GROUND - 120, w: 230, h: 16, oneWay: true }],
   ramps: [
@@ -1307,6 +1373,14 @@ function works(frame) {
   return { ...v, mission: staffed, enemies: v.enemies.map((e, i) => ({ ...e, wound: (i % 5) / 4 })), shots: v.shots.map((s) => (s.kind === 'bonearrow' ? { ...s, kind: 'hexbolt' } : s)) };
 }
 
+/** And with the Standing Army, outside the castle. */
+let mustered = null;
+function camp(frame) {
+  const v = crowd(frame);
+  if (!mustered) mustered = deepFreeze({ ...v.mission, faction: 'army', realm: 'siege', id: 'gallery-camp', decor: { theme: 'siege', seed: 5, light: 'noon' } });
+  return { ...v, mission: mustered, enemies: v.enemies.map((e, i) => ({ ...e, shield: e.shield || (e.type === ENEMY.RUSHER && i % 5 === 0) })), shots: v.shots.map((s) => (s.kind === 'bonearrow' ? { ...s, kind: 'loaf' } : s)) };
+}
+
 /** Scenes drawn through createRenderer: name -> (frame, page) => ViewState. `closeups` and `portraits` are drawn by the gallery itself. */
-export const SCENES = { crowd, burrow, works, mockup, hud: hudScene, fx: fxScene, sparse, belfry, ground: groundScene };
-export const SCENE_NAMES = ['crowd', 'burrow', 'works', 'mockup', 'closeups', 'fx', 'hud', 'sparse', 'portraits', 'belfry', 'ground'];
+export const SCENES = { crowd, burrow, works, camp, mockup, hud: hudScene, fx: fxScene, sparse, belfry, ground: groundScene };
+export const SCENE_NAMES = ['crowd', 'burrow', 'works', 'camp', 'mockup', 'closeups', 'fx', 'hud', 'sparse', 'portraits', 'belfry', 'ground'];

@@ -50,6 +50,25 @@ const LIGHTS = {
     hills: ['#84998a', '#6c8858', '#577340'], tree: '#23362b',
     grade: { vignette: 0.2 },
   },
+  // Noon in high summer over the siege: hard light from overhead, short shadows, and not a cloud that means it. `camp`: whose hills these are (backdrop.js).
+  [LIGHT.NOON]: {
+    light: {
+      dir: [-0.36, -0.93], keyCol: '#fff8de', keyAmt: 0.58, shadowCol: '#3c4468', shadowAmt: 0.56, amb: null, bounce: ['#e8d49a', 0.24],
+      farCol: '#46507a', farAmt: 0.36,
+      cast: { col: '#1c2038', alpha: 0.46, blur: 1.5, dist: 1.6 },
+      ground: { col: '#222640', alpha: 0.5, blur: 1.5, flat: 0.17, shear: 0.34, passes: 1 },
+      rim: { dir: [-0.3, -0.95], col: '#fffbe6', amt: 0.72, w: 0.3, px: 1 },
+    },
+    sky: {
+      top: '#2f7fc4', high: '#5fa6d6', mid: '#a5d0dd', low: '#e6ecc8', sun: [0.3, -0.12, '#fff6cf', 0.55],
+      cloudLit: '#ffffff', cloudMid: '#dbe6ea', cloudDark: '#a4b9cb', cover: 0.4,
+      moon: { col: '#eef4f4', amt: 0.34, halo: 0.04 }, stars: 0,
+    },
+    camp: true,
+    air: { haze: '#e9edcb', far: '#9fc0cf', amt: 0.42, mist: 0, glow: 0 },
+    hills: ['#8fae92', '#8fa557', '#7d9a45'], tree: '#2f5230',
+    grade: { vignette: 0.14 },
+  },
   [LIGHT.BLUE_HOUR]: {
     light: {
       dir: [-0.88, -0.47], keyCol: '#ffd9a8', keyAmt: 0.56, shadowCol: '#191f3f', shadowAmt: 0.68, amb: '#bfc5e3', bounce: ['#6f7fb0', 0.12],
@@ -156,6 +175,9 @@ const LIGHTS = {
     grade: { vignette: 0.34 },
   },
 };
+
+/** The same sunrise, over the camp. */
+LIGHTS[LIGHT.REVEILLE] = { ...LIGHTS[LIGHT.DAWN], camp: true };
 
 const freeze = (o) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze); } return o; };
 
