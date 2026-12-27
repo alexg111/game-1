@@ -15,7 +15,7 @@ export const FACTIONS = Object.freeze({
     name: 'The Risen',
     weak: Object.freeze([ELEMENT.FIRE, ELEMENT.RADIANT]),
     resist: Object.freeze([ELEMENT.BLIGHT]),
-    spawner: 'Open grave',
+    spawners: 'graves', // what they come out of, as the camp and the HUD have it
     shot: 'bonearrow', // what its shooters loose: a kind of hostile shot
     piles: 0.2, // their twist: this share of rushers leave a bone pile
     skins: Object.freeze({
@@ -28,7 +28,7 @@ export const FACTIONS = Object.freeze({
     name: 'The Warren-folk',
     weak: Object.freeze([ELEMENT.FROST, ELEMENT.BLIGHT]),
     resist: Object.freeze([ELEMENT.RADIANT]),
-    spawner: 'Tunnel mouth',
+    spawners: 'tunnels',
     shot: 'doorknob',
     // Their twist. Everybody goes up a wall that is in the way, at `speed`. Where there is a roof (MissionDef.roof), this share of
     // the rushers who come in from the sides come along it, hang by their hands over a hero for `tell` seconds, and drop

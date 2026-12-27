@@ -39,7 +39,7 @@ export function mountResults(ctx, { summary }) {
   const clapper = Boolean(summary && summary.clapper);
   const levelUps = view.levelUps.length > 0 || clapper
     ? h('div', { class: 'bb-levelups' },
-      clapper ? h('div', { class: 'bb-levelup', 'data-clapper': mission.realm }, icon('bell'), h('span', { text: CLAPPER.won })) : null,
+      clapper ? h('div', { class: 'bb-levelup', 'data-clapper': mission.realm }, icon('bell'), h('span', { text: CLAPPER.won(mission.realm) })) : null,
       view.levelUps.map((up) => h('div', { class: 'bb-levelup', 'data-levelup': up.to }, icon('star'), h('span', { text: levelUpLine(up) }))))
     : null;
 

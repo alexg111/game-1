@@ -36,7 +36,7 @@ function awake({ volume = 1, muted = false } = {}) {
 }
 const mine = { x: 0, y: 0, hero: 'hero-1' };
 
-// Every event that is meant to be heard, as the simulation sends it.
+// Every event that is meant to be heard, as the simulation sends it, and whose mission it is in when that matters.
 const HEARD = [
   ['bow', { type: FX.SHOT, kind: 'shortbow', ...mine }],
   ['bow', { type: FX.SHOT, kind: 'clatterbow', ...mine }],
@@ -90,12 +90,19 @@ const HEARD = [
   ['blessing', { type: FX.SHRINE, kind: 'gale', x: 0, y: 0 }],
   ['hurt', { type: FX.HERO_HURT, value: 8, ...mine }],
   ['toll', { type: FX.TOLL, x: 0, y: 0 }],
+  ['cart', { type: FX.SHOT, kind: 'cart', x: 0, y: 0 }, 'warren'],
+  ['sling', { type: FX.SHOT, kind: 'doorknob', x: 0, y: 0 }, 'warren'],
+  ['thud', { type: FX.HIT, kind: 'rusher', value: 10, ...mine }, 'warren'],
+  ['spill', { type: FX.KILL, kind: 'rusher', ...mine }, 'warren'],
+  ['boom', { type: FX.KILL, kind: 'spawner', ...mine }, 'warren'],
+  ['bow', { type: FX.SHOT, kind: 'shortbow', ...mine }, 'warren'],
+  ['kettle', { type: FX.CHEER, r: 260, x: 0, y: 0 }, 'warren'],
 ];
 
 test('each chosen event plays its own sound, and every sound has an event', () => {
-  for (const [name, event] of HEARD) {
+  for (const [name, event, faction = 'risen'] of HEARD) {
     const { ctx, sound } = awake();
-    sound.react([event]);
+    sound.react([event], undefined, faction);
     assert.equal(ctx.started.length, 1, `${event.type} ${event.kind || ''}`);
     assert.deepEqual(ctx.started[0].buffer.samples, render(SOUNDS[name]), `${event.type} ${event.kind || ''} plays ${name}`);
   }
@@ -145,7 +152,10 @@ test('a crowd is held to a few of each sound, and never crowds out the bell or t
   assert.equal(ctx.started.length, 1, 'once they have finished there is room again');
   const weapons = new Set(HEARD.filter(([, event]) => event.type === FX.SHOT && event.hero).map(([name]) => name));
   const most = (names) => names.reduce((sum, name) => sum + SOUNDS[name].max, 0);
-  assert.ok(most(Object.keys(SOUNDS).filter((name) => !weapons.has(name))) + 2 <= 25 && [...weapons].every((name) => SOUNDS[name].max <= 2), 'and all together, with one weapon in hand, there is a ceiling');
+  for (const faction of ['risen', 'warren']) {
+    const here = new Set(HEARD.filter(([name]) => !weapons.has(name)).map(([, event]) => soundFor(event, faction)));
+    assert.ok(most([...here]) + 2 <= 26 && [...weapons].every((name) => SOUNDS[name].max <= 2), `and all together, with one weapon in hand, there is a ceiling: ${faction}`);
+  }
 });
 
 test("an archer is heard from its own side, even off the screen, and never in one ear alone", () => {

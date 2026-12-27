@@ -32,6 +32,16 @@ const pan = (at, level) => [ // a saucepan, worn as a helmet
 export const SOUNDS = {
   bow: { level: 0.16, max: 2, layers: string(205) },
   archer: { level: 0.16, max: 1, placed: true, layers: string(140) },
+  sling: { level: 0.16, max: 1, placed: true, layers: [ // a sock going round, once more than it needed to, and letting go
+    { hz: [420, 760], q: 1.4, decay: 0.13, attack: 0.05, strikes: 2, over: 0.15 }, { hz: [900, 1700], q: 1.4, decay: 0.2, attack: 0.02, at: 0.17 },
+    { hz: 330, decay: 0.07, at: 0.17, level: 0.5 }, { hz: 1870, decay: 0.12, at: 0.18, level: 0.35 },
+  ] },
+  cart: { level: 0.3, max: 1, placed: true, layers: [ // a mine cart, a shove, and rails that have seen better days
+    { hz: [260, 340], q: 0.8, decay: 0.95, attack: 0.08, level: 0.9 },
+    { hz: 720, decay: 0.07, strikes: 9, over: 0.8, stray: 0.12, level: 0.55 }, { hz: 1510, decay: 0.05, strikes: 9, over: 0.8, at: 0.03, stray: 0.12, level: 0.35 },
+    { hz: [2500, 2900], q: 9, decay: 0.5, attack: 0.12, at: 0.25, level: 0.45 },
+    { hz: 430, decay: 0.16, level: 0.7 },
+  ] },
   axe: { level: 0.12, max: 2, layers: [{ hz: [600, 1000], q: 1.6, decay: 0.24, attack: 0.03, strikes: 2, over: 0.16 }, { hz: [190, 120], decay: 0.1, level: 0.3 }] },
   sweep: { level: 0.15, max: 1, layers: [ // a wide blade coming round, and the effort of it
     { hz: [260, 900], q: 0.9, decay: 0.42, attack: 0.07 },
@@ -137,6 +147,16 @@ export const SOUNDS = {
     { hz: 2300, q: 2, decay: 0.06, strikes: 9, over: 0.34, stray: 0.4, level: 0.6 },
     ...pan(0.32, 0.25),
   ] },
+  thud: { level: 0.3, max: 2, layers: [ // a jumper with somebody in it, and what is in the pockets
+    { hz: [210, 130], decay: 0.11, level: 0.6 }, { hz: [900, 380], q: 0.7, decay: 0.09, attack: 0.004 },
+    { hz: 560, decay: 0.05, level: 0.5 }, { hz: 3150, decay: 0.05, at: 0.015, level: 0.25 },
+  ] },
+  spill: { level: 0.4, max: 3, layers: [ // everything it was carrying, all at once: spoons, a cup, and the lid of something going round and round
+    { hz: [900, 380], q: 0.7, decay: 0.1, attack: 0.004, level: 0.8 }, { hz: 480, decay: 0.07, level: 0.5 },
+    { hz: 3350, decay: 0.08, strikes: 6, over: 0.26, at: 0.03, stray: 0.3, level: 0.55 }, { hz: 1980, decay: 0.09, strikes: 4, over: 0.22, at: 0.05, stray: 0.25, level: 0.6 },
+    { hz: 2650, q: 2, decay: 0.05, strikes: 7, over: 0.2, at: 0.12, stray: 0.4, level: 0.7 }, // the cup
+    { hz: 1420, decay: 0.06, strikes: 8, over: 0.3, at: 0.22, stray: 0.03, level: 0.4 },
+  ] },
   boom: { level: 0.6, max: 2, layers: [
     { hz: [1400, 160], q: 0.5, decay: 1.3, attack: 0.004 },
     { hz: [3000, 700], q: 0.6, decay: 0.16, level: 0.7 },
@@ -172,6 +192,12 @@ export const SOUNDS = {
     { hz: [310, 250], decay: 0.11, attack: 0.02, level: 0.6 }, { hz: [930, 760], q: 3, decay: 0.12, attack: 0.02, level: 0.7 },
     { hz: [360, 470], at: 0.17, decay: 0.2, attack: 0.03, level: 0.8 }, { hz: [720, 930], at: 0.17, decay: 0.2, attack: 0.03, level: 0.6 }, { hz: [1500, 1100], q: 3, at: 0.17, decay: 0.2, attack: 0.03, level: 0.7 },
     { hz: [430, 300], at: 0.36, decay: 0.3, attack: 0.03, level: 0.8 }, { hz: [860, 600], at: 0.36, decay: 0.26, attack: 0.03, level: 0.5 }, { hz: [1200, 800], q: 3, at: 0.36, decay: 0.26, attack: 0.03, level: 0.6 },
+  ] },
+  kettle: { level: 0.2, max: 1, layers: [ // a lid, a spoon going round a cup, and something coming to the boil
+    { hz: 2140, decay: 0.09, level: 0.5 }, { hz: 3420, decay: 0.07, level: 0.3 },
+    { hz: 2780, decay: 0.07, strikes: 6, over: 0.36, at: 0.1, stray: 0.05, level: 0.5 },
+    { hz: [1150, 1720], decay: 0.5, attack: 0.2, at: 0.2, level: 0.6 }, { hz: [2300, 3440], q: 3, decay: 0.5, attack: 0.2, at: 0.2, level: 0.6 },
+    { hz: [500, 700], q: 0.7, decay: 0.5, attack: 0.1, at: 0.1, level: 0.5 },
   ] },
   chest: { level: 0.42, max: 1, vary: 0.03, layers: [ // a lock, a hinge, and what was in it
     { hz: 1450, decay: 0.05, level: 0.8 }, { hz: 2600, q: 2, decay: 0.04, level: 0.7 }, { hz: 420, decay: 0.09, level: 0.6 },
@@ -235,6 +261,7 @@ const HEARD = {
   [`${FX.SHOT}:bottleddraught`]: 'gale',
   [`${FX.SHOT}:dustbinlid`]: 'lid',
   [`${FX.SHOT}:barndoor`]: 'sweep',
+  [`${FX.SHOT}:cart`]: 'cart',
   [`${FX.SHOT}:charge`]: null, // whoever it meets is heard
   [FX.HIT]: 'hit',
   [FX.CRIT]: 'crit',
@@ -267,10 +294,22 @@ const HEARD = {
   [FX.TOLL]: 'toll',
 };
 
-/** The name of the sound an event makes, or undefined. @param {import('../shared/contracts.js').FxEvent} event */
-export function soundFor({ type, kind, hero }) {
+/** Where a faction other than the Risen has a sound of its own: what is heard instead of theirs. */
+const INSTEAD = { warren: { archer: 'sling', hit: 'thud', kill: 'spill', register: 'kettle' } };
+
+/**
+ * The name of the sound an event makes, or undefined.
+ * @param {import('../shared/contracts.js').FxEvent} event
+ * @param {string} [faction]  whose mission it is (MissionDef.faction)
+ */
+export function soundFor(event, faction) {
+  const name = usual(event);
+  return (INSTEAD[faction] && INSTEAD[faction][name]) || name;
+}
+
+function usual({ type, kind, hero }) {
   if (type === FX.SHOT && (kind === 'clod' || kind === 'ripple')) return undefined; // the Sexton's spade and handbell: no sound of their own yet, and not a bow's
-  if (type === FX.SHOT && !hero) return 'archer'; // nobody's hero shot it, so the horde did
+  if (type === FX.SHOT && !hero && !HEARD[`${type}:${kind}`]) return 'archer'; // nobody's hero shot it, so the horde did
   const own = HEARD[`${type}:${kind}`] || HEARD[`${type}:${familyOf(kind)}`];
   return own === undefined ? HEARD[type] : own || undefined;
 }

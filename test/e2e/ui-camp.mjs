@@ -379,6 +379,7 @@ try {
       shots.push(['new-results-no-stars', 'state=new&screen=results&stars=0', size]);
       shots.push(['rich-camp-confirm', 'state=rich&screen=camp&tab=loadout', size, ['[data-action="sell-commons"]']]);
       shots.push(['rich-camp-start-over', 'state=rich&screen=camp&tab=save', size, ['[data-action="start-over"]']]);
+      shots.push(['deep-camp-missions', 'state=deep&screen=camp&tab=missions', size]);
       shots.push(['new-camp-save-warning', 'state=new&screen=camp&tab=missions&status=unreadable', size]);
       shots.push(['rich-camp-no-storage', 'state=rich&screen=camp&tab=save&status=no-storage', size]);
       for (const cls of ['hexer', 'warden']) for (const tab of ['loadout', 'talents', 'missions']) shots.push([`${cls}-camp-${tab}`, `state=rich&screen=camp&tab=${tab}&class=${cls}`, size]);
@@ -565,6 +566,24 @@ try {
       await page.close();
     });
 
+    flow('missions: the road shows one realm, with a way to the next at its end, and what opens it', async () => {
+      const page = await open('state=rich&screen=camp&tab=missions');
+      const stops = () => page.locator('[data-action="pick-mission"]').evaluateAll((all) => all.map((el) => el.dataset.mission.replace(/-\d+$/, '')));
+      assert.deepEqual(await stops(), Array(5).fill('barrowfields'));
+      await page.click('[data-action="pick-realm"][data-realm="deepwarren"]');
+      assert.deepEqual(await stops(), Array(5).fill('deepwarren'));
+      assert.match(await page.locator('.bb-mission').textContent(), /Deepwarren.*Mind Your Head.*close the tunnels.*Opens with the clapper from the Barrowfields/s);
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.mission), 'deepwarren-1', 'the keyboard goes along');
+      await press(page, '[data-action="start-mission"]');
+      assert.deepEqual((await hostOf(page)).calls, []);
+      await page.click('[data-action="pick-realm"][data-realm="barrowfields"]');
+      assert.equal(await page.locator('[data-action="start-mission"]').getAttribute('data-mission'), 'barrowfields-2', 'back where the road is open');
+      await page.close();
+      const deep = await open('state=deep&screen=camp&tab=missions');
+      assert.equal(await deep.locator('[data-action="start-mission"]').getAttribute('data-mission'), 'deepwarren-2', 'with the clapper in hand the camp opens on the second realm');
+      await deep.close();
+    });
+
     flow('missions: the card says what each star takes, and what the score is made of', async () => {
       const page = await open('state=rich&screen=camp&tab=missions');
       for (const [id, goals] of [['barrowfields-1', '500, 1,000 and 1,600'], ['barrowfields-4', '1,400, 2,800 and 4,200']]) {
@@ -577,14 +596,14 @@ try {
     });
 
     flow('missions: on a phone held sideways every mission and the start button are on screen at once', async () => {
-      for (const size of [[844, 340], [750, 340], [667, 300]]) {
-        const page = await open('state=rich&screen=camp&tab=missions', size);
+      for (const [state, size] of [['rich', [844, 340]], ['rich', [750, 340]], ['rich', [667, 300]], ['deep', [844, 340]], ['deep', [667, 300]]]) {
+        const page = await open(`state=${state}&screen=camp&tab=missions`, size);
         const seen = await page.evaluate(() => [...document.querySelectorAll('.bb-stop, [data-action="start-mission"], .bb-mission-intro')].map((el) => {
           const r = el.getBoundingClientRect();
           return { what: el.textContent, fits: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, h: r.height, words: el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1 };
         }));
-        for (const { what, fits, h, words } of seen) assert.ok(fits && words && h >= 30, `${size.join('x')}: ${what} fits (${h} px high)`);
-        await page.screenshot({ path: resolve(outDir, `phone-missions-${size.join('x')}.png`) });
+        for (const { what, fits, h, words } of seen) assert.ok(fits && words && h >= 30, `${state} ${size.join('x')}: ${what} fits (${h} px high)`);
+        await page.screenshot({ path: resolve(outDir, `phone-missions-${state}-${size.join('x')}.png`) });
         await page.close();
       }
     });
@@ -964,9 +983,11 @@ try {
       const page = await open('state=new&screen=results&mission=barrowfields-5&stars=2');
       assert.equal(await page.locator('.bb-chest-card').count(), 3, 'two stars, and the boss');
       assert.match(await page.locator('.bb-chest-card').first().textContent(), /Epic/i);
-      assert.match(await page.locator('[data-clapper]').textContent(), /clapper is yours/);
+      assert.match(await page.locator('[data-clapper]').textContent(), /clapper is yours\. It opens Deepwarren/);
       await page.click('[data-action="back-to-camp"]');
       await page.click('[data-tab="missions"]');
+      assert.equal(await page.locator('[data-action="start-mission"]').getAttribute('data-mission'), 'deepwarren-1', 'and the camp looks to the next realm');
+      await page.click('[data-action="pick-realm"][data-realm="barrowfields"]');
       await page.click('[data-action="pick-mission"][data-mission="barrowfields-5"]');
       assert.match(await page.locator('.bb-mission').textContent(), /You have its clapper/);
       assert.equal(await page.evaluate(async () => { const { firstBell } = await import('/src/game/unlocks.js'); return firstBell(window.__host.save, 'barrowfields-5'); }), false);

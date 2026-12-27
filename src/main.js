@@ -176,7 +176,7 @@ function frame(now) {
     }
     const t1 = performance.now();
     if (run.view) renderer.draw(run.view, frozen ? 0 : frameDt);
-    if (run.view) sound.react(run.view.events, (x) => ((x - renderer.camera.x) / SEEN_W) * 2 - 1);
+    if (run.view) sound.react(run.view.events, (x) => ((x - renderer.camera.x) / SEEN_W) * 2 - 1, run.view.mission.faction);
     const t2 = performance.now();
     touch.update(run.view, !frozen && touchMode.on);
     push(perf.step, t1 - t0);

@@ -23,7 +23,7 @@ test('warren: weak to frost and blight, resists radiant, and has a name for ever
     if (type === ENEMY.PILE || type === ENEMY.SEXTON) continue;
     assert.ok(folk.skins[type].length > 3 && folk.skins[type] !== risen.skins[type], type);
   }
-  assert.notEqual(folk.spawner, risen.spawner);
+  assert.notEqual(folk.spawners, risen.spawners);
   assert.notEqual(folk.shot, risen.shot);
 });
 

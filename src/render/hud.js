@@ -8,6 +8,7 @@
 
 import { BLESSING, FX, MISSION_STATE, PICKUP, VIEW_W } from '../shared/contracts.js';
 import { CLASSES } from '../data/classes.js';
+import { FACTIONS } from '../data/enemies.js';
 import { glow } from './art/paint.js';
 import { rgba } from './art/color.js';
 import { BLOOD, BODY, CREAM, GILT, GREEN, HEAD, INK, SHOUT, banner as paintBanner, bell, blankTag, capsule, crown, halo, heart, live, liveBar, put, sign, stud } from './art/ui.js';
@@ -43,17 +44,23 @@ const GATE_LINES = table({
   graves: ['The gate gives up.', 'Every grave closed. Nobody left to hold it shut.'],
   holdout: ['The gate gives up.', 'You are still here. It did not expect that.'],
   slay: ['The gate gives up.', 'Its champion is down. It has reconsidered.'],
+  tunnels: ['The gate gives up.', 'Every tunnel closed. They will dig another. They always do.'],
 });
 /** The same in a tower, where the way on is up. The last champion there keeps no gate, only a bell. */
 const HATCH_LINES = table({
   graves: ['The hatch gives up.', 'Every grave closed. Mind your head.'],
   holdout: ['The hatch gives up.', 'It was only ever stuck.'],
   slay: ['The hatch gives up.', 'One fewer on the stairs.'],
-  boss: ['That is the Sexton seen to.', 'Now the bell. It has had a good run.'],
+  tunnels: ['The hatch gives up.', 'Every tunnel closed. Mind your head.'],
+  sexton: ['That is the Sexton seen to.', 'Now the bell. It has had a good run.'],
+  pitboss: ['That is the Pit Boss clocked off.', 'Now the bell. The shift ends when you say so.'],
 });
+/** What this mission's horde comes out of: 'graves', 'tunnels'. */
+const holesOf = (mission) => (FACTIONS[mission && mission.faction] || FACTIONS.risen).spawners;
 /** What is said when a boss has lost a third of his health, and then another. */
 const BOSS_LINES = table({
   sexton: [['He rings for help.', 'Two graves open. He dug them himself, he is quite proud of them.'], ['He rings again.', 'Two more. He has run out of patience, not graves.']],
+  pitboss: [['He blows the whistle.', 'Two tunnels open, and all of it is overtime.'], ['He blows it again.', 'Two more. Nobody down here has ever seen the end of a shift.']],
 });
 /** What held the gate that has just opened. The objective may already be the next encounter's, so the gate's place says which it was. */
 function lockOf(ev, view) {
@@ -92,9 +99,15 @@ const FIRSTS = table({
   chest: ['Finders keepers.', 'The owner is past minding.'],
 });
 /** The first good word of a mission, by faction: who it is that looks after the others, and that he should not be let. */
-const CHEER_LINES = table({ risen: ['The clerk is reading out names.', 'Whoever he calls gets up and hurries. Start with him.'] });
+const CHEER_LINES = table({
+  risen: ['The clerk is reading out names.', 'Whoever he calls gets up and hurries. Start with him.'],
+  warren: ['The tea has come round.', 'Whoever gets a cup gets better, and gets a move on. Start with the urn.'],
+});
 /** A boss is introduced in his own words. */
-const ARRIVAL_LINES = table({ sexton: ['The Sexton is in.', 'He would like to know who is responsible for the noise.'] });
+const ARRIVAL_LINES = table({
+  sexton: ['The Sexton is in.', 'He would like to know who is responsible for the noise.'],
+  pitboss: ['The Pit Boss is on site.', 'You are late, you have no hat, and he is docking you for both.'],
+});
 
 function clock(seconds) {
   const s = Math.max(0, Math.ceil(num(seconds)));
@@ -207,8 +220,9 @@ export function createHud() {
     else if (ev.type === FX.GATE_OPEN) {
       const zone = view.mission && list(view.mission.zones)[ev.zone];
       const lock = lockOf(ev, view);
-      if (!zone || zone.floor === undefined) show('gate', GATE_LINES[lock] || GATE_LINES.graves);
-      else if (lock !== 'bell') show('gate', HATCH_LINES[zone.hatch === undefined ? 'boss' : lock]);
+      const how = lock === 'graves' ? holesOf(view.mission) : lock;
+      if (!zone || zone.floor === undefined) show('gate', GATE_LINES[how] || GATE_LINES.graves);
+      else if (lock !== 'bell') show('gate', HATCH_LINES[zone.hatch === undefined ? zone.lock.enemy : how]);
     }
     else if (ev.type === FX.SHRINE) { if (SHRINE_LINES[ev.kind]) show('shrine', SHRINE_LINES[ev.kind]); }
     else if (ev.type === FX.CHEER) first('cheer', CHEER_LINES[view.mission && view.mission.faction]);
@@ -400,7 +414,7 @@ export function createHud() {
       text = here ? `Bring down ${championName(mission, o)}` : 'Something big is coming';
     } else {
       const total = Math.max(0, num(o.spawnersTotal) | 0);
-      text = `Graves closed: ${clamp(total - (num(o.spawnersLeft) | 0), 0, total)} of ${total}`;
+      text = `${capital(holesOf(mission))} closed: ${clamp(total - (num(o.spawnersLeft) | 0), 0, total)} of ${total}`;
     }
     if (text !== lastObjective) { if (lastObjective && !urgent) objPop = 0.25; lastObjective = text; }
     objPop = Math.max(0, objPop - dt);

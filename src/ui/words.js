@@ -2,6 +2,7 @@
 // Item, class and talent text comes from src/data; this file holds only what the screens themselves say.
 
 import { CLASSES } from '../data/classes.js';
+import { REALMS } from '../data/missions/index.js';
 import { clock, count, sentenceList, spoken, titleCase, whole } from './format.js';
 
 export const GAME_NAME = 'Bellbreakers';
@@ -95,28 +96,34 @@ export function saveWarning(status) {
   return null;
 }
 
+/** "the Barrowfields": what a realm is called in a sentence. */
+export const realmName = (id) => (REALMS.find((realm) => realm.id === id) || { name: 'the next realm' }).name;
+/** "The Barrowfields", standing by itself. */
+export const RealmName = (id) => { const name = realmName(id); return name[0].toUpperCase() + name.slice(1); };
+
 /** Why a mission cannot be played yet: `blocker` is what game/unlocks.js says. */
 export function missionShut(blocker, missions) {
   if (blocker.reason === 'finish') return `Opens once "${missions[blocker.mission].name}" is done.`;
+  if (blocker.reason === 'clapper') return `Opens with the clapper from ${realmName(blocker.realm)}. There is a bell attached.`;
   if (blocker.reason === 'stars') return `Opens at ${blocker.need} of the realm's other ${blocker.of} stars. You have ${blocker.have}.`;
   return 'Not on any map.';
 }
 
 const LOCK_WORDS = {
-  graves: () => 'close the graves',
+  graves: (lock, faction) => `close the ${faction ? faction.spawners : 'graves'}`,
   holdout: (lock) => (lock.seconds ? `hold out for ${whole(lock.seconds)} seconds` : 'hold out'),
   slay: (lock) => (lock.name ? `bring down ${/^(the|a|an)\s/i.test(lock.name) ? lock.name : `the ${lock.name}`}` : 'bring down a champion'),
 };
 
 /** "Three encounters: close the graves, hold out for 75 seconds and bring down a champion." */
-export function encounterLine(locks, type) {
+export function encounterLine(locks, type, faction) {
   if (locks.length === 0) return '';
   if (type === 'belfry') {
     const boss = locks.filter((lock) => lock.type === 'slay').at(-1);
     return `${titleCase(spoken(locks.length - 1))} fights on the way up, the last of them with ${boss.name}. Then the bell.`;
   }
   if (type === 'vigil') return `One arena, held until dawn. The night is ${clock(locks[0].seconds)} long.`;
-  const parts = locks.map((lock) => (LOCK_WORDS[lock.type] || (() => 'get through'))(lock));
+  const parts = locks.map((lock) => (LOCK_WORDS[lock.type] || (() => 'get through'))(lock, faction));
   const n = locks.length;
   return `${titleCase(spoken(n))} ${n === 1 ? 'encounter' : 'encounters'}: ${sentenceList(parts)}.`;
 }
@@ -148,7 +155,10 @@ export function outcome(view, type) {
 
 /** The clapper of a broken bell: what it is worth, said when it is won and afterwards. */
 export const CLAPPER = Object.freeze({
-  won: 'The clapper is yours. It will open the next realm, as soon as anybody finds one.',
+  won: (realm) => {
+    const next = REALMS[REALMS.findIndex((r) => r.id === realm) + 1];
+    return next ? `The clapper is yours. It opens ${next.name}.` : 'The clapper is yours. It will open the next realm, as soon as anybody finds one.';
+  },
   held: 'You have its clapper.',
 });
 
@@ -158,19 +168,27 @@ export function levelUpLine(up) {
   return `${up.name} is level ${up.to}. Slightly harder to kill.${points}`;
 }
 
-/** What is said while a mission is being got ready. A different one each time. */
-const LOADING = [
-  'Raking the graves. Somebody has to.',
-  'Asking the dead to wait their turn.',
-  'Oiling the bell. It rings either way.',
-  'Straightening the headstones, for now.',
-];
+/** What is said while a mission is being got ready, by realm. A different one each time. */
+const LOADING = {
+  barrowfields: [
+    'Raking the graves. Somebody has to.',
+    'Asking the dead to wait their turn.',
+    'Oiling the bell. It rings either way.',
+    'Straightening the headstones, for now.',
+  ],
+  deepwarren: [
+    'Pairing the socks. There are none.',
+    'Lighting the lamps. Somebody keeps taking them.',
+    'Counting the spoons. It is worse than anybody thought.',
+    'Propping up the roof. It was fine until somebody looked at it.',
+  ],
+};
 let said = 0;
-export const loadingLine = () => LOADING[said++ % LOADING.length];
+export const loadingLine = (realm) => { const lines = LOADING[realm] || LOADING.barrowfields; return lines[said++ % lines.length]; };
 
 export const PAUSE = Object.freeze({
   title: 'Paused',
-  line: 'The dead will wait. They are good at it.',
+  line: 'They will wait. They were not doing anything else.',
   resume: 'Carry on',
   restart: 'Start again',
   restartNote: 'From the top, with nothing from this attempt.',

@@ -67,13 +67,14 @@ export function createSound(open = () => new AudioContext()) {
     /**
      * Play what a frame brought. The same frame drawn again, as while paused, is not heard again.
      * @param {(x:number) => number} [across]  where a world x is on the screen: -1 its left edge, 1 its right
+     * @param {string} [faction]  whose mission it is
      */
-    react(events, across = () => 0) {
+    react(events, across = () => 0, faction) {
       if (!events || events === seen) return;
       seen = events;
       const heard = {};
       for (const event of events) {
-        const name = soundFor(event);
+        const name = soundFor(event, faction);
         if (!name) continue;
         heard[name] = (heard[name] || 0) + 1;
         play(name, (heard[name] - 1) * 0.03, across(event.x)); // several at once land one after another, not as one louder one

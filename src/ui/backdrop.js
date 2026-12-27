@@ -8,16 +8,21 @@ import { inSlices, warmPaint } from '../render/item-icons.js';
 import { FONT, flame, tube } from '../render/art/items-parts.js';
 import { ITEM_ART } from '../render/art/items.js';
 import * as props from '../render/art/props.js';
+import { ROOF_TILE, WORKS_BELL, floorTile, gallows, glowcaps, lostThing, luggage, props as propsUp, roofTile, sockHeap } from '../render/art/cave.js';
+import { TILE } from '../render/art/ground.js';
+import { tunnelMouth } from '../render/art/tunnel.js';
 import { MAT, pattern } from '../render/art/tex.js';
 import { ellipse, fold, glow, paint, poly, rrect, spline } from '../render/art/paint.js';
 import { mix, rgb, rgba, lighten } from '../render/art/color.js';
 import { clamp, fbm, rng, smooth, vnoise } from '../render/art/rand.js';
 import { kitFor } from '../render/art/style.js';
 import { skeleton } from '../render/art/skeleton.js';
+import { paintRock } from '../render/cavern.js';
 import { bake, castShadow, makeCanvas } from '../render/sprites.js';
+import { MOB, WARREN, WARREN_ART } from '../render/warren-art.js';
 
 const TAU = Math.PI * 2;
-const { blades, headstone, kettleHelm, pit } = props;
+const { bell, blades, headstone, kettleHelm, pit } = props;
 
 // ---- sky and hills, for any hour ---------------------------------------------------------------------------------
 
@@ -416,21 +421,49 @@ function missionJobs(ctx, light) {
   ];
 }
 
-const strips = new Map(); // light -> canvas
+/** The same for Deepwarren: the caves behind it, the bell they ring the shift with, and some of the shift. */
+function deepJobs(ctx, light) {
+  const kit = kitFor(light);
+  const { K } = kit;
+  const far = 0.5; // how large the caves stand in it
+  const stand = (x, k, box, draw, foot) => () => place(ctx, K, PW / 2 + x, FLOOR, PK * k, box, 0, draw, foot);
+  const folk = (x, which, frame, left = true) => { const art = WARREN_ART[which]; const [x0, y0, x1, y1] = art.box; return stand(x, 1, left ? art.box : [-x1, y0, -x0, y1], (c) => { if (!left) c.scale(-1, 1); art.draw(c, frame, 0, kit); }, 14); };
+  const caves = [];
+  for (let li = 0; li < 3; li++) for (let i = 0; i * 640 * far < PW; i++) caves.push(() => { ctx.save(); ctx.beginPath(); ctx.rect(i * 640 * far, 0, 640 * far + 1, PH); ctx.clip(); ctx.scale(far, far); ctx.translate(0, -36); paintRock(ctx, kit, li, 63, i); ctx.restore(); });
+  /** Pieces of the ground or the roof, end to end: each fades in over the one before it (art/ground.js), so each is baked by itself. */
+  const along = (T, y, draw) => { const all = []; for (let i = 0; i * T.step * PK < PW; i++) all.push(() => place(ctx, K, i * T.step * PK, y, PK, [-T.seam, -T.up, T.step, T.down], 0, (c) => draw(c, K, i % T.kinds))); return all; };
+  const [run, climb] = [MOB.RUN, MOB.CLIMB];
+  return [
+    () => { ctx.fillStyle = mix(K.level.cave.back, K.level.cave.rock[0], 0.35); ctx.fillRect(0, 0, PW, PH); },
+    ...caves,
+    ...along(ROOF_TILE, 14, roofTile),
+    stand(-600, 1, [-64, -190, 64, 6], (c) => propsUp(c, K, 170, 3), 14), stand(620, 1, [-64, -190, 64, 6], (c) => propsUp(c, K, 160, 2), 14),
+    stand(10, 0.8, [-100, -330, 100, 8], (c) => { gallows(c, K); c.translate(WORKS_BELL[0], WORKS_BELL[1] - 34); c.scale(1.7, 1.7); bell(c, K); }, 30),
+    ...along(TILE, FLOOR, floorTile),
+    stand(400, 1, [-8, -150, 130, 6], (c) => luggage(c, K, 120, 140, 4), 0), stand(-520, 1, [-8, -100, 170, 6], (c) => luggage(c, K, 150, 90, 7), 0),
+    stand(-250, 1, [-66, -82, 66, 12], (c) => tunnelMouth(c, K, 0, 'OUT'), 20), stand(230, 1, [-66, -82, 66, 12], (c) => tunnelMouth(c, K, 0, 'STAFF'), 20),
+    stand(150, 1, [-44, -86, 44, 6], (c) => glowcaps(c, K, 1), 8), stand(-370, 1, [-44, -86, 44, 6], (c) => glowcaps(c, K, 2), 8), stand(-135, 1, [-40, -122, 40, 6], (c) => lostThing(c, K, 0), 10), stand(330, 1, [-40, -122, 40, 6], (c) => lostThing(c, K, 2), 8), stand(760, 1, [-80, -80, 80, 6], (c) => sockHeap(c, K, 60, 3), 10),
+    folk(-60, WARREN.MOB[0], run + 1), folk(-185, WARREN.TEA, 2), folk(85, WARREN.MOB[1], run + 5, false), folk(180, WARREN.TALLY, 3, false), folk(290, WARREN.MOB[2], run + 3, false), folk(-320, WARREN.SLINGER, 4), folk(-440, WARREN.BOILER, 2), folk(560, WARREN.MOB[3], run + 6, false), folk(-760, WARREN.MOB[1], run + 2), folk(860, WARREN.MOVER, 2), folk(-980, WARREN.MOB[3], run + 4),
+    () => place(ctx, K, PW / 2 + 400 * 1 - 10, FLOOR - 52, PK, WARREN_ART[WARREN.MOB[3]].box, 0, (c) => WARREN_ART[WARREN.MOB[3]].draw(c, climb, 0, kit)),
+  ];
+}
+
+const strips = new Map(); // light -> canvas: no two realms share one
 
 /**
- * A mission's picture: its realm as a wide panorama centred on the bell tower, at the mission's own hour. However
- * wide the frame is, the tower stays in the middle and more of the field shows on either side.
- * @param {{theme?:string, light?:string}} [decor]  MissionDef.decor; only the Barrowfields exist so far
+ * A mission's picture: its realm as a wide panorama centred on a bell, at the mission's own hour. However wide the frame
+ * is, the bell stays in the middle and more of the realm shows on either side.
+ * @param {{theme?:string, light?:string}} [decor]  MissionDef.decor
  */
 export function missionPicture({ theme = 'barrowfields', light } = {}) {
   const { name } = kitFor(light);
+  const jobs = theme === 'warren' || theme === 'shaft' ? deepJobs : missionJobs;
   let strip = strips.get(name);
   if (!strip) {
     const S = clamp(window.devicePixelRatio || 1, 1, 1.5);
     strip = h('canvas', { width: PW * S, height: PH * S });
     strips.set(name, strip);
-    paintInto(strip, S, (ctx) => missionJobs(ctx, name));
+    paintInto(strip, S, (ctx) => jobs(ctx, name));
   }
   return h('div', { class: 'bb-scene', 'data-theme': theme, 'aria-hidden': 'true' }, strip);
 }

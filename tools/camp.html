@@ -7,8 +7,9 @@
 <!--
   The camp screens (src/ui) on their own, with a stub host and a seeded save. No simulation runs here.
 
-    ?state=new|rich|full        the save: a fresh one; a level 9 Fletcher and a level 4 Reaver with about forty items;
-                                a stash with 80 loose items (default: rich)
+    ?state=new|rich|full|deep   the save: a fresh one; a level 9 Fletcher and a level 4 Reaver with about forty items;
+                                a stash with 80 loose items; the rich one with the Barrowfields behind it and one
+                                mission of Deepwarren done (default: rich)
     &screen=title|camp|results|pause|loading|icons   which screen opens (default: camp); icons is the sheet of every picture
     &tab=missions|loadout|talents|merchant|save   which camp tab
     &outcome=complete|failed    results: how the mission ended (default: complete)
@@ -60,7 +61,7 @@ import { createUi } from '../src/ui/ui.js';
 
 const params = new URLSearchParams(location.search);
 const pick = (name, allowed, fallback) => (allowed.includes(params.get(name)) ? params.get(name) : fallback);
-const stateName = pick('state', ['new', 'rich', 'full'], 'rich');
+const stateName = pick('state', ['new', 'rich', 'full', 'deep'], 'rich');
 const screen = pick('screen', ['title', 'camp', 'results', 'pause', 'loading', 'icons'], 'camp');
 const tab = pick('tab', ['missions', 'loadout', 'talents', 'merchant', 'save'], undefined);
 const outcome = pick('outcome', ['complete', 'failed'], 'complete');
@@ -140,6 +141,12 @@ function seedRich() {
   save = dress(save, ['helm', 'armor', 'boots', 'trinket', 'trinket']);
   const fletcher = TALENT_TREES.fletcher;
   save = learn(save, [fletcher[0].talents[0].id, fletcher[0].talents[0].id, fletcher[0].talents[1].id, fletcher[1].talents[0].id, fletcher[1].talents[0].id, fletcher[1].talents[0].id, fletcher[1].talents[1].id]);
+  return save;
+}
+
+function seedDeep() {
+  let save = seedRich();
+  for (const missionId of MISSION_ORDER.slice(1, 6)) save = must(applyMissionResult(save, mission({ missionId, xp: 2400, stars: 2 }), []), missionId);
   return save;
 }
 
@@ -249,7 +256,7 @@ async function paintGame() {
 async function start() {
   if (screen === 'icons') { await showIcons(); return; }
 
-  let save = { new: seedNew, rich: seedRich, full: seedFull }[stateName]();
+  let save = { new: seedNew, rich: seedRich, full: seedFull, deep: seedDeep }[stateName]();
   if (CLASSES[params.get('class')]) save = { ...save, activeClass: params.get('class') };
   if (params.get('cap') === '1') {
     save = must(applyMissionResult(save, mission({ xp: xpFor(LEVEL_CAP) + 5000, gold: 90000, score: 5050, stars: 3 }), []), 'reaching the level cap');

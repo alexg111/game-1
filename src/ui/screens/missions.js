@@ -1,4 +1,5 @@
-// Missions: the road through the realm with a stop for each mission, the card of the one picked, and who is going.
+// Missions: the road through one realm with a stop for each mission and a way on to the next realm, the card of the mission
+// picked, and who is going.
 
 import * as enemies from '../../data/enemies.js';
 import { CLASSES } from '../../data/classes.js';
@@ -9,13 +10,13 @@ import { findItem } from '../../game/stash.js';
 import { computeHeroStats } from '../../game/stats.js';
 import { clappers, missionBlocker } from '../../game/unlocks.js';
 import { missionPicture } from '../backdrop.js';
-import { h, fill } from '../dom.js';
+import { h, fill, focusFirst } from '../dom.js';
 import { count, sentenceList, titleCase, whole } from '../format.js';
 import { icon } from '../icons.js';
 import { missionLocks, sheetSections } from '../model.js';
 import { portrait } from '../portrait.js';
 import { button, stars } from '../widgets.js';
-import { CLAPPER, className, encounterLine, factionLine, missionShut } from '../words.js';
+import { CLAPPER, className, encounterLine, factionLine, missionShut, RealmName } from '../words.js';
 
 export function missionsTab(camp) {
   const { host, ctx } = camp;
@@ -53,6 +54,19 @@ export function missionsTab(camp) {
       locked ? h('span', { class: 'bb-stop-sub', text: 'Not yet' }) : stars(record ? record.stars : 0)));
   }
 
+  /** At either end of the road: the way to the realm before or after, whose `ids` these are. */
+  function way(save, ids, back) {
+    if (!ids) return null;
+    const { realm } = host.missions[ids[0]];
+    return h('button', {
+      type: 'button',
+      class: `bb-stop bb-way${back ? ' bb-is-back' : ''}`,
+      'data-action': 'pick-realm',
+      'data-realm': realm,
+      onClick: () => { picked = ids.filter((id) => !shut(save, id)).at(-1) || ids[0]; camp.refresh(); focusFirst(road.querySelector('[aria-pressed="true"]')); },
+    }, h('span', { class: 'bb-stop-name', text: RealmName(realm) }), icon('down'));
+  }
+
   function missionCard(save, id) {
     const mission = host.missions[id];
     const record = Object.hasOwn(save.missions, id) ? save.missions[id] : null;
@@ -61,12 +75,12 @@ export function missionsTab(camp) {
     const faction = enemies.FACTIONS ? enemies.FACTIONS[mission.faction] : null;
     const goals = Array.isArray(mission.stars) ? mission.stars.filter((n) => Number.isFinite(n)) : [];
     const facts = [
-      encounterLine(missionLocks(mission), mission.type),
+      encounterLine(missionLocks(mission), mission.type, faction),
       faction ? `Against ${faction.name}. ${factionLine(faction)}`.trim() : '',
       goals.length > 0 ? `Stars at a score of ${sentenceList(goals.map((n) => whole(n)))}. Score is the gold you pick up, less ${whole(TUNING.score.downPenalty)} each time you go down.` : '',
     ].filter(Boolean);
     return h('article', { class: 'bb-card bb-mission', 'data-mission': id },
-      h('div', { class: 'bb-kicker', text: [mission.realm ? `The ${titleCase(mission.realm)}` : '', titleCase(mission.type), `Level ${mission.level}`].filter(Boolean).join(' · ') }),
+      h('div', { class: 'bb-kicker', text: [mission.realm ? RealmName(mission.realm) : '', titleCase(mission.type), `Level ${mission.level}`].filter(Boolean).join(' · ') }),
       h('div', { class: 'bb-mission-title' }, icon('bell'), h('h2', { class: 'bb-card-title', text: mission.name })),
       h('p', { class: 'bb-mission-intro', text: mission.intro }),
       missionPicture(mission.decor),
@@ -118,7 +132,9 @@ export function missionsTab(camp) {
     } else {
       // where to next: the furthest mission that is open, unless one has been picked
       const current = order.includes(picked) ? picked : order.filter((id) => !shut(save, id)).at(-1);
-      fill(road, order.map((id) => stop(save, id, current)));
+      const realms = [...new Set(order.map((id) => host.missions[id].realm))].map((realm) => order.filter((id) => host.missions[id].realm === realm));
+      const at = realms.findIndex((ids) => ids.includes(current));
+      fill(road, way(save, realms[at - 1], true), realms[at].map((id) => stop(save, id, current)), way(save, realms[at + 1], false));
       fill(list, missionCard(save, current));
     }
     drawGoing(save);

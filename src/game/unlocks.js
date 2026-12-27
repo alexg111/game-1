@@ -1,7 +1,7 @@
 // Which missions a save may play. Missions open in order, each when the one before it has been finished, and a mission
-// with `needsStars` (a realm's Belfry) also wants that many stars from the other missions of its realm. The first mission of a
-// realm wants the clapper of the bell of the realm before it. Nothing here is
-// stored: it all follows from the missions a save has finished, so an old save needs no new fields.
+// with `needsStars` (a realm's Belfry) also wants that many stars from the other missions of its realm. The first mission
+// of a realm wants the clapper of the bell of the realm before it. Nothing here is stored: it all follows from the missions
+// a save has finished, so an old save needs no new fields.
 
 import { MISSIONS, MISSION_ORDER } from '../data/missions/index.js';
 

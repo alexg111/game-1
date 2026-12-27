@@ -94,9 +94,11 @@ async function measure({ classId, sound }) {
     jump: { type: FX.JUMP }, dodge: { type: FX.DODGE, kind: 'dash' }, shove: { type: FX.SHOVE }, coin: { type: FX.PICKUP, kind: 'gold' },
     pocket: { type: FX.PICKUP, kind: 'item' }, treasure: { type: FX.TREASURE }, snatch: { type: FX.SNATCH }, register: { type: FX.CHEER },
     chest: { type: FX.CHEST }, blessing: { type: FX.SHRINE, kind: 'gale' }, hurt: { type: FX.HERO_HURT }, toll: { type: FX.TOLL },
+    cart: { type: FX.SHOT, kind: 'cart' }, sling: { type: FX.SHOT, kind: 'doorknob' }, thud: { type: FX.HIT, kind: 'rusher' }, spill: { type: FX.KILL, kind: 'rusher' }, kettle: { type: FX.CHEER },
   };
+  const WARREN = ['sling', 'thud', 'spill', 'kettle']; // what the second faction has instead of the first's
   const out = {};
-  for (const name of Object.keys(SOUNDS)) out[name] = await record(6, (player, tick) => { for (let i = 0; i < 60; i++) tick(); player.react([heard[name]]); }); // (the limiter needs a moment to settle)
+  for (const name of Object.keys(SOUNDS)) out[name] = await record(6, (player, tick) => { for (let i = 0; i < 60; i++) tick(); player.react([heard[name]], undefined, WARREN.includes(name) ? 'warren' : 'risen'); }); // (the limiter needs a moment to settle)
   const everything = Object.values(heard).flatMap((event) => [event, event, event]);
   out.crush = await record(62, (player, tick) => { for (let i = 1; i < 60 * 60; i++) { tick(); if (i % 90 === 0) player.react([...everything]); } }); // each time a little different
   out.archer.far = await record(6, (player, tick) => { for (let i = 0; i < 60; i++) tick(); player.react([heard.archer], () => -3); });

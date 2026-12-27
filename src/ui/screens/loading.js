@@ -15,7 +15,7 @@ export function mountLoading(ctx, { mission }) {
     h('div', { class: 'bb-card bb-loading-card', role: 'status' },
       icon('bell'),
       h('h1', { class: 'bb-card-title', text: name }),
-      h('p', { class: 'bb-loading-line', text: loadingLine() }),
+      h('p', { class: 'bb-loading-line', text: loadingLine(mission && mission.realm) }),
       gauge));
   return {
     el,
