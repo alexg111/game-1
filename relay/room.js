@@ -8,6 +8,8 @@
 // letters) in front. The relay itself says one thing, whenever any of it changes, and it is always the whole of it:
 //   {"all": [ids in the room], "in": [ids in the run, longest in it first], "run": what they are out on, "host": id}
 
+/** Where a room is called: its code, and who is calling. */
+export const PATH = /^\/room\/([A-Z]{5})\/([a-z0-9]{8})$/;
 export const SEATS = 4;
 export const QUIET_MS = 2000; // in a run everybody speaks fifteen times a second: after this long somebody's phone has gone to sleep
 export const MAX_TEXT = 65536;
@@ -47,11 +49,15 @@ export function createRoom() {
     tell(); // also to whoever has just set off on a run of their own while there is one already
   }
 
+  /** Is there a seat for this one: their own, or a free one? */
+  const hasSeat = (id) => members.has(id) || members.size < SEATS;
+
   return {
+    hasSeat,
     /** Somebody comes in, or comes back. @returns {boolean} false when the room is full */
     enter(id, socket, now) {
       const before = members.get(id);
-      if (!before && members.size >= SEATS) return false;
+      if (!hasSeat(id)) return false;
       members.set(id, { socket, heard: now, credit: BURST });
       if (before) before.socket.close(4000, 'on another line');
       tell();
