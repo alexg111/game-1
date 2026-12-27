@@ -73,7 +73,7 @@ export function hudOf(more, objective) {
 function viewOf(frame, mission, parts) {
   return {
     t: frame * DT, me: 'h1', mission, heroes: [], enemies: [], spawners: [], gates: [], shots: [], projectiles: [], pickups: [],
-    areas: [], chests: [], shrines: [], events: [], hud: hudOf(), ...parts,
+    areas: [], traps: [], chests: [], shrines: [], events: [], hud: hudOf(), ...parts,
   };
 }
 

@@ -15,6 +15,7 @@ import { setState, stepEnemy } from './enemy-ai.js';
 import { createDirector, stepDirector } from './director.js';
 import { createZoneStates, stepLocks, writeObjective } from './locks.js';
 import { addBarb, addBlightStack, addChill, applyStatus, elementalDamage, freshStatuses, spreadFire, toughnessOf } from './statuses.js';
+import { createTraps, hitTrap, setOffTrap, stepTraps, trapsSeen } from './traps.js';
 import { leech, makeElite, onEliteDeath, rollElite, stepHazards } from './elites.js';
 
 const T = TUNING;
@@ -42,6 +43,7 @@ const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']
  * @property {Object[]} hazards     lingering hostile areas: {id, x, y, r, ttl, damage, element}
  * @property {Object[]} cheers      rolling list: {seq, x, y, r}: a support has seen to whoever was near
  * @property {Object[]} escapes     rolling list: {seq, enemyId, x, y}: a thief that is gone, and not dead
+ * @property {Object[]} traps       {id, kind, x, y, vx, hp (0..1), state}: barrels and loads not yet set off
  * @property {{id:number, x:number, y:number, gives:string, left:number|null}[]} shrines  left: null until it is used, then the seconds left of its blessing
  */
 
@@ -92,9 +94,11 @@ function spawn(H, type, x, y, opts = {}) {
   return e;
 }
 
-/** A burster's blast: an explosion entry for the hero sides, and damage to the enemies around it. */
-function burst(H, x, y, def, killerId) {
-  H.explosions.push({ x, y, r: def.blastRadius, damage: def.blastHero * H.damageScale, kind: ENEMY.BURSTER, element: null }, H.t);
+/** A burster's blast, or a trap's: an explosion entry for the hero sides, damage to the enemies around it, and whatever traps are near go too. */
+function burst(H, x, y, def, killerId, kind = ENEMY.BURSTER) {
+  H.explosions.push({ x, y, r: def.blastRadius, damage: def.blastHero * H.damageScale, kind, element: null }, H.t);
+  for (const p of H.traps) if (circleHitsFeetBox(x, y, def.blastRadius, p.x, p.y, p.w, p.h)) setOffTrap(p, killerId);
+  if (def.blastGrave) for (const s of H.spawners) if (!s.bell && circleHitsFeetBox(x, y, def.blastRadius, s.x, s.y, SPAWNER.w, SPAWNER.h)) hurtSpawner(H, s, def.blastGrave * H.healthScale, killerId);
   const damage = def.blastEnemy * H.healthScale;
   const enemies = H.enemies;
   for (let i = 0; i < enemies.length; i++) {
@@ -205,6 +209,11 @@ function applyReport(H, report, heroId) {
   const spawner = H.spawnerById.get(report.enemyId);
   if (spawner) {
     hurtSpawner(H, spawner, report.damage + (report.barbs || 0), heroId); // a second's worth of whatever stays in a grave, at once
+    return;
+  }
+  const trap = H.traps.find((p) => p.id === report.enemyId);
+  if (trap) {
+    hitTrap(trap, report, heroId);
     return;
   }
   const e = H.byId.get(report.enemyId);
@@ -344,6 +353,7 @@ function publish(H) {
   pub.beat = d.beat;
   pub.tollIn = d.tollIn;
   pub.zone = H.zone;
+  pub.traps = trapsSeen(H);
   writeObjective(H, pub.objective);
   for (const s of H.spawners) {
     const n = s.net;
@@ -435,6 +445,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
     cheers: createRollingList(T.link.rollWindow),
     escapes: createRollingList(T.link.rollWindow),
     shrines: [],
+    traps: [],
     hazards: [],
     director: createDirector(),
     spawning: true,
@@ -479,6 +490,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
       leaveCount(H, e);
       H.escapes.push({ enemyId: e.id, x: e.x, y: e.y }, H.t);
     },
+    blast: (x, y, def, killerId, kind) => burst(H, x, y, def, killerId, kind),
     detonate(e) {
       e.exploded = true;
       killEnemy(H, e, e.killer, 'blast');
@@ -487,6 +499,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
   };
   mission.zones.forEach((z, zone) => { for (const at of z.spawners) if (!at.phase) addSpawner(H, zone, at); });
   H.shrines = (mission.shrines || []).map(({ x, y, gives }, i) => ({ id: H.nextId++, x, y, gives: gives || GIFTS[hash32(seed, 'shrine', i) % GIFTS.length], left: null }));
+  H.traps = createTraps(H);
   H.pub = {
     t: 0, state: H.state, time: 0, beat: BEAT.BUILD, tollIn: null, zone: 0,
     objective: { lock: 'graves', timeLeft: null, target: null, targetHp: null },
@@ -501,6 +514,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
     cheers: H.cheers.list,
     escapes: H.escapes.list,
     shrines: H.shrines,
+    traps: [],
   };
 
   function step(dt) {
@@ -512,6 +526,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
       stepDirector(H);
       const enemies = H.enemies;
       for (let i = 0; i < enemies.length; i++) if (!enemies[i].dead) stepEnemy(H, enemies[i]);
+      stepTraps(H);
       if (H.hazards.length > 0) stepHazards(H);
       for (const s of H.shrines) if (s.left > 0) s.left = Math.max(0, s.left - dt);
       if (H.storey) forgetBelow(H);

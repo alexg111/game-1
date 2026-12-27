@@ -62,6 +62,7 @@ export function createThumbAim() {
       if (!best || cost < best.cost) best = { id, x: upClose(weapon) ? x : x + vx * Math.min(0.5, d / weapon.speed), y, cost };
     };
     for (const e of view.enemies) if (e.type !== ENEMY.PILE) consider(e.id, e.x, e.y - (bodyHeight(e.type, e.state) * e.scale) / 2, e.vx);
+    if (drag !== null) for (const p of view.traps) consider(`trap${p.id}`, p.x, p.y - TUNING.traps[p.kind].h / 2, 0); // only for whoever means it
     for (const s of view.spawners) if (!s.dead) consider(`grave${s.id}`, s.x, s.y - SPAWNER.h / 2, 0);
 
     current = best ? best.id : null;

@@ -94,7 +94,7 @@ function startDodge(ctx, input) {
   emit(ctx, FX.DODGE, from, h.y, { kind, hero: ctx.heroId });
 }
 
-/** @param {string} [kind] for the event: 'updraft', or nothing for an ordinary jump */
+/** @param {string} [kind] for the event: 'updraft', 'bed', or nothing for an ordinary jump */
 function jump(ctx, speed, kind) {
   const h = ctx.hero;
   h.vy = -speed;
@@ -218,7 +218,9 @@ export function stepBody(ctx, input) {
       h.onGround = false;
     } else if (h.coyoteT > 0) {
       h.coyoteT = 0;
-      jump(ctx, stats.jumpSpeed);
+      const bed = (ctx.mission.beds || []).some((b) => Math.abs(b.x - h.x) <= T.bed.half && Math.abs(b.y - h.y) < 3);
+      jump(ctx, stats.jumpSpeed * (bed ? T.bed.speedMult : 1), bed ? 'bed' : undefined);
+      if (bed) h.cutOk = false; // a tap goes all the way up
     } else if (h.airJumpsLeft > 0 && !h.onGround) {
       h.airJumpsLeft -= 1;
       jump(ctx, stats.jumpSpeed * T.hero.airJumpMult);

@@ -337,6 +337,9 @@ export const NO_PERKS = Object.freeze({
  * @property {{x:number,y:number,w:number,h:number,oneWay:boolean}[]} platforms  (x, y) is the top-left corner
  * @property {{x:number, w:number, y0:number, y1:number, oneWay:boolean}[]} [ramps]  slopes from (x, y0) to (x + w, y1). A bank (oneWay false) is solid down to the ground; a plank only holds feet, like a ledge
  * @property {{x0:number, x1:number, spawners:{x:number, y:number, phase?:number, bell?:boolean}[], mix:Object<string,number>, tollSize:number, build?:number, breather?:number, lock?:ZoneLock, phases?:ZonePhase[], floor?:number, hatch?:number}[]} zones  a gate stands at each zone's x1 until the zone's lock is met. In a tower every zone has a `floor`, the y of the ledge it is fought on, and in place of the gate a ceiling at `hatch`, the y of the floor above, which is shut until the lock is met; two zones on one floor have no hatch between them. A spawner with a phase opens when the zone reaches it. build and breather: seconds, in place of the usual beats
+ * @property {{x:number, y:number}[]} [barrels]  a few hits light one, a shove rolls it, and it bursts among the horde. (x, y) is the middle of its foot
+ * @property {{x:number, y:number}[]} [loads]  something heavy on a rope, that a hit brings down. (x, y) is the middle of its underside
+ * @property {{x:number, y:number}[]} [beds]  a jump from one goes about twice as high. (x, y) is the middle of its foot
  * @property {{x:number, y:number}[]} [chests]  locked; each hero opens each of them for themselves, with a key. (x, y) is the middle of its foot
  * @property {{x:number, y:number, gives?:string}[]} [shrines]  each blesses every hero once, for TUNING.shrine.time seconds. `gives` is a BLESSING; left out, the mission's seed decides
  * @property {{x:number}} start
@@ -372,6 +375,7 @@ export const NO_PERKS = Object.freeze({
  * @property {EnemyView[]} enemies
  * @property {SpawnerView[]} spawners
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
+ * @property {{id:number, kind:'barrel'|'load', x:number, y:number, vx:number, hp:number, state:'still'|'roll'|'fuse'|'hang'|'fall', flash:number}[]} traps  those not yet set off; hp 0..1, (x, y) as in the mission
  * @property {{id:number, kind:string, x:number, y:number, vx:number, vy:number, deflected:boolean}[]} shots  hostile projectiles; kind names the look (a faction's own, 'bonearrow' or 'doorknob'; the Sexton's 'clod' and 'ripple'; the Pit Boss's 'cart')
  * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), the ability id ('volley', 'cataclysm'), 'wave' for the shockwave perk, 'glowworm' for what a planted jar shoots, or 'orbitgold' for the coins of the orbitGold power
  * @property {{id:number, kind:string, x:number, y:number, amount:number, rarity:number, ttl:number}[]} pickups  this hero's own pickups; (x, y) is the centre of a 12 px box, so 6 px above what it rests on
@@ -455,7 +459,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} x
  * @property {number} y
  * @property {number} [value]   damage, heal or gold amount (for escape, what it got away with); for the pickup of an item and for treasure, its rarity
- * @property {string} [kind]    enemy type, pickup kind, weapon id, ability id or BLESSING; for a dodge or a jump, the move (HeroStats.groundMove, airMove)
+ * @property {string} [kind]    enemy type, pickup kind, weapon id, ability id or BLESSING; for a dodge or a jump, the move (HeroStats.groundMove, airMove), or 'bed'; for an explosion, what burst
  * @property {string|null} [element]
  * @property {number} [r]       radius for explosions and for how far a support is heard; for 'heavy', how far the weapon reaches (a bolt's length, otherwise its blast radius)
  * @property {number} [arc]     for the shot of a weapon that swings: how wide it went, in degrees; `r` is then how far it reached. 0 for a beam, which got as far as `r`

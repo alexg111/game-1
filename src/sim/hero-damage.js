@@ -15,7 +15,7 @@ export const blowOf = (stats) => (stats.blow === undefined ? stats.primary.damag
 /**
  * @typedef {Object} DamageReport  one entry of HeroState.reports
  * @property {number} seq
- * @property {number} enemyId        an enemy or a spawner
+ * @property {number} enemyId        an enemy, a spawner or a trap
  * @property {number} damage
  * @property {string|null} element
  * @property {number} elementPower
@@ -119,7 +119,7 @@ export function reportStruck(ctx, enemyId) {
 }
 
 /**
- * Call fn(target) for every enemy and live spawner this hero sees inside a circle.
+ * Call fn(target) for every enemy, live spawner and trap this hero sees inside a circle.
  */
 export function eachTargetInCircle(ctx, x, y, r, fn) {
   const enemies = ctx.seen.enemies;
@@ -127,15 +127,15 @@ export function eachTargetInCircle(ctx, x, y, r, fn) {
     const e = enemies[i];
     if (circleHitsFeetBox(x, y, r, e.x, e.y, e.w, e.h)) fn(e);
   }
-  const spawners = ctx.seen.spawners;
-  for (let i = 0; i < spawners.length; i++) {
-    const s = spawners[i];
+  const { standing } = ctx.seen;
+  for (let i = 0; i < standing.length; i++) {
+    const s = standing[i];
     if (!s.dead && circleHitsFeetBox(x, y, r, s.x, s.y, s.w, s.h)) fn(s);
   }
 }
 
 /**
- * Call fn(target, distance) for every enemy and live spawner this hero sees within `reach` of (x, y) and `half` radians of
+ * Call fn(target, distance) for every enemy, live spawner and trap this hero sees within `reach` of (x, y) and `half` radians of
  * `aim` to either side. Whoever is within `near` px counts whichever side they are on.
  */
 export function eachTargetInCone(ctx, x, y, aim, half, reach, near, fn) {
@@ -149,7 +149,7 @@ export function eachTargetInCone(ctx, x, y, aim, half, reach, near, fn) {
     fn(e, d);
   };
   for (const e of ctx.seen.enemies) visit(e);
-  for (const s of ctx.seen.spawners) if (!s.dead) visit(s);
+  for (const s of ctx.seen.standing) if (!s.dead) visit(s);
 }
 
 /**

@@ -33,8 +33,18 @@ export const TUNING = Object.freeze({
   stomp: Object.freeze({ damageMult: 2.5, bounce: 0.85, pin: 0.5, immune: 0.2 }), // bounce: a share of a jump
   glide: Object.freeze({ fallSpeed: 110 }),
   hover: Object.freeze({ time: 1.6 }), // in all, until the ground is touched again
+  bed: Object.freeze({ speedMult: 1.45, half: 46 }), // a jump from this near the middle of one starts this much faster, which is about twice as high
   updraft: Object.freeze({ speedMult: 1.25, rest: 4, radius: 150, knockback: 420 }),
   dive: Object.freeze({ speedX: 620, speedY: 900, time: 0.8, radius: 95, damageMult: 1.5, knockback: 320 }),
+
+  // Barrels and hanging loads (sim/traps.js). Health and what a blast does are level-1 numbers, scaled like an enemy's health
+  traps: Object.freeze({
+    barrel: Object.freeze({
+      w: 38, h: 48, health: 30, fuse: 0.4, blastRadius: 150, blastHero: 0, blastEnemy: 45, blastGrave: 100,
+      push: 320, friction: 90, downhill: 1100, // px/s a shove gives it; px/s^2 it loses on the level, and gains on a slope as steep as it is long
+    }),
+    load: Object.freeze({ w: 92, h: 66, health: 8, blastRadius: 130, blastHero: 0, blastEnemy: 90, blastGrave: 160 }),
+  }),
 
   shove: Object.freeze({
     reach: 70,

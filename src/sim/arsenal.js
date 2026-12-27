@@ -55,7 +55,7 @@ export function beam(ctx, blast) {
     let end = bank < 0 ? 1 : bank;
     for (const s of [...solids, ground]) { const t = along(s.x0, s.y0, s.x1, s.y1); if (t >= 0) end = Math.min(end, t); }
     const met = [];
-    for (const e of [...ctx.seen.enemies, ...ctx.seen.spawners.filter((s) => !s.dead)]) {
+    for (const e of [...ctx.seen.enemies, ...ctx.seen.standing.filter((s) => !s.dead)]) {
       const t = along(e.x - e.w / 2 - spec.size, e.y - e.h - spec.size, e.x + e.w / 2 + spec.size, e.y + spec.size);
       if (t >= 0 && t < end) met.push([t, e]);
     }

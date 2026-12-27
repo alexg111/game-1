@@ -1,0 +1,77 @@
+// Barrels and hanging loads, on the horde side: what stands or hangs about in a mission until somebody sets it off. A few hits light a
+// barrel and a shove sends it rolling; a hit brings a load down. Either way it bursts among the horde and leaves the heroes alone.
+
+import { ENEMY } from '../shared/contracts.js';
+import { approach, feetBoxOverlap } from '../shared/math.js';
+import { TUNING } from '../data/tuning.js';
+import { SPAWNER } from '../data/enemies.js';
+import { heightOn, moveBody } from './level.js';
+
+const T = TUNING.traps;
+
+/** The traps of a mission as it starts. */
+export function createTraps(H) {
+  const make = (kind, state) => ({ x, y }) => {
+    const def = T[kind];
+    const hp = def.health * H.healthScale;
+    return {
+      id: H.nextId++, kind, def, x, y, vx: 0, vy: 0, w: def.w, h: def.h, onGround: false, onOneWay: false, hitWall: 0, dropT: 0, hp, maxHp: hp, state, t: 0, by: null, gone: false,
+      net: { id: 0, kind, x, y, vx: 0, hp: 1, state },
+    };
+  };
+  return [...(H.mission.barrels || []).map(make('barrel', 'still')), ...(H.mission.loads || []).map(make('load', 'hang'))];
+}
+
+/** What every hero side is told of them. */
+export const trapsSeen = (H) => H.traps.map((p) => Object.assign(p.net, { id: p.id, x: p.x, y: p.y, vx: p.vx, hp: Math.max(0, p.hp / p.maxHp), state: p.state }));
+
+/** Nothing can stop it now. */
+export function setOffTrap(p, by) {
+  if (p.gone || p.state === 'fuse' || p.state === 'fall') return;
+  p.hp = 0;
+  p.t = 0;
+  p.by = by || p.by;
+  p.state = p.kind === 'load' ? 'fall' : 'fuse';
+}
+
+/** A hero has hit one. */
+export function hitTrap(p, report, heroId) {
+  if (p.gone || p.state === 'fuse' || p.state === 'fall') return;
+  p.by = heroId;
+  if (report.cause === 'shove' && p.kind === 'barrel') {
+    p.vx = Math.sign(report.knockX || p.x - report.fromX) * T.barrel.push;
+    p.state = 'roll';
+    return;
+  }
+  p.hp -= report.damage + (report.barbs || 0);
+  if (p.hp <= 0) setOffTrap(p, heroId);
+}
+
+function bang(H, p) {
+  p.gone = true;
+  H.blast(p.x, p.y - p.h / 2, p.def, p.by, p.kind);
+}
+
+/** Rolling, it speeds up down a slope, and anybody in its way is somebody to burst on. */
+function meets(H, p) {
+  if (p.hitWall !== 0) return true;
+  for (const e of H.enemies) if (!e.dead && e.type !== ENEMY.PILE && feetBoxOverlap(p.x, p.y, p.w, p.h, e.x, e.y, e.w, e.h)) return true;
+  return H.spawners.some((s) => !s.dead && !s.bell && feetBoxOverlap(p.x, p.y, p.w, p.h, s.x, s.y, SPAWNER.w, SPAWNER.h));
+}
+
+export function stepTraps(H) {
+  if (H.traps.length === 0) return;
+  const { dt } = H;
+  for (const p of H.traps) {
+    if (p.state === 'still' || p.state === 'hang') continue;
+    p.t += dt;
+    const slope = H.level.ramps.find((r) => p.x >= r.x && p.x <= r.x + r.w && Math.abs(heightOn(r, p.x) - p.y) < 2);
+    if (slope) p.vx += (T.barrel.downhill * dt * (slope.y1 - slope.y0)) / slope.w;
+    else p.vx = approach(p.vx, 0, T.barrel.friction * dt);
+    p.vy = Math.min(p.vy + TUNING.gravity * dt, TUNING.hero.maxFall);
+    moveBody(H.level, p, dt);
+    if (p.state === 'fuse' ? p.t >= p.def.fuse : p.state === 'fall' ? p.onGround : meets(H, p)) bang(H, p);
+    else if (p.state === 'roll' && !slope && Math.abs(p.vx) < 1) p.state = 'still';
+  }
+  if (H.traps.some((p) => p.gone)) H.traps = H.traps.filter((p) => !p.gone);
+}

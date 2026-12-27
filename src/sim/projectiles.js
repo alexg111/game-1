@@ -79,9 +79,9 @@ function firstHit(ctx, p, x0, y0) {
     const t = segmentBoxEntry(x0, y0, x1, y1, e.x - half - r, e.y - e.h - r, e.x + half + r, e.y + r);
     if (t >= 0 && t < bestT) { bestT = t; best = e; }
   }
-  const spawners = ctx.seen.spawners;
-  for (let i = 0; i < spawners.length; i++) {
-    const s = spawners[i];
+  const { standing } = ctx.seen;
+  for (let i = 0; i < standing.length; i++) {
+    const s = standing[i];
     const half = s.w / 2;
     if (s.dead || s.x + half < lo || s.x - half > hi) continue;
     if (p.hits !== null && p.hits.includes(s.id)) continue;
@@ -396,7 +396,7 @@ function stepOne(ctx, p) {
   p.life -= dt;
   p.size += p.grow * dt;
 
-  // enemies and spawners, nearest first
+  // enemies, spawners and traps, nearest first
   for (let guard = 0; guard < 16 && !p.sentry; guard++) {
     const target = firstHit(ctx, p, x0, y0);
     if (!target) break;

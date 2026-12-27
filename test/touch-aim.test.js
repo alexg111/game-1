@@ -6,7 +6,7 @@ const BOW = { primary: { mode: 'auto', path: 'straight', speed: 1100, life: 0.8,
 const enemy = (id, x, more = {}) => ({ id, type: 'rusher', x, y: 600, vx: 0, vy: 0, facing: -1, scale: 1, shield: false, ...more });
 const view = (enemies, more = {}) => ({
   t: 0, me: 'h', heroes: [{ id: 'h', x: 1000, y: 600, facing: 1, charge: 0, down: false }],
-  enemies, spawners: [], shots: [], mission: { groundY: 600, platforms: [] }, ...more,
+  enemies, spawners: [], traps: [], shots: [], mission: { groundY: 600, platforms: [] }, ...more,
 });
 test('with no drag it shoots at the nearest enemy', () => {
   const out = createThumbAim()(view([enemy(1, 1500), enemy(2, 800)]), BOW, null, 0);
