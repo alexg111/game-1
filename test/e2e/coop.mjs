@@ -1,7 +1,7 @@
 // Browser check of playing together: whole pages, on the relay that tools/serve.js has beside the game. People first: an invitation, a
-// code typed in, setting off, going down and being got up, the menu, the host going home and coming back. Then four bots, who
-// finish a mission between them.
-// Usage: node test/e2e/coop.mjs [--port 8126] [--only people|bots]
+// code typed in, setting off, going down and being got up, the menu, the host going home and coming back. Then a beginner who goes along
+// to a harder tier, and four bots, who finish a mission between them.
+// Usage: node test/e2e/coop.mjs [--port 8126] [--only people|tiers|bots]
 // Not a node:test file on purpose, so `npm test` stays browser-free.
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -174,6 +174,48 @@ async function people() {
   check(await ann.evaluate(() => window.__bb.view.hud.secondWinds) === 2, 'two of them');
 }
 
+/** Somebody who has the Barrowfields' second tier takes a beginner there. */
+async function tiers() {
+  const [old, young] = [await newPage('old'), await newPage('young', { width: 844, height: 390, phone: true })];
+  await old.goto(url());
+  await old.evaluate(async () => {
+    const [{ newSave, applyMissionResult, storeSave }, { MISSION_ORDER }] = await Promise.all([import('/src/game/save.js'), import('/src/data/missions/index.js')]);
+    const done = (save, missionId) => applyMissionResult(save, { missionId, state: 'complete', time: 300, kills: 100, gold: 2000, xp: 2600, downs: 0, score: 9000, stars: 3, items: [], fervorPeak: 3 }, []).save;
+    storeSave(localStorage, MISSION_ORDER.slice(0, 5).reduce(done, newSave({ seed: 3 })));
+  });
+  await old.goto(url('?party=VWXZB'));
+  await old.click('[data-action="play"]');
+  await old.click('[data-realm="barrowfields"]');
+  await old.click('[data-tier="2"]');
+  await old.click('[data-mission="barrowfields-2"]');
+  await young.goto(url('?party=VWXZB'));
+  await young.tap('[data-action="play"]');
+  await until(old, 'a beginner has come', (s) => s.members === 2);
+  await old.click('[data-action="start-mission"]');
+  await Promise.all([old, young].map((page) => until(page, 'and goes along', (s) => s.screen === null && s.heroes.length === 2, 40000)));
+  const seen = (page) => page.evaluate(() => { const { run, save } = window.__bb; const { id, tier, level, stars } = run.mission; return { same: JSON.stringify([id, tier, level, stars]), tier, itemLevel: run.itemLevel, hero: save.characters[save.activeClass].level }; });
+  const [a, b] = [await seen(old), await seen(young)];
+  check(a.tier === 2 && a.same === b.same, `to the same mission: tier 2, the same enemies and the same stars (${a.same}, ${b.same})`);
+  check(b.itemLevel <= b.hero + 2, `where what the beginner finds can be worn by a beginner (level ${b.itemLevel} at ${b.hero})`);
+
+  await old.keyboard.press('Escape');
+  await old.click('[data-action="leave"]');
+  await until(young, 'the other goes home, and the beginner carries on', (s) => s.runs && s.heroes.length === 1 && s.over === 'playing');
+  await old.click('[data-action="back-to-camp"]');
+  await until(old, 'who can be joined again', (s) => s.out === 'barrowfields-2');
+  await old.click('[data-action="start-mission"]');
+  await until(old, 'and is', (s) => s.screen === null && s.heroes.length === 2, 40000);
+  await young.keyboard.press('Escape');
+  await young.click('[data-action="leave"]');
+  await young.click('[data-action="back-to-camp"]');
+  await until(young, 'home again, the beginner sees where the other is', (s) => s.out === 'barrowfields-2');
+  await young.waitForTimeout(300);
+  await shot(young, '11-a-tier-not-open');
+  const card = await young.locator('.bb-mission').textContent();
+  check(/Tier 2/i.test(card) && /Join them/.test(card) && await young.locator('[data-tier]').count() === 0, 'on a card that says tier 2, and leaves nothing to choose');
+  check((await seen(young)).same === a.same, 'though it is not open to them');
+}
+
 async function bots() {
   const code = 'QWRTZ';
   const classes = ['fletcher', 'reaver', 'hexer', 'warden'];
@@ -197,7 +239,7 @@ async function bots() {
 }
 
 try {
-  await Promise.all([only !== 'bots' && people(), only !== 'people' && bots()]);
+  await Promise.all([[people, 'people'], [tiers, 'tiers'], [bots, 'bots']].map(([part, name]) => (only === '' || only === name) && part()));
 } catch (error) {
   check(false, `it got to the end (${error.message.split('\n')[0]})`);
 }

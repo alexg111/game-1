@@ -30,10 +30,14 @@ sessions". Biggest first; each says what else it could have been. How it works i
     version number, which somebody would forget to change.
 17. **Clients are trusted,** as the plan has it: somebody could cheat in their own party, and spoil it for people who know where they live.
 18. **The relay only answers the game's own page** (and one on a developer's machine). Anybody determined can pretend to be it. On the free plan the worst they can do is use up the day.
+19. **At a harder tier the enemies go by whoever sets off:** three or six levels above that hero, for everybody in the party. What each of them finds goes by their own level, so that they can wear it. A
+   beginner taken along by a grown hero is in for it, then, and a grown hero taken along by a beginner has an easy evening. Alternative: by the highest in the party, or by the middle.
+20. **A tier somebody has not opened can be played with somebody who has,** like a mission (7), and it counts. It opens nothing out of turn: the results say which bell is still up. Alternative: none of it
+   counts until its turn has come.
 
 What was measured, by stand-ins for people in plain gear of each mission's own level (`tools/measure-party.mjs`):
 
-- Four of them finish all fifteen missions, even the much weaker ones, and hardly ever go down. More players bring more enemies and not tougher ones, as the plan says, and four of them make short work of it.
+- Four of them finish all twenty missions, even the much weaker ones, and hardly ever go down. More players bring more enemies and not tougher ones, as the plan says, and four of them make short work of it.
   That is for the balance pass.
 - In 48 more games, players left, hid the page, fell asleep and lost the line at random, and in half of them the relay started again as well. Every game went on to its end, and in the half that could tell,
   the two who stayed all the way through had counted exactly the same dead.

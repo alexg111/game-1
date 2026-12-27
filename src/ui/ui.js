@@ -71,7 +71,7 @@ function paperGrain() {
  * @property {function():import('../shared/contracts.js').Save} getSave   the current save
  * @property {function(import('../shared/contracts.js').Save):void} setSave  called after every action that worked; getSave must return it at once
  * @property {'loaded'|'new'|'unreadable'|'no-storage'} saveStatus  read on every draw; the last two show a gentle warning
- * @property {function(string):void} startMission  with a mission id; the active character goes
+ * @property {function(string, number=):void} startMission  with a mission id and a tier, the first when left out; the active character goes
  * @property {function():void} resume    pause: carry on
  * @property {function():void} restart   pause: the same mission again
  * @property {function():void} quit      pause: leave the mission
@@ -85,10 +85,10 @@ function paperGrain() {
 /**
  * What showResults is given.
  * @typedef {Object} ResultsSummary
- * @property {import('../shared/contracts.js').MissionDef} mission
+ * @property {import('../shared/contracts.js').MissionDef} mission   as it was played: at its tier
  * @property {import('../shared/contracts.js').MissionResult} result
  * @property {import('../shared/contracts.js').Item[]} chest   what rollMissionChest made (empty for a lost mission)
- * @property {boolean} [clapper]  this was the first time the realm's bell was broken
+ * @property {boolean} [clapper]  this was the first time the realm's bell was broken at this tier
  * @property {Object} banked   what applyMissionResult returned: { ok, save, gained, levelUps, added, autoSold, newStars }
  */
 
@@ -106,6 +106,7 @@ export function createUi(root, host) {
     loadout: { filter: 'all', sort: 'power', pick: null, side: 'hero' },
     merchant: { pick: null },
     fresh: new Set(), // ids of items that arrived in the last mission and have not been looked at
+    harder: null, // { realm, tier } after a mission at a harder tier: where the camp opens next
     warned: false, // the save warning has been read
   };
   let app = null; // holds the screen and any dialog; exists only while a screen is up

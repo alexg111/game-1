@@ -8,8 +8,8 @@ the game was first built in. The dry, cheeky narrator has not changed.
 The pictures in this folder are the reference. When in doubt, match them.
 
 - `afternoon-in-play.jpg` and `blue-hour-in-play.jpg`: the game itself, at the two hours it can be lit by.
-- `deepwarren-in-play.jpg`: the second realm, by lamplight, and `foundry-in-play.jpg`: the third, by the light of its furnaces. Both were
-  built to match the others, and the owner has not seen either yet.
+- `deepwarren-in-play.jpg`: the second realm, by lamplight, and `foundry-in-play.jpg`: the third, by the light of its furnaces, and
+  `siege-in-play.jpg`: the fourth, at noon. All three were built to match the others, and the owner has not seen any of them yet.
 - `afternoon-target.jpg`, `blue-hour-target.jpg` and `up-close-target.jpg`: the painted boards the game was built to
   match (`node tools/art-prototype/render.mjs m1 play`, `m2 play`, `m1 close`).
 

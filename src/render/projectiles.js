@@ -17,6 +17,7 @@ import { bolt } from './art/bows.js';
 import { arrow } from './art/fletcher.js';
 import { glow } from './art/paint.js';
 import { coin } from './art/props.js';
+import { loaf } from './art/soldier.js';
 import * as A from './art/arsenal.js';
 import * as W from './weapon-art.js';
 
@@ -64,6 +65,7 @@ const LOOKS = {
   knob: { box: [-10, -9, 20, 9], turn: true, tip: 4, streak: [46, 7], draw: (c, K) => W.doorknob(c, K) },
   cart: { box: [-36, -40, 36, 24], flip: true, draw: (c, K) => W.mineCart(c, K) },
   hexbolt: { box: [-9, -7, 22, 7], turn: true, tip: 4, streak: [44, 5], draw: (c, K) => W.hexBolt(c, K) },
+  loaf: { box: [-17, -11, 17, 11], spin: 7, draw: (c, K) => loaf(c, K, 1.7) },
   wave: { box: [-30, -30, 40, 28], flip: true, grow: 22, draw: (c, K) => W.crest(c, K) },
 };
 
@@ -74,7 +76,7 @@ const FAMILY_LOOK = new Map(Object.entries({
   shortbow: 'arrow', longbow: 'arrow', crossbow: 'bolt', handaxe: 'axe', greataxe: 'greataxe', hammer: 'hammer',
   knife: 'arrow', tome: 'orb', wand: 'orb', staff: 'orb', censer: 'smoke', javelin: 'javelin', dart: 'dart', harpoon: 'harpoon',
   lob: 'pot', bolt: 'spear', placed: 'keg',
-  volley: 'rain', wave: 'wave', cataclysm: 'strike', bonearrow: 'bone', doorknob: 'knob', hexbolt: 'hexbolt',
+  volley: 'rain', wave: 'wave', cataclysm: 'strike', bonearrow: 'bone', doorknob: 'knob', hexbolt: 'hexbolt', loaf: 'loaf',
   jarofjanuary: 'jar', beehive: 'hive', orbitgold: 'coin',
   champconker: 'conker', coathanger: 'hanger', homingpigeons: 'pigeon', loosegoose: 'goose', bellclapper: 'clapper', fireeatersflask: 'flame', gravypump: 'gravy',
   glowwormjar: 'worms', glowworm: 'orb', bottleddraught: 'gust', dustbinlid: 'lid',
@@ -317,6 +319,7 @@ export function warmProjectiles(g, kind, element = null, faction = 'risen') {
     for (let i = 0; i < steps; i++) for (const left of look.spin ? [false, true] : [false]) for (const trail of trails) jobs.push(() => sprite(g, look, el, danger, i, steps, left, trail));
   };
   headings(mine, element, null, mine.streak ? [true, false] : [false]);
+  if (faction === 'army') { headings(LOOKS.loaf, null, HOT, [false]); return jobs; }
   if (faction === 'clockwork') { headings(LOOKS.hexbolt, null, HOT, [true]); return jobs; }
   if (faction === 'warren') { headings(LOOKS.knob, null, HOT, [true]); jobs.push(() => sprite(g, LOOKS.cart, null, HOT, 0, 2, false, false), () => sprite(g, LOOKS.cart, null, HOT, 1, 2, false, false)); return jobs; }
   headings(LOOKS.bone, null, HOT, [true]);

@@ -14,6 +14,7 @@ import { createSound } from './audio/player.js';
 import { activeCharacter, applyMissionResult, loadSave, soundOf, storeSave, switchClass } from './game/save.js';
 import { computeHeroStats } from './game/stats.js';
 import { createDropRoller, rollMissionChest } from './game/drops.js';
+import { atTier, itemLevelAt } from './game/tiers.js';
 import { firstBell } from './game/unlocks.js';
 import { createParty } from './party/party.js';
 import { dial, memberId, newCode, newWord, reachable, readCode, version } from './party/line.js';
@@ -23,7 +24,7 @@ const HERO = 'hero-1';
 const END_PAUSE = 2.2; // seconds between the mission ending and the results, so the moment lands
 
 // Query parameters for automated runs: ?bot=1 lets a bot play, &speed=N runs the simulation N times faster,
-// &seed=N fixes the mission's seed, &mission=id and &class=id pick what the bot starts with, &light=blueHour (or
+// &seed=N fixes the mission's seed, &mission=id, &tier=2 and &class=id pick what the bot starts with, &light=blueHour (or
 // afternoon) overrides the hour the mission is drawn at. ?party=CODE is for everybody: it is what an invitation looks like.
 const params = new URLSearchParams(location.search);
 const speed = Math.max(1, Math.min(16, Number(params.get('speed')) || 1));
@@ -54,7 +55,7 @@ document.addEventListener('visibilitychange', () => sound.away(document.hidden))
 
 // ---- missions ----
 
-/** @type {null | {mission:any, session:any, heroId:string, hero:any, stats:any, seed:number, view:any, ended:boolean, endTimer:number, result:any, together:boolean}} */
+/** @type {null | {mission:any, itemLevel:number, session:any, heroId:string, hero:any, stats:any, seed:number, view:any, ended:boolean, endTimer:number, result:any, together:boolean}} */
 let run = null;
 let paused = false;
 const perf = { step: [], draw: [], frame: [] };
@@ -62,32 +63,37 @@ const perf = { step: [], draw: [], frame: [] };
 let starting = 0; // counts starts, so that a second one overtakes the first
 const newSeed = () => fixedSeed ?? ((Date.now() ^ (Math.random() * 0x100000000)) >>> 0);
 
-/** Off to a mission; in a party, with the others, and to wherever they are if they are out already. */
-function startMission(missionId) {
+/** Off to a mission at a tier; in a party, with the others, and to wherever they are if they are out already. */
+function startMission(missionId, tier = 1) {
   const inParty = party && ['calling', 'up', 'down'].includes(party.state);
-  const trip = inParty && missions[missionId] ? party.setOff({ mission: missionId, seed: newSeed() }) : null;
-  return begin(trip ? trip.info.mission : missionId, trip);
+  const where = { mission: missionId, tier, level: activeCharacter(save).level }; // a harder tier goes by the hero, and in a party by the one who sets off
+  const trip = inParty && missions[missionId] ? party.setOff({ ...where, seed: newSeed() }) : null;
+  return begin(trip ? trip.info : where, trip);
 }
 
-/** @param {Object|null} trip the party's run (party/party.js), or null to go alone */
-async function begin(missionId, trip) {
+/**
+ * @param {{mission:string, tier:number, level:number}} where
+ * @param {Object|null} trip  the party's run (party/party.js), or null to go alone
+ */
+async function begin({ mission: missionId, tier, level }, trip) {
   going = trip;
-  const def = missions[missionId];
-  if (!def) return;
+  if (!missions[missionId]) return;
+  const character = activeCharacter(save);
+  const def = atTier(missions[missionId], tier, level);
   const light = params.get('light');
   const mission = light ? { ...def, decor: { ...def.decor, light } } : def;
   const mine = ++starting;
   run = null;
   ui.showLoading(mission);
-  const character = activeCharacter(save);
   const stats = computeHeroStats(character, save);
   await renderer.prepare(mission, ui.loadingProgress, { classId: stats.classId, look: stats.look, element: stats.primary.element });
   if (mine !== starting) return;
   const seed = trip ? trip.info.seed : newSeed();
-  const dropRoller = createDropRoller({ missionLevel: mission.level, classId: character.classId });
+  const itemLevel = itemLevelAt(mission, character.level);
+  const dropRoller = createDropRoller({ missionLevel: mission.level, classId: character.classId, tier: mission.tier, itemLevel });
   const session = trip ? party.play({ mission, stats, dropRoller }) : createSession({ mission, seed, heroes: [{ id: HERO, stats }], dropRoller });
   const [heroId] = session.heroIds;
-  run = { mission, session, heroId, hero: session.hero(heroId), stats, seed, view: null, ended: false, endTimer: 0, result: null, together: trip !== null };
+  run = { mission, itemLevel, session, heroId, hero: session.hero(heroId), stats, seed, view: null, ended: false, endTimer: 0, result: null, together: trip !== null };
   run.view = run.hero.view(); // before the first step, so what the first step does never depends on frame timing
   paused = false;
   acc = 0;
@@ -105,9 +111,9 @@ function finish(result) {
   run.result = result;
   paused = false;
   const classId = run.stats.classId;
-  const boss = result.state === MISSION_STATE.COMPLETE && firstBell(save, run.mission.id);
+  const boss = result.state === MISSION_STATE.COMPLETE && firstBell(save, run.mission.id, missions, run.mission.tier);
   const chest = result.state === MISSION_STATE.COMPLETE
-    ? rollMissionChest({ stars: result.stars, ilvl: run.mission.level, classId, seed: run.seed, firstBoss: boss })
+    ? rollMissionChest({ stars: result.stars, ilvl: run.itemLevel, classId, seed: run.seed, firstBoss: boss, tier: run.mission.tier })
     : [];
   const banked = applyMissionResult(save, result, chest);
   if (banked.ok) { save = banked.save; persist(); showCard(); }
@@ -130,7 +136,7 @@ const ui = createUi(document.getElementById('ui'), {
   setSave(next) { save = next; sound.set(soundOf(save)); persist(); showCard(); },
   startMission,
   resume,
-  restart() { if (run) startMission(run.mission.id); },
+  restart() { if (run) startMission(run.mission.id, run.mission.tier); },
   quit() { if (run && !run.ended) finish(run.hero.abandon()); },
   get party() { return party; },
   startParty: () => joinParty(newCode()),
@@ -185,7 +191,7 @@ let lineWas = 'off';
 let strangerWas = false;
 function partyChanged() {
   const { trip, out, state } = party;
-  if (trip && trip !== going) begin(trip.info.mission, trip); // somebody else set off a moment before us: with them, then
+  if (trip && trip !== going) begin(trip.info, trip); // somebody else set off a moment before us: with them, then
   const fresh = out !== null && !known.has(out.tag);
   if (out) known.add(out.tag);
   if (fresh && !trip && ui.screen === 'camp') startMission(out.mission);
@@ -194,7 +200,7 @@ function partyChanged() {
   strangerWas = party.stranger;
 
   if (state === 'up' && lineWas !== 'up') {
-    if (botWaits) { botWaits = false; startMission(params.get('mission') || MISSION_ORDER[0]); }
+    if (botWaits) { botWaits = false; startMission(params.get('mission') || MISSION_ORDER[0], Number(params.get('tier')) || 1); }
     if (ui.screen === 'title') ui.toast(PARTY.invited(party.code));
     if (run && run.together && lineWas === 'down') ui.toast(PARTY.back);
   }
@@ -318,5 +324,5 @@ showCard();
 const invited = joinParty(params.get('party'));
 if (!useBot) ui.showTitle();
 else if (invited) botWaits = true;
-else startMission(missions[params.get('mission')] ? params.get('mission') : MISSION_ORDER[0]);
+else startMission(missions[params.get('mission')] ? params.get('mission') : MISSION_ORDER[0], Number(params.get('tier')) || 1);
 requestAnimationFrame(frame);

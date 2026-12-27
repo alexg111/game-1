@@ -1,9 +1,10 @@
 // Shooter-side hits: every bit of damage a hero deals becomes a damage report for the horde side.
 // The hero side shows the hit at once; the horde side applies it and decides deaths.
 
-import { FX } from '../shared/contracts.js';
+import { ELITE_MOD, FX } from '../shared/contracts.js';
 import { circleHitsFeetBox, clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
+import { hasMod } from './elites.js';
 import { emit } from './fx.js';
 
 const CLOSE2 = TUNING.closeRange * TUNING.closeRange;
@@ -59,7 +60,7 @@ export function damageMultiplier(ctx, target) {
  * blocks what comes from the front). The horde side has the last word; this is only for showing it at once.
  */
 export function shieldBlocks(target, fromX, cause) {
-  return target.shield === true && cause !== 'shove' && cause !== 'fire' && cause !== 'status' && (fromX - target.x) * target.facing > 0;
+  return target.shield === true && !(cause === 'blast' && !hasMod(target, ELITE_MOD.SHIELDED)) && cause !== 'shove' && cause !== 'fire' && cause !== 'status' && (fromX - target.x) * target.facing > 0;
 }
 
 /**
@@ -110,7 +111,7 @@ export const plainReport = (ctx, enemyId) => ({ enemyId, damage: 0, element: nul
 export function reportStruck(ctx, enemyId) {
   const thorns = ctx.stats.thorns;
   const enemy = ctx.seen.enemyById.get(enemyId);
-  if (!enemy || (thorns <= 0 && enemy.elite !== 'leeching')) return;
+  if (!enemy || (thorns <= 0 && !hasMod(enemy, 'leeching'))) return;
   ctx.reports.push({ ...plainReport(ctx, enemyId), damage: thorns, cause: 'struck' }, ctx.t);
   if (thorns > 0) {
     enemy.hurtAt = ctx.t;

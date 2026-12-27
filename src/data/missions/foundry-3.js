@@ -8,7 +8,7 @@
 // encounter, as in the other realms (docs/DECISIONS.md, 100).
 
 import { LIGHT } from '../../shared/contracts.js';
-import { GROUND, TIER1, TIER2, TIER3, block, ledge } from './terrain.js';
+import { GROUND, TIER1, TIER2, TIER3, bank, block, ledge, mound, plank } from './terrain.js';
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
 export default {
@@ -29,7 +29,7 @@ export default {
     ledge(1480, TIER1, 300),
     ledge(1860, TIER2, 260),
     // 2: the ranges
-    block(2600, 480, 60),
+    mound(2600, 480, 60),
     ledge(3160, TIER1, 300),
     ledge(3520, TIER2, 420),
     ledge(3620, TIER3, 220),
@@ -38,7 +38,7 @@ export default {
     // 3: the pass
     ledge(5120, TIER1, 300),
     ledge(5480, TIER2, 300),
-    block(5860, 420, 70),
+    mound(5860, 420, 70),
     ledge(5960, TIER2, 260),
     ledge(6360, TIER1, 300),
     ledge(6740, TIER2, 260),
@@ -46,19 +46,29 @@ export default {
     // 4: the scullery
     ledge(7620, TIER1, 560),
     ledge(7720, TIER2, 320),
-    block(8300, 200, 100),
+    mound(8300, 200, 100),
     ledge(8580, TIER1, 300),
     ledge(8940, TIER2, 360),
     ledge(9360, TIER1, 300),
     // 5: the cloakroom
     ledge(10120, TIER1, 280),
     ledge(10460, TIER2, 300),
-    block(10860, 200, 110),
+    mound(10860, 200, 110),
     ledge(11140, TIER1, 300),
     ledge(11500, TIER2, 280),
     ledge(11860, TIER1, 260),
     block(12220, 200, 90),
   ],
+  ramps: [
+    plank(620, 200, 120, 240), plank(1660, 200, 120, 240),
+    bank(2480, 120, 0, 60), bank(3080, 120, 60, 0), plank(3320, 200, 120, 240), plank(3930, 200, 240, 120),
+    plank(5280, 200, 120, 240), bank(5720, 140, 0, 70), bank(6280, 140, 70, 0), plank(6540, 200, 120, 240), plank(6940, 200, 240, 120),
+    plank(7440, 240, 0, 120), bank(8100, 200, 0, 100), bank(8500, 200, 100, 0), plank(8800, 200, 120, 240), plank(9240, 200, 240, 120),
+    plank(10280, 200, 120, 240), bank(10640, 220, 0, 110), bank(11060, 220, 110, 0), plank(11320, 200, 120, 240), plank(11720, 200, 240, 120),
+  ],
+  barrels: [{ x: 530, y: GROUND }, { x: 1310, y: GROUND - 90 }, { x: 2940, y: GROUND - 60 }, { x: 4070, y: GROUND }, { x: 6180, y: GROUND - 70 }, { x: 8000, y: TIER1 }, { x: 8400, y: GROUND - 100 }, { x: 9410, y: GROUND }, { x: 10160, y: GROUND }, { x: 11890, y: GROUND }],
+  loads: [{ x: 4760, y: GROUND - 250 }, { x: 5030, y: GROUND - 250 }, { x: 9780, y: GROUND - 250 }, { x: 12500, y: GROUND - 250 }],
+  beds: [{ x: 2220, y: GROUND }, { x: 11440, y: GROUND }],
   zones: [
     {
       x0: 0,

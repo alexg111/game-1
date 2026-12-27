@@ -43,6 +43,7 @@ export const TUNING = Object.freeze({
       w: 38, h: 48, health: 30, fuse: 0.4, blastRadius: 150, blastHero: 0, blastEnemy: 45, blastGrave: 100,
       push: 320, friction: 90, downhill: 1100, // px/s a shove gives it; px/s^2 it loses on the level, and gains on a slope as steep as it is long
     }),
+    muster: Object.freeze({ w: 36, h: 44, health: 26, every: 5, blastRadius: 90, blastHero: 0, blastEnemy: 40, blastGrave: 0 }), // the Bellfounder's: it rings for another of them every so often
     load: Object.freeze({ w: 92, h: 66, health: 8, blastRadius: 130, blastHero: 0, blastEnemy: 90, blastGrave: 160 }),
   }),
 

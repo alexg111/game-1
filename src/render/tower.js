@@ -11,6 +11,7 @@ import { WORKS_BAY, gantry, ironBracket, overheadRail, worksBay } from './art/wo
 import { LAMP, lampGlow, lantern } from './art/yard.js';
 import { floorsOf, SEEN_W, ZOOM } from './camera.js';
 import { BEAM } from './enemies.js';
+import { KEEP_BAY, keepBay } from './art/siege.js';
 import { warmGraves } from './spawners.js';
 import { list, num } from './util.js';
 import { floorUnder, roofOver } from '../shared/view.js';
@@ -33,6 +34,10 @@ const TOWERS = {
     name: 'works', size: WORKS_BAY, bay: worksBay, words: [['PLEASE', -84, 17], ['RING FOR', -65, 13.5], ['ATTENTION', -49, 13.5]],
     boards: (c, K, w, v) => gantry(c, K, w, [], v), bracket: ironBracket, rail: overheadRail, frame: (c, K, w) => { c.scale(1, 1.6); overheadRail(c, K, w); },
     storeys: [['weights', 'gears', 'hours', 'pipes'], ['brick', 'train', 'gears', 'weights'], ['pipes', 'gears', 'weights', 'train'], ['dial', 'brick', 'train', 'dial']], top: ['dial', 'gears', 'train', 'dial'],
+  },
+  keep: {
+    name: 'keep', size: KEEP_BAY, bay: keepBay, words: [['THE LAST', -84, 17], ['ONE,', -65, 14], ['HONESTLY', -49, 14]],
+    storeys: [['shelf', 'slit', 'banner', 'bread'], ['window', 'tapestry', 'bare', 'window'], ['bread', 'window', 'slit', 'banner'], ['banner', 'bare', 'window', 'shelf']], top: ['window', 'arch', 'arch', 'window'],
   },
 };
 const kindOf = (mission) => TOWERS[mission && mission.decor && mission.decor.theme] || TOWERS.belfry;

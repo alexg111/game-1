@@ -108,6 +108,7 @@ A default `dropRoller` (gold, XP and food only) lives in `src/sim` so the simula
 - **A horde changes hands** by its last published state (`src/sim/handover.js`). It has a name (`by`), and hero sides read its lists afresh when that changes; `applied` says how far it got with
   each hero's reports. An enemy with something in it that is not published, and that matters for longer than one blow, needs a line there.
 - **Company** (`src/sim/company.js`, `ctx.party`): being got up, and `deeds`, the FX events of a hero that the others are shown (`SHARED` in `src/sim/fx.js`). None of it applies in `createSession`.
+- **What everybody has to agree on** is in the run (`party.setOff`): the mission, the seed, the tier, and the level of whoever sets off, by which `atTier` goes on every device. What a hero finds goes by that hero.
 - A hero id is new every time somebody joins, because reports are numbered from one.
 - `run.together` in `main.js` is the difference between the two kinds of mission there: time does not stop.
 
@@ -142,8 +143,8 @@ What the types of mission use:
 Any mission may list `shrines` and `chests` ({ x, y }, standing on something). `test/sim-missions.test.js` has the rules: a chest only
 after an encounter elites come to, nothing within reach of anything else.
 
-The Sexton, the Pit Boss and the Great Escapement are enemies like the others (`src/data/enemies.js`) with their behaviour in
-`src/sim/sexton.js`, `pitboss.js` and `escapement.js`. They are sent over the link like any enemy; their phase is not, because both
+The Sexton, the Pit Boss, the Great Escapement and the Bellfounder are enemies like the others (`src/data/enemies.js`) with their behaviour in
+`src/sim/sexton.js`, `pitboss.js`, `escapement.js` and `bellfounder.js`. They are sent over the link like any enemy; their phase is not, because both
 sides can read it off their health.
 
 Anything may **mark** a spot before something comes down on it (`src/sim/marks.js`): the horde side puts where, how wide and how long
@@ -153,15 +154,29 @@ lands is an explosion like any other. What a fallen enemy had marked is called o
 ### Factions
 
 A mission names its `faction`, and `FACTIONS` in `src/data/enemies.js` says everything that is different about it: what it is weak
-to, what its shooters loose (`shot`), what it comes out of (`spawners`: 'graves', 'tunnels', 'forges'), what each trade is called, and
+to, what its shooters loose (`shot`), what it comes out of (`spawners`: 'graves', 'tunnels', 'forges', 'tents'), what each trade is called, and
 its twist as numbers. The behaviours read those numbers and never the faction's name: `piles` for the Risen, `climbs` for the
-Warren-folk, whose going up walls and along the roof is in `src/sim/enemy-ai.js`, and `winds` and `repairs` for the Clockwork Host.
+Warren-folk, whose going up walls and along the roof is in `src/sim/enemy-ai.js`, `winds` and `repairs` for the Clockwork Host, and `shields`,
+`lobs` (`src/sim/lob.js`: a shot with gravity, `g`, and a mark where it will land) and `rides` for the Standing Army.
 How fast an enemy goes and gets round to the next thing is `paceOf` (hasted, cheered, wound up); how far one is wound is sent over
 the link (`wound`) to be drawn. Pictures, effects, sounds and the narrator's lines go by the faction as well: `ARTS` in
 `src/render/enemy-art.js`, `PLACES` in `world.js`, `HOLES` in `spawners.js`, `INSTEAD` in `src/audio/sounds.js`, tables in `hud.js`.
 
 A mission may have a **roof** (`MissionDef.roof`): so many px above the ground, or above each floor of a tower. `src/shared/view.js`
 (`roofOver`) says where it is, for both sides and the picture. It stops a hero's head and nothing else.
+
+### Tiers
+
+Every mission can be played at three tiers. Tier 1 is the mission as its file has it. What the others change is a table, `src/data/tiers.js`:
+how far above the hero the enemies are, how hard they hit, how often elites come and with how many modifiers, and the odds of each rarity.
+
+- `src/game/tiers.js` makes the mission of a tier: `atTier(mission, tier, heroLevel)` is a copy with another `level`, other `stars` and a `tier`; for the first
+  tier it is the mission itself. Everything that scales reads `mission.level` as before, and only what the level does not say asks `tierOf(mission.tier)`.
+- A new realm has its tiers by itself: nothing about them is written in a mission's file.
+- What is open is worked out in `unlocks.js`, like everything else about unlocking: a tier opens when the realm's bell has been broken at the one before.
+- A save keeps stars and best score by `recordId(id, tier)`: the mission's id for the first tier, `barrowfields-1@2` for the next. No new save version: older saves and
+  codes are read as they are, and an older build keeps what it does not know.
+- An elite's second modifier is `elite2`, beside `elite`. Ask with `hasMod(e, mod)` (`src/sim/elites.js`), on either side, never by comparing `e.elite`.
 
 ### How the page fits together (`src/main.js`)
 
@@ -170,7 +185,8 @@ A mission may have a **roof** (`MissionDef.roof`): so many px above the ground, 
 ```js
 loadSave(localStorage)                                   // src/game/save.js: { save, status }
 computeHeroStats(activeCharacter(save), save)            // src/game/stats.js: HeroStats for the session
-createDropRoller({ missionLevel, classId })              // src/game/drops.js: per-hero loot
+atTier(missions[id], tier, character.level)              // src/game/tiers.js: the mission as it is at a tier
+createDropRoller({ missionLevel, classId, tier, itemLevel }) // src/game/drops.js: per-hero loot
 applyMissionResult(save, result, rollMissionChest(...))  // banks gold, XP, items and stars; restocks the merchant
 createUi(root, host)                                     // src/ui/ui.js: showTitle, showCamp, showLoading, showResults, showPause, hide
 renderer.prepare(mission, onProgress, hero)              // src/render/renderer.js: paints the mission's art behind the loading card
@@ -231,7 +247,9 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | The Pit Boss | 1000 health before the mission's sixfold; a prop, 22 damage after 0.8 s; a cart, 14, at 430 px/s, to the wall and back; from two thirds a drop from the roof, 22 over 120 px after a mark of 0.85 s; from one third a whistle for 3 more |
 | Clockwork twist | 85% of its pace at first; from 3 s on it winds up to 135%, over 15 s; champions and hasted elites do not wind; a Tinker mends 40 instead of 20 |
 | The Great Escapement | 1000 health before the mission's four and a half times; the pendulum, 22 damage after 0.9 s, 150 px to both sides and 56 up; weights, 14 over 100 px after a mark of 0.95 s, one every 0.55 s, 3 / 4 / 5 by phase; from two thirds a swing along the beam, 22, up to 280 px to either side of its mark; from one third every other 200 px of the floor and 1.15 s later the rest, then 1.9 s run down |
-| Roof | 470 px above the ground; in Deepwarren's shaft, 480 above each floor; none in the Foundry, whose floors are 500 apart |
+| Standing Army twist | 20% of rushers carry a door: nothing from in front until a shove, a blast or a hit from behind; loaves are 1.3 s in the air and burst over 54 px on a marked spot; the cavalry's charge gains or loses up to 90% of a slope's steepness |
+| The Bellfounder | 1000 health before the mission's fourfold; the ladle, 22 damage in front of him after 0.8 s, 138 px; bronze, 8 a touch, 560 px along the floor from 0.9 s, 0.6 s in any one place, then he is busy for 1.4 s; a row of bells, 14 over 74 px after a mark of 0.95 s, one every 0.2 s and 172 px, with one missing; from two thirds 2 small bells at a time, 26 health, a pikeman every 5 s each |
+| Roof | 470 px above the ground; in Deepwarren's shaft, 480 above each floor; none in the Foundry or the keep, whose floors are 500 apart |
 | Spawner | 400 health, three stages by thirds, one enemy every 3 / 4.5 / 6.5 s, never more than 12 of its own alive |
 | Crowd cap | 20 alive for one hero, +10 per extra hero |
 | Director | Build 25 s, Toll (a wave from both sides), Breather 10 s with food; each cycle's Build is 15% shorter, floor 10 s |
@@ -248,9 +266,9 @@ node test/e2e/render-gallery.mjs  # every piece of art and the HUD, as screensho
 node test/e2e/ui-camp.mjs         # the camp screens: screenshots and click-through checks
 node test/e2e/touch.mjs           # the touch controls on two sizes of phone, and handing over to keyboard and mouse
 node test/e2e/pad.mjs             # a controller: title to fight and back, every control in the camp within reach, handing over to keyboard and mouse
-node test/e2e/coop.mjs            # playing together: three pages by hand, from the invitation to coming back in, and four bots. Takes --only people|bots
+node test/e2e/coop.mjs            # playing together: three pages by hand, from the invitation to coming back in, a beginner at a harder tier, and four bots. Takes --only people|tiers|bots
 node test/e2e/sound.mjs           # sound: every effect and a whole mission by numbers, mute, volume, going out of sight
-node tools/measure-campaign.mjs   # the realms played in order by a stand-in for a person: completion, length, downs, scores. Takes [seeds] [strict|weak] [classes, or class:branch, with commas] [last mission]
+node tools/measure-campaign.mjs   # the realms played in order by a stand-in for a person: completion, length, downs, scores. Takes [seeds] [strict|weak] [classes, or class:branch, with commas] [last mission] [tiers]
 node tools/measure-weapons.mjs    # every primary weapon by itself, plain, played by the stand-in. Takes [seeds] [missions: 1,3,5] [a class, family or base, with commas] [strict|weak]
 node tools/measure-legendaries.mjs # what each legendary's power changes in one mission. Takes [seeds] [mission] [ids, with commas]
 node tools/measure-party.mjs      # every mission played by a party: completion, length, downs, and whether they counted the same dead. Takes [players] [seeds] [strict|weak] [missions]

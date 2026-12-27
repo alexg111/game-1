@@ -42,6 +42,7 @@ export const PARTY = Object.freeze({
   went: (classId) => `${The(classId)} has gone.`,
   cutOff: 'The line is down. You have this lot to yourself for now.',
   back: 'The line is back, and so are they.',
+  outOfTurn: (tier) => `It counts. The bell is still up at tier ${tier}, though, and tiers open in order.`,
 });
 
 /** The pause screen, when there is no pausing. */

@@ -68,7 +68,7 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
   const up = () => state === 'up';
   const say = (text) => { if (up() && line) line.send(text); };
   const showCard = () => { if (mine) say(`:${mine}`); };
-  /** What the relay says the party is out on, if this device can go there: { mission, seed, tag }, or null. */
+  /** What the relay says the party is out on, if this device can go there: { mission, tier, level, seed, tag }, or null. */
   function readRun() {
     const info = word.run === null ? null : parse(word.run);
     return info && info.version === version && typeof info.mission === 'string' && Number.isInteger(info.seed) && typeof info.tag === 'string' ? info : null;
@@ -137,7 +137,7 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
   /**
    * Be off: with the others if they are out already, or else somewhere new, and then they come along. The mission is not there yet:
    * the caller paints it, and then calls play().
-   * @param {{mission:string, seed:number}} [where]
+   * @param {{mission:string, tier:number, level:number, seed:number}} [where]  level: whoever sets off; a harder tier goes by it, for everybody
    */
   function setOff(where) {
     const theirs = readRun();
@@ -168,7 +168,7 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
     get members() {
       return word.all.map((id) => ({ id, me: id === me, card: id === me ? cleanCard(parse(mine)) : cards.get(id) || null, out: word.in.includes(id) }));
     },
-    /** What the others are out on, for whoever could join them: { mission, seed, tag }, or null. */
+    /** What the others are out on, for whoever could join them: { mission, tier, level, seed, tag }, or null. */
     get out() { return readRun(); },
     /** Is there somebody here with another version of the game? */
     get stranger() { return [...cards.values()].some((card) => card && card.version !== version); },

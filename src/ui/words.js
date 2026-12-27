@@ -117,11 +117,12 @@ export const realmName = (id) => (REALMS.find((realm) => realm.id === id) || { n
 /** "The Barrowfields", standing by itself. */
 export const RealmName = (id) => { const name = realmName(id); return name[0].toUpperCase() + name.slice(1); };
 
-/** Why a mission cannot be played yet: `blocker` is what game/unlocks.js says. */
-export function missionShut(blocker, missions) {
+/** Why a mission cannot be played yet: `blocker` is what game/unlocks.js says about it at `tier`. */
+export function missionShut(blocker, missions, tier = 1) {
+  if (blocker.reason === 'tier') return `Opens once the bell of ${realmName(blocker.realm)} is broken at tier ${blocker.tier}.`;
   if (blocker.reason === 'finish') return `Opens once "${missions[blocker.mission].name}" is done.`;
   if (blocker.reason === 'clapper') return `Opens with the clapper from ${realmName(blocker.realm)}. There is a bell attached.`;
-  if (blocker.reason === 'stars') return `Opens at ${blocker.need} of the realm's other ${blocker.of} stars. You have ${blocker.have}.`;
+  if (blocker.reason === 'stars') return `Opens at ${blocker.need} of the realm's other ${blocker.of} stars${tier > 1 ? ' at this tier' : ''}. You have ${blocker.have}.`;
   return 'Not on any map.';
 }
 
@@ -178,6 +179,15 @@ export const CLAPPER = Object.freeze({
   held: 'You have its clapper.',
 });
 
+/** What a harder tier (a row of data/tiers.js) comes to, plainly. */
+export const tierLine = ({ tier, above, hits, elites, mods }) => `Tier ${tier}: enemies ${spoken(above)} levels above whoever is going, who hit ${hits === 1.5 ? 'half as hard again' : hits === 2 ? 'twice as hard' : `${hits} times as hard`}. ${elites === 2 ? 'Twice' : titleCase(`${spoken(elites)} times`)} as many elites, with ${spoken(mods)} modifiers each. Better odds of something rare.`;
+/** Said when a realm's bell is broken for the first time at a tier: what that opens. */
+export const tierWon = (realm, tier) => [
+  `Somebody has already hung the bell back up. Tier 2 of ${realmName(realm)} is open.`,
+  `They have hung it up again, with more nails this time. Tier 3 of ${realmName(realm)} is open.`,
+  'They are out of nails. There is no tier 4.',
+][tier - 1];
+
 /** "Level 7. You are now slightly harder to kill." */
 export function levelUpLine(up) {
   const points = up.points > 0 ? ` ${titleCase(count(up.points, 'talent point'))} to spend.` : '';
@@ -206,6 +216,13 @@ const LOADING = {
     'Laying the table for sixty. Nobody has said yes.',
     'Polishing the silver. It bites.',
     'Setting the clocks. They have been told.',
+  ],
+  siege: [
+    'Pitching the tents. This is only for a fortnight.',
+    'Slicing the bread. That is the third saw this week.',
+    'Pointing the stakes at the castle. Roughly.',
+    'Calling the roll. Everybody is here. Everybody is always here.',
+    'Watering the vegetables. Somebody ought to win.',
   ],
 };
 let said = 0;

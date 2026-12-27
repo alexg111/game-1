@@ -3,6 +3,7 @@
 import { BASES } from '../data/items.js';
 import { ENEMIES, FACTIONS, SPAWNER } from '../data/enemies.js';
 import { MISSIONS } from '../data/missions/index.js';
+import { TIERS } from '../data/tiers.js';
 import { TUNING } from '../data/tuning.js';
 import { hash32 } from '../shared/rng.js';
 
@@ -16,7 +17,7 @@ const ADDRESS = LOCAL ? location.origin.replace(/^http/, 'ws') : RELAY;
 export const reachable = ADDRESS !== '' && typeof WebSocket === 'function';
 
 /** What this game is made of, as a short word: two pages that differ in it cannot play together. Nobody has to remember to change it. */
-export const version = hash32(JSON.stringify([MISSIONS, ENEMIES, FACTIONS, SPAWNER, TUNING, BASES])).toString(36);
+export const version = hash32(JSON.stringify([MISSIONS, ENEMIES, FACTIONS, SPAWNER, TIERS, TUNING, BASES])).toString(36);
 
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so that no room is ever a word
 /** `n` letters or digits out of `from`, that nobody could have guessed. */

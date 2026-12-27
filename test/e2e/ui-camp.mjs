@@ -311,7 +311,7 @@ async function open(query, [width, height] = SIZES[0]) {
   return page;
 }
 
-const hostOf = (page) => page.evaluate(() => ({ save: window.__host.save, calls: window.__host.calls.map((call) => ({ name: call.name, id: call.id })) }));
+const hostOf = (page) => page.evaluate(() => ({ save: window.__host.save, calls: window.__host.calls.map((call) => ({ name: call.name, id: call.id, ...(call.tier ? { tier: call.tier } : {}) })) }));
 const settle = (page) => page.waitForTimeout(120);
 /** Click something the game would refuse right now: it is marked aria-disabled, which Playwright will not click unless told to. */
 const press = (page, selector) => page.click(selector, { force: true });
@@ -381,6 +381,9 @@ try {
       shots.push(['rich-camp-start-over', 'state=rich&screen=camp&tab=save', size, ['[data-action="start-over"]']]);
       shots.push(['deep-camp-missions', 'state=deep&screen=camp&tab=missions', size]);
       shots.push(['works-camp-missions', 'state=works&screen=camp&tab=missions', size]);
+      shots.push(['hard-camp-missions', 'state=hard&screen=camp&tab=missions', size, ['[data-realm="deepwarren"]', '[data-realm="barrowfields"]', '[data-tier="2"]']]);
+      shots.push(['hard-results', 'state=hard&screen=results&mission=barrowfields-5&tier=2', size]);
+      shots.push(['siege-camp-missions', 'state=siege&screen=camp&tab=missions', size]);
       shots.push(['new-camp-save-warning', 'state=new&screen=camp&tab=missions&status=unreadable', size]);
       shots.push(['rich-camp-no-storage', 'state=rich&screen=camp&tab=save&status=no-storage', size]);
       for (const cls of ['hexer', 'warden']) for (const tab of ['loadout', 'talents', 'missions']) shots.push([`${cls}-camp-${tab}`, `state=rich&screen=camp&tab=${tab}&class=${cls}`, size]);
@@ -588,8 +591,61 @@ try {
       const works = await open('state=works&screen=camp&tab=missions');
       assert.equal(await works.locator('[data-action="start-mission"]').getAttribute('data-mission'), 'foundry-2', 'and with the next one, on the third');
       assert.match(await works.locator('.bb-mission').textContent(), /Against The Clockwork Host\. Weak to storm and frost\. Shrugs off fire\./);
-      assert.deepEqual(await works.locator('[data-action="pick-realm"]').evaluateAll((all) => all.map((el) => el.dataset.realm)), ['deepwarren'], 'there is nowhere further to go');
+      assert.deepEqual(await works.locator('[data-action="pick-realm"]').evaluateAll((all) => all.map((el) => el.dataset.realm)), ['deepwarren', 'siege'], 'and there is a way on');
       await works.close();
+      const siege = await open('state=siege&screen=camp&tab=missions');
+      assert.equal(await siege.locator('[data-action="start-mission"]').getAttribute('data-mission'), 'siege-2', 'and the one after that, on the fourth');
+      assert.match(await siege.locator('.bb-mission').textContent(), /The Long Siege.*Hold the Line.*Against The Standing Army\. Weak to storm and blight\. Shrugs off frost\./s);
+      assert.deepEqual(await siege.locator('[data-action="pick-realm"]').evaluateAll((all) => all.map((el) => el.dataset.realm)), ['foundry'], 'there is nowhere further to go');
+      await siege.close();
+    });
+
+    flow('missions: a realm whose bell is broken has harder tiers, and the whole road goes by the one picked', async () => {
+      const plain = await open('state=rich&screen=camp&tab=missions');
+      assert.equal(await plain.locator('[data-action="pick-tier"]').count(), 0, 'with one tier there is nothing to choose');
+      await plain.close();
+      const page = await open('state=hard&screen=camp&tab=missions');
+      const mission = page.locator('.bb-mission');
+      const starsOf = (id) => page.locator(`[data-action="pick-mission"][data-mission="${id}"] .bb-stars`).getAttribute('aria-label');
+      const picked = () => page.locator('[data-action="pick-tier"][aria-pressed="true"]').getAttribute('data-tier');
+      assert.equal(await page.locator('[data-action="start-mission"]').getAttribute('data-mission'), 'foundry-2', 'the camp still opens on the furthest mission of the first tier');
+      assert.equal(await page.locator('[data-action="pick-tier"]').count(), 0, 'the Foundry has not been cleared');
+      assert.match(await page.locator('[data-realm="deepwarren"]').textContent(), /Deepwarren.*Tier 2/, 'the way back says there is a harder tier there');
+      await page.click('[data-action="pick-realm"][data-realm="deepwarren"]');
+      assert.ok(!/Tier/.test(await page.locator('[data-realm="foundry"]').textContent()));
+      await page.click('[data-action="pick-realm"][data-realm="barrowfields"]');
+      await page.click('[data-action="pick-mission"][data-mission="barrowfields-1"]');
+      assert.equal(await picked(), '1');
+      assert.equal(await starsOf('barrowfields-2'), '2 of 3 stars');
+      assert.ok(!/Tier \d:/.test(await mission.textContent()), 'the first tier says nothing about itself');
+      await page.click('[data-action="pick-tier"][data-tier="2"]');
+      assert.equal(await picked(), '2');
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.tier), '2', 'the keyboard stays where it was');
+      assert.equal(await page.locator('[data-action="start-mission"]').getAttribute('data-mission'), 'barrowfields-1', 'and so does the mission');
+      assert.equal(await starsOf('barrowfields-2'), '3 of 3 stars', 'the stars are those of the tier');
+      assert.match(await mission.textContent(), /Tier 2 · Level 17.*Tier 2: enemies three levels above whoever is going, who hit half as hard again\. Twice as many elites, with two modifiers each/s);
+      assert.match(await mission.textContent(), /Best score 14,250/);
+      await press(page, '[data-action="pick-tier"][data-tier="3"]');
+      assert.match(await toastText(page), /Opens once the bell of the Barrowfields is broken at tier 2/);
+      assert.equal(await picked(), '2');
+      await page.click('[data-class="reaver"]'); // the enemies go by whoever is going
+      assert.match(await mission.textContent(), /Tier 2 · Level 7/);
+      await page.click('[data-action="pick-realm"][data-realm="deepwarren"]');
+      assert.equal(await picked(), '2', 'the next realm is looked at the same way');
+      await page.click('[data-action="pick-mission"][data-mission="deepwarren-5"]');
+      assert.match(await mission.textContent(), /Opens at 8 of the realm's other 12 stars at this tier\. You have 0\./);
+      await press(page, '[data-action="start-mission"]');
+      assert.deepEqual((await hostOf(page)).calls.filter((call) => call.name === 'startMission'), []);
+      await page.click('[data-action="pick-mission"][data-mission="deepwarren-4"]');
+      await page.click('[data-action="start-mission"]');
+      assert.deepEqual((await hostOf(page)).calls.filter((call) => call.name === 'startMission'), [{ name: 'startMission', id: 'deepwarren-4', tier: 2 }]);
+      await page.evaluate(() => { window.__ui.hide(); window.__ui.showCamp({ tab: 'missions' }); });
+      assert.deepEqual([await picked(), await page.locator('[data-action="start-mission"]').getAttribute('data-mission')], ['2', 'deepwarren-1'], 'afterwards the camp opens where they were, on what is left to do there');
+      await page.click('[data-action="pick-tier"][data-tier="1"]');
+      await page.click('[data-action="start-mission"]');
+      await page.evaluate(() => { window.__ui.hide(); window.__ui.showCamp({ tab: 'missions' }); });
+      assert.equal(await page.locator('[data-action="start-mission"]').getAttribute('data-mission'), 'foundry-2', 'and after one of the first tier, where it always did');
+      await page.close();
     });
 
     flow('missions: the card says what each star takes, and what the score is made of', async () => {
@@ -604,9 +660,10 @@ try {
     });
 
     flow('missions: on a phone held sideways every mission and the start button are on screen at once', async () => {
-      for (const [state, size] of [['rich', [844, 340]], ['rich', [750, 340]], ['rich', [667, 300]], ['deep', [844, 340]], ['deep', [667, 300]], ['works', [844, 340]], ['works', [667, 300]]]) {
+      for (const [state, size] of [['rich', [844, 340]], ['rich', [750, 340]], ['rich', [667, 300]], ['deep', [844, 340]], ['deep', [667, 300]], ['works', [844, 340]], ['works', [667, 300]], ['hard', [844, 340]], ['hard', [667, 300]], ['siege', [667, 300]]]) {
         const page = await open(`state=${state}&screen=camp&tab=missions`, size);
-        const seen = await page.evaluate(() => [...document.querySelectorAll('.bb-stop, [data-action="start-mission"], .bb-mission-intro')].map((el) => {
+        if (state === 'hard') for (const press of ['[data-realm="deepwarren"]', '[data-realm="barrowfields"]', '[data-tier="2"]']) await page.click(press);
+        const seen = await page.evaluate(() => [...document.querySelectorAll('.bb-stop, .bb-tier, [data-action="start-mission"], .bb-mission-intro')].map((el) => {
           const r = el.getBoundingClientRect();
           return { what: el.textContent, fits: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, h: r.height, words: el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1 };
         }));
@@ -999,6 +1056,30 @@ try {
       await page.click('[data-action="pick-mission"][data-mission="barrowfields-5"]');
       assert.match(await page.locator('.bb-mission').textContent(), /You have its clapper/);
       assert.equal(await page.evaluate(async () => { const { firstBell } = await import('/src/game/unlocks.js'); return firstBell(window.__host.save, 'barrowfields-5'); }), false);
+      await page.close();
+    });
+
+    flow('results: at a harder tier they say which, a boss pays for each, and Again is the same tier', async () => {
+      let page = await open('state=hard&screen=results&mission=barrowfields-5&tier=2&stars=2');
+      assert.match(await page.locator('.bb-results-words').textContent(), /Kindly Stop Ringing · Tier 2/);
+      assert.equal(await page.locator('.bb-chest-card').count(), 3, 'two stars, and the boss');
+      const said = await page.locator('[data-clapper]').textContent();
+      assert.match(said, /Tier 3 of the Barrowfields is open/);
+      assert.ok(!/clapper/.test(said), 'the clapper was won at the first tier');
+      await page.click('[data-action="again"]');
+      assert.deepEqual((await hostOf(page)).calls, [{ name: 'startMission', id: 'barrowfields-5', tier: 2 }]);
+      await page.close();
+      page = await open('state=new&screen=results&mission=barrowfields-5&stars=2');
+      assert.match(await page.locator('[data-clapper]').textContent(), /It opens Deepwarren.*Tier 2 of the Barrowfields is open/);
+      await page.close();
+      // somebody who came along with a friend has won at a tier that is not open to them: it counts, and opens nothing yet
+      page = await open('state=new&screen=results&mission=barrowfields-5&tier=2&stars=2');
+      const along = await page.locator('[data-clapper]').textContent();
+      assert.match(along, /still up at tier 1/);
+      assert.ok(!/is open/.test(along), `it says that a tier is open which is not: ${along}`);
+      await page.close();
+      page = await open('state=hard&screen=loading&mission=barrowfields-5&tier=2');
+      assert.match(await page.locator('.bb-loading-card').textContent(), /Tier 2/);
       await page.close();
     });
 

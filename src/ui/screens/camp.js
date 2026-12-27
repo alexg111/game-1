@@ -24,7 +24,7 @@ import { talentsTab } from './talents.js';
 const TABS = ['missions', 'loadout', 'talents', 'merchant', 'save'];
 const MAKERS = { missions: missionsTab, loadout: loadoutTab, talents: talentsTab, merchant: merchantTab, save: saveTab };
 /** The data-* attributes that say which control something is, so focus can find it again after a redraw. */
-const KEY_PARTS = ['action', 'tab', 'class', 'uid', 'slot', 'talent', 'filter', 'side', 'mission'];
+const KEY_PARTS = ['action', 'tab', 'class', 'uid', 'slot', 'talent', 'filter', 'side', 'mission', 'tier'];
 
 export function mountCamp(ctx, { tab } = {}) {
   const { host, state } = ctx;

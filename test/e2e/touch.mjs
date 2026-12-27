@@ -391,7 +391,7 @@ async function everything() {
 
 try {
   await Promise.all([phone('phone', 750, 340), phone('short phone', 667, 280), everything(), tower('tower', 'barrowfields-5', [[290, 0], [410, 45], [745, 45], [830, -45], [610, 0]]), shield()]);
-  await Promise.all([using('using', 750, 340), using('using, short', 667, 280), tower('shaft', 'deepwarren-5', [[240, 0], [350, 45], [710, 45], [950, 0]]), tower('clock tower', 'foundry-5', [[270, 0], [385, 45], [800, 0], [800, 0]])]);
+  await Promise.all([using('using', 750, 340), using('using, short', 667, 280), tower('shaft', 'deepwarren-5', [[240, 0], [350, 45], [710, 45], [950, 0]]), tower('clock tower', 'foundry-5', [[270, 0], [385, 45], [800, 0], [800, 0]]), tower('keep', 'siege-5', [[240, 0], [560, 0], [900, 0]])]);
 } catch (e) {
   failures.push(e.message);
   console.error(e);

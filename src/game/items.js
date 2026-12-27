@@ -35,16 +35,17 @@ const clampRarity = (rarity) => {
 };
 
 /**
- * Roll a rarity from the baseline odds.
+ * Roll a rarity from the baseline odds, or a harder tier's.
  * @param {{next:function():number}} rng
  * @param {number} [floor]  lowest rarity allowed; anything rolled below it is lifted to it (elites, chests)
+ * @param {ReadonlyArray<number>} [odds]  a share for each rarity (data/tiers.js)
  * @returns {number} index into RARITY
  */
-export function rollRarity(rng, floor = 0) {
+export function rollRarity(rng, floor = 0, odds = RARITY_ODDS) {
   let roll = rng.next();
-  let rarity = RARITY_ODDS.length - 1;
-  for (let i = 0; i < RARITY_ODDS.length; i++) {
-    roll -= RARITY_ODDS[i];
+  let rarity = odds.length - 1;
+  for (let i = 0; i < odds.length; i++) {
+    roll -= odds[i];
     if (roll < 0) {
       rarity = i;
       break;
@@ -96,11 +97,12 @@ export function itemName(base, affixes, prefixFirst = true) {
  * @param {ReturnType<import('../shared/rng.js').createRng>} options.rng  seeded generator; advanced by the rolls
  * @param {string} [options.slot]        force a slot: one of ITEM_SLOTS ('trinket1' and 'trinket2' count as 'trinket')
  * @param {number} [options.rarity]      force a rarity index
+ * @param {ReadonlyArray<number>} [options.odds]  what the rarity is rolled by, if it is not forced; the baseline when left out
  * @param {string} [options.base]        force a base id; asked for a legendary of a base that has none, it is an epic
  * @param {string} [options.uid]         id to give the item; otherwise a temporary one, replaced when a save takes it in
  * @returns {import('../shared/contracts.js').Item}
  */
-export function generateItem({ ilvl, classId, rng, slot, rarity, base, uid }) {
+export function generateItem({ ilvl, classId, rng, slot, rarity, odds, base, uid }) {
   let chosen;
   if (base !== undefined) {
     chosen = BASE_BY_ID[base];
@@ -113,7 +115,7 @@ export function generateItem({ ilvl, classId, rng, slot, rarity, base, uid }) {
     chosen = pickBase(rng, kind, classId);
   }
   const level = clampLevel(ilvl);
-  let rolledRarity = rarity === undefined ? rollRarity(rng) : clampRarity(rarity);
+  let rolledRarity = rarity === undefined ? rollRarity(rng, 0, odds) : clampRarity(rarity);
   let legendary = null;
   if (rolledRarity === LEGENDARY) { // one of its kind, and for a primary of its class: that has been decided above
     const pool = LEGENDARIES.filter((entry) => (base === undefined ? BASE_BY_ID[entry.base].slot === chosen.slot && BASE_BY_ID[entry.base].classId === chosen.classId : entry.base === base));

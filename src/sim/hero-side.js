@@ -7,6 +7,7 @@ import { createRng, hash32 } from '../shared/rng.js';
 import { enemyDamageScale, enemyHealthScale } from '../shared/scaling.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMIES, SPAWNER } from '../data/enemies.js';
+import { tierOf } from '../data/tiers.js';
 import { roofOver } from '../shared/view.js';
 import { createLevel } from './level.js';
 import { createRollingList, createRollingReader } from './rolling.js';
@@ -224,7 +225,7 @@ function makeResult(ctx) {
   let stars = 0;
   if (ctx.over === MISSION_STATE.COMPLETE) for (const need of ctx.mission.stars) if (score >= need) stars++;
   return {
-    missionId: ctx.mission.id, state: ctx.over, time: ctx.endTime, kills: totals.kills, gold: totals.gold, xp: totals.xp,
+    missionId: ctx.mission.id, tier: ctx.mission.tier || 1, state: ctx.over, time: ctx.endTime, kills: totals.kills, gold: totals.gold, xp: totals.xp,
     downs: totals.downs, score, stars, items: totals.items.slice(), fervorPeak: ctx.fervor.peak,
   };
 }
@@ -296,7 +297,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     deeds: party ? createRollingList(T.link.deedWindow) : null, // what this hero does, for the others' screens
     deedReaders: new Map(), // hero id -> reader of what that hero does
     totals: { gold: 0, xp: 0, kills: 0, downs: 0, items: [], deathsSeen: 0, hurtBy: { shot: 0, blast: 0 } }, // hurtBy counts hits taken, by source, for tuning
-    enemyDamage: enemyDamageScale(mission.level),
+    enemyDamage: enemyDamageScale(mission.level) * tierOf(mission.tier).hits,
     enemyHealth: enemyHealthScale(mission.level),
     left: false, // this hero abandoned the mission
     over: null, // MISSION_STATE.COMPLETE or FAILED once this side has seen the mission end

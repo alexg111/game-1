@@ -42,7 +42,7 @@ const SLICE_MS = 24; // how long prepare() bakes before it lets the page breathe
 const lightOf = (mission) => mission.decor && mission.decor.light;
 /** How much of a holdout's night is over, 0..1: it stays dark for a while, and then it does not. Everywhere else it is day. */
 function dayOf(mission, hud) {
-  const zone = [LIGHT.DAWN, LIGHT.SKYLIGHT, LIGHT.EMBERS].includes(lightOf(mission)) && list(mission.zones)[0];
+  const zone = [LIGHT.DAWN, LIGHT.SKYLIGHT, LIGHT.EMBERS, LIGHT.REVEILLE].includes(lightOf(mission)) && list(mission.zones)[0];
   const o = hud && hud.objective;
   if (!zone || !zone.lock || !(zone.lock.seconds > 0) || !o || o.gateOpen || typeof o.timeLeft !== 'number') return 1;
   return clamp((1 - o.timeLeft / zone.lock.seconds - 0.3) / 0.7, 0, 1) ** 1.5;
@@ -59,7 +59,7 @@ export function createRenderer(canvas) {
   const behind = (mission) => (mission && indoors[mission.faction]) || sky;
   const road = createWorld();
   const tower = createTower();
-  const worldOf = (mission) => (mission && mission.decor && ['belfry', 'shaft', 'works'].includes(mission.decor.theme) ? tower : road);
+  const worldOf = (mission) => (mission && mission.decor && ['belfry', 'shaft', 'works', 'keep'].includes(mission.decor.theme) ? tower : road);
   const scene = createScene({ prewarm: true });
   const fx = createFx();
   const hud = createHud();

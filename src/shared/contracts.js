@@ -18,6 +18,7 @@ export const ENEMY = Object.freeze({
   SEXTON: 'sexton', // the keeper of the Barrowfields' bell
   PITBOSS: 'pitboss', // and of Deepwarren's
   ESCAPEMENT: 'escapement', // and of the Foundry's
+  BELLFOUNDER: 'bellfounder', // and the last of them
 });
 export const ELEMENT = Object.freeze({ FIRE: 'fire', FROST: 'frost', STORM: 'storm', BLIGHT: 'blight', RADIANT: 'radiant' });
 export const ELITE_MOD = Object.freeze({ SHIELDED: 'shielded', MOLTEN: 'molten', SPLITTING: 'splitting', HASTED: 'hasted', LEECHING: 'leeching' });
@@ -29,7 +30,7 @@ export const RARITY = Object.freeze(['common', 'fine', 'rare', 'epic', 'legendar
 export const PICKUP = Object.freeze({ GOLD: 'gold', FOOD: 'food', ITEM: 'item', CHARGE: 'charge', MOTE: 'mote', KEY: 'key' });
 export const BLESSING = Object.freeze({ SPLITSHOT: 'splitshot', FRENZY: 'frenzy', STONESKIN: 'stoneskin', GALE: 'gale', MIDAS: 'midas' }); // what a shrine can give
 export const BEAT = Object.freeze({ BUILD: 'build', TOLL: 'toll', BREATHER: 'breather' });
-export const LIGHT = Object.freeze({ AFTERNOON: 'afternoon', BLUE_HOUR: 'blueHour', DAWN: 'dawn', LAMPLIGHT: 'lamplight', SKYLIGHT: 'skylight', FURNACE: 'furnace', EMBERS: 'embers' }); // the hour a mission is drawn at: a low sun, dusk with a moon and lamps lit, or a night that turns into morning as a holdout's clock runs down; underground, by lamps, or by lamps until the morning finds a hole in the roof; in the works, by the furnaces, or with the furnaces low until the morning comes in at the window
+export const LIGHT = Object.freeze({ AFTERNOON: 'afternoon', BLUE_HOUR: 'blueHour', DAWN: 'dawn', LAMPLIGHT: 'lamplight', SKYLIGHT: 'skylight', FURNACE: 'furnace', EMBERS: 'embers', NOON: 'noon', REVEILLE: 'reveille' }); // the hour a mission is drawn at: a low sun, dusk with a moon and lamps lit, or a night that turns into morning as a holdout's clock runs down; underground, by lamps, or by lamps until the morning finds a hole in the roof; in the works, by the furnaces, or with the furnaces low until the morning comes in at the window
 export const MISSION_STATE = Object.freeze({ PLAYING: 'playing', COMPLETE: 'complete', FAILED: 'failed' });
 
 // Discrete things the renderer and audio react to. Emitted hero-side in ViewState.events.
@@ -296,7 +297,7 @@ export const NO_PERKS = Object.freeze({
  * @property {Item[]} stash     every owned item, equipped or not (cap 80 unequipped)
  * @property {Object<string, Character>} characters  by class id
  * @property {string} activeClass
- * @property {Object<string, {stars:number, bestScore:number}>} missions  by mission id
+ * @property {Object<string, {stars:number, bestScore:number}>} missions  by mission id; at a harder tier by game/tiers.js recordId
  * @property {{items:Item[], seed:number}} merchant
  * @property {number} nextUid
  * @property {{sound?:{volume:number, muted:boolean}}} settings  read with soundOf in game/save.js
@@ -332,6 +333,7 @@ export const NO_PERKS = Object.freeze({
  * @property {string} realm
  * @property {string} faction
  * @property {number} level       enemy and item level
+ * @property {number} [tier]      2 or 3 for a mission made harder (game/tiers.js); left out, the first tier
  * @property {number} width       px
  * @property {number} groundY     y of the ground surface; solid everywhere below it
  * @property {number} [roof]      px from the ground, or from each floor of a tower, up to the rock over it. It stops a hero's head and nothing else; a faction that climbs goes about on it. Left out: open sky
@@ -353,6 +355,7 @@ export const NO_PERKS = Object.freeze({
 /**
  * @typedef {Object} MissionResult
  * @property {string} missionId
+ * @property {number} [tier]   the mission's; 1 when left out
  * @property {'complete'|'failed'} state
  * @property {number} time     seconds
  * @property {number} kills
@@ -376,11 +379,11 @@ export const NO_PERKS = Object.freeze({
  * @property {EnemyView[]} enemies
  * @property {SpawnerView[]} spawners
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
- * @property {{id:number, kind:'barrel'|'load', x:number, y:number, vx:number, hp:number, state:'still'|'roll'|'fuse'|'hang'|'fall', flash:number}[]} traps  those not yet set off; hp 0..1, (x, y) as in the mission
- * @property {{id:number, kind:string, x:number, y:number, vx:number, vy:number, deflected:boolean}[]} shots  hostile projectiles; kind names the look (a faction's own, 'bonearrow' or 'doorknob'; the Sexton's 'clod' and 'ripple'; the Pit Boss's 'cart'; a bolt thrower's 'hexbolt')
+ * @property {{id:number, kind:'barrel'|'load'|'muster', x:number, y:number, vx:number, hp:number, state:'still'|'roll'|'fuse'|'hang'|'fall', flash:number}[]} traps  those not yet set off; hp 0..1, (x, y) as in the mission
+ * @property {{id:number, kind:string, x:number, y:number, vx:number, vy:number, g:number, deflected:boolean}[]} shots  hostile projectiles; g is how fast one falls, px/s², 0 for all but what is thrown; kind names the look (a faction's own, 'bonearrow' or 'doorknob'; the Sexton's 'clod' and 'ripple'; the Pit Boss's 'cart'; a bolt thrower's 'hexbolt'; a mess orderly's 'loaf')
  * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), the ability id ('volley', 'cataclysm'), 'wave' for the shockwave perk, 'glowworm' for what a planted jar shoots, or 'orbitgold' for the coins of the orbitGold power
  * @property {{id:number, kind:string, x:number, y:number, amount:number, rarity:number, ttl:number}[]} pickups  this hero's own pickups; (x, y) is the centre of a 12 px box, so 6 px above what it rests on
- * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null, by:string|null}[]} areas  lingering areas; `by` is the base id of the weapon a pool is from, null for anything else. 'telegraph' (a blast about to happen; `by` is 'weight' for one of the Great Escapement's weights, and 'pendulum' for where it will swing lowest itself) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly; one without an element is a swarm of bees, or, by the gravypump, gravy) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'banner': the foot of a Bulwark's pole, and how far from it heroes are covered. 'volley' and 'cataclysm': the middle of the strip at ground height, r is half its length
+ * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null, by:string|null}[]} areas  lingering areas; `by` is the base id of the weapon a pool is from, null for anything else. 'telegraph' (a blast about to happen; `by` is 'weight' for one of the Great Escapement's weights, 'pendulum' for where it will swing lowest itself, 'pour' for where bronze will run, 'bell' for one of the Bellfounder's bells, and 'lob' for where something thrown will land) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly; one without an element is a swarm of bees, or, by the gravypump, gravy) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'banner': the foot of a Bulwark's pole, and how far from it heroes are covered. 'volley' and 'cataclysm': the middle of the strip at ground height, r is half its length
  * @property {{id:number, x:number, y:number, open:boolean}[]} chests  open: by this hero
  * @property {{id:number, x:number, y:number, gives:string, used:boolean}[]} shrines
  * @property {FxEvent[]} events   everything that happened since the previous view() call
@@ -420,9 +423,10 @@ export const NO_PERKS = Object.freeze({
  * @property {number} vx
  * @property {number} facing    1 or -1
  * @property {number} hp        0..1
- * @property {'spawn'|'move'|'windup'|'attack'|'charge'|'fuse'|'stun'|'frozen'|'throw'|'under'|'ring'|'dig'|'climb'|'cling'|'hang'|'cart'|'leap'|'drop'|'whistle'|'strike'|'reach'|'swing'|'chime'} state  'fuse' with hp 0 is a burster that has been killed and is about to go off. 'dig' is a thief on its way out through the ground. The three before it are the Sexton's: a spadeful of earth, digging along with only his hat above the floor, and pulling the bell rope; his 'fuse' is the spot he is about to come up in. Of those who climb: 'climb' is up a wall, 'cling' along the roof, its head against the rock, and 'hang' the moment before it lets go. The last four, with 'cling' and 'hang', are the Pit Boss's: sending a cart, going up, coming down, and blowing his whistle. 'strike' and the three after it are the Great Escapement's: striking the hour, one weight at a time; taking hold of the beam overhead; going across the floor on the end of it; and tick, tock, half the floor and then the other half
+ * @property {'spawn'|'move'|'windup'|'attack'|'charge'|'fuse'|'stun'|'frozen'|'throw'|'under'|'ring'|'dig'|'climb'|'cling'|'hang'|'cart'|'leap'|'drop'|'whistle'|'strike'|'reach'|'swing'|'chime'|'pour'|'peal'|'muster'} state  'fuse' with hp 0 is a burster that has been killed and is about to go off. 'dig' is a thief on its way out through the ground. The three before it are the Sexton's: a spadeful of earth, digging along with only his hat above the floor, and pulling the bell rope; his 'fuse' is the spot he is about to come up in. Of those who climb: 'climb' is up a wall, 'cling' along the roof, its head against the rock, and 'hang' the moment before it lets go. The last four, with 'cling' and 'hang', are the Pit Boss's: sending a cart, going up, coming down, and blowing his whistle. 'strike' and the three after it are the Great Escapement's: striking the hour, one weight at a time; taking hold of the beam overhead; going across the floor on the end of it; and tick, tock, half the floor and then the other half
  * @property {number} stateT    seconds in the current state (for a pile: since it fell)
  * @property {string|null} elite
+ * @property {string|null} elite2  the second modifier an elite has at a harder tier, never the same as the first
  * @property {number} burn      0..1 status intensities
  * @property {number} frost
  * @property {number} shock

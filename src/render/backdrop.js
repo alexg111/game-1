@@ -230,7 +230,7 @@ const LAYERS = [ // farthest first
   { par: 0.28, base: 552, amp: 54, scale: 230, top: 0.14 },
   { par: 0.38, base: 585, amp: 46, scale: 260, top: 0.1 },
 ];
-const topOf = (L) => L.base - L.amp - 46; // the top of a tile: room for the tallest tree
+const topOf = (L, camp) => L.base - L.amp - (camp && L === LAYERS[0] ? 176 : 46); // the top of a tile: room for the tallest tree, or for the castle
 
 /** The skyline of layer `li` at x, along the layer. */
 const ridge = (li, seed, x) => LAYERS[li].base - LAYERS[li].amp * fbm(x / LAYERS[li].scale + (seed % 97) * 3.7, li * 3.7, 11 + li, 4);
@@ -287,8 +287,32 @@ function hedge(c, line, x0, x1, r, [tone, lit], size) {
   }
 }
 
-/** Tile `i` of layer `li`: the hill, what stands on it, and the air that lies at its foot. (0, 0) is the layer's origin. */
-function paintHills(c, kit, li, seed, i) {
+/** One of theirs, a long way off: a tent with a flag on it. */
+function farTent(c, x, y, s, r, [tone, lit], flag) {
+  const w = s * (0.75 + r() * 0.3);
+  c.fillStyle = tone; c.beginPath(); c.moveTo(x, y - s * 1.3); c.lineTo(x + w, y - s * 0.4); c.lineTo(x + w * 0.9, y); c.lineTo(x - w * 0.9, y); c.lineTo(x - w, y - s * 0.4); c.closePath(); c.fill();
+  c.fillStyle = lit; c.beginPath(); c.moveTo(x, y - s * 1.3); c.lineTo(x - w * 0.2, y); c.lineTo(x - w * 0.9, y); c.lineTo(x - w, y - s * 0.4); c.closePath(); c.fill();
+  c.fillStyle = tone; c.fillRect(x - 0.5, y - s * 1.9, 1, s * 0.7);
+  c.fillStyle = flag; c.beginPath(); c.moveTo(x, y - s * 1.9); c.lineTo(x + s * 0.6, y - s * 1.72); c.lineTo(x, y - s * 1.54); c.fill();
+}
+/** What it is all about, its foot at (x, y), `s` high to the top of the keep. The flag says that they are in. */
+export function castle(c, x, y, s, [stone, lit, dark], flag) {
+  const block = (x0, w, h, merlons) => {
+    c.fillStyle = stone; c.fillRect(x0, y - h, w, h + 6);
+    c.fillStyle = lit; c.fillRect(x0, y - h, w * 0.4, h + 6);
+    c.fillStyle = stone; const m = w / (merlons * 2 - 1); for (let i = 0; i < merlons; i++) { c.fillStyle = i < merlons * 0.4 ? lit : stone; c.fillRect(x0 + i * 2 * m, y - h - m * 1.1, m, m * 1.2); }
+  };
+  block(x - s * 0.78, s * 1.56, s * 0.4, 13);
+  block(x - s * 0.2, s * 0.4, s, 4);
+  for (const [dx, w, h] of [[-0.86, 0.24, 0.62], [0.62, 0.24, 0.58], [-0.42, 0.17, 0.72], [0.28, 0.16, 0.5]]) block(x + dx * s, w * s, h * s, 3);
+  c.fillStyle = dark; for (const [dx, dy, w, h] of [[-0.05, 0.78, 0.05, 0.1], [0.06, 0.6, 0.04, 0.09], [-0.1, 0.5, 0.04, 0.08], [-0.76, 0.44, 0.03, 0.08], [0.72, 0.4, 0.03, 0.08]]) c.fillRect(x + dx * s, y - dy * s, w * s, h * s);
+  c.beginPath(); c.moveTo(x - s * 0.07, y + 4); c.lineTo(x - s * 0.07, y - s * 0.13); c.quadraticCurveTo(x, y - s * 0.24, x + s * 0.07, y - s * 0.13); c.lineTo(x + s * 0.07, y + 4); c.fill();
+  c.fillRect(x - 0.7, y - s * 1.32, 1.4, s * 0.3);
+  c.fillStyle = flag; c.beginPath(); c.moveTo(x, y - s * 1.32); c.lineTo(x + s * 0.22, y - s * 1.27); c.lineTo(x + s * 0.17, y - s * 1.21); c.lineTo(x + s * 0.22, y - s * 1.15); c.lineTo(x, y - s * 1.19); c.fill();
+}
+
+/** Tile `i` of layer `li`: the hill, what stands on it, and the air that lies at its foot. (0, 0) is the layer's origin. `inside`: we are looking out of the castle. */
+function paintHills(c, kit, li, seed, i, inside) {
   const { K } = kit;
   const { level, light } = K;
   const { air, hills } = level;
@@ -312,10 +336,14 @@ function paintHills(c, kit, li, seed, i) {
   P.closePath();
 
   // what stands on the skyline goes in first, so the hill covers its feet
+  const { camp } = level;
+  const cloth = [mix('#e6dab8', air.far, 0.5 - li * 0.12), mix('#fbf3d8', air.far, 0.3 - li * 0.08)];
+  const flag = mix('#b2432f', air.far, 0.3 - li * 0.08);
+  if (camp && li === 0 && !inside) { const x = 900 + (seed % 5) * 40; if (x > x0 - 130 && x < x1 + 130) castle(c, x, at(x) + 12, 122, [mix('#8d93a4', air.far, 0.42), mix('#d3cfc2', air.far, 0.3), mix('#3c4468', air.far, 0.35)], mix('#3f6a8a', air.far, 0.15)); } // there is only the one
   if (li === 0) cells(76, 1, (x, r) => { if (r() < 0.8) spire(c, x, at(x) + 3, 10 + r() * 13, dark); });
   if (li === 1 || li === 2) {
     cells(li === 1 ? 170 : 230, 2, (x, r) => { if (r() < 0.75) trees(c, K, x, at(x) + 3, (li === 1 ? 11 : 17) + r() * 9, r, leaves); });
-    cells(li === 1 ? 110 : 130, 3, (x, r) => marker(c, x, at(x) + 3, (li === 1 ? 6 : 9) + r() * 4, r, dark));
+    cells(li === 1 ? 110 : 130, 3, (x, r) => (camp ? farTent(c, x, at(x) + 3, (li === 1 ? 8 : 12) + r() * 4, r, cloth, flag) : marker(c, x, at(x) + 3, (li === 1 ? 6 : 9) + r() * 4, r, dark)));
   }
   // the hill: its own colour, lighter and bluer where the air is thick at its foot
   c.save();
@@ -340,7 +368,7 @@ function paintHills(c, kit, li, seed, i) {
   c.globalCompositeOperation = 'source-over';
   // what lies on the slope: the far graveyard, hedges, a field wall, and tussocks where it is near enough to see them
   if (li === 1 || li === 2) {
-    cells(li === 1 ? 70 : 105, 4, (x, r) => marker(c, x, at(x) + 8 + r() * 18, (li === 1 ? 6 : 9) + r() * 3, r, rgba(dark, 0.85)));
+    cells(li === 1 ? 70 : 105, 4, (x, r) => (camp ? farTent(c, x, at(x) + 12 + r() * 20, (li === 1 ? 7 : 11) + r() * 4, r, cloth, flag) : marker(c, x, at(x) + 8 + r() * 18, (li === 1 ? 6 : 9) + r() * 3, r, rgba(dark, 0.85))));
     const size = li === 1 ? 5 : 7;
     for (let k = Math.floor((x0 - 60) / 620); k * 620 < x1 + 60; k++) { // a hedge, a wall, or nothing to each stretch
       const r = rng(Math.floor(hash(k, li * 31 + 5, seed) * 4294967296));
@@ -425,15 +453,15 @@ export function createBackdrop() {
   });
 
   /** One tile of hills, baked a little coarser than the screen: it is a long way off. */
-  function hillTile(g, li, seed, i) {
+  function hillTile(g, li, seed, i, inside) {
     return cached(g, `bd|hill${li}|${seed}|${i}`, () => {
       const D = Math.min(g.S, 1.5); // skylines are the one crisp edge back here
-      const top = topOf(LAYERS[li]);
+      const top = topOf(LAYERS[li], g.kit.K.level.camp);
       const w = Math.round(TILE * D);
       const img = makeCanvas(w + 2, (FLOOR - top) * D); // a pixel to spare on each side, so stretched tiles meet
       const c = img.getContext('2d');
       c.setTransform(w / TILE, 0, 0, D, 1 - i * w, -top * D);
-      paintHills(c, g.kit, li, seed, i);
+      paintHills(c, g.kit, li, seed, i, inside);
       return img;
     });
   }
@@ -467,7 +495,7 @@ export function createBackdrop() {
       jobs.push(() => { cloudPicture(g); });
       const seed = seedOf(mission);
       const span = Math.max(0, num(mission && mission.width, VIEW_W) - VIEW_W);
-      LAYERS.forEach((L, li) => { for (let i = 0; i * TILE < span * L.par + VIEW_W; i++) jobs.push(() => { hillTile(g, li, seed, i); }); });
+      LAYERS.forEach((L, li) => { for (let i = 0; i * TILE < span * L.par + VIEW_W; i++) jobs.push(() => { hillTile(g, li, seed, i, isTower(mission)); }); });
       return jobs;
     },
 
@@ -507,9 +535,9 @@ export function createBackdrop() {
         const k = 0.15 + li * 0.12;
         g.origin(lbx + shx * k, lby + shy * k + sink(li) * S);
         const off = camX * L.par;
-        const top = topOf(L);
+        const top = topOf(L, g.kit.K.level.camp);
         for (let i = Math.floor((off - 20) / TILE); i * TILE < off + VIEW_W + 20; i++) {
-          const img = hillTile(g, li, seed, i);
+          const img = hillTile(g, li, seed, i, tower);
           const x = Math.round((i * TILE - off) * S);
           const w = Math.round(((i + 1) * TILE - off) * S) - x;
           ctx.drawImage(img, 1, 0, img.width - 2, img.height, g.ox + x, g.oy + Math.round(top * S), w, (FLOOR - top) * S);

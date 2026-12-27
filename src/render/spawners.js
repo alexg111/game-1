@@ -11,6 +11,7 @@ import { rng } from './art/rand.js';
 import { MAT, pattern } from './art/tex.js';
 import { gravePips } from './art/ui.js';
 import { MOUTH, forge, forgeOut } from './art/forge.js';
+import { FLAP, tent, tentStruck } from './art/siege.js';
 import { DARK, tunnelClosed, tunnelMouth } from './art/tunnel.js';
 import { castShadow, silhouetteHalf } from './sprites.js';
 import { clamp01, hash2, idNum, list, num, table } from './util.js';
@@ -18,6 +19,7 @@ import { clamp01, hash2, idNum, list, num, table } from './util.js';
 const EPITAPHS = ['BRB', 'NOT\nNOW', 'OUT', 'BACK\nIN 5', 'TOLD\nYOU', 'SHH'];
 const LINTELS = ['OUT', 'STAFF', 'ALSO OUT', 'PULL', 'NO. 2', 'KNOCK'];
 const STAFF = ['STAFF', 'MORE STAFF', 'SECONDS', 'HOT', 'STILL HOT', 'BUTLERS'];
+const ROLL = ['OCCUPIED', 'MORE MEN', 'MESS', 'ALSO MEN', 'NO. 9', 'KNOCK'];
 const FLASH_TIME = 0.08;
 const STONE_X = 56; // where the headstone, and the heap with the sign behind it, stand from the middle of the grave
 const HEAP_X = -74;
@@ -127,6 +129,8 @@ const closedOf = (g) => g.sprite('@grave|closed', -64, -70, 92, 8, (c) => drawCl
 const mouthOf = (g, stage, n) => g.sprite(`@tunnel|${stage}|${n}`, -66, -82, 66, 12, (c) => tunnelMouth(c, g.kit.KF, stage, LINTELS[n]));
 const forgeOf = (g, stage, n) => g.sprite(`@forge|${stage}|${n}`, -66, -112, 66, 14, (c) => forge(c, g.kit.KF, stage, STAFF[n]));
 const outOf = (g) => g.sprite('@forge|out', -68, -72, 66, 8, (c) => forgeOut(c, g.kit.KF));
+const tentOf = (g, stage, n) => g.sprite(`@tent|${stage}|${n}`, -70, -120, 74, 14, (c) => tent(c, g.kit.KF, stage, ROLL[n]));
+const struckOf = (g) => g.sprite('@tent|struck', -66, -72, 66, 8, (c) => tentStruck(c, g.kit.KF));
 const fireOf = (g) => g.sprite('forge|fire', -40, -40, 40, 40, (c) => glow(c, 0, 0, 40, '#ff9a4a', 0.6, 'source-over'));
 const shutOf = (g) => g.sprite('@tunnel|closed', -66, -72, 66, 8, (c) => tunnelClosed(c, g.kit.KF));
 const studOf = (g, lit) => g.sprite(`grave|stud|${lit}`, -11, -11, 11, 12, (c) => gravePips(c, g.kit.K, 0, 0, 1, lit));
@@ -150,6 +154,7 @@ const hasSign = (n) => n % 3 === 0;
 const HOLES = table({
   warren: { open: (g, stage, n) => mouthOf(g, stage, n % LINTELS.length), shut: (g) => shutOf(g), words: LINTELS.length, dark: DARK },
   clockwork: { open: (g, stage, n) => forgeOf(g, stage, n % STAFF.length), shut: (g) => outOf(g), words: STAFF.length, dark: MOUTH, fire: true },
+  army: { open: (g, stage, n) => tentOf(g, stage, n % ROLL.length), shut: (g) => struckOf(g), words: ROLL.length, dark: FLAP },
 });
 const holeOf = (mission) => (mission && HOLES[mission.faction]) || null;
 

@@ -5,7 +5,7 @@
 // do not come here, and they have the keys.
 
 import { LIGHT } from '../../shared/contracts.js';
-import { GROUND, TIER1, TIER2, block, ledge } from './terrain.js';
+import { GROUND, TIER1, TIER2, block, ledge, plank } from './terrain.js';
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
 export default {
@@ -30,6 +30,11 @@ export default {
     ledge(2120, TIER1, 420),
     ledge(2200, TIER2, 260),
   ],
+  ramps: [
+    plank(960, 200, 120, 240), plank(1100, 100, 0, 60), plank(1500, 100, 60, 0), plank(1540, 200, 240, 120),
+  ],
+  barrels: [{ x: 600, y: GROUND }, { x: 1240, y: GROUND - 60 }, { x: 1460, y: GROUND - 60 }, { x: 2100, y: GROUND }],
+  loads: [{ x: 640, y: GROUND - 250 }, { x: 2060, y: GROUND - 250 }],
   zones: [
     {
       x0: 0,

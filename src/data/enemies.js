@@ -54,6 +54,25 @@ export const FACTIONS = Object.freeze({
       burster: 'Wake-up call', brute: 'Dumb waiter', support: 'Tinker', thief: 'Cloakroom attendant', escapement: 'The Great Escapement',
     }),
   }),
+  // The war has been over for eleven years. A pigeon was sent, and nobody will sign for the letter.
+  army: Object.freeze({
+    name: 'The Standing Army',
+    weak: Object.freeze([ELEMENT.STORM, ELEMENT.BLIGHT]),
+    resist: Object.freeze([ELEMENT.FROST]),
+    spawners: 'tents',
+    shot: 'loaf',
+    // Their twist, in three parts. This share of the pikemen who turn up carry a door: it stops what comes from in front, until a shove, a
+    // blast or a hit from behind
+    shields: 0.2,
+    // Their shooters throw high, over whatever is in the way: `time` seconds in the air, onto a spot within `spread` px of the hero, marked
+    // from the moment it leaves the hand; `radius` is how near is too near when it lands
+    lobs: Object.freeze({ time: 1.3, gravity: 1250, radius: 54, spread: 36 }),
+    rides: 0.9, // and their brute is on wheels: this much of a slope's steepness is added to its charge going down it, and taken off going up
+    skins: Object.freeze({
+      rusher: 'Pikeman', shooter: 'Mess orderly', flyer: 'Dispatch pigeon',
+      burster: 'Sapper', brute: 'The cavalry', support: 'Drummer', thief: 'Quartermaster', bellfounder: 'The Bellfounder',
+    }),
+  }),
 });
 
 /** Every behaviour's level-1 numbers, by ENEMY value. Each has `gold` and `xp`: what one kill pays before Fervor and level scaling. */
@@ -144,6 +163,16 @@ export const ENEMIES = Object.freeze({
     grip: 0.95, swingTime: 1.2, swingNear: 200, swingFar: 280, swingHigh: 190, swingLow: 12, swingH: 76, swingMark: 150, settle: 0.8, // on the beam overhead: how far it goes to either side of where it is lowest, how high it ends up, how much of it there is to run into, and how much of the floor it had better have to itself
     chimeAt: 0.7, tock: 1.15, chimeTime: 2.4, stripe: 200, runDown: 1.9, // tick, and `tock` later the other half of the floor; then somebody has to wind it
     gold: 120, xp: 120, killPoints: 30, flies: false,
+  }),
+  // The last of them, at the top of the siege: what he does with these numbers is in sim/bellfounder.js.
+  [ENEMY.BELLFOUNDER]: Object.freeze({
+    w: 54, h: 124, hitW: 88, hitH: 178, health: 1000, toughness: 0.2, noFreeze: true, speedMin: 80, speedMax: 120, accel: 900,
+    rest: Object.freeze([1.6, 1.35, 1.1]), // seconds between one thing and the next, by phase
+    damage: 22, reach: 138, reachUp: 60, reachDown: 30, front: true, inView: 50, windup: 0.8, attackTime: 0.45, swingWindow: 0.16, heroKnock: 560,
+    pourAt: 0.9, pourLong: 560, pourStep: 56, pourEvery: 0.06, pourTime: 1.7, moltenRadius: 32, moltenTime: 0.6, moltenDamage: 8, empty: 1.4, // the ladle, how far it runs, how long that burns, and how long he takes to see to it
+    pealAt: 0.6, peal: 0.2, pealWide: 172, fuse: 0.95, bellRadius: 74, bellHero: 14, // a row of bells: the first after pealAt, another every `peal`, each on a spot marked for `fuse`
+    musterAt: 0.6, musterTime: 1.2, musters: Object.freeze([0, 2, 2]), musterHigh: 215, // small bells, by phase, and how high they hang
+    gold: 150, xp: 150, killPoints: 30, flies: false,
   }),
   // What a fallen rusher sometimes leaves. Gets back up after `reassemble` seconds unless it is hit first.
   [ENEMY.PILE]: Object.freeze({

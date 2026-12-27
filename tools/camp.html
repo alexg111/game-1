@@ -7,11 +7,14 @@
 <!--
   The camp screens (src/ui) on their own, with a stub host and a seeded save. No simulation runs here.
 
-    ?state=new|rich|full|deep|works   the save: a fresh one; a level 9 Fletcher and a level 4 Reaver with about forty items;
+    ?state=new|rich|full|deep|works|siege|hard   the save: a fresh one; a level 9 Fletcher and a level 4 Reaver with about forty items;
                                 a stash with 80 loose items; the rich one with the Barrowfields behind it and one
-                                mission of Deepwarren done, or with Deepwarren too and one of the Foundry (default: rich)
+                                mission of Deepwarren done, or with Deepwarren too and one of the Foundry, or with
+                                the Foundry too and one of the Long Siege; hard is works with the Barrowfields done again at
+                                tier 2, all but the last two (default: rich)
     &screen=title|camp|results|pause|loading|icons   which screen opens (default: camp); icons is the sheet of every picture
     &tab=missions|loadout|talents|merchant|save   which camp tab
+    &tier=2|3                   results and loading: the tier the mission was played at (default: 1)
     &outcome=complete|failed    results: how the mission ended (default: complete)
     &stars=0..3                 results: stars earned (default: 3)
     &status=loaded|new|unreadable|no-storage   what the host says about where the save came from (default: loaded)
@@ -48,6 +51,7 @@ import { BASES, ITEM_SLOTS } from '../src/data/items.js';
 import { LEGENDARIES } from '../src/data/legendaries.js';
 import { TALENT_TREES } from '../src/data/talents.js';
 import { missions, MISSION_ORDER } from '../src/data/missions/index.js';
+import { atTier, itemLevelAt } from '../src/game/tiers.js';
 import { firstBell } from '../src/game/unlocks.js';
 import { rollMissionChest } from '../src/game/drops.js';
 import { generateItem } from '../src/game/items.js';
@@ -61,7 +65,7 @@ import { createUi } from '../src/ui/ui.js';
 
 const params = new URLSearchParams(location.search);
 const pick = (name, allowed, fallback) => (allowed.includes(params.get(name)) ? params.get(name) : fallback);
-const stateName = pick('state', ['new', 'rich', 'full', 'deep', 'works'], 'rich');
+const stateName = pick('state', ['new', 'rich', 'full', 'deep', 'works', 'siege', 'hard'], 'rich');
 const screen = pick('screen', ['title', 'camp', 'results', 'pause', 'loading', 'icons'], 'camp');
 const tab = pick('tab', ['missions', 'loadout', 'talents', 'merchant', 'save'], undefined);
 const outcome = pick('outcome', ['complete', 'failed'], 'complete');
@@ -75,7 +79,7 @@ window.addEventListener('unhandledrejection', (event) => { window.__error = Stri
 
 // ---- seeded saves, made the way a player would make them ----------------------------------------------------------
 
-const MISSION = missions[params.get('mission')] || missions[MISSION_ORDER[0]]; // the one the results and the loading card are about
+const MISSION = atTier(missions[params.get('mission')] || missions[MISSION_ORDER[0]], Number(params.get('tier')) || 1, 11); // the one the results and the loading card are about
 const must = (result, step) => {
   if (!result.ok) throw new Error(`harness: ${step} was refused (${result.error})`);
   return result.save;
@@ -151,6 +155,13 @@ function seedDeep(last = 6) {
   return save;
 }
 
+/** The Foundry begun, and the Barrowfields done again at tier 2, all but the Vigil and the tower. */
+function seedHard() {
+  let save = seedDeep(11);
+  for (const missionId of MISSION_ORDER.slice(0, 3)) save = must(applyMissionResult(save, mission({ missionId, tier: 2, xp: 2400, stars: 3, score: 14250 }), []), `${missionId} at tier 2`);
+  return save;
+}
+
 function seedFull() {
   const rng = createRng(8080);
   const loot = [];
@@ -164,7 +175,7 @@ function seedResults(save) {
   const hero = activeCharacter(save);
   const found = [];
   const n = stateName === 'full' ? 9 : 17;
-  for (let i = 0; i < n; i++) found.push(generateItem({ ilvl: MISSION.level, classId: hero.classId, rng }));
+  for (let i = 0; i < n; i++) found.push(generateItem({ ilvl: itemLevelAt(MISSION, 11), classId: hero.classId, rng }));
   const won = outcome === 'complete';
   const goals = MISSION.stars;
   const downs = won ? 1 : 3;
@@ -173,10 +184,10 @@ function seedResults(save) {
   const earned = won ? goals.filter((need) => score >= need).length : 0;
   const result = mission({
     state: won ? 'complete' : 'failed', time: won ? 549 : 201, kills: won ? 812 : 248, gold, xp: won ? 4980 : 960, downs, score, stars: earned,
-    items: won ? found : found.slice(0, 5), fervorPeak: won ? 5 : 2,
+    tier: MISSION.tier, items: won ? found : found.slice(0, 5), fervorPeak: won ? 5 : 2,
   });
-  const clapper = won && firstBell(save, MISSION.id);
-  const chest = won ? rollMissionChest({ stars: earned, ilvl: MISSION.level, classId: hero.classId, seed: 99, firstBoss: clapper }) : [];
+  const clapper = won && firstBell(save, MISSION.id, missions, MISSION.tier);
+  const chest = won ? rollMissionChest({ stars: earned, ilvl: itemLevelAt(MISSION, 11), classId: hero.classId, seed: 99, firstBoss: clapper, tier: MISSION.tier }) : [];
   const banked = applyMissionResult(save, result, chest);
   if (!banked.ok) throw new Error(`harness: banking the mission was refused (${banked.error})`);
   return { mission: MISSION, result, chest, banked, clapper };
@@ -257,7 +268,7 @@ async function paintGame() {
 async function start() {
   if (screen === 'icons') { await showIcons(); return; }
 
-  let save = { new: seedNew, rich: seedRich, full: seedFull, deep: seedDeep, works: () => seedDeep(11) }[stateName]();
+  let save = { new: seedNew, rich: seedRich, full: seedFull, deep: seedDeep, works: () => seedDeep(11), siege: () => seedDeep(16), hard: seedHard }[stateName]();
   if (CLASSES[params.get('class')]) save = { ...save, activeClass: params.get('class') };
   if (params.get('cap') === '1') {
     save = must(applyMissionResult(save, mission({ xp: xpFor(LEVEL_CAP) + 5000, gold: 90000, score: 5050, stars: 3 }), []), 'reaching the level cap');
@@ -273,7 +284,7 @@ async function start() {
     calls: [],
     getSave() { return host.save; },
     setSave(next) { host.save = freeze ? deepFreeze(next) : next; host.calls.push({ name: 'setSave', save: next }); },
-    startMission(id) { host.calls.push({ name: 'startMission', id }); },
+    startMission(id, tier) { host.calls.push(tier > 1 ? { name: 'startMission', id, tier } : { name: 'startMission', id }); },
     resume() { host.calls.push({ name: 'resume' }); },
     restart() { host.calls.push({ name: 'restart' }); },
     quit() { host.calls.push({ name: 'quit' }); },

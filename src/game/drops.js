@@ -7,6 +7,7 @@ import { ENEMY } from '../shared/contracts.js';
 import { createRng, hash32 } from '../shared/rng.js';
 import { rewardScale } from '../shared/scaling.js';
 import { ENEMIES, SPAWNER } from '../data/enemies.js';
+import { tierOf } from '../data/tiers.js';
 import { TUNING } from '../data/tuning.js';
 import { clampLevel } from './modifiers.js';
 import { generateItem, rollRarity } from './items.js';
@@ -65,10 +66,13 @@ function roundByChance(rng, value) {
  * @param {Object} [options]
  * @param {number} [options.missionLevel]  used when a death carries no level of its own
  * @param {string} [options.classId]       used when the context names no class
+ * @param {number} [options.tier]          the mission's: a harder one has better rarity odds (data/tiers.js)
+ * @param {number} [options.itemLevel]     no item is above this level, however far above it the enemy was
  * @returns {import('../shared/contracts.js').DropRoller}
  */
-export function createDropRoller({ missionLevel = 1, classId } = {}) {
+export function createDropRoller({ missionLevel = 1, classId, tier = 1, itemLevel = Infinity } = {}) {
   const fallbackLevel = clampLevel(missionLevel);
+  const { odds } = tierOf(tier);
   return function rollDrops(death, ctx) {
     const drops = { gold: 0, xp: 0, food: false, charge: false, key: false, items: [] };
     if (!death || death.rewarded === false || death.type === ENEMY.PILE) return drops;
@@ -80,8 +84,8 @@ export function createDropRoller({ missionLevel = 1, classId } = {}) {
       const count = 2 + (rng.chance(0.5) ? 1 : 0);
       for (let i = 0; i < count; i++) {
         drops.items.push(generateItem({
-          ilvl: clampLevel(death.level || fallbackLevel), classId: hero.classId || classId, rng,
-          rarity: i === 0 ? rollRarity(rng, LOCKED_RARITY_FLOOR) : undefined, uid: `k${seed.toString(36)}-${i}`,
+          ilvl: Math.min(clampLevel(death.level || fallbackLevel), itemLevel), classId: hero.classId || classId, rng, odds,
+          rarity: i === 0 ? rollRarity(rng, LOCKED_RARITY_FLOOR, odds) : undefined, uid: `k${seed.toString(36)}-${i}`,
         }));
       }
       return drops;
@@ -106,10 +110,11 @@ export function createDropRoller({ missionLevel = 1, classId } = {}) {
     const floor = champion ? CHAMPION_RARITY_FLOOR : elite ? ELITE_RARITY_FLOOR : 0;
     if (rng.chance(champion ? 1 : GEAR_CHANCE[kind])) {
       drops.items.push(generateItem({
-        ilvl: level,
+        ilvl: Math.min(level, itemLevel),
         classId: hero.classId || classId,
         rng,
-        rarity: floor > 0 ? rollRarity(rng, floor) : undefined,
+        odds,
+        rarity: floor > 0 ? rollRarity(rng, floor, odds) : undefined,
         uid: `d${seed.toString(36)}`,
       }));
     }
@@ -123,23 +128,25 @@ export function createDropRoller({ missionLevel = 1, classId } = {}) {
  * floor than the last (any, fine, rare), and a better run only adds to what a worse one would have held.
  * @param {Object} options
  * @param {number} options.stars    0 to 3
- * @param {number} options.ilvl     the mission's level
+ * @param {number} options.ilvl     the level of what drops in the mission (game/tiers.js itemLevelAt)
  * @param {string} options.classId
  * @param {number} options.seed
  * @param {boolean} [options.firstBoss]  a boss has been beaten for the first time: one more item, epic or better, on top
+ * @param {number} [options.tier]  the mission's: a harder one has better rarity odds
  * @returns {import('../shared/contracts.js').Item[]}
  */
-export function rollMissionChest({ stars, ilvl, classId, seed, firstBoss = false }) {
+export function rollMissionChest({ stars, ilvl, classId, seed, firstBoss = false, tier = 1 }) {
+  const { odds } = tierOf(tier);
   const count = Math.min(CHEST_MAX_ITEMS, Math.max(0, Math.floor(Number(stars)) || 0));
   const chestSeed = Number.isFinite(seed) ? seed >>> 0 : 0;
   const rng = createRng(hash32('chest', chestSeed));
   const items = [];
   for (let star = 0; star < count; star++) {
-    items.push(generateItem({ ilvl, classId, rng, rarity: rollRarity(rng, star), uid: `c${chestSeed.toString(36)}-${star + 1}` }));
+    items.push(generateItem({ ilvl, classId, rng, rarity: rollRarity(rng, star, odds), uid: `c${chestSeed.toString(36)}-${star + 1}` }));
   }
   if (firstBoss) {
     const own = createRng(hash32('boss', chestSeed)); // so that it does not change what the stars would have brought
-    items.unshift(generateItem({ ilvl, classId, rng: own, rarity: rollRarity(own, BOSS_RARITY_FLOOR), uid: `c${chestSeed.toString(36)}-0` }));
+    items.unshift(generateItem({ ilvl, classId, rng: own, rarity: rollRarity(own, BOSS_RARITY_FLOOR, odds), uid: `c${chestSeed.toString(36)}-0` }));
   }
   return items;
 }

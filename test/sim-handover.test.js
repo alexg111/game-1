@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { ENEMY, FX, MISSION_STATE } from '../src/shared/contracts.js';
 import { MISSIONS } from '../src/data/missions/index.js';
 import { defaultHeroStats } from '../src/game/stats.js';
+import { atTier } from '../src/game/tiers.js';
 import { hurtHero } from '../src/sim/hero-body.js';
 import { createCrew } from '../src/sim/partykit.js';
 import { partyBot } from '../src/sim/party-bot.js';
@@ -11,9 +12,9 @@ import { testHeroStats } from '../src/sim/session.js';
 import { arenaMission, flatMission, makeInput } from '../src/sim/testkit.js';
 
 const LINE = { delayMs: 60, jitterMs: 30 };
-const pair = (id, more = {}) => {
-  const mission = MISSIONS[id];
-  return createCrew({ mission, wire: LINE, heroes: ['fletcher', 'warden'].map((classId, i) => ({ id: `h${i + 1}`, stats: defaultHeroStats(classId, mission.level + 2) })), ...more });
+const pair = (id, { tier = 1, ...more } = {}) => {
+  const mission = atTier(MISSIONS[id], tier, MISSIONS[id].level);
+  return createCrew({ mission, wire: LINE, heroes: ['fletcher', 'warden'].map((classId, i) => ({ id: `h${i + 1}`, stats: defaultHeroStats(classId, MISSIONS[id].level + 2) })), ...more });
 };
 const bots = (c) => partyBot(c.view, c.stats);
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a} and ${b}`);
@@ -36,9 +37,9 @@ function assertCarriesOn({ before, after, events }, what) {
   for (const e of still) {
     const was = before.enemies.find((o) => o.id === e.id);
     near(e.wound, was.wound, 0.02, `${what}: how far it is wound`);
-    for (const key of ['type', 'elite', 'champion', 'scale', 'atk']) assert.equal(e[key], was[key], `${what}: ${was.type}'s ${key}`);
+    for (const key of ['type', 'elite', 'elite2', 'champion', 'scale', 'atk']) assert.equal(e[key], was[key], `${what}: ${was.type}'s ${key}`);
     near(e.max, was.max, 0.06, `${what}: full health`);
-    near(e.x, was.x, 14, `${what}: ${was.type} in state ${was.state} has not jumped`);
+    near(e.x, was.x, Math.max(14, Math.abs(was.vx) / 40), `${what}: ${was.type} in state ${was.state} has not jumped`);
     assert.ok(e.hp <= was.hp + 0.06, `${what}: nobody got better`);
   }
   assert.deepEqual(after.gates, before.gates, `${what}: the gates`);
@@ -55,26 +56,30 @@ function assertCarriesOn({ before, after, events }, what) {
 }
 
 test('handover: every few seconds of every type of mission, the horde goes on as it was', () => {
-  for (const id of ['barrowfields-1', 'barrowfields-4', 'deepwarren-2', 'deepwarren-5', 'foundry-3', 'foundry-5']) {
-    const crew = pair(id);
+  for (const [id, tier] of [['barrowfields-1', 1], ['barrowfields-2', 3], ['barrowfields-4', 1], ['deepwarren-2', 1], ['deepwarren-5', 1], ['foundry-3', 1], ['foundry-5', 1], ['siege-3', 1], ['siege-5', 1]]) {
+    const crew = pair(id, { tier });
     let n = 0;
+    let twice = 0; // elites with two modifiers that have been handed over
     for (; n < 14 && crew.horde.debug.state === MISSION_STATE.PLAYING; n++) {
       crew.run(6 + (n % 3), bots);
       if (crew.horde.debug.state !== MISSION_STATE.PLAYING) break;
-      assertCarriesOn(handOver(crew, crew.host === 'h1' ? 'h2' : 'h1'), `${id} at ${Math.round(crew.ticks / 60)} s`);
+      const swap = handOver(crew, crew.host === 'h1' ? 'h2' : 'h1');
+      assertCarriesOn(swap, `${id} at ${Math.round(crew.ticks / 60)} s`);
+      twice += swap.before.enemies.filter((e) => e.elite2).length;
     }
     assert.ok(n >= 10, `${id} lasted ${n} handovers`);
+    assert.equal(twice > 0, tier > 1, `${id}: ${twice} elites with two modifiers`);
   }
 });
 
-for (const [id, seed] of [['barrowfields-1', 2], ['barrowfields-4', 3], ['barrowfields-5', 4], ['deepwarren-5', 5], ['foundry-5', 6]]) {
+for (const [id, seed] of [['barrowfields-1', 2], ['barrowfields-4', 3], ['barrowfields-5', 4], ['deepwarren-5', 5], ['foundry-5', 6], ['siege-5', 7]]) {
   test(`handover: ${id} is finished by two who swap the horde every 20 seconds`, (t) => {
     const crew = pair(id, { seed });
     let swaps = 0;
     const phases = new Set();
     for (let s = 0; s < 14 * 60 && crew.clients.some((c) => !c.side.result()); s++) {
       crew.run(1, bots);
-      for (const e of crew.clients[0].view.enemies) if ([ENEMY.SEXTON, ENEMY.PITBOSS, ENEMY.ESCAPEMENT].includes(e.type)) phases.add(crew.horde.debug.zones[crew.horde.debug.zone].phase);
+      for (const e of crew.clients[0].view.enemies) if ([ENEMY.SEXTON, ENEMY.PITBOSS, ENEMY.ESCAPEMENT, ENEMY.BELLFOUNDER].includes(e.type)) phases.add(crew.horde.debug.zones[crew.horde.debug.zone].phase);
       if (s % 20 !== 19 || crew.horde.debug.state !== MISSION_STATE.PLAYING) continue;
       crew.host = crew.host === 'h1' ? 'h2' : 'h1';
       swaps += 1;
