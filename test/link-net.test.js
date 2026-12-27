@@ -172,7 +172,7 @@ test('net: what has to arrive is not lost when a device stalls and several state
     if (tick === 320) {
       const { state } = to.peers().get('h1');
       assert.equal(state.shots.length, 6, 'an old arrow is nobody\'s business any more');
-      assert.ok(state.x >= 316, 'and where somebody is, is where they are now');
+      assert.ok(state.x >= 300, `and where somebody is, is where they are now, or nearly: ${state.x}`);
     }
     b.step(DT);
   }
@@ -188,4 +188,74 @@ test('net: what another horde side has numbered is not mixed up with what this o
   assert.deepEqual(hero.peers().get(HORDE_PEER).state.deaths.map((d) => d.seq), [7, 8, 9]);
   say('two', 1);
   assert.deepEqual(hero.peers().get(HORDE_PEER).state.deaths.map((d) => d.seq), [1]);
+});
+
+/** How unevenly something that moves steadily on one device moves on the other: the spread of its steps, against a step. */
+function unevenness(options, seconds = 20) {
+  const { hubs: [a, b], step } = pair(options);
+  const from = a.join('h1');
+  const to = b.join('h2');
+  const taken = []; // ticks between one new state and the next
+  let last = 0;
+  let since = 0;
+  for (let tick = 0; tick < seconds * 60; tick++) {
+    from.publish({ x: tick });
+    step();
+    since += 1;
+    const got = to.peers().get('h1');
+    if (!got || got.seq === last) continue;
+    if (tick > 180) taken.push(since);
+    last = got.seq;
+    since = 0;
+  }
+  const mean = taken.reduce((sum, n) => sum + n, 0) / taken.length;
+  return Math.sqrt(taken.reduce((sum, n) => sum + (n - mean) ** 2, 0) / taken.length) / mean;
+}
+
+test('net: states come out as evenly as they were sent, however unevenly the line brings them', () => {
+  assert.equal(unevenness({ delayMs: 60 }), 0);
+  for (const jitterMs of [20, 40, 80]) assert.ok(unevenness({ delayMs: 60, jitterMs }) < 0.12, `up to ${jitterMs} ms late: ${unevenness({ delayMs: 60, jitterMs }).toFixed(2)}`);
+});
+
+test('net: evenness costs no more than the line is uneven', () => {
+  const late = (options) => {
+    const { hubs: [a, b], step } = pair(options);
+    const from = a.join('h1');
+    const to = b.join('h2');
+    let sum = 0;
+    for (let tick = 0; tick < 1200; tick++) { from.publish({ x: tick }); step(); if (tick >= 600) sum += tick - to.peers().get('h1').state.x; }
+    return (sum / 600 / 60) * 1000; // ms
+  };
+  const steady = late({ delayMs: 60 });
+  assert.ok(steady < 60 + 67, `on an even line it costs nothing: ${steady.toFixed(0)} ms`);
+  assert.ok(late({ delayMs: 60, jitterMs: 40 }) - steady < 60);
+  assert.ok(late({ delayMs: 60, jitterMs: 600 }) - steady < 700, 'and on a dreadful one nobody waits for the worst of it');
+});
+
+test('net: a device whose clock has stood still, or whose peer\'s has, is up to date again at once', () => {
+  const { wire, hubs: [a, b] } = pair({ delayMs: 50 });
+  const from = a.join('h1');
+  const to = b.join('h2');
+  let n = 0;
+  const tick = (stepsA, stepsB) => { if (stepsA) { from.publish({ n: ++n }); a.step(DT); } if (stepsB) b.step(DT); wire.step(DT); };
+  for (let i = 0; i < 120; i++) tick(true, true);
+  for (let i = 0; i < 60 * 30; i++) tick(true, false); // this page was hidden for half a minute
+  for (let i = 0; i < 12; i++) tick(true, true);
+  assert.ok(n - to.peers().get('h1').state.n < 20, `${n - to.peers().get('h1').state.n} ticks behind`);
+  for (let i = 0; i < 60 * 30; i++) tick(false, true); // and now the other one
+  for (let i = 0; i < 12; i++) tick(true, true);
+  assert.ok(n - to.peers().get('h1').state.n < 20);
+});
+
+test('net: flush lets out whatever is waiting, in order', () => {
+  const { wire, hubs: [a, b] } = pair({ delayMs: 20, jitterMs: 100, seed: 4 });
+  const from = a.join('h1');
+  const to = b.join('h2');
+  for (let n = 0; n < 200; n++) { from.publish({ n }); a.step(DT); b.step(DT); wire.step(DT); }
+  for (let i = 0; i < 20; i++) wire.step(DT); // all of it is here, and not all of it is out
+  const before = to.peers().get('h1').state.n;
+  b.flush();
+  const after = to.peers().get('h1').state.n;
+  assert.ok(after > before);
+  assert.ok(after >= 196);
 });

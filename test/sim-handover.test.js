@@ -20,10 +20,10 @@ const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}
 /** Whoever has it gives the horde up; the other takes it. What it was as last heard, and what it is one tick later. */
 function handOver(crew, to) {
   const next = crew.client(to);
-  const before = structuredClone(next.side.horde());
   crew.host = to;
   next.events.length = 0;
   crew.step(bots);
+  const before = structuredClone(next.side.horde()); // the last it has read of the other's, and what it went by
   return { before, after: structuredClone(crew.horde.debug.pub), events: next.events };
 }
 

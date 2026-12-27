@@ -28,21 +28,28 @@ export function createPartySession({ mission, hero, hub, dropRoller = defaultDro
   let horde = null;
   let hordeEnd = null;
   let takes = 0;
-  return {
-    /** Run the horde on this device, or leave it to another. It carries on from the newest this device has heard of it. */
-    runHorde(on) {
-      if (on === (horde !== null)) return;
-      if (!on) {
-        hordeEnd.leave();
-        horde = null;
-        return;
-      }
+  let runs = false;
+  /** Take the horde over, or give it up. It carries on from the newest the hero side has read of it. */
+  function settle() {
+    if (runs === (horde !== null)) return;
+    if (runs) {
       hordeEnd = hub.join(HORDE_PEER);
       horde = createHordeSide({ mission, endpoint: hordeEnd, seed, from: side.horde(), by: `${hero.id}/${++takes}` });
+    } else {
+      hordeEnd.leave();
+      horde = null;
+    }
+  }
+  return {
+    /** Run the horde on this device from here on, or leave it to another. */
+    runHorde(on) {
+      runs = on;
+      if (!on || side.horde() === null) settle(); // otherwise in the next tick, once whatever has arrived has been read
     },
     /** Advance this device one tick. */
     step(inputsById, dt = DT) {
       side.step(inputsById ? inputsById[hero.id] : undefined, dt);
+      settle();
       if (horde) horde.step(dt);
       hub.step(dt);
     },

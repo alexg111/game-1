@@ -111,6 +111,7 @@ export function createParty({ me, version, dial, clock, word: newWord, changed =
   function hearWord(next) {
     if (!next || !Array.isArray(next.all) || !Array.isArray(next.in)) return;
     const was = word;
+    if (trip && next.host !== was.host) trip.hub.flush(); // the last of the old host's: everybody has the same of it
     word = next;
     for (const id of cards.keys()) if (!word.all.includes(id)) cards.delete(id);
     if (word.all.some((id) => id !== me && !was.all.includes(id))) showCard();
