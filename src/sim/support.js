@@ -4,7 +4,7 @@
 // data/enemies.js and the looks in the faction's skins.
 
 import { ENEMY } from '../shared/contracts.js';
-import { hopOver, onScreen, reassemble, setState, walk } from './enemy-ai.js';
+import { hopOver, onScreen, paceOf, reassemble, setState, walk } from './enemy-ai.js';
 
 /** Whoever in earshot could do with a word from it. */
 const needy = (H, e) => H.enemies.filter((o) => o !== e && !o.dead && !o.dying && !o.champion && o.type !== ENEMY.SUPPORT
@@ -14,7 +14,7 @@ function cheer(H, e) {
   const { heal, haste, cheer: time } = e.def;
   for (const o of needy(H, e)) {
     if (o.type === ENEMY.PILE) { reassemble(H, o); continue; }
-    o.hp = Math.min(o.maxHp, o.hp + heal * H.healthScale);
+    o.hp = Math.min(o.maxHp, o.hp + heal * (H.faction.repairs || 1) * H.healthScale);
     if (o.cheerT <= 0) o.haste *= haste;
     o.cheerT = time;
     o.cheerBy = haste;
@@ -46,6 +46,6 @@ export function support(H, e, target) {
   hopOver(H, e, dir);
   if (e.cd <= 0 && e.knockT <= 0 && seen && needy(H, e).length > 0) {
     setState(e, 'windup');
-    e.cd = def.every / e.haste; // from here on, so that one that is interrupted has to wait as well
+    e.cd = def.every / paceOf(e); // from here on, so that one that is interrupted has to wait as well
   }
 }

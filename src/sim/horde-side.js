@@ -15,6 +15,7 @@ import { setState, stepEnemy } from './enemy-ai.js';
 import { createDirector, stepDirector } from './director.js';
 import { createZoneStates, stepLocks, writeObjective } from './locks.js';
 import { addBarb, addBlightStack, addChill, applyStatus, elementalDamage, freshStatuses, spreadFire, toughnessOf } from './statuses.js';
+import { stepMarks } from './marks.js';
 import { leech, makeElite, onEliteDeath, rollElite, stepHazards } from './elites.js';
 
 const T = TUNING;
@@ -34,10 +35,11 @@ const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']
  * @property {{lock:string, timeLeft:number|null, target:string|null, targetHp:number|null}} objective  the active zone's lock; targetHp stays null until the champion has appeared
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
  * @property {Object[]} spawners {id, x, y, zone, hp, max, stage, dead}
- * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, atk, burn, frost, shock, blight, barbs, shield, scale, champion, aim, cheered, bag}
+ * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, atk, burn, frost, shock, blight, barbs, shield, scale, champion, aim, cheered, bag, wound}
  * @property {import('../shared/contracts.js').DeathInfo[]} deaths  rolling list
  * @property {Object[]} shots       rolling list: {seq, id, kind, x, y, vx, vy, damage, life, size, ownerId, turns}; turns: how often it comes back from the wall, never when left out
  * @property {Object[]} explosions  rolling list: {seq, x, y, r, damage, kind, element}
+ * @property {Object[]} marks       rolling list: {seq, id, ownerId, x, y, r, after, what}: something will come down here `after` seconds after it was said (marks.js)
  * @property {Object[]} boons       rolling list: {seq, kind, x, y}: things every hero gets a pickup of
  * @property {Object[]} hazards     lingering hostile areas: {id, x, y, r, ttl, damage, element}
  * @property {Object[]} cheers      rolling list: {seq, x, y, r}: a support has seen to whoever was near
@@ -66,7 +68,7 @@ function spawn(H, type, x, y, opts = {}) {
     phase: rng.range(0, 6.28),
     cd: rng.range(0.2, 0.6), jumpCd: 0,
     timer: type === ENEMY.SHOOTER ? rng.range(0.5, 1.4) : def.flies ? rng.range(1, 2.2) : 0,
-    slow: 1, haste: 1, cheerT: 0, cheerBy: 1, bag: 0, stunT: 0, pinAt: 0, knockT: 0, shield: false, scale: 1, trailT: 0,
+    slow: 1, haste: 1, wind: 1, wound: 0, about: 0, cheerT: 0, cheerBy: 1, bag: 0, stunT: 0, pinAt: 0, knockT: 0, shield: false, scale: 1, trailT: 0,
     ...freshStatuses(),
     sx: 0, sy: 0, ex: 0, ty: 0, aim: null,
     spawnerId: opts.spawnerId || 0, zone: opts.zone === undefined ? -1 : opts.zone, wave: false, champion: false, guard: null,
@@ -84,7 +86,7 @@ function spawn(H, type, x, y, opts = {}) {
   }
   e.net = {
     id: e.id, type, x, y, vx: 0, facing: -1, hp: e.hp, max: e.maxHp, state, stateT: 0, elite: e.elite, atk: 0,
-    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: e.shield, scale: 1, champion: false, aim: null, cheered: false, bag: 0,
+    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: e.shield, scale: 1, champion: false, aim: null, cheered: false, bag: 0, wound: 0,
   };
   H.enemies.push(e);
   H.byId.set(e.id, e);
@@ -378,6 +380,7 @@ function publish(H) {
     n.champion = e.champion;
     n.cheered = e.cheerT > 0;
     n.bag = Math.min(1, e.bag / (e.def.bag || 1));
+    n.wound = e.wound;
     n.aim = e.aim; // a shooter's line of fire while it winds up and shoots, else null
     list.push(n);
   }
@@ -432,6 +435,8 @@ export function createHordeSide({ mission, endpoint, seed }) {
     shots: createRollingList(T.link.rollWindow),
     explosions: createRollingList(T.link.rollWindow),
     boons: createRollingList(T.link.rollWindow),
+    marks: createRollingList(T.link.rollWindow),
+    due: [], // what has been marked and has not landed yet
     cheers: createRollingList(T.link.rollWindow),
     escapes: createRollingList(T.link.rollWindow),
     shrines: [],
@@ -497,6 +502,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
     shots: H.shots.list,
     explosions: H.explosions.list,
     boons: H.boons.list,
+    marks: H.marks.list,
     hazards: H.hazards,
     cheers: H.cheers.list,
     escapes: H.escapes.list,
@@ -513,6 +519,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
       const enemies = H.enemies;
       for (let i = 0; i < enemies.length; i++) if (!enemies[i].dead) stepEnemy(H, enemies[i]);
       if (H.hazards.length > 0) stepHazards(H);
+      stepMarks(H);
       for (const s of H.shrines) if (s.left > 0) s.left = Math.max(0, s.left - dt);
       if (H.storey) forgetBelow(H);
       sweep(H);
@@ -522,6 +529,7 @@ export function createHordeSide({ mission, endpoint, seed }) {
     H.shots.prune(H.t);
     H.explosions.prune(H.t);
     H.boons.prune(H.t);
+    H.marks.prune(H.t);
     H.cheers.prune(H.t);
     H.escapes.prune(H.t);
     publish(H);

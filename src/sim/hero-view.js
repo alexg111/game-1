@@ -122,7 +122,7 @@ export function buildView(ctx) {
       state: e.state, stateT: e.stateT + since, elite: e.elite,
       burn: e.burn, frost: e.frost, shock: e.shock, blight: e.blight, barbs: e.barbs,
       flash: e.hurtAt < 0 ? NEVER : t - e.hurtAt,
-      scale: e.scale, shield: e.shield, champion: e.champion, cheered: e.cheered, bag: e.bag,
+      scale: e.scale, shield: e.shield, champion: e.champion, cheered: e.cheered, bag: e.bag, wound: e.wound,
     };
     if (e.aim !== null && (e.state === 'windup' || e.state === 'attack')) seenEnemy.aim = e.aim; // a shooter's line of fire
     enemies.push(seenEnemy);
@@ -133,6 +133,8 @@ export function buildView(ctx) {
       areas.push({ id: e.id, kind: 'telegraph', x: e.x, y: e.y - e.h / 2, r: e.def.blastRadius, ttl: Math.max(0, e.def.fuse - e.stateT - since), element: null, by: null });
     }
   }
+
+  for (const m of ctx.marks) areas.push({ id: m.id, kind: 'telegraph', x: m.x, y: m.y, r: m.r, ttl: m.ttl, element: null, by: m.what });
 
   const spawners = [];
   for (const s of seen.spawners) {
