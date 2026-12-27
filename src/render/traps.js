@@ -18,6 +18,7 @@ const craneOf = (g, h) => g.sprite(`trap|crane|${h}`, -44, -h - 8, REACH + 14, 8
 function hangsFrom(mission, y) {
   if (mission.roof) return { up: roofOver(mission, y) - 30 };
   if (isTower(mission)) return { up: y - 460 };
+  if (mission.faction === 'clockwork') return { up: y - 700 }; // a ceiling nobody can see
   return { crane: Math.round(num(mission.groundY, 600) - y + APEX + 44) };
 }
 

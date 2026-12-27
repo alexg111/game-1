@@ -16,6 +16,8 @@ const STOREY = 500;
 const FLOOR = [0, 1, 2, 3, 4].map((n) => GROUND - n * STOREY);
 /** The ledges of floor `n`, each [x, height above it, width]. */
 const on = (n, ledges) => ledges.map(([x, up, w]) => ledge(x, FLOOR[n] - up, w));
+/** A plank in storey `n`, from `from` px over its floor to `to`. */
+const lean = (n, x, w, from, to) => ({ x, w, y0: FLOOR[n] - from, y1: FLOOR[n] - to, oneWay: true });
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
 export default {
@@ -35,6 +37,14 @@ export default {
     ...on(3, [[0, 0, WIDTH], [60, 120, 240], [1300, 120, 240], [380, 240, 300], [920, 240, 300], [640, 120, 320], [640, 360, 320]]),
     ...on(4, [[0, 0, WIDTH], [130, 120, 210], [480, 120, 190], [930, 120, 190], [1260, 120, 210]]),
   ],
+  ramps: [
+    lean(0, 300, 200, 120, 240), lean(0, 1100, 200, 240, 120),
+    lean(1, 240, 200, 120, 240), lean(1, 560, 200, 240, 360), lean(1, 985, 200, 360, 240), lean(1, 1290, 200, 240, 120),
+    lean(2, 330, 200, 240, 120), lean(2, 1080, 200, 120, 240),
+    lean(3, 200, 200, 120, 240), lean(3, 1200, 200, 240, 120),
+  ],
+  barrels: [{ x: 370, y: FLOOR[0] }, { x: 800, y: FLOOR[0] - 240 }, { x: 1240, y: FLOOR[0] }, { x: 340, y: FLOOR[1] }, { x: 800, y: FLOOR[1] }, { x: 600, y: FLOOR[2] }, { x: 800, y: FLOOR[2] - 120 }, { x: 1000, y: FLOOR[2] }, { x: 600, y: FLOOR[3] }, { x: 1000, y: FLOOR[3] }],
+  beds: [{ x: 920, y: FLOOR[1] }],
   zones: [
     {
       x0: 0,

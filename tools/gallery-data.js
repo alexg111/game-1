@@ -1266,9 +1266,9 @@ function belfry(frame, pages) {
 
 // ---- what there is to do with a place --------------------------------------------------------------------------------
 
-/** Hills, gangplanks, barrels, hanging loads and a bed, with somebody on each: page 0 in the Barrowfields, page 1 in Deepwarren. */
-const ground = [0, 1].map((down) => deepFreeze({
-  id: `gallery-ground-${down}`, name: 'Ground', type: 'march', realm: 'barrowfields', faction: down ? 'warren' : 'risen', level: 1, width: 3000, groundY: GROUND, ...(down ? { roof: 470 } : {}),
+/** Hills, gangplanks, barrels, hanging loads and a bed, with somebody on each: a page for each realm. */
+const ground = [['risen', { theme: 'barrowfields', seed: 11 }], ['warren', { theme: 'warren', seed: 5, light: 'lamplight' }, { roof: 470 }], ['clockwork', { theme: 'foundry', seed: 104, light: 'furnace' }]].map(([faction, decor, more]) => deepFreeze({
+  id: `gallery-ground-${faction}`, name: 'Ground', type: 'march', realm: 'barrowfields', faction, level: 1, width: 3000, groundY: GROUND, ...more,
   platforms: [{ x: 280, y: GROUND - 96, w: 170, h: 96, oneWay: false, earth: true }, { x: 850, y: GROUND - 120, w: 230, h: 16, oneWay: true }],
   ramps: [
     { x: 80, w: 200, y0: GROUND, y1: GROUND - 96, oneWay: false }, { x: 450, w: 190, y0: GROUND - 96, y1: GROUND, oneWay: false },
@@ -1276,10 +1276,10 @@ const ground = [0, 1].map((down) => deepFreeze({
   ],
   barrels: [], beds: [{ x: 790, y: GROUND }], loads: [{ x: 1020, y: GROUND - 250 }],
   zones: [{ x0: 0, x1: 2900, spawners: [], mix: { rusher: 1 }, tollSize: 0 }], start: { x: 100 }, end: { x: 2950 }, stars: [1, 2, 3],
-  decor: down ? { theme: 'warren', seed: 5, light: 'lamplight' } : { theme: 'barrowfields', seed: 11 },
+  decor,
 }));
 function groundScene(frame, page) {
-  const mission = ground[page % 2];
+  const mission = ground[page % ground.length];
   const t = frame * DT;
   const trap = (id, kind, x, y, state, more) => ({ id, kind, x, y, vx: 0, hp: 1, state, flash: 99, ...more });
   return viewOf(frame, mission, {

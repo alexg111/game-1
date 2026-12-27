@@ -6,7 +6,7 @@
 // The shrines are on the high gantry of 1 and the last block of 3, the chest on the top gantry of 3.
 
 import { LIGHT } from '../../shared/contracts.js';
-import { GROUND, TIER1, TIER2, TIER3, block, ledge } from './terrain.js';
+import { GROUND, TIER1, TIER2, TIER3, bank, block, ledge, mound, plank } from './terrain.js';
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
 export default {
@@ -29,7 +29,7 @@ export default {
     // 2: the line
     ledge(2800, TIER1, 640),
     ledge(2940, TIER2, 360),
-    block(3640, 220, 110),
+    mound(3640, 220, 110),
     ledge(3980, TIER1, 640),
     ledge(4120, TIER2, 360),
     ledge(4780, TIER1, 260),
@@ -45,12 +45,21 @@ export default {
     ledge(8320, TIER1, 280),
     ledge(8660, TIER2, 320),
     ledge(9060, TIER1, 300),
-    block(9460, 220, 120),
+    mound(9460, 220, 120),
     ledge(9780, TIER1, 420),
     ledge(9880, TIER2, 240),
     ledge(10320, TIER1, 260),
     block(10680, 180, 80),
   ],
+  ramps: [
+    plank(500, 200, 120, 240), plank(1760, 200, 240, 120),
+    plank(2650, 240, 0, 120), bank(3420, 220, 0, 110), bank(3860, 220, 110, 0), plank(4420, 200, 240, 120),
+    plank(6400, 200, 120, 240), plank(7030, 200, 240, 120),
+    plank(8460, 200, 120, 240), plank(8940, 200, 240, 120), bank(9220, 240, 0, 120), bank(9680, 240, 120, 0),
+  ],
+  barrels: [{ x: 1530, y: TIER2 }, { x: 2160, y: GROUND }, { x: 3240, y: TIER1 }, { x: 3750, y: GROUND - 110 }, { x: 4800, y: GROUND }, { x: 5770, y: GROUND }, { x: 6290, y: GROUND }, { x: 8360, y: GROUND }, { x: 9570, y: GROUND - 120 }],
+  loads: [{ x: 2340, y: GROUND - 250 }, { x: 5140, y: GROUND - 250 }, { x: 5880, y: GROUND - 250 }, { x: 7480, y: GROUND - 250 }, { x: 10630, y: GROUND - 250 }],
+  beds: [{ x: 6840, y: GROUND }],
   zones: [
     {
       x0: 0,
