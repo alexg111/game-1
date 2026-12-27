@@ -4,13 +4,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ELEMENT, SLOT } from '../src/shared/contracts.js';
 import { createRng } from '../src/shared/rng.js';
+import { weaponReach } from '../src/shared/math.js';
 import { enemyHealthScale, itemScale } from '../src/shared/scaling.js';
 import { CLASSES } from '../src/data/classes.js';
 import { BASES, BASE_BY_ID } from '../src/data/items.js';
 import { AFFIX_BY_ID } from '../src/data/affixes.js';
 import { LEGENDARIES } from '../src/data/legendaries.js';
 import { TALENT_BY_ID, TALENT_TREES } from '../src/data/talents.js';
-import { affixRange } from '../src/game/modifiers.js';
+import { TUNING } from '../src/data/tuning.js';
+import { ONE_BLOW, affixRange, shotRate } from '../src/game/modifiers.js';
 import { generateItem } from '../src/game/items.js';
 import { STAT_LIMITS, computeHeroStats, defaultHeroStats } from '../src/game/stats.js';
 
@@ -528,6 +530,9 @@ test('stats: talents do what they say', () => {
   const axe = () => [item('handaxe', 20)];
   const reaver = statsWith('reaver', 20, axe());
   assert.equal(statsWith('reaver', 20, axe(), { backIntoIt: 1, widerIsBetter: 1, andTheNextOne: 3 }).primary.pierce, 4, 'And the Next One');
+  const [mallet, wider] = [{}, { widerIsBetter: 3 }].map((talents) => statsWith('reaver', 20, [item('tentmallet', 20)], talents).primary);
+  assertClose(wider.size / mallet.size, 1.36, 'Wider Is Better');
+  assertClose(wider.blastRadius / mallet.blastRadius, 1.36, 'and so is what a hammer does to the ground');
   assertClose(statsWith('reaver', 20, axe(), { elbowsOut: 3 }).shoveDamage, reaver.shoveDamage * 2.2, 'Elbows Out');
   assertClose(statsWith('reaver', 20, axe(), { elbowsOut: 3 }).shoveKnockback, 420 * 1.3, 'Elbows Out knockback');
   const perRank = TALENT_BY_ID.elbowsOut.talent.mods.find((m) => m.stat === 'slamPower').value;
@@ -556,6 +561,41 @@ test('stats: Haste and attack speed quicken bursts and charges as well as the in
   assertClose(quickLongbow.primary.chargeTime, 0.85 / 1.2 / 1.1, 'an attack speed bonus on the charge');
   const talented = statsWith('fletcher', 11, [item('clatterbow', 11)], { restlessFingers: 2 });
   assertClose(talented.primary.burstGap, 0.07 / 1.2 / 1.1, 'a talent likewise');
+});
+
+test('stats: attack speed quickens the flight of what has to be back first, and takes nothing off how far it goes', () => {
+  for (const [classId, id] of [['fletcher', 'coathanger'], ['reaver', 'bellclapper'], ['warden', 'dustbinlid']]) {
+    const plain = statsWith(classId, 20, [item(id, 20)]).primary;
+    const quick = statsWith(classId, 20, [item(id, 20, [['attackSpeed', 0.1]])]).primary;
+    assertClose(plain.life / quick.life, 1.1, `${id}: a tenth sooner at the end of its flight`);
+    assertClose(weaponReach(quick), weaponReach(plain), `${id}: which is where it was`);
+    assert.ok(shotRate(quick) > 1.08 * shotRate(plain), `${id}: and so it goes out more often`);
+  }
+  const [loose, looser] = [[], [['attackSpeed', 0.1]]].map((affixes) => statsWith('fletcher', 20, [item('loosegoose', 20, affixes)]).primary);
+  assertClose(looser.speed / loose.speed, 1.1, 'a goose flies faster');
+  assertClose(looser.seek / loose.seek, 1.1, 'and turns as tightly as before');
+  assert.equal(looser.life, loose.life, 'for as long');
+  const [arrow, quickArrow] = [[], [['attackSpeed', 0.1]]].map((affixes) => statsWith('fletcher', 20, [item('shortbow', 20, affixes)]).primary);
+  assert.deepEqual([quickArrow.speed, quickArrow.life], [arrow.speed, arrow.life], 'and an arrow, which nobody waits for, is as it was');
+});
+
+test('stats: a projectile more is worth the same on every weapon, however many it shoots: a share more in all, divided among them', () => {
+  const inAll = (w) => w.damage * w.count;
+  const more = [['extraProjectile', 1]];
+  for (const base of BASES.filter((b) => b.weapon && !ONE_BLOW.has(b.weapon.path) && b.weapon.path !== 'plant')) {
+    const [plain, generous] = [[], more].map((affixes) => statsWith(base.classId, 20, [item(base.id, 20, affixes)]));
+    assert.equal(generous.primary.count, plain.primary.count + 1, base.id);
+    assertClose(inAll(generous.primary) / inAll(plain.primary), 1 + TUNING.swing.extra, `${base.id}: one more of them`);
+    assertClose(generous.blow, plain.blow, `${base.id}: and what abilities go by is as it was`);
+  }
+  const plain = statsWith('fletcher', 30, [item('longbow', 30)]).primary;
+  const lucky = statsWith('fletcher', 30, [item('longbow', 30, more)], { restlessFingers: 1, oneForLuck: 3 }).primary;
+  assert.equal(lucky.count, 5);
+  assertClose(inAll(lucky) / inAll(plain), 1 + 4 * TUNING.swing.extra, 'four more, four shares');
+  for (const [classId, id] of [['reaver', 'greataxe'], ['hexer', 'glowwormjar']]) { // the one hits harder by itself, the other stands about in greater numbers
+    const [one, two] = [[], more].map((affixes) => statsWith(classId, 20, [item(id, 20, affixes)]).primary);
+    assert.equal(two.damage, one.damage, id);
+  }
 });
 
 test('stats: a rank beyond a talent\'s maximum counts as the maximum', () => {

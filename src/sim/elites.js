@@ -89,12 +89,12 @@ export function onEliteDeath(H, e) {
   }
 }
 
-/** A leeching elite has landed a hit: everything near it, itself included, gets health back. */
+/** A leeching elite has landed a hit: everything near it, itself included, gets health back. A champion has far too much of it to be given a quarter by somebody else. */
 export function leech(H, e) {
   const enemies = H.enemies;
   for (let i = 0; i < enemies.length; i++) {
     const o = enemies[i];
-    if (o.dead || o.dying || Math.abs(o.x - e.x) > L.leechRadius || Math.abs(o.y - e.y) > L.leechRadius) continue;
+    if (o.dead || o.dying || (o.champion && o !== e) || Math.abs(o.x - e.x) > L.leechRadius || Math.abs(o.y - e.y) > L.leechRadius) continue;
     o.hp = Math.min(o.maxHp, o.hp + o.maxHp * L.leechHealShare);
   }
 }

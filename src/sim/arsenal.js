@@ -115,9 +115,11 @@ export function whirl(ctx) {
     return;
   }
   const h = ctx.hero;
+  const rolled = { mult: harder(spec) };
+  const { crit, damage } = roll(ctx, rolled);
   addProjectile(ctx, {
     kind: spec.id, x: h.x, y: h.y, orbit: 0, reach: spec.orbit, turn: T.flail.turn, flat: T.flail.flat, whirls: true, life: 0.05, size: spec.size,
-    damage: roll(ctx, { mult: harder(spec) }).damage, tickT: spec.again, every: spec.again / ctx.weapon.pace, element: spec.element, power: spec.elementPower,
+    damage, crit, rolled, tickT: spec.again, every: spec.again / ctx.weapon.pace, element: spec.element, power: spec.elementPower,
   });
 }
 

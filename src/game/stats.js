@@ -15,8 +15,9 @@ import { ATTRIBUTE_EFFECTS, CLASSES, HERO_BASE, attributesAt } from '../data/cla
 import { BASE_BY_ID } from '../data/items.js';
 import { AFFIX_BY_ID } from '../data/affixes.js';
 import { TALENT_BY_ID } from '../data/talents.js';
+import { TUNING } from '../data/tuning.js';
 import { legendaryOf } from './items.js';
-import { affixMods, applyMods, baseMods, clampLevel, heavyAt, weaponAt } from './modifiers.js';
+import { ONE_BLOW, affixMods, applyMods, baseMods, clampLevel, heavyAt, weaponAt } from './modifiers.js';
 
 const deepFreeze = (value) => {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -181,7 +182,7 @@ export function computeHeroStats(character, save) {
   const carried = wornIn(SLOT.HEAVY);
   const heavy = carried ? heavyAt(carried.base, carried.ilvl) : null;
   const { ability } = cls;
-  const drawn = primary.damage; // before anything raises it
+  const drawn = { ...primary }; // before anything raises it
 
   const stats = {
     classId: cls.id,
@@ -248,6 +249,15 @@ export function computeHeroStats(character, save) {
   primary.chargeTime /= speed;
   primary.again /= speed;
   if (primary.sentry) primary.sentry.every /= speed;
+  // The next one waits for what has to come home, and what fends for itself strikes as often as it gets round: they fly by attack speed too.
+  const quicker = drawn.interval / primary.interval;
+  if (primary.homeward) {
+    primary.speed *= quicker;
+    primary.life /= quicker;
+  } else if (primary.seek > 0 && primary.again > 0) {
+    primary.speed *= quicker;
+    primary.seek *= quicker;
+  }
   primary.elementPower = primary.element ? primary.elementPower * elementPower : 0;
   if (heavy) {
     heavy.damage *= damage;
@@ -256,7 +266,12 @@ export function computeHeroStats(character, save) {
   }
   stats.ability.power *= abilityPower;
   stats.shoveDamage *= damage;
-  stats.blow = cls.blow * itemScale(held.ilvl) * (primary.damage / drawn);
+  stats.blow = cls.blow * itemScale(held.ilvl) * (primary.damage / drawn.damage);
+  // A projectile more than the weapon comes with is worth as much on a shot as on a swing: a share more damage in all, divided among
+  // however many there are. (The sim sees to what strikes one blow, and one more jar is one more jar.)
+  if (primary.count > drawn.count && !ONE_BLOW.has(primary.path) && primary.path !== 'plant') {
+    primary.damage *= ((1 + (primary.count - drawn.count) * TUNING.swing.extra) * drawn.count) / primary.count;
+  }
   stats.thorns += stats.thornsShare * stats.blow;
   delete stats.thornsShare;
 

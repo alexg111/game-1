@@ -45,6 +45,7 @@ export function spawnPrimary(ctx, x, y, angle, { charge = 0, blast = null, calls
     grow: (spec.grow || 0) * wide,
     damage,
     crit,
+    rolled: { charge, blast, mult },
     pierce,
     ricochet: spec.ricochet,
     knockback: perks.drawsIn ? -2 * spec.knockback : spec.knockback,

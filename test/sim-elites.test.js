@@ -211,6 +211,21 @@ test('leeching: heals the enemies around it when it lands a hit', () => {
   assert.ok(rig.enemy(hurt).hp <= rig.enemy(hurt).maxHp, 'never above full health');
 });
 
+test('leeching: a champion gets nothing from the elite beside it, and something only from a blow of its own', () => {
+  const healed = (own) => {
+    const rig = createRig({ stats: stats({ maxHealth: 1000 }) });
+    const champion = rig.enemy(own ? elite(rig, ENEMY.RUSHER, ELITE_MOD.LEECHING, 200) : rig.spawn(ENEMY.BRUTE, rig.h.x + 100, GROUND, { inert: true }));
+    champion.champion = true;
+    if (!own) elite(rig, ENEMY.RUSHER, ELITE_MOD.LEECHING, 200);
+    champion.hp = 1;
+    for (let i = 0; i < 400 && rig.fx(FX.HERO_HURT).length === 0; i++) rig.step();
+    assert.equal(rig.fx(FX.HERO_HURT).length, 1, 'the leech lands a hit');
+    rig.run(0.2);
+    return champion.hp > 1;
+  };
+  assert.deepEqual([healed(false), healed(true)], [false, true]);
+});
+
 test('elites: a slay champion can carry a modifier, at the health the lock asks for', () => {
   const lock = { type: 'slay', enemy: ENEMY.BRUTE, elite: ELITE_MOD.SHIELDED, healthMult: 3 };
   const mission = flatMission({ zones: [zone({ lock, mix: { rusher: 1 } })], start: { x: 1600 }, end: { x: 3400 } });

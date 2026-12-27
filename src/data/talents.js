@@ -107,7 +107,7 @@ export const TALENT_TREES = deepFreeze(Object.assign(Object.create(null), {
           [{ stat: 'primary.damage', op: 'pct', value: 0.05 }]),
         talent('widerIsBetter', 'Wider Is Better',
           'A broader blade misses less. That is the whole idea.',
-          [{ stat: 'primary.size', op: 'pct', value: 0.12 }, { stat: 'primary.knockback', op: 'pct', value: 0.1 }]),
+          [{ stat: 'primary.size', op: 'pct', value: 0.12 }, { stat: 'primary.blastRadius', op: 'pct', value: 0.12 }, { stat: 'primary.knockback', op: 'pct', value: 0.1 }]),
         talent('andTheNextOne', 'And the Next One',
           'An axe that stops at the first thing it meets is not really trying.',
           [{ stat: 'primary.pierce', op: 'add', value: 1 }]),

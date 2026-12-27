@@ -78,8 +78,8 @@ export const TUNING = Object.freeze({
   pin: Object.freeze({ rest: 2 }), // an enemy cannot be pinned again for this long
   chargeWiden: 0.6, // how much wider a full charge makes a blast or a cloud
   // near: whoever is this close is struck wherever the swing is aimed. extra: each projectile more than one makes a blow this much
-  // harder. back: what a swing that comes back is worth, `backAfter` seconds later. chopArc: how wide a thrown weapon chops, degrees
-  swing: Object.freeze({ near: 24, extra: 0.4, back: 0.5, backAfter: 0.16, chopArc: 110 }),
+  // harder, and a shot too (game/stats.js), which shares it out among them. back: what a swing that comes back is worth, `backAfter` seconds later. chopArc: how wide a thrown weapon chops, degrees
+  swing: Object.freeze({ near: 24, extra: 0.3, back: 0.5, backAfter: 0.16, chopArc: 110 }),
   round: 130, // how far the blow goes that a dodge burst becomes with a weapon there is no throwing eight of
   lance: Object.freeze({ full: 330, least: 0.15, most: 2.6 }), // the speed it does its own damage at, px/s; and the least and most of it
   brace: Object.freeze({ pace: 0.5, wind: 0.25, knock: 0.3 }), // behind something held back: how fast the hero goes, what a blow winds it up by, how much of the knock is felt

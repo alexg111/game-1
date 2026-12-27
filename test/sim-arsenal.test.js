@@ -47,6 +47,24 @@ test('again: what stays out goes on striking the same one, so often and no more,
   assert.equal(mine(rig).length, 1, 'and only so many are out at once');
 });
 
+test('again: each time round it is rolled anew whether it is a critical hit, on a string, out by itself or going round the hero', () => {
+  const ways = {
+    held: { path: 'held', out: 1, again: 0.1, speed: 1200, life: 0.25 },
+    loose: { seek: 700, again: 0.1, life: 9, speed: 200, out: 1 },
+    flail: { path: 'flail', mode: 'charge', chargeTime: 0.5, again: 0.1, orbit: 80, size: 40, out: 1, homeward: true },
+  };
+  for (const [way, spec] of Object.entries(ways)) {
+    const rig = rigWith(spec, { critChance: 0.5, critMult: 3 });
+    const id = dummy(rig, 'brute', 80);
+    settle(rig);
+    rig.enemy(id).hp = 1e6;
+    hold(rig, 6, 80);
+    const [critical, plain] = [rig.fx(FX.CRIT), rig.fx(FX.HIT)];
+    assert.ok(critical.length >= 5 && plain.length >= 5, `${way}: ${critical.length} critical hits and ${plain.length} others`);
+    assert.ok(critical.every((e) => e.value === 15) && plain.every((e) => e.value === 5), `${way}: three times as hard, and only those`);
+  }
+});
+
 test('homeward: it comes back to the hand, striking again on the way, and has to be back before it can go again', () => {
   const rig = rigWith({ homeward: true, out: 1, pierce: 9, interval: 0.05, speed: 800, life: 0.4 });
   const id = dummy(rig, 'shooter', 150);
@@ -58,6 +76,17 @@ test('homeward: it comes back to the hand, striking again on the way, and has to
   assert.equal(mine(rig).length, 0, 'caught');
   hold(rig, 0.1);
   assert.equal(mine(rig).length, 1);
+});
+
+test('homeward: whoever attacks faster has it back in the hand sooner', () => {
+  const thrown = (haste) => {
+    const rig = rigWith({ homeward: true, out: 1, pierce: 9, interval: 0.05, speed: 800, life: 0.4 }, { perks: { lowHealthFrenzy: { below: 2, haste, healPct: 0 } } });
+    settle(rig);
+    hold(rig, 6);
+    return rig.fx(FX.SHOT).length;
+  };
+  const [plain, quick] = [thrown(0), thrown(0.5)];
+  assert.ok(quick / plain > 1.4 && quick / plain < 1.6, `${quick} throws against ${plain}`);
 });
 
 test('held: it follows the aim for as long as fire is held, no further than its string, and comes home when let go', () => {

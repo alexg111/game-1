@@ -242,7 +242,8 @@ const share = (label) => (v) => `${signedPercent(v)} ${label}`;
 const WORDING = {
   'primary.damage|pct': share('primary damage'),
   'primary.count|add': (v, w) => {
-    const [more, harder] = [`+${v} ${plural(v, 'projectile', 'projectiles')} per shot`, `${percent(v * TUNING.swing.extra)} harder`];
+    const worth = percent(v * TUNING.swing.extra);
+    const [more, harder] = [`+${v} ${plural(v, 'projectile', 'projectiles')} and ${worth} more damage per shot`, `${worth} harder`];
     if (!w) return `${more}, or swings ${harder}`;
     if (w.path === 'plant') return `${v} more may stand at once`;
     return w.path === 'swing' ? `Swings ${harder}` : ONE_BLOW.has(w.path) ? `Strikes ${harder}` : more;

@@ -46,6 +46,7 @@ export function addProjectile(ctx, p) {
     orbit: null, // the angle of something going round the hero
     // what sets one weapon's apart from another's (WeaponSpec)
     seek: 0, again: 0, againT: 0, hops: 0, swats: false,
+    rolled: null, // again: what its roll for a critical hit went by, for the next one
     counts: false, // one of those there may only be so many of
     better: 1, // what it is worth on the way back, against the way out
     held: false, slot: 0, // on a string, and which of several
@@ -208,6 +209,16 @@ export function orbitCoin(ctx, power) {
   addProjectile(ctx, { kind: 'orbitgold', x: ctx.hero.x, y: ctx.hero.y, orbit: angle, reach: power.radius, life: power.time, size: ORBIT.size, damage: blowOf(ctx.stats) * power.mult, tickT: ORBIT.every });
 }
 
+/** again: the next time round. Whoever it has struck can be struck once more, and it is rolled anew whether that is a critical hit. */
+function nextRound(ctx, p) {
+  p.hits = null;
+  if (!p.rolled) return;
+  const { crit, damage } = roll(ctx, p.rolled);
+  p.crit = crit;
+  p.damage = damage * (p.returning ? p.better : 1);
+  p.critBlast = crit ? ctx.stats.perks.critBlast : null;
+}
+
 function stepOrbit(ctx, p) {
   const h = ctx.hero;
   p.orbit += (p.turn || ORBIT.speed) * ctx.dt;
@@ -215,14 +226,14 @@ function stepOrbit(ctx, p) {
   p.y = h.y - h.h / 2 + Math.sin(p.orbit) * p.reach * (p.flat || ORBIT.flat);
   p.life -= ctx.dt;
   p.tickT -= ctx.dt;
-  if (p.tickT <= 0) { // whoever it has hit can be hit again
+  if (p.tickT <= 0) {
     p.tickT += p.every || ORBIT.every;
-    p.hits = null;
+    nextRound(ctx, p);
   }
   eachTargetInCircle(ctx, p.x, p.y, p.size, (e) => {
     if (p.hits && p.hits.includes(e.id)) return;
     (p.hits ||= []).push(e.id);
-    dealDamage(ctx, e, p.damage, { element: p.element, power: p.power, cause: 'hit', fromX: h.x, x: p.x, y: p.y });
+    dealDamage(ctx, e, p.damage, { element: p.element, power: p.power, crit: p.crit, cause: 'hit', fromX: h.x, x: p.x, y: p.y });
   });
   if (p.whirls) { // nothing gets past it
     for (const s of ctx.shots) {
@@ -281,7 +292,7 @@ function stepPlaced(ctx, p) {
 const fends = (p) => p.seek > 0 && p.again > 0;
 
 /** seek: turned a little towards whoever is nearest, or, if it fends for itself and there is nobody, back to the hero. */
-function steer(ctx, p) {
+function steer(ctx, p, dt) {
   let best = T.seek.range;
   let to = null;
   for (const e of ctx.seen.enemies) {
@@ -293,7 +304,7 @@ function steer(ctx, p) {
   if (!to) return;
   const now = Math.atan2(p.vy, p.vx);
   const off = Math.atan2(to.y - to.h / 2 - p.y, to.x - p.x) - now;
-  const most = ((p.seek * Math.PI) / 180) * ctx.dt;
+  const most = ((p.seek * Math.PI) / 180) * dt;
   const a = now + clamp(Math.atan2(Math.sin(off), Math.cos(off)), -most, most);
   p.vx = Math.cos(a) * p.speed;
   p.vy = Math.sin(a) * p.speed;
@@ -370,11 +381,11 @@ function stepOne(ctx, p) {
     p.againT -= ctx.dt * ctx.weapon.pace;
     if (p.againT <= 0) {
       p.againT += p.again;
-      p.hits = null;
+      nextRound(ctx, p);
     }
   }
   if (p.held && !p.returning && !ctx.weapon.holding) turnBack(p, true);
-  const dt = ctx.dt;
+  const dt = ctx.dt * (p.counts && !p.held ? ctx.weapon.pace : 1); // the next has to wait for it, so it flies as fast as its owner attacks
   const x0 = p.x;
   const y0 = p.y;
   if (p.returning) { // home on the hero's chest
@@ -388,7 +399,7 @@ function stepOne(ctx, p) {
   } else if (p.held) {
     follow(ctx, p);
   } else {
-    if (p.seek > 0) steer(ctx, p);
+    if (p.seek > 0) steer(ctx, p, dt);
     p.vy += p.gravity * dt;
   }
   p.x += p.vx * dt;
