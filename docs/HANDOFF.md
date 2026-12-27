@@ -110,9 +110,10 @@ plan doc's Build briefs tab.
 
 - **The Deepwarren and Foundry numbers above are for heroes in the Barrowfields' gear.** The stand-in never sold anything, so its stash was full after the first
   realm and it kept nothing it found later: it went into the Foundry at level 18 in gear of level 7. `tools/measure-campaign.mjs` sells now. Dressed as a person would be, both
-  stand-ins finished 80 of 80 first attempts in the two realms (8 campaigns each), and the weaker one went down once in forty missions. Numbers from before and after this change do not compare.
-- **The tiers are tougher than tier 1 at the same hero level, and still not hard for a grown hero.** Going straight from one tier to the next (16 heroes each): in the Barrowfields the stand-in for a
-  person finished 80 and 79 of 80 first attempts at tiers 2 and 3, the much weaker one 72 of 80 and 71 of 75. In the Foundry, where heroes are 23 to 30, the weaker one finished all 160.
+  stand-ins finished 80 of 80 first attempts in the two realms (8 campaigns each), and the weaker one went down once in those eighty. Numbers from before and after this change do not compare.
+- **The tiers are tougher than tier 1, and still not hard for a grown hero.** Sixteen campaigns through the Barrowfields at all three (`node tools/measure-campaign.mjs 4 strict all barrowfields-5 3`),
+  first attempts finished of 80: the stand-in for a person 79, 79 and 75, the much weaker one 78, 70 and 78, and nobody was stuck anywhere. The step into tier 2 is the steepest: the weaker one lost 5 of 16 first missions there.
+  At tiers 2 and 3 of the other two realms the weaker one finished 157 of 160 in Deepwarren (heroes of 18 to 30) and all 160 in the Foundry (23 to 30).
 - **Levels are a weak lever.** Seven levels more on the enemies change next to nothing for a hero in good gear; how hard they hit does (`hits` in `src/data/tiers.js`).
 - **A leeching elite beside a champion heals the champion as well,** by a quarter of all it has. It is in tier 1 too, where it hardly ever happens; at tier 3 it happened in 3 runs of 18.
 

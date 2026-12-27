@@ -155,7 +155,7 @@ async function game() {
 
 /** A screen by itself, with a stash worth looking at, and a controller driven as main.js drives it. `reach` says what no push gets to. */
 async function screen(name, query, viewport) {
-  const t = await open(name, `tools/camp.html?state=rich&${query}`, { viewport });
+  const t = await open(name, `tools/camp.html?${query}&state=rich`, { viewport });
   const { page } = t;
   await page.waitForFunction(() => window.__ready);
   await page.evaluate(async () => {
@@ -190,6 +190,16 @@ async function others() {
     await t.press(DOWN);
     const { all, missed } = await t.reach();
     t.check(all > 1 && missed.length === 0 && (await t.focus()).ring, `every one of its ${all} controls can be reached ${missed.join(', ')}`);
+  }
+  for (const [name, viewport] of [['tiers', undefined], ['tiers-phone', { width: 844, height: 390 }]]) { // a realm with harder tiers has three more buttons beside the way out
+    const t = await screen(name, 'state=hard&screen=camp&tab=missions', viewport);
+    for (const realm of ['deepwarren', 'barrowfields']) await t.page.click(`[data-realm="${realm}"]`);
+    await t.press(DOWN);
+    const { all, missed } = await t.reach();
+    t.check(await t.page.locator('[data-action="pick-tier"]').count() === 3 && missed.length === 0, `every one of its ${all} controls can be reached ${missed.join(', ')}`);
+    await t.page.focus('[data-action="pick-tier"][data-tier="2"]');
+    await t.press(A);
+    t.check(await t.page.locator('[data-tier="2"][aria-pressed="true"]').count() === 1 && (await t.focus()).ring, 'A picks a tier, and stays on it');
   }
 }
 

@@ -1,5 +1,5 @@
 // Browser check of the whole game in headless Chromium: title, camp, a mission played by the bot, results,
-// the save, pause and leaving early; then every other mission, played through from a save that has got that far.
+// the save, pause and leaving early; then every other mission, played through from a save that has got that far, and a tower at tier 2.
 // Usage: node test/e2e/play.mjs [--speed 8] [--port 8123] [--class fletcher]   the full check
 //        node test/e2e/play.mjs --perf                                         frame times at real speed
 // Not a node:test file on purpose, so `npm test` stays browser-free.
@@ -165,6 +165,25 @@ try {
       if (type === 'belfry') check(/clapper is yours/.test(end.words) && /epic/i.test(end.words), `${id}: it yielded the clapper and an epic item`);
       await other.close();
     }));
+
+    // 5. A realm's tower again, at the tier that opens once it has been climbed.
+    const hard = await newPage();
+    await hard.addInitScript(([key, save]) => localStorage.setItem(key, save), [SAVE_KEY, JSON.stringify(savedAt('deepwarren-1'))]);
+    await hard.goto(url(`?bot=1&speed=${speed}&seed=2&class=${classId}&mission=barrowfields-5&tier=2`));
+    let elite = null;
+    let over = false;
+    for (let s = 0; s < 240 && !over; s += 1) {
+      await hard.waitForTimeout(1000);
+      over = await screen(hard) === 'results';
+      if (!elite && !over && await hard.evaluate(() => Boolean(window.__bb.view?.enemies.some((e) => e.elite2)))) { elite = true; await shot(hard, 'tier-2-elite'); }
+    }
+    await shot(hard, 'tier-2-results');
+    const end = await hard.evaluate(() => ({ result: window.__bb.result, level: window.__bb.run.mission.level, hero: window.__bb.run.stats.level, missions: window.__bb.save.missions, words: document.body.textContent }));
+    check(over && end.result.state === 'complete' && end.result.tier === 2, `barrowfields-5 at tier 2: the bot completed it (${end.result ? `${end.result.state}, ${(end.result.time / 60).toFixed(1)} min` : 'still going'})`);
+    check(end.level > end.hero && elite, `its enemies were above the hero (${end.level} and ${end.hero}), and an elite had two modifiers`);
+    check(end.missions['barrowfields-5@2']?.stars === end.result?.stars && end.missions['barrowfields-5'].bestScore === 2000, 'it has a record of its own, and the first tier\'s is as it was');
+    check(/Tier 3 of the Barrowfields is open/.test(end.words) && /epic/i.test(end.words) && !/clapper is yours/.test(end.words), 'and it opened the next tier');
+    await hard.close();
   }
   if (errors.length) { console.log('PAGE ERRORS:\n' + errors.slice(0, 20).join('\n')); failures.push('page errors'); }
 } finally {
