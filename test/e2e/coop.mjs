@@ -97,6 +97,15 @@ async function people() {
   const cut = await bob.evaluate(() => { const card = document.querySelector('.bb-party-card'); return card.scrollHeight - card.clientHeight; });
   check(cut <= 1, `the card fits on a phone held sideways (${cut} px too tall)`);
   await cat.click('[data-action="party-close"]');
+  await bob.tap('[data-action="party-close"]');
+  for (const [page, width, height] of [[ann, 1280, 720], [cat, 1024, 600], [bob, 568, 320], [bob, 667, 375], [bob, 844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(150);
+    const over = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll('.bb-camp-bar *')].map((el) => el.getBoundingClientRect().right)) - innerWidth);
+    check(over <= 1, `the bar with the party in it fits a window of ${width} by ${height}${over > 1 ? ` (${Math.round(over)} px too wide)` : ''}`);
+    await shot(page, `bar-${width}`);
+  }
+  await bob.tap('[data-action="party"]');
 
   // One sets off, everybody goes; Bob has the card open and goes all the same.
   await ann.click('[data-action="party-close"]');
