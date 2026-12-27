@@ -25,7 +25,7 @@ const HOLD_COUNT = 4;
 const CORNERED = 230; // this close to a wall, backing away stops being an option
 const TOO_HIGH = 260; // a grave further up than this is climbed to before it is shot at (a heavy axe is not thrown even that high)
 const HARMLESS_NEAR = new Set([ENEMY.SHOOTER, ENEMY.FLYER, ENEMY.SUPPORT, ENEMY.THIEF]); // there is no need to back away from these
-const COMES_DOWN = new Set(['weight', 'pendulum', 'bell', 'pour', 'lob']); // marks to be out from under
+const COMES_DOWN = new Set(['weight', 'pendulum', 'bell', 'lob']); // marks to be out from under
 const ERRAND = 900; // how far it goes out of its way for a shrine or a chest
 const STEP_UP = 150; // the most one plain jump climbs, with a little to spare
 const STEP_ACROSS = 150;
@@ -330,11 +330,14 @@ export function botInput(view, stats) {
   }
 
   // ---- fire left on the ground by a molten elite: get out of it
+  let alight = 0; // how much of the floor just here is, or is about to be
   for (const a of view.areas) {
-    if (a.kind !== 'hazard' || Math.abs(a.y - me.y) > 60) continue;
+    if ((a.kind !== 'hazard' && (a.by !== 'pour' || a.ttl > 0.4)) || Math.abs(a.y - me.y) > 60) continue;
     const dx = a.x - me.x;
-    if (Math.abs(dx) < a.r + 34) runFrom(dx || 1, 1);
+    if (Math.abs(dx) < a.r + 60) alight += 1;
+    if (a.kind === 'hazard' && Math.abs(dx) < a.r + 34) runFrom(dx || 1, 1);
   }
+  if (alight > 1) leap = true; // a whole run of it: there is no walking out of that
 
   // ---- somewhere something is about to come down: out from under it, to whichever side has less of it
   for (const a of view.areas) {

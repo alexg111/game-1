@@ -6,13 +6,15 @@
 //             heroes, every kind of area, a Toll
 //   burrow    the same crowd under a roof: Warren-folk, and the caves behind them
 //   works     and the same again in the Foundry: the Clockwork Host, wound to every degree, and the hall behind them
+//   camp      and once more outside the castle: the Standing Army, one in five of the pikemen with a door
 //   mockup    the tone mockup's own composition, for a side-by-side check of the look
 //   closeups  every entity, state and pose, large, in labelled grids (several pages)
-//   fx        one of each effect, labelled, retriggered every 1.5 seconds (several pages; the last two are the Warren-folk's and the Clockwork Host's)
+//   fx        one of each effect, labelled, retriggered every 1.5 seconds (several pages; the last three are the Warren-folk's, the Clockwork Host's and the Standing Army's)
 //   hud       HUD states, 2.5 seconds each: one per lock type, low health, gate open, mission complete and failed
 //   sparse    deliberately broken and half-empty views: the renderer must shrug them off
 //   belfry    the inside of the bell tower: the ringing chamber, the Sexton, and his bell half broken; then the same three in the
-//             shaft of Deepwarren, with the Pit Boss, and in the Foundry's clock tower, with the Great Escapement
+//             shaft of Deepwarren, with the Pit Boss, in the Foundry's clock tower, with the Great Escapement, and in
+//             the castle's keep, with the Bellfounder
 //   portraits the camp's hero portraits (src/render/portrait.js); drawn by the gallery page itself, not from a view
 
 import { CLASS, ELEMENT, ELITE_MOD, ENEMY, FX, MISSION_STATE, PICKUP, SPAWN_TIME } from '../src/shared/contracts.js';
@@ -1291,7 +1293,7 @@ export const CLOSEUPS = [
         .map(([label, w, dx, make, id]) => ({ label, w, dx, zoom: 0.84, make: (t) => man(ENEMY.BELLFOUNDER, { champion: true, hp: 0.6, ...make(t) }, id) })),
       [['here they come', () => ({ state: 'peal', stateT: 0.2 })], ['ding', () => ({ state: 'peal', stateT: 0.85 })], ['dong', () => ({ state: 'peal', stateT: 1.05 })], ['hangs one', () => ({ state: 'muster', stateT: 0.9 })], ['hears it', (t) => ({ state: 'stun', stateT: t })]]
         .map(([label, make]) => ({ label, zoom: 0.76, make: (t) => man(ENEMY.BELLFOUNDER, { champion: true, hp: 0.6, ...make(t) }) }))
-        .concat([['marked', 0.6], ['here it is', 0.012]].map(([label, ttl], i) => ({ label, zoom: 0.8, make: () => ({ mission: FIELD, areas: [{ id: 60 + i, kind: 'telegraph', x: 0, y: -34, r: 74, ttl, element: null, by: 'bell' }] }) }))),
+        .concat([['marked', 0.6]].map(([label, ttl], i) => ({ label, zoom: 0.8, make: () => ({ mission: FIELD, areas: [{ id: 60 + i, kind: 'telegraph', x: 0, y: -34, r: 74, ttl, element: null, by: 'bell' }] }) }))),
       [0, 1, 2, 'closed'].map((stage) => ({ label: `tent: ${stage === 'closed' ? stage : `stage ${stage}`}`, zoom: 1.2, w: 1.2, make: () => ({ mission: FIELD, spawners: [spawnerOf(3, 0, stage === 'closed' ? 0 : 1 - stage / 3, stage === 'closed' ? 2 : stage, { y: 0, dead: stage === 'closed' })] }) }))
         .concat([0, 2].map((stage) => ({ label: `on a rampart: stage ${stage}`, zoom: 1.2, w: 1.2, make: () => ({ mission: { ...FIELD, groundY: 240 }, spawners: [spawnerOf(4, 0, 1 - stage / 3, stage, { y: 0 })] }) }))),
     ],

@@ -121,8 +121,8 @@ What the types of mission use:
 Any mission may list `shrines` and `chests` ({ x, y }, standing on something). `test/sim-missions.test.js` has the rules: a chest only
 after an encounter elites come to, nothing within reach of anything else.
 
-The Sexton, the Pit Boss and the Great Escapement are enemies like the others (`src/data/enemies.js`) with their behaviour in
-`src/sim/sexton.js`, `pitboss.js` and `escapement.js`. They are sent over the link like any enemy; their phase is not, because both
+The Sexton, the Pit Boss, the Great Escapement and the Bellfounder are enemies like the others (`src/data/enemies.js`) with their behaviour in
+`src/sim/sexton.js`, `pitboss.js`, `escapement.js` and `bellfounder.js`. They are sent over the link like any enemy; their phase is not, because both
 sides can read it off their health.
 
 Anything may **mark** a spot before something comes down on it (`src/sim/marks.js`): the horde side puts where, how wide and how long
@@ -132,9 +132,10 @@ lands is an explosion like any other. What a fallen enemy had marked is called o
 ### Factions
 
 A mission names its `faction`, and `FACTIONS` in `src/data/enemies.js` says everything that is different about it: what it is weak
-to, what its shooters loose (`shot`), what it comes out of (`spawners`: 'graves', 'tunnels', 'forges'), what each trade is called, and
+to, what its shooters loose (`shot`), what it comes out of (`spawners`: 'graves', 'tunnels', 'forges', 'tents'), what each trade is called, and
 its twist as numbers. The behaviours read those numbers and never the faction's name: `piles` for the Risen, `climbs` for the
-Warren-folk, whose going up walls and along the roof is in `src/sim/enemy-ai.js`, and `winds` and `repairs` for the Clockwork Host.
+Warren-folk, whose going up walls and along the roof is in `src/sim/enemy-ai.js`, `winds` and `repairs` for the Clockwork Host, and `shields`,
+`lobs` (`src/sim/lob.js`: a shot with gravity, `g`, and a mark where it will land) and `rides` for the Standing Army.
 How fast an enemy goes and gets round to the next thing is `paceOf` (hasted, cheered, wound up); how far one is wound is sent over
 the link (`wound`) to be drawn. Pictures, effects, sounds and the narrator's lines go by the faction as well: `ARTS` in
 `src/render/enemy-art.js`, `PLACES` in `world.js`, `HOLES` in `spawners.js`, `INSTEAD` in `src/audio/sounds.js`, tables in `hud.js`.
@@ -210,7 +211,9 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | The Pit Boss | 1000 health before the mission's sixfold; a prop, 22 damage after 0.8 s; a cart, 14, at 430 px/s, to the wall and back; from two thirds a drop from the roof, 22 over 120 px after a mark of 0.85 s; from one third a whistle for 3 more |
 | Clockwork twist | 85% of its pace at first; from 3 s on it winds up to 135%, over 15 s; champions and hasted elites do not wind; a Tinker mends 40 instead of 20 |
 | The Great Escapement | 1000 health before the mission's four and a half times; the pendulum, 22 damage after 0.9 s, 150 px to both sides and 56 up; weights, 14 over 100 px after a mark of 0.95 s, one every 0.55 s, 3 / 4 / 5 by phase; from two thirds a swing along the beam, 22, up to 280 px to either side of its mark; from one third every other 200 px of the floor and 1.15 s later the rest, then 1.9 s run down |
-| Roof | 470 px above the ground; in Deepwarren's shaft, 480 above each floor; none in the Foundry, whose floors are 500 apart |
+| Standing Army twist | 20% of rushers carry a door: nothing from in front until a shove, a blast or a hit from behind; loaves are 1.3 s in the air and burst over 54 px on a marked spot; the cavalry's charge gains or loses up to 90% of a slope's steepness |
+| The Bellfounder | 1000 health before the mission's fivefold; the ladle, 22 damage in front of him after 0.8 s, 138 px; bronze, 11 a touch, 560 px along the floor from 0.9 s, there for 2.4 s, then he is busy for 1.4 s; a row of bells, 14 over 74 px after a mark of 0.95 s, one every 0.2 s and 172 px, with one missing; from two thirds 2 and then 3 small bells, 26 health, a pikeman every 4 s each |
+| Roof | 470 px above the ground; in Deepwarren's shaft, 480 above each floor; none in the Foundry or the keep, whose floors are 500 apart |
 | Spawner | 400 health, three stages by thirds, one enemy every 3 / 4.5 / 6.5 s, never more than 12 of its own alive |
 | Crowd cap | 20 alive for one hero, +10 per extra hero |
 | Director | Build 25 s, Toll (a wave from both sides), Breather 10 s with food; each cycle's Build is 15% shorter, floor 10 s |

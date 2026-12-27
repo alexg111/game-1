@@ -17,6 +17,9 @@ A single-player slice, playable from title to camp and back, all of it in the lo
 - the Foundry, the third realm: five more, opened by Deepwarren's clapper, against a clockwork household whose guests never
   came. They start slowly and wind themselves up the longer they are about; the Great Escapement keeps the bell at the top of the clock
   tower (`docs/DECISIONS.md`, 121 to 134). It is on `main` at the owner's word, and only bots have played it;
+- the Long Siege, the fourth realm: five more, opened by the Foundry's clapper, against an army that has been outside a castle for eleven
+  years and was never told to stop. Some of them carry doors, the cooks throw bread over things, and the Bellfounder himself is at the top of the keep
+  (`docs/decisions-siege.md`). It is on a branch until the owner says otherwise, and only bots have played it;
 - shrines that bless for 20 seconds, chests that want a key, and two more kinds of trouble: a parish clerk who has the others
   up and hurrying, and a grave robber who takes gold off the ground (`docs/DECISIONS.md`, 96 to 104);
 - keyboard and mouse, touch controls for a phone, and a controller (`src/pad`; `docs/DECISIONS.md`, 105 to 107);
@@ -61,8 +64,8 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
 
 11. "We need to add more varied enemies and levels. Add ramps and other world interactions. Make the arenas more interesting." The second
    half is done for the ten missions there were (`docs/decisions-ground.md`) and is on `main` at the owner's word; only bots have played it.
-   Asked where new levels should go, the owner chose **a fourth realm**. The Foundry it was waiting for is on `main`, and its brief, 4a, is
-   in the plan doc's Build briefs tab. The Foundry's own five missions have none of the ramps, barrels, loads and beds yet.
+   Asked where new levels should go, the owner chose **a fourth realm**. It is built to Brief 4a in the plan doc's Build briefs
+   tab (`docs/decisions-siege.md`), and the Foundry's own five missions have ramps, barrels, chandeliers and beds as well. Neither is on `main` yet.
 
 ## Next steps, in order
 
@@ -81,12 +84,13 @@ plan doc's Build briefs tab.
    conditions were left out: the owner has been asked twice whether they want them and has not said yet (103).
    Its fifth batch is Deepwarren (108 to 120) and its sixth the Foundry (121 to 134), each with everything the brief asks for but
    those extra gate conditions, which the owner has now been asked about a fourth time (134).
-   Next are the fourth realm (Brief 4a) and the difficulty tiers: "Clearing a realm unlocks its next tier: higher enemy level, more elites with two
+   Its seventh batch, the fourth realm (Brief 4a), is built too (`docs/decisions-siege.md`).
+   Next are the difficulty tiers: "Clearing a realm unlocks its next tier: higher enemy level, more elites with two
    modifiers each, and better rarity odds" (the plan). What they will run into: a mission's level is a number in its file, and everything
    that scales reads it; the save keeps stars by mission id and nothing by tier; an elite has one modifier (`e.elite` is a name, not a
-   list, in the simulation, on the link and in the pictures); and heroes leave the Foundry at level 24, two above its last mission.
-   For the tiers the level cap has to be settled first: it is 30, and the fourth realm ends at about 27.
-   As for the fourth realm, `git show --stat` of the commits that added the Foundry says what one is made of: data,
+   list, in the simulation, on the link and in the pictures); and heroes leave the Long Siege at level @@LEAVE@@.
+   For the tiers the level cap has to be settled first: it is 30.
+   Should there be a fifth realm, `git show --stat` of the commits that added the Long Siege says what one is made of: data,
    a boss, figures, a place, a light, lines, a picture for the camp and sounds, nearly all of it rows in tables.
 4. The balance pass, once all the missions and tiers are there: by end game any primary weapon should be a fair choice.
 5. After v1: the co-op connection decision, then online co-op (Brief 5).
@@ -164,4 +168,5 @@ nobody ever down). They are not equal, and all of it is too easy:
 - `CLAUDE.md` links to the private plan doc. Only the owner can open it, but the address is visible here.
 - The co-op connection and the final name are still to decide (see the plan).
 - Whether there should be more ways for a gate to open, and which (`docs/DECISIONS.md`, 103, 119 and 134).
-- What a person makes of Deepwarren and of the Foundry, on a phone above all.
+- What a person makes of Deepwarren, of the Foundry and of the Long Siege, on a phone above all.
+- Whether the Long Siege, and the ramps and traps in the Foundry, go on `main`.

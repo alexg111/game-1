@@ -169,9 +169,9 @@ export const ENEMIES = Object.freeze({
     w: 54, h: 124, hitW: 88, hitH: 178, health: 1000, toughness: 0.2, noFreeze: true, speedMin: 80, speedMax: 120, accel: 900,
     rest: Object.freeze([1.6, 1.35, 1.1]), // seconds between one thing and the next, by phase
     damage: 22, reach: 138, reachUp: 60, reachDown: 30, front: true, inView: 50, windup: 0.8, attackTime: 0.45, swingWindow: 0.16, heroKnock: 560,
-    pourAt: 0.9, pourLong: 560, pourStep: 56, pourEvery: 0.06, pourTime: 1.7, moltenRadius: 32, moltenTime: 2.4, moltenDamage: 11, empty: 1.4, // the ladle, how far it runs, how long that burns, and how long he takes to see to it
+    pourAt: 0.9, pourLong: 560, pourStep: 56, pourEvery: 0.06, pourTime: 1.7, moltenRadius: 32, moltenTime: 0.6, moltenDamage: 8, empty: 1.4, // the ladle, how far it runs, how long that burns, and how long he takes to see to it
     pealAt: 0.6, peal: 0.2, pealWide: 172, fuse: 0.95, bellRadius: 74, bellHero: 14, // a row of bells: the first after pealAt, another every `peal`, each on a spot marked for `fuse`
-    musterAt: 0.6, musterTime: 1.2, musters: Object.freeze([0, 2, 3]), musterHigh: 215, // small bells, by phase, and how high they hang
+    musterAt: 0.6, musterTime: 1.2, musters: Object.freeze([0, 2, 2]), musterHigh: 215, // small bells, by phase, and how high they hang
     gold: 150, xp: 150, killPoints: 30, flies: false,
   }),
   // What a fallen rusher sometimes leaves. Gets back up after `reassemble` seconds unless it is hit first.

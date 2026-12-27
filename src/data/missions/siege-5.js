@@ -93,7 +93,7 @@ export default {
       x0: 0,
       x1: WIDTH,
       floor: FLOOR[4],
-      lock: { type: 'slay', enemy: 'bellfounder', elite: null, healthMult: 5, scale: 1, name: 'the Bellfounder' },
+      lock: { type: 'slay', enemy: 'bellfounder', elite: null, healthMult: 4, scale: 1, name: 'the Bellfounder' },
       spawners: [
         { x: 230, y: FLOOR[4], phase: 1 }, { x: 1380, y: FLOOR[4], phase: 1 },
         { x: 575, y: FLOOR[4] - 120, phase: 2 }, { x: 1025, y: FLOOR[4] - 120, phase: 2 },
@@ -116,6 +116,6 @@ export default {
   chests: [{ x: 800, y: FLOOR[3] - 120 }],
   start: { x: 200 },
   needsStars: 8,
-  stars: [9000, 18000, 27000],
+  stars: [7000, 14000, 21000],
   decor: { theme: 'keep', seed: 168, light: LIGHT.NOON },
 };

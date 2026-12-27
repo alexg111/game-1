@@ -1,7 +1,7 @@
 // The Bellfounder, who hung every one of them: what he does, in which phase, and that it can all be seen coming.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ENEMY, FX } from '../src/shared/contracts.js';
+import { DT, ENEMY, FX } from '../src/shared/contracts.js';
 import { ENEMIES } from '../src/data/enemies.js';
 import { TUNING } from '../src/data/tuning.js';
 import { createRig, flatMission, makeInput } from '../src/sim/testkit.js';
@@ -57,14 +57,17 @@ test('bellfounder: bronze runs along the floor the way he is facing, where it wa
   const marks = rig.view.areas.filter((a) => a.by === 'pour').map((a) => a.x);
   assert.ok(marks.length >= 5 && marks.every((x) => (x - b.x) * facing > 0), `${marks}`);
   assert.equal(rig.H.hazards.length, 0, 'none of it yet');
-  rig.run(def.pourAt + def.pourEvery * marks.length + 0.1);
-  const pools = rig.H.hazards.map((z) => z.x);
-  assert.deepEqual(pools.map(Math.round).sort(), marks.map(Math.round).sort(), 'where he said');
-  const over = (lift) => { rig.h.hp = rig.h.maxHp; rig.ctx.totals.hurtBy.fire = 0; for (let i = 0; i < 20; i++) { rig.place(pools[2], GROUND - lift); rig.step(null); } return rig.ctx.totals.hurtBy.fire; };
+  const pools = new Map(); // where it burnt, and for how long
+  const watch = () => { for (const z of rig.H.hazards) pools.set(Math.round(z.x), (pools.get(Math.round(z.x)) || 0) + DT); return null; };
+  while (rig.H.hazards.length < 3) { rig.step(null); watch(); }
+  const at = rig.H.hazards[2].x;
+  const over = (lift) => { rig.h.hp = rig.h.maxHp; rig.ctx.totals.hurtBy.fire = 0; for (let i = 0; i < 8; i++) { rig.place(at, GROUND - lift); rig.step(null); watch(); } return rig.ctx.totals.hurtBy.fire; };
   assert.equal(over(120), 0);
   assert.ok(over(0) > 0);
-  rig.run(def.moltenTime + 0.2);
-  assert.equal(rig.H.hazards.filter((z) => pools.includes(z.x)).length, 0, 'it sets');
+  rig.run(def.pourEvery * marks.length + def.moltenTime + 0.2, watch);
+  assert.deepEqual([...pools.keys()].sort(), marks.map(Math.round).sort(), 'where he said');
+  assert.equal(rig.H.hazards.length, 0, 'it sets');
+  assert.ok([...pools.values()].every((t) => t < 0.75), 'and soon enough for one jump to clear it');
 });
 
 test('bellfounder: after pouring he has to see to his ladle, which is the time to hit him', () => {
