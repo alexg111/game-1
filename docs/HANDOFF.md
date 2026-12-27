@@ -57,8 +57,9 @@ the blue hour, a night that turns into morning, and lamplight underground).
    a real one in anybody's hands.
 
 11. "We need to add more varied enemies and levels. Add ramps and other world interactions. Make the arenas more interesting." The second
-   half is done for the ten missions there were: `docs/decisions-ground.md`. New enemies and new levels wait for the Foundry to be on `main`,
-   because it is changing the same files.
+   half is done for the ten missions there were (`docs/decisions-ground.md`) and is on `main` at the owner's word; only bots have played it.
+   Asked where new levels should go, the owner chose **a fourth realm**. It waits for the Foundry to be on `main`, because it goes in at the same
+   places, and it needs a brief first: the plan has three realms.
 
 ## Next steps, in order
 
