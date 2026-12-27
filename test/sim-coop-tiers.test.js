@@ -9,7 +9,7 @@ import { botInput } from '../src/sim/bot.js';
 import { defaultHeroStats } from '../src/game/stats.js';
 import { atTier } from '../src/game/tiers.js';
 
-for (const [id, tier, level, ...classes] of [['barrowfields-3', 2, 11, 'reaver', 'fletcher'], ['deepwarren-4', 3, 30, 'warden', 'hexer'], ['barrowfields-5', 3, 30, 'fletcher', 'warden']]) {
+for (const [id, tier, level, ...classes] of [['barrowfields-3', 2, 11, 'reaver', 'fletcher'], ['deepwarren-4', 3, 30, 'warden', 'hexer'], ['barrowfields-5', 3, 30, 'fletcher', 'warden'], ['siege-3', 2, 28, 'reaver', 'hexer']]) {
   test(`two heroes over a 15 Hz link with 150 ms delay and 5% loss finish ${id} at tier ${tier}, and every side sees the same elites and counts the same deaths`, (t) => {
     const mission = atTier(MISSIONS[id], tier, level);
     const heroes = classes.map((classId, i) => ({ id: `h${i + 1}`, stats: defaultHeroStats(classId, level) }));

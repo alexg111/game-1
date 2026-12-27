@@ -7,9 +7,10 @@
 <!--
   The camp screens (src/ui) on their own, with a stub host and a seeded save. No simulation runs here.
 
-    ?state=new|rich|full|deep|works|hard   the save: a fresh one; a level 9 Fletcher and a level 4 Reaver with about forty items;
+    ?state=new|rich|full|deep|works|siege|hard   the save: a fresh one; a level 9 Fletcher and a level 4 Reaver with about forty items;
                                 a stash with 80 loose items; the rich one with the Barrowfields behind it and one
-                                mission of Deepwarren done, or with Deepwarren too and one of the Foundry; or that, and the Barrowfields done again at
+                                mission of Deepwarren done, or with Deepwarren too and one of the Foundry, or with
+                                the Foundry too and one of the Long Siege; hard is works with the Barrowfields done again at
                                 tier 2, all but the last two (default: rich)
     &screen=title|camp|results|pause|loading|icons   which screen opens (default: camp); icons is the sheet of every picture
     &tab=missions|loadout|talents|merchant|save   which camp tab
@@ -64,7 +65,7 @@ import { createUi } from '../src/ui/ui.js';
 
 const params = new URLSearchParams(location.search);
 const pick = (name, allowed, fallback) => (allowed.includes(params.get(name)) ? params.get(name) : fallback);
-const stateName = pick('state', ['new', 'rich', 'full', 'deep', 'works', 'hard'], 'rich');
+const stateName = pick('state', ['new', 'rich', 'full', 'deep', 'works', 'siege', 'hard'], 'rich');
 const screen = pick('screen', ['title', 'camp', 'results', 'pause', 'loading', 'icons'], 'camp');
 const tab = pick('tab', ['missions', 'loadout', 'talents', 'merchant', 'save'], undefined);
 const outcome = pick('outcome', ['complete', 'failed'], 'complete');
@@ -267,7 +268,7 @@ async function paintGame() {
 async function start() {
   if (screen === 'icons') { await showIcons(); return; }
 
-  let save = { new: seedNew, rich: seedRich, full: seedFull, deep: seedDeep, works: () => seedDeep(11), hard: seedHard }[stateName]();
+  let save = { new: seedNew, rich: seedRich, full: seedFull, deep: seedDeep, works: () => seedDeep(11), siege: () => seedDeep(16), hard: seedHard }[stateName]();
   if (CLASSES[params.get('class')]) save = { ...save, activeClass: params.get('class') };
   if (params.get('cap') === '1') {
     save = must(applyMissionResult(save, mission({ xp: xpFor(LEVEL_CAP) + 5000, gold: 90000, score: 5050, stars: 3 }), []), 'reaching the level cap');

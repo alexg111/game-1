@@ -8,12 +8,13 @@ import { approach, clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMIES, SPAWNER } from '../data/enemies.js';
 import { roofOver, surelySeen } from '../shared/view.js';
-import { moveBody } from './level.js';
+import { heightOn, moveBody } from './level.js';
 import { tickStatuses } from './statuses.js';
 import { hasMod, stepElite } from './elites.js';
 import { sexton } from './sexton.js';
 import { pitboss } from './pitboss.js';
 import { escapement } from './escapement.js';
+import { bellfounder } from './bellfounder.js';
 import { support } from './support.js';
 import { thief } from './thief.js';
 
@@ -219,6 +220,13 @@ function burster(H, e, target) {
   if (Math.abs(dx) <= def.triggerRange && Math.abs(dy) <= 70) setState(e, 'fuse');
 }
 
+/** What something on wheels makes of the slope it is on: more than 1 going down it, less going up. */
+function downhill(H, e) {
+  const { rides } = H.faction;
+  const r = rides && e.onRamp && H.level.ramps.find((s) => e.x >= s.x && e.x <= s.x + s.w && Math.abs(heightOn(s, e.x) - e.y) < 2);
+  return r ? 1 + (rides * e.facing * (r.y1 - r.y0)) / r.w : 1;
+}
+
 function brute(H, e, target) {
   const def = e.def;
   const dx = target.x - e.x;
@@ -239,7 +247,7 @@ function brute(H, e, target) {
       e.cd = def.cooldown / paceOf(e);
       setState(e, 'stun');
     } else {
-      e.vx = e.facing * def.chargeSpeed;
+      e.vx = e.facing * def.chargeSpeed * downhill(H, e);
     }
     return;
   }
@@ -251,7 +259,7 @@ function brute(H, e, target) {
 }
 
 /** What each kind does with a target. One that has seen to its own movement this tick, off the ground, says so by returning true. */
-const GROUND_AI = { [ENEMY.RUSHER]: rusher, [ENEMY.SHOOTER]: shooter, [ENEMY.BURSTER]: burster, [ENEMY.BRUTE]: brute, [ENEMY.SEXTON]: sexton, [ENEMY.PITBOSS]: pitboss, [ENEMY.ESCAPEMENT]: escapement, [ENEMY.SUPPORT]: support, [ENEMY.THIEF]: thief };
+const GROUND_AI = { [ENEMY.RUSHER]: rusher, [ENEMY.SHOOTER]: shooter, [ENEMY.BURSTER]: burster, [ENEMY.BRUTE]: brute, [ENEMY.SEXTON]: sexton, [ENEMY.PITBOSS]: pitboss, [ENEMY.ESCAPEMENT]: escapement, [ENEMY.BELLFOUNDER]: bellfounder, [ENEMY.SUPPORT]: support, [ENEMY.THIEF]: thief };
 
 /** Flyers ignore the level entirely, but for the roof: they cruise above their target and swoop through it in an arc. */
 function stepFlyer(H, e, target) {

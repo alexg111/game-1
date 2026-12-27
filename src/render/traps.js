@@ -3,6 +3,7 @@
 import { FX } from '../shared/contracts.js';
 import { isTower, roofOver } from '../shared/view.js';
 import { APEX, BARREL_R, barrel, barrelEnd, bed, crane, line, load } from './art/traps.js';
+import { bellShape } from './art/bellfounder.js';
 import { aura } from './art/marks.js';
 import { idNum, list, num } from './util.js';
 
@@ -11,6 +12,8 @@ const barrelOf = (g) => g.sprite('trap|barrel', -26, -54, 26, 6, (c) => barrel(c
 const rollerOf = (g) => g.sprite('trap|roller', -BARREL_R - 3, -BARREL_R - 3, BARREL_R + 3, BARREL_R + 3, (c) => barrelEnd(c, g.kit.K));
 const loadOf = (g) => g.sprite('trap|load', -54, -APEX - 10, 54, 10, (c) => load(c, g.kit.KF));
 const bedOf = (g) => g.sprite('trap|bed', -58, -70, 58, 6, (c) => bed(c, g.kit.KF));
+/** One of the Bellfounder's small ones, its lip on y = 0, on a hook. */
+const musterOf = (g) => g.sprite('trap|muster', -24, -52, 24, 6, (c) => { c.fillStyle = g.kit.K.pal.ironDark; c.beginPath(); c.ellipse(3, 0, 5, 5, 0, 0, 7); c.fill(); bellShape(c, g.kit.KF, 40); });
 const lineOf = (g, len) => g.sprite(`trap|line|${len}`, -5, -2, 5, len + 2, (c) => line(c, g.kit.K, len));
 const craneOf = (g, h) => g.sprite(`trap|crane|${h}`, -44, -h - 8, REACH + 14, 8, (c) => crane(c, g.kit.KF, h, REACH));
 
@@ -18,6 +21,7 @@ const craneOf = (g, h) => g.sprite(`trap|crane|${h}`, -44, -h - 8, REACH + 14, 8
 function hangsFrom(mission, y) {
   if (mission.roof) return { up: roofOver(mission, y) - 30 };
   if (isTower(mission)) return { up: y - 460 };
+  if (mission.faction === 'clockwork') return { up: y - 700 }; // a ceiling nobody can see
   return { crane: Math.round(num(mission.groundY, 600) - y + APEX + 44) };
 }
 
@@ -52,6 +56,12 @@ export function drawTraps(g, view, left, right) {
   for (const p of list(view.traps)) {
     if (!near(p)) continue;
     const [x, y] = [num(p.x), num(p.y)];
+    if (p.kind === 'muster') { // on a rope from somewhere up in the roof, going, until somebody stops it
+      const s = musterOf(g);
+      const ring = 0.2 * Math.sin(g.t * 7 + idNum(p.id)) + (num(p.flash, 99) < 0.4 ? 0.3 * Math.sin(p.flash * 40) : 0);
+      if (p.state === 'hang') { g.blit(lineOf(g, 260), x, y - 306); g.blitRot(s, x, y - 46 * (1 - Math.cos(ring)), ring); } else g.blit(s, x, y);
+      continue;
+    }
     if (p.kind === 'load') {
       const s = loadOf(g);
       if (p.state === 'hang') g.blitRot(s, x, y - APEX * (1 - Math.cos(0.02)), 0.018 * Math.sin(g.t * 1.3 + idNum(p.id)) + (num(p.flash, 99) < 0.4 ? 0.05 * Math.sin(p.flash * 40) : 0));
@@ -79,6 +89,7 @@ export function warmTraps(g, mission) {
   if (list(mission.barrels).length) jobs.push(() => g.shadow(barrelOf(g), -1e7, 0, 18, true), () => rollerOf(g));
   if (list(mission.beds).length) jobs.push(() => g.shadow(bedOf(g), -1e7, 0, 44, true));
   if (list(mission.loads).length) jobs.push(() => loadOf(g));
+  if (mission.decor && mission.decor.theme === 'keep') jobs.push(() => musterOf(g), () => lineOf(g, 260));
   for (const p of list(mission.loads)) {
     const { crane: h, up } = hangsFrom(mission, p.y);
     const top = h ? mission.groundY - h + 22 : up;

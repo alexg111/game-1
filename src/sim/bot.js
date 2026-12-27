@@ -25,6 +25,7 @@ const HOLD_COUNT = 4;
 const CORNERED = 230; // this close to a wall, backing away stops being an option
 const TOO_HIGH = 260; // a grave further up than this is climbed to before it is shot at (a heavy axe is not thrown even that high)
 const HARMLESS_NEAR = new Set([ENEMY.SHOOTER, ENEMY.FLYER, ENEMY.SUPPORT, ENEMY.THIEF]); // there is no need to back away from these
+const COMES_DOWN = new Set(['weight', 'pendulum', 'bell', 'lob']); // marks to be out from under
 const ERRAND = 900; // how far it goes out of its way for a shrine or a chest
 const STEP_UP = 150; // the most one plain jump climbs, with a little to spare
 const STEP_ACROSS = 150;
@@ -70,7 +71,7 @@ function tallWall(mission, me, dir, far) {
 
 /**
  * Would any hostile shot hit the hero in the next 0.7 s if they moved at `vx` and, when `jump` is set, jumped
- * now (from the ground) or air-jumped now (in the air)? Shots fly straight, so this is plain arithmetic.
+ * now (from the ground) or air-jumped now (in the air)? Shots fly straight, or fall as anything thrown does, so this is plain arithmetic.
  */
 function shotWouldHit(view, me, onGround, vx, jump) {
   const g = TUNING.gravity;
@@ -86,7 +87,7 @@ function shotWouldHit(view, me, onGround, vx, jump) {
       else if (onGround) hy = me.y;
       else hy = Math.min(floor, me.y + me.vy * t + 0.5 * g * t * t);
       const sx = s.x + s.vx * t;
-      const sy = s.y + s.vy * t;
+      const sy = s.y + s.vy * t + 0.5 * s.g * t * t;
       if (Math.abs(sx - hx) < 24 && sy > hy - 66 && sy < hy + 10) return true;
     }
   }
@@ -243,6 +244,7 @@ export function botInput(view, stats) {
     }
     if (e.type === ENEMY.FLYER && e.state === 'attack' && d < 170) runFrom(dx, 1);
     if (e.champion) champion = e;
+    if (e.type === ENEMY.BELLFOUNDER && level && (e.state === 'windup' || e.state === 'attack') && adx < def.reach + 60) runFrom(dx, 3);
     if (e.type === ENEMY.SEXTON && level && (e.state === 'fuse' ? adx < def.blastRadius + 50 : (e.state === 'windup' || e.state === 'attack') && adx < def.reach + 60)) runFrom(dx, 3);
 
     if (e.type === ENEMY.PITBOSS) { // out from under him, and out of reach of the prop
@@ -295,8 +297,8 @@ export function botInput(view, stats) {
     const caught = view.enemies.filter((e) => e.type !== ENEMY.PILE && Math.hypot(e.x - p.x, e.y - land) < blastRadius).length;
     const cy = p.y - h / 2;
     const d = Math.hypot(p.x - me.x, cy - eyeY);
-    if (caught < 3 || p.state === 'fuse' || p.state === 'fall' || d > range || shotBlocked(mission, me.x, eyeY, p.x, cy)) continue;
-    const score = 1100 + 300 * caught - d * 0.5;
+    if ((caught < 3 && p.kind !== 'muster') || p.state === 'fuse' || p.state === 'fall' || d > range || shotBlocked(mission, me.x, eyeY, p.x, cy)) continue;
+    const score = (p.kind === 'muster' ? 2600 : 1100 + 300 * caught) - d * 0.5; // (a bell that calls for more of them comes first)
     if (score > bestScore) {
       bestScore = score;
       best = { x: p.x, y: cy, d, feet: p.y, spawner: false, type: p.kind };
@@ -328,15 +330,18 @@ export function botInput(view, stats) {
   }
 
   // ---- fire left on the ground by a molten elite: get out of it
+  let alight = 0; // how much of the floor just here is, or is about to be
   for (const a of view.areas) {
-    if (a.kind !== 'hazard' || Math.abs(a.y - me.y) > 60) continue;
+    if ((a.kind !== 'hazard' && (a.by !== 'pour' || a.ttl > 0.4)) || Math.abs(a.y - me.y) > 60) continue;
     const dx = a.x - me.x;
-    if (Math.abs(dx) < a.r + 34) runFrom(dx || 1, 1);
+    if (Math.abs(dx) < a.r + 60) alight += 1;
+    if (a.kind === 'hazard' && Math.abs(dx) < a.r + 34) runFrom(dx || 1, 1);
   }
+  if (alight > 1) leap = true; // a whole run of it: there is no walking out of that
 
   // ---- somewhere something is about to come down: out from under it, to whichever side has less of it
   for (const a of view.areas) {
-    if (a.kind !== 'telegraph' || (a.by !== 'weight' && a.by !== 'pendulum') || Math.abs(a.x - me.x) > a.r + 40) continue;
+    if (a.kind !== 'telegraph' || !COMES_DOWN.has(a.by) || Math.abs(a.x - me.x) > a.r + 40) continue;
     runFrom(Math.abs(a.x - me.x) < 20 ? -Math.sign(me.vx) || 1 : a.x - me.x, 4);
   }
 

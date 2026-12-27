@@ -1,4 +1,5 @@
-// What a hero runs up: a grassed-over barrow or, in Deepwarren, a heap of spoil with boards laid over it; and a gangplank on trestles.
+// What a hero runs up: a grassed-over barrow; in Deepwarren a heap of spoil with boards laid over it, in the Foundry one of coal; and a gangplank
+// on trestles.
 
 import { darken, mix, rgba } from './color.js';
 import { ellipse, paint, poly, rrect } from './paint.js';
@@ -20,14 +21,14 @@ function along(ctx, [x0, y0], [x1, y1], draw) {
 /** A hill standing on the ground line y = 0. `top`: its outline from left to right, [x, y] with y up to its height below zero. */
 export function earthwork(ctx, K, top, seed) {
   const C = K.pal;
-  const { cave } = K.level;
+  const { indoors: cave, works } = K.level; // (nothing grows on either)
   const Ls = K.light.shadowCol;
   const r = rng(seed * 83 + 7);
   const x0 = top[0][0];
   const x1 = top[top.length - 1][0];
   const high = Math.min(...top.map((p) => p[1]));
   const yAt = (x) => { const i = Math.max(1, top.findIndex((p) => p[0] >= x)); const [ax, ay] = top[i - 1]; const [bx, by] = top[i]; return ay + ((by - ay) * (x - ax)) / (bx - ax || 1); };
-  const body = cave ? mix('#6b5a62', '#6e5650', 0.5) : mix(C.grass, C.grassDark, 0.62);
+  const body = works ? '#33323a' : cave ? mix('#6b5a62', '#6e5650', 0.5) : mix(C.grass, C.grassDark, 0.62);
   paint(ctx, K, poly([[x0, 3], ...top.map(([x, y]) => [x, y + 3]), [x1, 3]]), {
     col: body, box: [x0, high, x1, 3], kind: 'flat', face: [-0.15, -0.55], tex: cave ? MAT.earth : [['fiber', 0.4, 'overlay', 0.45], ['mottle', 0.8, 'overlay', 0.6], ['blotch', 0.7, 'multiply', 0.3]], texUnit: 0.7, tx: seed * 37, ao: 0.25, shade: 0.55, rim: false,
     detail: (c) => {
@@ -39,7 +40,10 @@ export function earthwork(ctx, K, top, seed) {
         bare.addColorStop(0, rgba(cave ? darken(body, 0.35) : C.soil, 0.8)); bare.addColorStop(1, rgba(cave ? body : C.soil, 0));
         c.fillStyle = bare; c.fillRect(-1, -1, 2, 2); c.restore();
       }
-      clods(c, K, r, Math.round(area / (cave ? 500 : 1500)), x0, high, x1, 2);
+      if (works) for (let i = 0; i < area / 95; i++) { // coal, down to the last lump of it
+        const x = x0 + r() * (x1 - x0); const y = yAt(x) + 7 + r() * -yAt(x); const s = 3 + r() * 6;
+        paint(c, K, poly([[x - s, y + s * 0.2], [x - s * 0.5, y - s * 0.7], [x + s * 0.4, y - s * 0.8], [x + s, y - s * 0.1], [x + s * 0.5, y + s * 0.7], [x - s * 0.6, y + s * 0.6]]), { col: mix('#26252c', '#4a4a56', r()), box: [x - s, y - s, x + s, y + s], kind: 'soft', tex: MAT.stone, ao: 0.6, gloss: 0.5, rim: false, cast: false });
+      } else clods(c, K, r, Math.round(area / (cave ? 500 : 1500)), x0, high, x1, 2);
       if (!cave) for (let i = 0; i < area / 26; i++) { // tussocks, each blade its own green
         const x = x0 + r() * (x1 - x0); const y = yAt(x) + 5 + r() * (-yAt(x) - 2);
         c.strokeStyle = rgba(r() < 0.55 ? C.grassDark : mix(C.grass, K.light.keyCol, r() * 0.25), 0.55); c.lineWidth = 0.7 + r() * 0.6;
@@ -52,7 +56,7 @@ export function earthwork(ctx, K, top, seed) {
       g.addColorStop(0, rgba(Ls, 0)); g.addColorStop(1, rgba(Ls, 0.55));
       c.globalCompositeOperation = 'multiply'; c.fillStyle = g; c.fillRect(x0, high, x1 - x0, 6 - high);
       c.globalCompositeOperation = 'source-over'; c.lineJoin = 'round'; // the turf over the brow does not stop at a line
-      for (const [w, a] of [[62, 0.1], [44, 0.16], [30, 0.3]]) { c.strokeStyle = rgba(hour(K, cave ? '#8a7458' : mix(C.grass, C.grassDark, 0.3)), a); c.lineWidth = w; c.stroke(poly(top, false)); }
+      for (const [w, a] of [[62, 0.1], [44, 0.16], [30, 0.3]]) { c.strokeStyle = rgba(hour(K, works ? '#5a4a3e' : cave ? '#8a7458' : mix(C.grass, C.grassDark, 0.3)), a); c.lineWidth = w; c.stroke(poly(top, false)); }
       if (cave) return;
       for (let x = x0 + 4; x < x1 - 4; x += 1.7) { // and hangs down it
         const y = yAt(x) + 5 + r() * 7;
@@ -61,7 +65,7 @@ export function earthwork(ctx, K, top, seed) {
       }
     },
   });
-  for (let x = x0 + 14 + r() * 10; x < x1 - 14; x += 24 + r() * 34) { // the kerb: stones that somebody once set round it
+  if (!works) for (let x = x0 + 14 + r() * 10; x < x1 - 14; x += 24 + r() * 34) { // the kerb: stones that somebody once set round it
     const s = Math.min(15, -yAt(x) * 0.5) * (0.6 + r() * 0.5);
     if (s < 5) continue;
     paint(ctx, K, ellipse(x, -s * 0.42, s, s * 0.72, (r() - 0.5) * 0.3), { col: mix(C.stone, C.stoneDark, 0.3 + r() * 0.5), box: [x - s, -s * 1.2, x + s, s * 0.4], kind: 'ball', tex: MAT.stone, ao: 0.6, rimK: 0.5, detail: (c) => moss(c, K, r, x - s, x + s, s * 0.9) });

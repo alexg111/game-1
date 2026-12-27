@@ -7,7 +7,7 @@
 // Nothing here climbs, so nothing here is higher than it can jump (see terrain.js).
 
 import { LIGHT } from '../../shared/contracts.js';
-import { GROUND, TIER1, TIER2, TIER3, block, ledge } from './terrain.js';
+import { GROUND, TIER1, TIER2, TIER3, bank, block, ledge, mound, plank } from './terrain.js';
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
 export default {
@@ -29,7 +29,7 @@ export default {
     ledge(1840, TIER1, 420),
     // 2: the hall
     ledge(2720, TIER1, 320),
-    block(3140, 180, 90),
+    mound(3140, 180, 90), // what the furnaces are fed on
     ledge(3400, TIER2, 360),
     ledge(3840, TIER1, 300),
     ledge(4200, TIER2, 300),
@@ -51,6 +51,15 @@ export default {
     ledge(9400, TIER1, 280),
     ledge(9760, TIER2, 240),
   ],
+  ramps: [
+    plank(1020, 200, 120, 240),
+    bank(2960, 180, 0, 90), bank(3320, 180, 90, 0), plank(3700, 200, 240, 120), plank(4000, 200, 120, 240),
+    plank(5540, 200, 120, 240), plank(6150, 200, 240, 120),
+    plank(8040, 200, 120, 240), plank(8460, 120, 0, 60), plank(9340, 120, 60, 0), plank(9560, 200, 120, 240), // up onto the table, and off it
+  ],
+  barrels: [{ x: 1270, y: GROUND }, { x: 1980, y: TIER1 }, { x: 3230, y: GROUND - 90 }, { x: 5450, y: GROUND }, { x: 7040, y: GROUND }, { x: 9060, y: GROUND - 60 }],
+  loads: [{ x: 5115, y: GROUND - 250 }, { x: 7400, y: GROUND - 250 }, { x: 8640, y: GROUND - 280 }, { x: 9260, y: GROUND - 280 }],
+  beds: [{ x: 3590, y: GROUND }],
   zones: [
     {
       x0: 0,

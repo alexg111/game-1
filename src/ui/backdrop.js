@@ -13,12 +13,15 @@ import { TILE } from '../render/art/ground.js';
 import { forge } from '../render/art/forge.js';
 import { tunnelMouth } from '../render/art/tunnel.js';
 import { CRANE_BELL, bellStock, cogHeap, crane, fixture, ladle, spareCrate, standingClock, worksFloor } from '../render/art/works.js';
+import { ALARM_BELL, alarmFrame, banner, campFloor, cookfire, engine, patch, rack, smallTent, stakes, tally, tent as armyTent } from '../render/art/siege.js';
 import { MAT, pattern } from '../render/art/tex.js';
 import { ellipse, fold, glow, paint, poly, rrect, spline } from '../render/art/paint.js';
 import { mix, rgb, rgba, lighten } from '../render/art/color.js';
 import { clamp, fbm, rng, smooth, vnoise } from '../render/art/rand.js';
 import { kitFor } from '../render/art/style.js';
 import { skeleton } from '../render/art/skeleton.js';
+import { ARMY, ARMY_ART, PIKEMAN } from '../render/army-art.js';
+import { castle } from '../render/backdrop.js';
 import { TILE as ROCK, paintRock } from '../render/cavern.js';
 import { bake, castShadow, makeCanvas } from '../render/sprites.js';
 import { CLOCKWORK, CLOCKWORK_ART, FOOTMAN } from '../render/clockwork-art.js';
@@ -480,9 +483,35 @@ function worksJobs(ctx, light) {
   ];
 }
 
+/** And for the siege: the castle they have come about, the alarm, and all of them turned out to see who it is. */
+function siegeJobs(ctx, light) {
+  const kit = kitFor(light);
+  const { K } = kit;
+  const { sky, hills, air } = K.level;
+  const stand = (x, k, box, draw, foot) => () => place(ctx, K, PW / 2 + x, FLOOR, PK * k, box, 0, draw, foot);
+  const man = (x, which, frame, left = true, up = 0) => { const art = ARMY_ART[which]; const [x0, y0, x1, y1] = art.box; const draw = (c) => { if (!left) c.scale(-1, 1); art.draw(c, frame, 0, kit); }; return () => place(ctx, K, PW / 2 + x, FLOOR - up * PK, PK, left ? art.box : [-x1, y0, -x0, y1], 0, draw, up ? 0 : 14); };
+  const floor = []; for (let i = 0; i * TILE.step * PK < PW; i++) floor.push(() => place(ctx, K, i * TILE.step * PK, FLOOR, PK, [-TILE.seam, -TILE.up, TILE.step, TILE.down], 0, (c) => campFloor(c, K, i % TILE.kinds)));
+  const [run, up] = [PIKEMAN.RUN, PIKEMAN.IDLE];
+  return [
+    ...skyJobs(ctx, PW, 250, sky, [[0.3, 0.3, 420, 5, 0.46], [0.7, 0.24, 460, 23, 0.44]]),
+    () => hill(ctx, K, PW, PH, { base: 214, amp: 46, scale: 420, seed: 7, col: mix(hills[0], air.far, 0.45), haze: 0.3, near: 0.1, size: 8, spread: 0.9 }),
+    () => castle(ctx, PW / 2 + 190, 200, 118, [mix('#8d93a4', air.far, 0.3), mix('#d3cfc2', air.far, 0.2), mix('#3c4468', air.far, 0.3)], '#3f6a8a'),
+    () => hill(ctx, K, PW, PH, { base: 236, amp: 40, scale: 300, seed: 13, col: hills[0], haze: 0.2, near: 0.4, size: 9, spread: 0.9 }),
+    () => hill(ctx, K, PW, PH, { base: 254, amp: 30, scale: 260, seed: 29, col: hills[1], haze: 0.12, near: 0.7, size: 11, spread: 1.1 }),
+    stand(-8, 0.8, [-90, -330, 90, 8], (c) => { alarmFrame(c, K); c.translate(ALARM_BELL[0], ALARM_BELL[1] - 34); c.scale(1.7, 1.7); bell(c, K); }, 30),
+    stand(-560, 1, [-128, -170, 96, 8], (c) => engine(c, K, 0), 14), stand(690, 1, [-128, -170, 96, 8], (c) => engine(c, K, 1), 14),
+    ...[[-120, 0], [150, 1], [470, 2], [-400, 1], [-860, 0], [930, 2]].map(([x, v]) => stand(x, 1, [-28, -180, 62, 8], (c) => banner(c, K, v), 8)),
+    ...floor,
+    stand(-250, 1, [-70, -120, 74, 14], (c) => armyTent(c, K, 0, 'OCCUPIED'), 20), stand(240, 1, [-70, -120, 74, 14], (c) => armyTent(c, K, 0, 'MORE MEN'), 20), stand(-740, 1, [-70, -120, 74, 14], (c) => armyTent(c, K, 0, 'MESS'), 20), stand(840, 1, [-70, -120, 74, 14], (c) => armyTent(c, K, 0, 'NO. 9'), 20),
+    stand(-345, 1, [-54, -92, 78, 8], (c) => smallTent(c, K, 1), 8), stand(355, 1, [-40, -78, 70, 8], (c) => cookfire(c, K, 0), 8), stand(-470, 1, [-64, -62, 80, 8], (c) => patch(c, K, 0), 8), stand(590, 1, [-46, -96, 46, 8], (c) => tally(c, K, 0), 8), stand(-650, 1, [-44, -112, 44, 8], (c) => rack(c, K, 1), 8), stand(-1000, 1, [-64, -60, 64, 8], (c) => stakes(c, K, 1), 8), stand(1030, 1, [-54, -92, 78, 8], (c) => smallTent(c, K, 2), 8),
+    man(-62, ARMY.PIKEMAN[2], run + 1), man(-180, ARMY.DRUMMER, 2), man(76, ARMY.PIKEMAN[0], run + 5, false), man(162, ARMY.SAPPER, 2, false), man(300, ARMY.PIKEMAN[1], run + 3, false), man(-320, ARMY.ORDERLY, 4), man(-430, ARMY.QUARTER, 3),
+    man(425, ARMY.PIKEMAN[3], up, false), man(530, ARMY.PIKEMAN[0], up + 1, false), man(-560, ARMY.PIKEMAN[1], up), man(-860, ARMY.CAVALRY, 2), man(760, ARMY.CAVALRY, 5, false), man(-1090, ARMY.PIKEMAN[1], run + 4), man(-110, ARMY.PIGEON, 1, true, 190), man(500, ARMY.PIGEON, 4, false, 170),
+  ];
+}
+
 const strips = new Map(); // light -> canvas: no two realms share one
 /** Who paints a realm's picture, by the theme of its missions; the Barrowfields are for everybody else. */
-const PICTURES = { warren: deepJobs, shaft: deepJobs, foundry: worksJobs, works: worksJobs };
+const PICTURES = { warren: deepJobs, shaft: deepJobs, foundry: worksJobs, works: worksJobs, siege: siegeJobs, keep: siegeJobs };
 
 /**
  * A mission's picture: its realm as a wide panorama centred on a bell, at the mission's own hour. However wide the frame

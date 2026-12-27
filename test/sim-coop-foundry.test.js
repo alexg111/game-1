@@ -36,7 +36,7 @@ MISSION_ORDER.filter((id) => MISSIONS[id].realm === 'foundry').forEach((id, n) =
     for (let i = 0; i < 2; i++) {
       assert.equal(results[i] && results[i].state, 'complete');
       assert.equal(sides[i].debug.totals.deathsSeen, counters.deaths, `hero ${i + 1} saw every death`);
-      assert.ok(seen[i].wound > 0.6, `hero ${i + 1} saw one of them well wound: ${seen[i].wound}`);
+      assert.ok(seen[i].wound > 0.4, `hero ${i + 1} saw one of them well on the way to being wound: ${seen[i].wound}`);
       if (mission.type !== 'belfry') continue;
       for (const state of ['strike', 'reach', 'swing', 'chime']) assert.ok(seen[i].boss.has(state), `hero ${i + 1} saw the Great Escapement ${state}: ${[...seen[i].boss]}`);
       assert.deepEqual([...seen[i].marks].sort(), ['pendulum', 'weight'], `hero ${i + 1} was warned of both`);

@@ -47,6 +47,7 @@ const GATE_LINES = table({
   slay: ['The gate gives up.', 'Its champion is down. It has reconsidered.'],
   tunnels: ['The gate gives up.', 'Every tunnel closed. They will dig another. They always do.'],
   forges: ['The gate gives up.', 'Every forge closed. That is the staff let go.'],
+  tents: ['The gate gives up.', 'Every tent closed. They may consider themselves on leave.'],
 });
 /** The same in a tower, where the way on is up. The last champion there keeps no gate, only a bell. */
 const HATCH_LINES = table({
@@ -55,9 +56,11 @@ const HATCH_LINES = table({
   slay: ['The hatch gives up.', 'One fewer on the stairs.'],
   tunnels: ['The hatch gives up.', 'Every tunnel closed. Mind your head.'],
   forges: ['The hatch gives up.', 'Every forge closed. It has gone rather quiet.'],
+  tents: ['The hatch gives up.', 'Every tent closed. Nobody could say who let them camp in here.'],
   sexton: ['That is the Sexton seen to.', 'Now the bell. It has had a good run.'],
   pitboss: ['That is the Pit Boss clocked off.', 'Now the bell. The shift ends when you say so.'],
   escapement: ['Time, please.', 'It has stopped. Now the bell, while nobody knows how late it is.'],
+  bellfounder: ['That is the Bellfounder retired.', 'Now the last bell. He did say it was his best one.'],
 });
 /** What this mission's horde comes out of: 'graves', 'tunnels', 'forges'. */
 const holesOf = (mission) => (FACTIONS[mission && mission.faction] || FACTIONS.risen).spawners;
@@ -66,6 +69,7 @@ const BOSS_LINES = table({
   sexton: [['He rings for help.', 'Two graves open. He dug them himself, he is quite proud of them.'], ['He rings again.', 'Two more. He has run out of patience, not graves.']],
   pitboss: [['He blows the whistle.', 'Two tunnels open, and all of it is overtime.'], ['He blows it again.', 'Two more. Nobody down here has ever seen the end of a shift.']],
   escapement: [['It strikes the hour.', 'Two forges open. More staff have been sent for.'], ['It strikes thirteen.', 'Two more forges, and it has stopped being polite.']],
+  bellfounder: [['He hangs a few small ones.', 'Hit them, or they will go on ringing. Two tents open as well.'], ['He hangs some more.', 'Two more tents, and he is pouring with both hands.']],
 });
 /** What held the gate that has just opened. The objective may already be the next encounter's, so the gate's place says which it was. */
 function lockOf(ev, view) {
@@ -109,12 +113,14 @@ const CHEER_LINES = table({
   risen: ['The clerk is reading out names.', 'Whoever he calls gets up and hurries. Start with him.'],
   warren: ['The tea has come round.', 'Whoever gets a cup gets better, and gets a move on. Start with the urn.'],
   clockwork: ['A Tinker is putting them right.', 'Twice as good as new, and in more of a hurry. Start with the oil can.'],
+  army: ['The drummer has started.', 'It is a marching tune, and they are marching. Start with the drum.'],
 });
 /** A boss is introduced in his own words. */
 const ARRIVAL_LINES = table({
   sexton: ['The Sexton is in.', 'He would like to know who is responsible for the noise.'],
   pitboss: ['The Pit Boss is on site.', 'You are late, you have no hat, and he is docking you for both.'],
   escapement: ['The Great Escapement will see you now.', 'You were expected at eight. It has been counting.'],
+  bellfounder: ['The Bellfounder is in.', 'He made every one you have broken. He cannot hear a word you say about it.'],
 });
 
 function clock(seconds) {

@@ -12,6 +12,7 @@ import { bag, disguise, gown, neckerchief, quill, register, wig } from './art/pa
 import { sexton, sextonUnder } from './art/sexton.js';
 import { bonePile, skeleton } from './art/skeleton.js';
 import { table } from './util.js';
+import { ARMY, ARMY_ART } from './army-art.js';
 import { CLOCKWORK, CLOCKWORK_ART } from './clockwork-art.js';
 import { WARREN, WARREN_ART } from './warren-art.js';
 
@@ -343,6 +344,7 @@ const ART = { RUSHER: 0, RUSHER_POT: 1, SHOOTER: 2, FLYER: 3, BURSTER: 4, BRUTE:
 const from = (first, its) => Object.fromEntries(Object.entries(its).map(([name, at]) => [name, [at].flat().map((i) => i + first)]));
 const FOLK = from(ENEMY_ART.length, WARREN);
 const HOST = from(ENEMY_ART.length + WARREN_ART.length, CLOCKWORK);
+const MEN = from(ENEMY_ART.length + WARREN_ART.length + CLOCKWORK_ART.length, ARMY);
 export const ARTS = table({
   risen: table({
     rusher: [ART.RUSHER, ART.RUSHER_POT, ART.RUSHER_COLANDER, ART.RUSHER_ARM], shooter: [ART.SHOOTER], flyer: [ART.FLYER, ART.FLYER_HELM], burster: [ART.BURSTER], brute: [ART.BRUTE],
@@ -356,5 +358,9 @@ export const ARTS = table({
     rusher: HOST.FOOTMAN, shooter: HOST.THROWER, flyer: HOST.WHIRLIGIG, burster: HOST.ALARM, brute: HOST.WAITER,
     support: HOST.TINKER, thief: [...HOST.CLOAK, ...HOST.CLOAK_LADEN], escapement: HOST.ESCAPEMENT,
   }),
+  army: table({
+    rusher: MEN.PIKEMAN, shooter: MEN.ORDERLY, flyer: MEN.PIGEON, burster: MEN.SAPPER, brute: MEN.CAVALRY,
+    support: MEN.DRUMMER, thief: [...MEN.QUARTER, ...MEN.QUARTER_LADEN], bellfounder: MEN.FOUNDER,
+  }),
 });
-ENEMY_ART.push(...WARREN_ART, ...CLOCKWORK_ART);
+ENEMY_ART.push(...WARREN_ART, ...CLOCKWORK_ART, ...ARMY_ART);

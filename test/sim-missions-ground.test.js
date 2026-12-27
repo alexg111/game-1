@@ -6,16 +6,16 @@ import { MISSIONS, MISSION_ORDER } from '../src/data/missions/index.js';
 import { floorUnder, isTower } from '../src/shared/view.js';
 import { heightOn } from '../src/sim/level.js';
 
-const all = MISSION_ORDER.map((id) => MISSIONS[id]).filter((m) => m.ramps); // a mission that has none is not bound to have any
+const all = MISSION_ORDER.map((id) => MISSIONS[id]).filter((m) => m.ramps);
 const floorOf = (m, y) => (isTower(m) ? floorUnder(m, y) : m.groundY);
 /** What there is to stand on at (x, y), `half` px to either side: the ground, a floor, or the top of a platform. */
 const rests = (m, x, y, half) => (y === floorOf(m, y) || m.platforms.some((p) => p.y === y && x - half >= p.x && x + half <= p.x + p.w))
   && !m.platforms.some((p) => !p.oneWay && p.y < y && p.y + p.h >= y && x + half > p.x && x - half < p.x + p.w)
-  && !m.ramps.some((r) => !r.oneWay && x + half > r.x && x - half < r.x + r.w && Math.max(r.y0, r.y1) >= y - 1);
+  && !m.ramps.some((r) => !r.oneWay && x + half > r.x && x - half < r.x + r.w && Math.min(heightOn(r, x - half), heightOn(r, x + half)) < y);
 const zoneOf = (m, x, y) => m.zones.findIndex((z) => (z.floor === undefined ? x >= z.x0 && x < z.x1 : y <= z.floor && y > (z.hatch ?? z.floor - 480)));
 
-test('ground: both realms have it, and every encounter of a March has a slope in it and something to set off', () => {
-  assert.ok(all.length >= 10, `${all.length} missions`);
+test('ground: every realm has it, and every encounter of a March has a slope in it and something to set off', () => {
+  assert.equal(all.length, MISSION_ORDER.length, 'no mission is without');
   for (const m of all.filter((v) => v.type === 'march')) {
     m.zones.forEach((z, i) => {
       const here = (x) => x >= z.x0 && x < z.x1;

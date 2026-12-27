@@ -164,3 +164,13 @@ test('tiers in play: a champion is never given leeching as its second modifier: 
   }
   assert.deepEqual([...seconds].sort(), [ELITE_MOD.HASTED, ELITE_MOD.SHIELDED, ELITE_MOD.SPLITTING].sort());
 });
+
+test('two modifiers: a shield that comes second stops a blast from the front, as one that comes first does', () => {
+  for (const [one, two] of [[ELITE_MOD.SHIELDED, ELITE_MOD.LEECHING], [ELITE_MOD.LEECHING, ELITE_MOD.SHIELDED]]) {
+    const rig = createRig({ stats: calm() });
+    const id = both(rig, ENEMY.BRUTE, 300, one, two, { inert: true }); // it faces left, toward the hero
+    rig.run(0.1);
+    rig.H.reportFrom('h1', { enemyId: id, damage: 50, cause: 'blast', fromX: rig.enemy(id).x - 60 });
+    assert.deepEqual([rig.enemy(id).shield, rig.enemy(id).hp], [true, rig.enemy(id).maxHp], `${one}, ${two}`);
+  }
+});

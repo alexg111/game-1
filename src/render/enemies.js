@@ -16,6 +16,7 @@ import { ARTS, ENEMY_ART, PILE } from './enemy-art.js';
 import { aura, barCrown, barFill, barFrame, dress, earth, eliteStud, ice, mote, shaft, tick, veil, wasp } from './art/marks.js';
 import { bang, bubble, flame, smallStar, snow, zap } from './bits.js';
 import { bake, makeCanvas } from './sprites.js';
+import { door } from './art/soldier.js';
 import { dart } from './weapon-art.js';
 import { clamp, clamp01, easeOut, easeOutBack, frac, hash2, idNum, list, num, table } from './util.js';
 
@@ -26,6 +27,7 @@ const DIVE_TIME = ENEMIES[ENEMY.FLYER].diveTime;
 const BOSS = ENEMIES[ENEMY.SEXTON];
 const PIT_BOSS = ENEMIES[ENEMY.PITBOSS];
 const CLOCK = ENEMIES[ENEMY.ESCAPEMENT];
+const FOUND = ENEMIES[ENEMY.BELLFOUNDER];
 /** How far over its floor the beam is that the Great Escapement goes along (the top of the works in tower.js has one there), and where its hands are over its feet. */
 export const BEAM = 448;
 const HANDS = 226;
@@ -141,6 +143,9 @@ function aimStep(aim, right) {
 /** A key going round too fast to be read: what is seen of one that is wound as far as it goes. */
 const spinner = (g) => g.sprite('ov|spinner', -9, -9, 9, 9, (c) => { const { K } = g.kit; for (let i = 0; i < 4; i++) { c.save(); c.rotate((i / 4) * Math.PI); c.globalAlpha = 0.35 + 0.18 * i; c.fillStyle = K.pal.brass; for (const d of [-1, 1]) { c.beginPath(); c.ellipse(0, d * 4, 2.4, 3.6, 0, 0, Math.PI * 2); c.fill(); } c.restore(); } });
 
+/** What one in five of the Standing Army carries in front of him, either way round (it has a number on it). */
+const doorOf = (g, right, down) => g.sprite(`ov|door|${right}|${down}`, -30, -66, 30, 6, (c) => { c.scale(0.88, 0.88); c.rotate(down ? 0.2 : right ? 0.03 : -0.03); if (right) c.translate(3, 0); door(c, g.kit.KF); });
+
 // ---- which picture -------------------------------------------------------------------------------------------------
 
 /** Which of the four looks a rusher has (and the pile it leaves, and what gets up out of that): two in five are the plain one. */
@@ -226,6 +231,14 @@ function frameOf(g, k, e, id, sc) {
       if (st === 'swing') return F.SWING + clamp(Math.round(2 + 2 * Math.cos(Math.PI * Math.min(1, stT / CLOCK.swingTime))), 0, F.SWING_N - 1);
       if (st === 'chime') return F.CHIME + (stT < CLOCK.chimeAt * 0.8 ? 0 : stT < CLOCK.chimeAt + CLOCK.tock * 0.8 ? 1 : 2);
       if (st === 'stun') return F.STUN;
+      return still || st === 'spawn' ? idle(g, st, id, F) : F.WALK + step(F.WALK_N);
+    case 'bellfounder':
+      if (st === 'windup') return F.WIND + part(FOUND.windup / 1.3, F.WIND_N);
+      if (st === 'attack') return F.SWEEP + (stT < 0.12 ? 0 : 1);
+      if (st === 'pour') return F.POUR + (stT < FOUND.pourAt * 0.4 ? 0 : stT < FOUND.pourAt * 0.9 ? 1 : stT < FOUND.pourAt + 0.35 ? 2 : 3);
+      if (st === 'peal') return F.PEAL + (stT < FOUND.pealAt * 0.8 ? 0 : 1 + (Math.floor(stT / FOUND.peal) & 1));
+      if (st === 'muster') return F.MUSTER + (stT < FOUND.musterAt * 0.8 ? 0 : 1);
+      if (st === 'stun') return F.STUN + (Math.floor(g.t * 7) & 1);
       return still || st === 'spawn' ? idle(g, st, id, F) : F.WALK + step(F.WALK_N);
     case 'support':
       if (st === 'spawn') return F.RISE + rising;
@@ -361,6 +374,7 @@ export function createEnemies(options = {}) {
     const a = art.aimed && (st === 'windup' || st === 'attack') ? aimStep(e.aim, right) : AIM_LEVEL;
     o.e = e; o.id = id; o.k = k; o.art = art; o.skin = skin; o.under = under; o.sc = z.sc; o.right = right; o.dy = dy;
     o.s = sprite(z, k, frameOf(g, k, e, id, z.sc), a, right);
+    o.door = art.door === true && e.shield === true && !e.elite;
     // on whole device pixels, so that what is laid over a figure sits exactly on it
     o.x = Math.round(num(e.x) * g.S) / g.S;
     o.y = Math.round((num(e.y) + dy) * g.S) / g.S;
@@ -504,6 +518,13 @@ export function createEnemies(options = {}) {
     }
     if (up === 1) g.blit(s, x, y);
     else g.blitK(s, x, y, up);
+    if (o.door) { // held out in front of him, and set down a little ahead whenever he means it
+      const out = st === 'windup' || st === 'attack' ? 20 : 15;
+      const joggle = st === 'move' || st === undefined ? Math.abs(Math.sin(num(e.x) * 0.125 + o.id)) * 2.6 : 0;
+      const d = doorOf(g, o.right, st === 'stun');
+      const at = x + (o.right ? out : -out) * o.sc;
+      if (o.sc === 1) g.blit(d, at, y - joggle); else g.blitK(d, at, y - joggle, o.sc);
+    }
 
     const struck = g.t - num(e.flash, 99);
     let from = lit.get(o.id);
@@ -534,8 +555,8 @@ export function createEnemies(options = {}) {
         else if (st === 'charge') lay(g, o, 'tell', 0.62 + 0.2 * Math.sin(g.t * 40), up);
       }
     }
-    if (o.skin === SKIN.shielded) shields.set(e.id, true);
-    else if (o.skin === SPENT && shields.delete(e.id) && fx && art.gear) fx.shieldBreak(x + (o.right ? -1 : 1) * art.gear[0] * o.sc, y + art.gear[1] * o.sc); // the moment a shield goes, it goes in pieces
+    if (o.skin === SKIN.shielded || o.door) shields.set(e.id, true);
+    else if ((o.skin === SPENT || art.door) && shields.delete(e.id) && fx && art.gear) fx.shieldBreak(x + (o.right ? -1 : 1) * art.gear[0] * o.sc, y + art.gear[1] * o.sc); // the moment a shield goes, it goes in pieces
   }
 
   // ---- over the bodies ----
@@ -661,8 +682,8 @@ export function createEnemies(options = {}) {
       if (skin) g.blit(eliteStud(g, SKIN_NAME[skin], skin === SPENT), champion ? x + bw / 2 + 11 : x - bw / 2 - 7, top + bh / 2);
       if (under) g.blit(eliteStud(g, SKIN_NAME[under], false), champion ? x + bw / 2 + 30 : x + bw / 2 + 7, top + bh / 2);
     } else if (e.cheered === true) g.blitK(tick(g), x + w * 0.5, top - 5, 0.95 + 0.12 * Math.sin(t * 9 + id)); // present, and correct
-    if ((st === 'windup' && as !== 'rusher') || st === 'reach' || (as === 'escapement' && st === 'chime' && num(e.stateT) < CLOCK.chimeAt)) {
-      const big = as === 'brute' || as === 'sexton' || as === 'pitboss' || as === 'escapement' ? 1.5 : 1;
+    if ((st === 'windup' && as !== 'rusher') || st === 'reach' || (as === 'escapement' && st === 'chime' && num(e.stateT) < CLOCK.chimeAt) || (st === 'pour' && num(e.stateT) < FOUND.pourAt) || (st === 'peal' && num(e.stateT) < FOUND.pealAt)) {
+      const big = as === 'brute' || as === 'sexton' || as === 'pitboss' || as === 'escapement' || as === 'bellfounder' ? 1.5 : 1;
       g.blitK(bang(g), x, top - 14 * big, big * (1 + 0.14 * Math.sin(t * 26)));
     }
   }

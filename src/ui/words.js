@@ -217,6 +217,13 @@ const LOADING = {
     'Polishing the silver. It bites.',
     'Setting the clocks. They have been told.',
   ],
+  siege: [
+    'Pitching the tents. This is only for a fortnight.',
+    'Slicing the bread. That is the third saw this week.',
+    'Pointing the stakes at the castle. Roughly.',
+    'Calling the roll. Everybody is here. Everybody is always here.',
+    'Watering the vegetables. Somebody ought to win.',
+  ],
 };
 let said = 0;
 export const loadingLine = (realm) => { const lines = LOADING[realm] || LOADING.barrowfields; return lines[said++ % lines.length]; };

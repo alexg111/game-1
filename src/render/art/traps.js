@@ -3,9 +3,10 @@
 
 import { darken, lighten, mix, rgba } from './color.js';
 import { luggage } from './cave.js';
-import { ellipse, fold, paint, poly, rrect, spline, strand } from './paint.js';
+import { ellipse, fold, glow, paint, poly, rrect, spline, strand } from './paint.js';
 import { headstone, hour, moss } from './props.js';
 import { rng } from './rand.js';
+import { boulder } from './siege.js';
 import { MAT, pattern } from './tex.js';
 
 const TAU = Math.PI * 2;
@@ -23,21 +24,21 @@ const hoop = (ctx, K, w, y) => paint(ctx, K, rrect(-w, y - 2.2, w * 2, 4.4, 1), 
 export function barrel(ctx, K) {
   const C = K.pal;
   const Ls = K.light.shadowCol;
-  const words = K.level.cave ? ['PICKLED', 'EGGS'] : ['TURNIP', 'WINE'];
+  const [leak, board, ...words] = K.level.works ? ['#e0b04a', '#3c4a4a', 'BRANDY', 'BUTTER'] : K.level.cave ? ['#8fae5a', '#4a4030', 'PICKLED', 'EGGS'] : K.level.camp ? ['#c08a3e', '#5a3a30', 'ARMY', 'SOUP'] : ['#8a3f5e', '#5d3a35', 'TURNIP', 'WINE'];
   paint(ctx, K, spline([[-15, -47, 0.2], [15, -47, 0.2], [20, -24], [15.4, 1, 0.2], [-15.4, 1, 0.2], [-20, -24]], true, 0.6), {
     col: mix(C.wood, C.woodDark, 0.15), box: [-20, -47, 20, 1], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.6, light: 1.15,
     detail: (c) => {
       c.strokeStyle = rgba(Ls, 0.7); c.lineWidth = 0.9; c.beginPath();
       for (const x of [-14, -9, -3.4, 2.8, 8.6, 13.6]) { c.moveTo(x * 0.82, -48); c.quadraticCurveTo(x * 1.24, -24, x * 0.82, 2); } c.stroke();
       c.globalAlpha = 0.6; c.fillStyle = pattern(c, 'grime', 0.25, 5, 2); c.fillRect(-20, -48, 40, 50); c.globalAlpha = 1;
-      c.fillStyle = rgba(K.level.cave ? '#8fae5a' : '#8a3f5e', 0.75); // what is getting out
+      c.fillStyle = rgba(leak, 0.75); // what is getting out
       for (const [x, y, h] of [[-6.4, -40, 15], [-4.6, -40, 8], [10, -33, 21]]) { c.beginPath(); c.ellipse(x, y, 1.5, 1.1, 0, 0, TAU); c.fill(); c.fillRect(x - 0.7, y, 1.4, h); c.beginPath(); c.arc(x, y + h, 1.3, 0, TAU); c.fill(); }
       c.save(); c.translate(0, 1); moss(c, K, rng(8), -16, 16, 10); c.restore();
     },
   });
   paint(ctx, K, ellipse(0, -47, 15, 2.6), { col: mix(C.woodOld, C.woodDark, 0.3), box: [-15, -49.6, 15, -44.4], kind: 'flat', face: [0, -1], tex: MAT.woodAcross, ao: 0.5 });
   for (const [y, w] of [[-41.4, 16.8], [-33.4, 19], [-13, 19.2], [-4.6, 16.8]]) hoop(ctx, K, w, y);
-  paint(ctx, K, rrect(-17.6, -32, 35.2, 18, 1), { col: K.level.cave ? '#4a4030' : '#5d3a35', box: [-19, -32, 19, -14], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.2, rim: false }); // whitewash would have been too much to ask
+  paint(ctx, K, rrect(-17.6, -32, 35.2, 18, 1), { col: board, box: [-19, -32, 19, -14], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.2, rim: false }); // whitewash would have been too much to ask
   ctx.save(); ctx.textAlign = 'center';
   words.forEach((s, i) => { const y = -24 + i * 8.4; ctx.font = `900 ${s.length > 6 ? 8.2 : 9.6}px ${FONT}`; ctx.fillStyle = rgba(Ls, 0.6); ctx.fillText(s, 0.6, y + 0.7); ctx.fillStyle = mix(hour(K, C.bone), '#fff6dc', 0.35); ctx.fillText(s, 0, y); });
   ctx.restore();
@@ -57,11 +58,30 @@ export function barrelEnd(ctx, K) {
 
 const rope = (ctx, K, pts, w = 2.4) => strand(ctx, K, spline(pts, false), K.pal.linen, w, { dark: K.pal.leatherDark });
 
-/** Something heavy in a sling, the middle of its underside at (0, 0): spare headstones or, in Deepwarren, somebody's furniture. */
+/** The best chandelier, 92 across. It was polished this morning, as it is every morning. */
+function chandelier(ctx, K) {
+  const C = K.pal;
+  const brass = (P, box, axis = 'x', o) => paint(ctx, K, P, { col: C.brass, box, kind: 'cyl', axis, tex: MAT.tin, gloss: 0.9, ao: 0.4, light: 1.2, ...o });
+  for (const d of [-1, 0, 1]) strand(ctx, K, spline([[d * 40, -44], [d * 22, -78], [0, -APEX]], false), C.iron, 1.8);
+  brass(spline([[-5, -96, 0.2], [5, -96, 0.2], [8, -70], [14, -46], [8, -18], [0, -4], [-8, -18], [-14, -46], [-8, -70]], true, 0.6), [-14, -96, 14, -4], 'y');
+  for (const [w, y] of [[44, -40], [27, -66]]) {
+    brass(spline([[-w, y, 0.2], [-w * 0.5, y + 10], [w * 0.5, y + 10], [w, y, 0.2], [w * 0.5, y + 4], [-w * 0.5, y + 4]], true, 0.6), [-w, y, w, y + 11]);
+    for (let i = -2; i <= 2; i++) {
+      const x = (i * w) / 2; const cy = y + 6 * (1 - Math.abs(i) / 2);
+      brass(poly([[x - 5, cy - 3], [x + 5, cy - 3], [x + 3, cy + 2], [x - 3, cy + 2]]), [x - 5, cy - 3, x + 5, cy + 2]);
+      paint(ctx, K, rrect(x - 2, cy - 15, 4, 12.6, 1), { col: '#f2ead4', box: [x - 2, cy - 15, x + 2, cy - 2.4], kind: 'cyl', axis: 'y', ao: 0.4 });
+      glow(ctx, x, cy - 19, 13, '#ffb85a', 0.55); glow(ctx, x, cy - 18.6, 4, '#fff3cf', 0.95);
+      if (i % 2 === 0 || w > 30) paint(ctx, K, ellipse(x, cy + 8, 2.2, 4.4), { col: '#cfe4ea', box: [x - 2.2, cy + 3.6, x + 2.2, cy + 12.4], kind: 'ball', gloss: 1.2, ao: 0.3 }); // cut glass
+    }
+  }
+}
+
+/** Something heavy, the middle of its underside at (0, 0): spare headstones in a sling; in Deepwarren somebody's furniture, in the Foundry the lights, and outside the castle something for the castle. */
 export function load(ctx, K) {
   const C = K.pal;
+  if (K.level.works) { chandelier(ctx, K); return; }
   for (const d of [-1, 1]) rope(ctx, K, [[d * 34, -8], [d * 26, -62], [0, -APEX]], 2);
-  if (K.level.cave) { ctx.save(); ctx.translate(-44, 0); luggage(ctx, K, 88, 62, 5); ctx.restore(); } else {
+  if (K.level.camp) boulder(ctx, K); else if (K.level.cave) { ctx.save(); ctx.translate(-44, 0); luggage(ctx, K, 88, 62, 5); ctx.restore(); } else {
     const lie = (x, y, a, o) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); headstone(ctx, K, { lines: false, ...o }); ctx.restore(); };
     lie(-46, -14, Math.PI / 2 + 0.03, { kind: 'round', w: 27, h: 84, seed: 4 }); // flat, as they come from the mason
     lie(47, -38, -Math.PI / 2 + 0.05, { kind: 'shoulder', w: 25, h: 80, seed: 9 });

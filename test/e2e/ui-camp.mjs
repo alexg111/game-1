@@ -383,6 +383,7 @@ try {
       shots.push(['works-camp-missions', 'state=works&screen=camp&tab=missions', size]);
       shots.push(['hard-camp-missions', 'state=hard&screen=camp&tab=missions', size, ['[data-realm="deepwarren"]', '[data-realm="barrowfields"]', '[data-tier="2"]']]);
       shots.push(['hard-results', 'state=hard&screen=results&mission=barrowfields-5&tier=2', size]);
+      shots.push(['siege-camp-missions', 'state=siege&screen=camp&tab=missions', size]);
       shots.push(['new-camp-save-warning', 'state=new&screen=camp&tab=missions&status=unreadable', size]);
       shots.push(['rich-camp-no-storage', 'state=rich&screen=camp&tab=save&status=no-storage', size]);
       for (const cls of ['hexer', 'warden']) for (const tab of ['loadout', 'talents', 'missions']) shots.push([`${cls}-camp-${tab}`, `state=rich&screen=camp&tab=${tab}&class=${cls}`, size]);
@@ -590,8 +591,13 @@ try {
       const works = await open('state=works&screen=camp&tab=missions');
       assert.equal(await works.locator('[data-action="start-mission"]').getAttribute('data-mission'), 'foundry-2', 'and with the next one, on the third');
       assert.match(await works.locator('.bb-mission').textContent(), /Against The Clockwork Host\. Weak to storm and frost\. Shrugs off fire\./);
-      assert.deepEqual(await works.locator('[data-action="pick-realm"]').evaluateAll((all) => all.map((el) => el.dataset.realm)), ['deepwarren'], 'there is nowhere further to go');
+      assert.deepEqual(await works.locator('[data-action="pick-realm"]').evaluateAll((all) => all.map((el) => el.dataset.realm)), ['deepwarren', 'siege'], 'and there is a way on');
       await works.close();
+      const siege = await open('state=siege&screen=camp&tab=missions');
+      assert.equal(await siege.locator('[data-action="start-mission"]').getAttribute('data-mission'), 'siege-2', 'and the one after that, on the fourth');
+      assert.match(await siege.locator('.bb-mission').textContent(), /The Long Siege.*Hold the Line.*Against The Standing Army\. Weak to storm and blight\. Shrugs off frost\./s);
+      assert.deepEqual(await siege.locator('[data-action="pick-realm"]').evaluateAll((all) => all.map((el) => el.dataset.realm)), ['foundry'], 'there is nowhere further to go');
+      await siege.close();
     });
 
     flow('missions: a realm whose bell is broken has harder tiers, and the whole road goes by the one picked', async () => {
@@ -654,7 +660,7 @@ try {
     });
 
     flow('missions: on a phone held sideways every mission and the start button are on screen at once', async () => {
-      for (const [state, size] of [['rich', [844, 340]], ['rich', [750, 340]], ['rich', [667, 300]], ['deep', [844, 340]], ['deep', [667, 300]], ['works', [844, 340]], ['works', [667, 300]], ['hard', [844, 340]], ['hard', [667, 300]]]) {
+      for (const [state, size] of [['rich', [844, 340]], ['rich', [750, 340]], ['rich', [667, 300]], ['deep', [844, 340]], ['deep', [667, 300]], ['works', [844, 340]], ['works', [667, 300]], ['hard', [844, 340]], ['hard', [667, 300]], ['siege', [667, 300]]]) {
         const page = await open(`state=${state}&screen=camp&tab=missions`, size);
         if (state === 'hard') for (const press of ['[data-realm="deepwarren"]', '[data-realm="barrowfields"]', '[data-tier="2"]']) await page.click(press);
         const seen = await page.evaluate(() => [...document.querySelectorAll('.bb-stop, .bb-tier, [data-action="start-mission"], .bb-mission-intro')].map((el) => {

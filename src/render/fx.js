@@ -131,7 +131,41 @@ export function createFx() {
     pieces([['cog', 32, 1], ['cog', 26, 0.6], ['coil', 40, 0.8], ['key', 34, 0.7], [plain ? 'wig' : 'scrap', 54, plain ? 0.85 : 0.6], ['glove', 28, 0.5]], x, y);
   }
 
+  /**
+   * One of the Standing Army has been told that he can go home, and has gone: there is a good deal of dust going the other way, and his kit,
+   * which is not his, comes down where he was.
+   */
+  function dismissed(kind, x, y) {
+    const flying = kind === ENEMY.FLYER;
+    if (flying) { spray('feather', x, y - 10, some(6), 170, 1.1, 1, DEBRIS, 240, 0.4, 8); emit('paperCream', x, y - 6, jitter() * 60, -120, 1.3, 1.9, DEBRIS, 200, 4); return; }
+    spray('dust', x, y - 24, some(3), 90, 0.5, 1.2, PUFF);
+    if (kind === ENEMY.BRUTE) { // he gets down, and the horse comes apart, there being nobody in it after all
+      spray('dust', x, y - 60, some(7), 190, 0.7, 2.2, PUFF);
+      spray('slat', x, y - 70, some(9), 360, 1.1, 1.4, DEBRIS, 900, 0.8, 12);
+      for (const d of [-1, -0.5, 0.5, 1]) emit('wheel', x + d * 50, y - 18, d * (150 + rng.next() * 90), -200 - rng.next() * 120, 1.4, 1.35, DEBRIS, 900, 9 * d);
+      pieces([['helm', 140, 1], ['plate', 110, 1], ['tabard', 100, 1], ['pikehead', 110, 1], ['boot', 12, 1], ['boot', 12, 1]], x, y, 1.15);
+      shake(0.4);
+      return;
+    }
+    if (kind === ENEMY.BELLFOUNDER) { // he takes it off, at last
+      spray('dust', x, y - 70, some(12), 210, 0.9, 2.6, PUFF);
+      spray('spark', x, y - 90, some(12), 420, 0.6, 1.4, DEBRIS, 500, 0.5);
+      emit('crownbell', x, y - 180, jitter() * 90, -480, 1.9, 1.15, DEBRIS, 900, 5);
+      pieces([['boot', 12, 1], ['boot', 12, 1], ['glove', 90, 1], ['slat', 80, 1], ['slat', 60, 1], ['crust', 90, 1], ['spoon', 80, 1]], x, y, 1.3);
+      for (const [r, life] of [[120, 0.5], [210, 0.8], [320, 1.1]]) ring(x, y - 150, 20, r, life, '#ffe2a0', 9);
+      shake(0.7);
+      return;
+    }
+    if (busy()) return;
+    if (kind === ENEMY.SHOOTER) { pieces([['crust', 40, 1], ['crust', 34, 1], ['crust', 28, 0.6], ['spoon', 30, 1], ['tabard', 30, 0.5]], x, y); return; }
+    if (kind === ENEMY.SUPPORT) { pieces([['drum', 30, 1], ['stick', 40, 1], ['stick', 36, 1], ['tabard', 32, 0.6]], x, y); return; }
+    if (kind === ENEMY.BURSTER) { pieces([['slat', 30, 1], ['slat', 26, 1], ['kettle', 52, 0.6], ['boot', 10, 1], ['boot', 10, 1]], x, y); return; }
+    if (kind === ENEMY.THIEF) { for (let i = 0; i < 5; i++) emit('twinkle', x + jitter() * 44, y - 12 - rng.next() * 40, 0, -40, 0.5, 0.9, POP); for (let i = 0; i < 6; i++) emit('paperCream', x + jitter() * 30, y - 30 - rng.next() * 30, jitter() * 260, -160 - rng.next() * 140, 1.1, 1.3, DEBRIS, 260, 7); } // receipts
+    pieces([[kind === ENEMY.RUSHER ? 'kettle' : 'scrap', 56, 0.85], ['tabard', 32, 0.75], ['pikehead', 40, kind === ENEMY.RUSHER ? 0.6 : 0], ['boot', 10, 0.35], ['spoon', 30, 0.4]], x, y);
+  }
+
   function killed(kind, x, y, faction) {
+    if (kind !== 'spawner' && faction === 'army') { dismissed(kind, x, y); return; }
     if (kind !== 'spawner' && faction === 'warren') { bolted(kind, x, y); return; }
     if (kind !== 'spawner' && faction === 'clockwork') { undone(kind, x, y); return; }
     if (kind === ENEMY.FLYER) {
@@ -177,6 +211,27 @@ export function createFx() {
       spray('spark', x, y + 52, some(8), r * 5, 0.34, 1.3, DEBRIS, 400, 0.9);
       spray('nut', x, y + 50, some(3), r * 3.6, 0.8, 1.1, DEBRIS, 900, 0.9, 12);
       shake(0.32);
+      return;
+    }
+    if (ev.kind === ENEMY.BELLFOUNDER) { // three hundredweight of it, in tune
+      ring(x, y + 30, r * 0.2, r * 1.1, 0.4, '#ffe2a0', 9);
+      spray('dust', x, y + 28, some(5), r * 2.6, 0.6, 1.7, PUFF);
+      spray('spark', x, y + 28, some(6), r * 5, 0.34, 1.2, DEBRIS, 400, 0.9);
+      shake(0.2);
+      return;
+    }
+    if (ev.kind === 'loaf') { // it bounces
+      spray('crust', x, y, some(4), r * 5, 0.7, 1, DEBRIS, 900, 0.8, 14);
+      spray('dust', x, y + 6, some(3), r * 1.8, 0.4, 1.1, PUFF);
+      ring(x, y + 4, r * 0.25, r, 0.24, '#ecd9ae', 5);
+      shake(0.06);
+      return;
+    }
+    if (ev.kind === 'muster') { // that is enough of that
+      ring(x, y - 10, 10, r, 0.4, '#ffe2a0', 8);
+      spray('spark', x, y - 10, some(8), r * 4, 0.4, 1.2, DEBRIS, 400, 0.4);
+      spray('chip', x, y - 10, some(4), r * 3, 0.8, 1, DEBRIS, 900, 0.8, 12);
+      shake(0.14);
       return;
     }
     if (ev.kind === ENEMY.SEXTON || ev.kind === ENEMY.PITBOSS) { // no powder in it: a great deal of floor, all at once
@@ -276,6 +331,7 @@ export function createFx() {
       flash = Math.max(flash, 0.12);
       return;
     }
+    if (faction === 'army' && ev.kind === ENEMY.BURSTER) spray('slat', x, y, some(6), r * 4, 0.9, 1, DEBRIS, 900, 0.8, 12); // that end
     if (faction === 'clockwork' && ev.kind === ENEMY.BURSTER) for (const name of ['cog', 'coil', 'hand', 'nut']) spray(name, x, y, some(2), r * 4, 0.9, 1.2, DEBRIS, 800, 0.9, 13); // it has gone off
     if (faction === 'warren' && ev.kind === ENEMY.BURSTER) { // it has boiled
       spray('steam', x, y, some(9), r * 3, 0.9, 2, PUFF, -70);
@@ -304,8 +360,8 @@ export function createFx() {
     const value = num(ev.value, NaN);
     const mine = ev.hero === view.me || ev.hero == null;
     const faction = (view.mission && view.mission.faction) || 'risen';
-    const crumb = faction === 'warren' ? 'fluff' : faction === 'clockwork' ? 'nut' : 'sliver'; // what a blow knocks off them: cloth, or a nut, where the dead would be bones
-    const rubble = faction === 'warren' ? 'slat' : faction === 'clockwork' ? 'brick' : 'chip'; // and what comes off the thing they come out of
+    const crumb = faction === 'warren' || faction === 'army' ? 'fluff' : faction === 'clockwork' ? 'nut' : 'sliver'; // what a blow knocks off them: cloth, or a nut, where the dead would be bones
+    const rubble = faction === 'warren' ? 'slat' : faction === 'army' ? 'canvas' : faction === 'clockwork' ? 'brick' : 'chip'; // and what comes off the thing they come out of
     const beside = faction === 'risen' ? 50 : 0; // the headstone stands to the right of the hole
     switch (ev.type) {
       case FX.HIT:
@@ -428,6 +484,7 @@ export function createFx() {
         ring(x, y - 10, 24, r, 0.5, '#fdf2d4', 9);
         ring(x, y - 10, 12, r * 0.72, 0.6, '#d9573f', 4);
         if (faction === 'warren') { spray('steam', x, y - 30, some(5), 120, 0.7, 1.3, PUFF, -60); break; }
+        if (faction === 'army') { ring(x, y - 10, 12, r * 0.5, 0.36, '#fdf2d4', 6); break; } // a roll, and then another
         if (faction === 'clockwork') { spray('spark', x, y - 24, some(6), 260, 0.4, 1.1, DEBRIS, 400, 0.4); spray('cog', x, y - 20, some(3), 200, 0.8, 1.1, DEBRIS, 700, 0.6, 10); break; }
         for (let i = 0; i < 4; i++) emit('paperCream', x + jitter() * 40, y - 20 - rng.next() * 20, jitter() * 160, -120, 0.9, 1, DEBRIS, 200, 6);
         break;

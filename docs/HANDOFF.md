@@ -17,8 +17,11 @@ A single-player slice, playable from title to camp and back, all of it in the lo
 - the Foundry, the third realm: five more, opened by Deepwarren's clapper, against a clockwork household whose guests never
   came. They start slowly and wind themselves up the longer they are about; the Great Escapement keeps the bell at the top of the clock
   tower (`docs/DECISIONS.md`, 121 to 134). It is on `main` at the owner's word, and only bots have played it;
+- the Long Siege, the fourth realm: five more, opened by the Foundry's clapper, against an army that has been outside a castle for eleven
+  years and was never told to stop. Some of them carry doors, the cooks throw bread over things, and the Bellfounder himself is at the top of the keep
+  (`docs/decisions-siege.md`). It is on a branch until the owner says otherwise, and only bots have played it;
 - three difficulty tiers for every realm: breaking its bell opens the next. Enemies a few levels above whoever is going, who hit harder, more elites with two
-  modifiers each, and better odds of something rare (`docs/decisions-tiers.md`). On branch `claude/difficulty-tiers`; only bots have played them;
+  modifiers each, and better odds of something rare (`docs/decisions-tiers.md`). They are on `main` at the owner's word, and only bots have played them;
 - shrines that bless for 20 seconds, chests that want a key, and two more kinds of trouble: a parish clerk who has the others
   up and hurrying, and a grave robber who takes gold off the ground (`docs/DECISIONS.md`, 96 to 104);
 - keyboard and mouse, touch controls for a phone, and a controller (`src/pad`; `docs/DECISIONS.md`, 105 to 107);
@@ -63,8 +66,8 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
 
 11. "We need to add more varied enemies and levels. Add ramps and other world interactions. Make the arenas more interesting." The second
    half is done for the ten missions there were (`docs/decisions-ground.md`) and is on `main` at the owner's word; only bots have played it.
-   Asked where new levels should go, the owner chose **a fourth realm**. The Foundry it was waiting for is on `main`, and its brief, 4a, is
-   in the plan doc's Build briefs tab. The Foundry's own five missions have none of the ramps, barrels, loads and beds yet.
+   Asked where new levels should go, the owner chose **a fourth realm**. It is built to Brief 4a in the plan doc's Build briefs
+   tab (`docs/decisions-siege.md`), and the Foundry's own five missions have ramps, barrels, chandeliers and beds as well. Neither is on `main` yet.
 12. More ways for a gate to open: "No gates. Keep it." So there are three, and that is settled (`docs/DECISIONS.md`, 134).
 
 ## Next steps, in order
@@ -83,11 +86,9 @@ plan doc's Build briefs tab.
    keys and chests, and shrines (96 to 104), is on `main` at the owner's word, and only a bot has played it. The extra gate
    conditions were left out, and the owner does not want them (134).
    Its fifth batch is Deepwarren (108 to 120) and its sixth the Foundry (121 to 134), each with everything the brief asks for.
-   The difficulty tiers are built too (`docs/decisions-tiers.md`). Next is the fourth realm (Brief 4a), which gets its tiers by itself.
-   The level cap is 30, and the owner has been asked whether it stays: nothing in the tiers depends on the answer.
-   Where the siege's branch and the tiers' meet: the game code merges by itself, and the siege's missions work at every tier (tried out, not kept). What asks `e.elite !== ELITE_MOD.SHIELDED`
-   about a pikeman's door, in `horde-side.js` and `hero-damage.js`, has to become `!hasMod(e, ELITE_MOD.SHIELDED)`, or a blast breaks the shield of an elite that has it as its second modifier.
-   As for the fourth realm, `git show --stat` of the commits that added the Foundry says what one is made of: data,
+   Its seventh batch, the fourth realm (Brief 4a), is built too (`docs/decisions-siege.md`), and so are the difficulty tiers (`docs/decisions-tiers.md`).
+   The level cap is 30, and the owner has been asked whether it stays: nothing in the tiers depends on the answer. Heroes leave the Long Siege at level 29.
+   Should there be a fifth realm, it gets its tiers by itself, and `git show --stat` of the commits that added the Long Siege says what one is made of: data,
    a boss, figures, a place, a light, lines, a picture for the camp and sounds, nearly all of it rows in tables.
 4. The balance pass, once all the missions and tiers are there: by end game any primary weapon should be a fair choice.
 5. After v1: the co-op connection decision, then online co-op (Brief 5).
@@ -110,9 +111,9 @@ plan doc's Build briefs tab.
 - **A hero who is quick earns fewer stars,** since the score is gold and there is less time to pick it up. One very strong Fletcher finished "Parts and
   Labour" in under five minutes and had to go back to it five times for the star that opened the Belfry.
 
-- **The Deepwarren and Foundry numbers above are for heroes in the Barrowfields' gear.** The stand-in never sold anything, so its stash was full after the first
-  realm and it kept nothing it found later: it went into the Foundry at level 18 in gear of level 7. `tools/measure-campaign.mjs` sells now. Dressed as a person would be, both
-  stand-ins finished 80 of 80 first attempts in the two realms (8 campaigns each), and the weaker one went down once in those eighty. Numbers from before and after this change do not compare.
+- **Every campaign number for Deepwarren and the Foundry above was measured in gear many levels out of date:** the stand-in never sold anything, so its stash filled up and it kept nothing new. With one that sells, first attempts
+  finished: Deepwarren 120 of 120, the Foundry 120, the Long Siege 120; the much weaker one 120, 119 and 120, and 115 in the Barrowfields. So for a hero with loot the first realm is the hardest of the four.
+  Numbers from before and after this change of the tool do not compare.
 - **The tiers are tougher than tier 1, and still not hard for a grown hero.** Sixteen campaigns through the Barrowfields at all three (`node tools/measure-campaign.mjs 4 strict all barrowfields-5 3`),
   first attempts finished of 80: the stand-in for a person 79, 79 and 75, the much weaker one 78, 70 and 78, and nobody was stuck anywhere. The step into tier 2 is the steepest: the weaker one lost 5 of 16 first missions there.
   At tiers 2 and 3 of the other two realms the weaker one finished 157 of 160 in Deepwarren (heroes of 18 to 30) and all 160 in the Foundry (23 to 30).
@@ -173,5 +174,5 @@ nobody ever down). They are not equal, and all of it is too easy:
 
 - `CLAUDE.md` links to the private plan doc. Only the owner can open it, but the address is visible here.
 - The co-op connection and the final name are still to decide (see the plan).
-- What a person makes of Deepwarren and of the Foundry, on a phone above all, and of the harder tiers.
+- What a person makes of Deepwarren, of the Foundry and of the Long Siege, on a phone above all, and of the harder tiers.
 - Whether the level cap stays at 30 (`docs/decisions-tiers.md`, 3).

@@ -104,6 +104,13 @@ const HEARD = [
   ['boom', { type: FX.EXPLODE, kind: 'firepot', r: 110, ...mine }, 'clockwork'],
   ['weight', { type: FX.EXPLODE, kind: 'escapement', r: 100, x: 0, y: 0 }, 'clockwork'],
   ['ratchet', { type: FX.CHEER, r: 260, x: 0, y: 0 }, 'clockwork'],
+  ['heave', { type: FX.SHOT, kind: 'loaf', x: 0, y: 0 }, 'army'],
+  ['crust', { type: FX.EXPLODE, kind: 'loaf', r: 54, x: 0, y: 0 }, 'army'],
+  ['thud', { type: FX.HIT, kind: 'rusher', value: 10, ...mine }, 'army'],
+  ['dismiss', { type: FX.KILL, kind: 'rusher', ...mine }, 'army'],
+  ['drumroll', { type: FX.CHEER, r: 260, x: 0, y: 0 }, 'army'],
+  ['dong', { type: FX.EXPLODE, kind: 'bellfounder', r: 74, x: 0, y: 0 }, 'army'],
+  ['dong', { type: FX.EXPLODE, kind: 'muster', r: 90, x: 0, y: 0 }, 'army'],
   ['springs', { type: FX.JUMP, kind: 'bed', ...mine }],
   ['shove', { type: FX.EXPLODE, kind: 'load', r: 130 }],
   ['boom', { type: FX.EXPLODE, kind: 'barrel', r: 150 }],
@@ -162,7 +169,7 @@ test('a crowd is held to a few of each sound, and never crowds out the bell or t
   assert.equal(ctx.started.length, 1, 'once they have finished there is room again');
   const weapons = new Set(HEARD.filter(([, event]) => event.type === FX.SHOT && event.hero).map(([name]) => name));
   const most = (names) => names.reduce((sum, name) => sum + SOUNDS[name].max, 0);
-  for (const faction of ['risen', 'warren', 'clockwork']) {
+  for (const faction of ['risen', 'warren', 'clockwork', 'army']) {
     const here = new Set(HEARD.filter(([name, , only = faction]) => !weapons.has(name) && only === faction).map(([, event]) => soundFor(event, faction))); // (a mine cart is only ever met in Deepwarren)
     assert.ok(most([...here]) + 2 <= 27 && [...weapons].every((name) => SOUNDS[name].max <= 2), `and all together, with one weapon in hand, there is a ceiling: ${faction}`);
   }
