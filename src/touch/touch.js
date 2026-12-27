@@ -12,7 +12,7 @@ import { createJump, onLedge, stickUp } from './jump.js';
 
 /** Is the player using fingers? It follows what was used last, so keyboard and mouse always work, whatever the device. */
 export const touchMode = { on: matchMedia('(hover: none) and (pointer: coarse)').matches };
-const setMode = (on) => { touchMode.on = on; document.documentElement.classList.toggle('bb-touch', on); };
+export const setMode = (on) => { touchMode.on = on; document.documentElement.classList.toggle('bb-touch', on); };
 const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName); // a phone's own keyboard is not a keyboard to play with
 const REACH = 42; // px from the stick's centre to full speed
 const AIM_START = 24; // px of drag before it counts as aiming: a thumb that only holds still wanders less

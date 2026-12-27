@@ -28,6 +28,27 @@ Any static file server works: there is no build step.
 | Class ability | Q |
 | Pause | Escape |
 
+With a controller, on a computer:
+
+| Do | With |
+| --- | --- |
+| Move | Left stick |
+| Jump | A or LB |
+| Drop through a ledge | Left stick down + A |
+| Shoot or swing at the nearest enemy | RT, and let go to loose a slow weapon |
+| Aim yourself | Right stick |
+| Heavy weapon | LT |
+| Dodge | RB |
+| Shove | X |
+| Class ability | Y |
+| Use a chest or a shrine | B |
+| Pause | Start |
+| In the camp | Left stick or the cross to move about, A to press, B to go back, LB and RB for the tabs, right stick to scroll |
+
+These are the names on an Xbox controller; on any other the buttons in the same places do the same. It has to be one the
+browser knows the layout of, and it wakes at the first press. If there is no sound, press a key or click once: some
+browsers do not take a controller's word for it.
+
 On a phone, hold it sideways. For the whole screen on an iPhone, open the game in Safari, tap Share, then Add to Home
 Screen, and start it from there.
 
@@ -51,7 +72,8 @@ for a crowd, and most of them make their owner quicker or tougher, usually at a 
 The Warden's shield is up whenever she is not attacking. With a mouse it
 faces the side you aim at; on a phone it turns to meet an arrow by itself.
 
-Keyboard and mouse come first: press a key or move the mouse and the touch controls step aside.
+Keyboard and mouse come first: press a key or move the mouse and the touch controls or the controller step aside. The
+game follows whatever was used last.
 
 Mute and volume are in the camp, beside the tabs, and on the pause screen. An iPhone switched to silent may keep the game
 silent too.
@@ -65,6 +87,7 @@ npm test                   # unit tests for the simulation and the game logic
 node test/e2e/play.mjs     # the whole game in headless Chromium, played by a bot (needs Playwright)
 node test/e2e/ui-camp.mjs  # every camp screen: layout and click-through checks
 node test/e2e/touch.mjs    # the touch controls, on two sizes of phone
+node test/e2e/pad.mjs      # a controller, from the title to a fight and back
 node test/e2e/sound.mjs    # every sound and a whole mission, judged by numbers, and mute and volume
 node test/e2e/render-gallery.mjs  # every piece of art, as pictures, with a draw-time check
 ```

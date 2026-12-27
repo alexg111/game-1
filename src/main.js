@@ -8,6 +8,7 @@ import { createRenderer } from './render/renderer.js';
 import { SEEN_W } from './render/camera.js';
 import { createInput } from './input.js';
 import { createTouch, touchMode } from './touch/touch.js';
+import { createPad, padMode } from './pad/pad.js';
 import { createUi } from './ui/ui.js';
 import { createSound } from './audio/player.js';
 import { activeCharacter, applyMissionResult, loadSave, soundOf, storeSave, switchClass } from './game/save.js';
@@ -128,6 +129,7 @@ const togglePause = () => {
 };
 input.setPauseHandler(togglePause);
 const touch = createTouch(document.getElementById('ui'), togglePause);
+const pad = createPad(document.getElementById('ui'), sound.tap);
 
 // An iPhone can leave the page shifted after loading, turning or coming back from the background: drawn in one place,
 // touched in another. Scrolling to the top puts it right, but does nothing if the page believes it is there already,
@@ -151,6 +153,7 @@ let acc = 0;
 function frame(now) {
   const frameDt = Math.max(0, Math.min(0.1, (now - last) / 1000));
   last = now;
+  pad.poll(now, frameDt, ui.screen !== null);
   // The camp and the title cover the whole view: nothing to simulate or draw behind them.
   if (run && ui.screen !== 'camp' && ui.screen !== 'title') {
     const t0 = performance.now();
@@ -161,7 +164,7 @@ function frame(now) {
       let events = null;
       while (acc >= DT && steps < 6 * speed) {
         const me = run.view ? run.view.heroes.find((h) => h.id === HERO) : null;
-        const inp = useBot && run.view ? botInput(run.view, run.stats) : touchMode.on ? touch.read(run.view, run.stats) : input.read(me);
+        const inp = useBot && run.view ? botInput(run.view, run.stats) : padMode.on ? pad.read(run.view, run.stats) : touchMode.on ? touch.read(run.view, run.stats) : input.read(me);
         run.session.step({ [HERO]: inp }, DT);
         acc -= DT;
         steps++;

@@ -4,10 +4,11 @@
 import { BASE_BY_ID } from '../data/items.js';
 import { describeItem } from '../game/items.js';
 import { setSound, soundOf } from '../game/save.js';
-import { h, focusFirst, svg, tabbable } from './dom.js';
+import { h, fill, focusFirst, svg, tabbable } from './dom.js';
 import { classEmblem, icon, itemIcon } from './icons.js';
+import { padMode } from '../pad/pad.js';
 import { touchMode } from '../touch/touch.js';
-import { CONTROLS, TOUCH_CONTROLS, className } from './words.js';
+import { CONTROLS, PAD_CONTROLS, TOUCH_CONTROLS, className } from './words.js';
 
 /**
  * A real button in the game's look.
@@ -151,14 +152,21 @@ export function bar(share, label) {
     h('div', { class: 'bb-bar-fill', style: `width:${pct}%` }));
 }
 
-/** The controls, as key caps: for keyboard and mouse, or for fingers while those are what the player uses. */
-export function controlsList() {
-  return h('dl', { class: 'bb-controls' }, (touchMode.on ? TOUCH_CONTROLS : CONTROLS).map((entry) => h('div', { class: 'bb-control' },
+/**
+ * The controls, as key caps: for keyboard and mouse, or for a controller or fingers while those are what the player uses.
+ * @param {AbortSignal} signal   the screen going away
+ */
+export function controlsList(signal) {
+  const list = h('dl', { class: 'bb-controls' });
+  const draw = () => fill(list, (padMode.on ? PAD_CONTROLS : touchMode.on ? TOUCH_CONTROLS : CONTROLS).map((entry) => h('div', { class: 'bb-control' },
     h('dt', { class: 'bb-control-name' }, entry.action, entry.note ? h('span', { class: 'bb-control-note', text: entry.note }) : null),
     h('dd', { class: 'bb-keys' }, entry.keys.map((combo, index) => [
       index > 0 ? h('span', { class: 'bb-key-join', text: 'or' }) : null,
       combo.map((key) => (key === '+' ? h('span', { class: 'bb-key-join', text: '+' }) : h('kbd', { class: 'bb-key', text: key }))),
     ])))));
+  draw();
+  window.addEventListener('bb-pad', draw, { signal });
+  return list;
 }
 
 /** Mute and volume. Moving the volume unmutes. @param {import('./ui.js').UiHost} host */

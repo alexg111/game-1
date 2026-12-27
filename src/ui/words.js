@@ -33,6 +33,22 @@ export const TOUCH_CONTROLS = Object.freeze([
   { action: 'Class ability', keys: [['Above Shoot']], note: 'ready at 100%' },
 ]);
 
+/** The same while the player is using a controller (pad/pad.js). */
+export const PAD_CONTROLS = Object.freeze([
+  { action: 'Move', keys: [['Left stick']] },
+  { action: 'Jump', keys: [['A'], ['LB']] },
+  { action: 'Drop through a ledge', keys: [['Stick down', '+', 'A']] },
+  { action: 'Aim yourself', keys: [['Right stick']] },
+  { action: 'Shoot the nearest', keys: [['RT']], note: 'or wherever you aim' },
+  { action: 'Heavy weapon', keys: [['LT']] },
+  { action: 'Dodge', keys: [['RB']] },
+  { action: 'Shove', keys: [['X']] },
+  { action: 'Class ability', keys: [['Y']] },
+  { action: 'Use a chest or a shrine', keys: [['B']] },
+  { action: 'Pause', keys: [['Start']] },
+  { action: 'Tabs in the camp', keys: [['LB', 'RB']] },
+]);
+
 export const className = (classId) => (CLASSES[classId] ? CLASSES[classId].name : titleCase(classId));
 const the = (classId) => `the ${className(classId)}`;
 const The = (classId) => `The ${className(classId)}`;

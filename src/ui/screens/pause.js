@@ -24,6 +24,6 @@ export function mountPause(ctx) {
             h('p', { class: 'bb-note', text: PAUSE.leaveNote }))),
         soundControl(host).el,
         h('hr', { class: 'bb-rule' }),
-        controlsList())));
+        controlsList(ctx.signal))));
   return { el, focus: () => focusFirst(resume) };
 }

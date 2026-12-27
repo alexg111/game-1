@@ -71,9 +71,9 @@
 :where(.bb-app) :where(svg) { display: block; flex: none; overflow: visible; }
 .bb-app [hidden] { display: none !important; }
 :where(.bb-app) :focus { outline: none; }
-.bb-app :focus-visible { outline: calc(3 * var(--u)) solid var(--focus); outline-offset: calc(2.5 * var(--u)); }
-.bb-app :is(.bb-btn, .bb-tab, .bb-class):focus-visible { box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--cream), var(--shadow-small); } /* a pale gap, so the ring shows on any ground */
-.bb-app .bb-is-selected:focus-visible { outline-offset: calc(5.5 * var(--u)); } /* outside the ring that says it is picked */
+.bb-app :focus-visible, .bb-pad .bb-app :focus { outline: calc(3 * var(--u)) solid var(--focus); outline-offset: calc(2.5 * var(--u)); }
+.bb-app :is(.bb-btn, .bb-tab, .bb-class):focus-visible, .bb-pad .bb-app :is(.bb-btn, .bb-tab, .bb-class):focus { box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--cream), var(--shadow-small); } /* a pale gap, so the ring shows on any ground */
+.bb-app .bb-is-selected:focus-visible, .bb-pad .bb-app .bb-is-selected:focus { outline-offset: calc(5.5 * var(--u)); } /* outside the ring that says it is picked */
 
 .bb-screen { position: absolute; inset: 0; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .bb-scroll { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(35, 26, 34, 0.55) transparent; }

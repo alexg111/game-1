@@ -13,6 +13,7 @@ A single-player slice, playable from title to camp and back, all of it in the lo
   open in order, and the tower wants 8 stars from the others;
 - shrines that bless for 20 seconds, chests that want a key, and two more kinds of trouble: a parish clerk who has the others
   up and hurrying, and a grave robber who takes gold off the ground (`docs/DECISIONS.md`, 96 to 104);
+- keyboard and mouse, touch controls for a phone, and a controller (`src/pad`; `docs/DECISIONS.md`, 105 to 107);
 - sound effects made by code (`src/audio`), with mute and volume in the camp and on the pause screen;
 - four classes (Fletcher, Reaver, Hexer, Warden), each with a trait, an ability, three or four families of weapon and three
   branches of talents;
@@ -49,6 +50,8 @@ the blue hour, or a night that turns into morning).
    Measured and looked at, not yet played by a person.
 9. "By end game there should be variety enough to use any of them. We'll build the rest of the levels first and balance
    after." So no balance pass yet: see "For the balance pass" below.
+10. "Add controller support for pc". Done: `docs/DECISIONS.md`, 105 to 107. Checked with a made-up controller in a browser, not yet with
+   a real one in anybody's hands.
 
 ## Next steps, in order
 
@@ -100,7 +103,7 @@ nobody ever down). They are not equal, and all of it is too easy:
 ## How to work here
 
 - Run before every push: `npm test`, `node test/e2e/play.mjs`, `node test/e2e/ui-camp.mjs`, `node test/e2e/touch.mjs`,
-  `node test/e2e/sound.mjs`, `node test/e2e/render-gallery.mjs`. Commit only what passes. Run the gallery on its own: it measures draw time.
+  `node test/e2e/pad.mjs`, `node test/e2e/sound.mjs`, `node test/e2e/render-gallery.mjs`. Commit only what passes. Run the gallery on its own: it measures draw time.
 - Keep to the module lanes in `docs/ARCHITECTURE.md`. `src/shared/contracts.js` changes deliberately.
 - This repository is public. Nothing private goes in it: no personal details, no private links, no local paths.
 - Everything a player sees is original. Another game may be a reference for how real or how gritty something
