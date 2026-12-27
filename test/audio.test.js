@@ -11,12 +11,12 @@ import { RATE, render } from '../src/audio/synth.js';
 function fakeContext(state = 'running') {
   const ctx = {
     state, currentTime: 0, destination: {}, started: [], resumes: 0, closed: false,
-    createGain: () => ({ gain: { value: 1 }, connect() {} }),
+    createGain: () => ({ gain: { value: 1, setTargetAtTime(to) { this.value = to; } }, connect() {} }),
     createDynamicsCompressor: () => ({ threshold: {}, knee: {}, ratio: {}, attack: {}, release: {}, connect() {} }),
     createStereoPanner: () => ({ pan: { value: 0 }, connect() {} }),
     createBuffer: (channels, length, rate) => ({ length, duration: length / rate, samples: null, copyToChannel(samples) { this.samples = samples; } }),
     createBufferSource: () => {
-      const source = { playbackRate: { value: 1 }, connect(to) { this.to = to; }, start(at) { this.at = at; ctx.started.push(source); } };
+      const source = { playbackRate: { value: 1 }, connect(to) { this.to = to; }, start(at) { this.at = at; ctx.started.push(source); }, stop(at) { this.stopped = at; } };
       return source;
     },
     end() { for (const source of ctx.started.splice(0)) source.onended(); },
@@ -26,10 +26,10 @@ function fakeContext(state = 'running') {
   };
   return ctx;
 }
-/** A player that has been tapped awake, and the context it plays on. */
-function awake({ volume = 1, muted = false } = {}) {
+/** A player that has been tapped awake, and the context it plays on. `mix` stands in for the band. */
+function awake({ volume = 1, muted = false } = {}, mix) {
   const ctx = fakeContext();
-  const sound = createSound(() => ctx);
+  const sound = createSound(() => ctx, mix);
   sound.set({ volume, muted });
   sound.tap();
   return { ctx, sound };
@@ -297,4 +297,105 @@ test('a weapon or enemy the sounds have not met still makes the ordinary noise',
   assert.equal(soundFor({ type: FX.SHOT, kind: 'peashooter', hero: 'a' }), 'bow');
   assert.equal(soundFor({ type: FX.SHOT, kind: 'spanner' }), 'archer');
   assert.equal(soundFor({ type: FX.KILL, kind: 'pitboss' }), 'kill');
+});
+
+// ---- the menus and the music ----
+
+/** A band that hands over a tune when it is told to, and remembers what it was asked for. */
+function band() {
+  const asked = [];
+  const mix = (name) => new Promise((done) => { asked.push({ name, done: () => done({ buffer: { name }, gain: 0.5 }) }); });
+  return { asked, mix };
+}
+const settle = () => new Promise((done) => { setImmediate(done); });
+const tunes = (ctx) => ctx.started.filter((s) => s.loop);
+
+test('menus: a press is heard, also the one that starts the audio, and not when muted', async () => {
+  const { ctx, sound } = awake();
+  sound.menu('press');
+  assert.equal(ctx.started.length, 1);
+  sound.menu(null);
+  assert.equal(ctx.started.length, 1, 'nothing for nothing');
+
+  const asleep = fakeContext('suspended');
+  asleep.resume = async () => { asleep.state = 'running'; };
+  const first = createSound(() => asleep);
+  first.set({ volume: 1, muted: false });
+  first.menu('press'); // before anything was tapped there is nothing to play it on
+  first.tap();
+  asleep.state = 'suspended';
+  first.menu('press');
+  await settle();
+  assert.equal(asleep.started.length, 1);
+
+  const quiet = awake({ muted: true });
+  quiet.sound.menu('press');
+  assert.equal(quiet.ctx.started.length, 0);
+});
+
+test('music: a tune is mixed once, goes round for as long as it is wanted, and makes way for the next when that is ready', async () => {
+  const { asked, mix } = band();
+  const { ctx, sound } = awake({}, mix);
+  for (let i = 0; i < 5; i++) sound.music('camp');
+  assert.deepEqual(asked.map((a) => a.name), ['camp']);
+  assert.equal(tunes(ctx).length, 0);
+  asked[0].done();
+  await settle();
+  for (let i = 0; i < 5; i++) sound.music('camp');
+  const [camp] = tunes(ctx);
+  assert.equal(tunes(ctx).length, 1);
+  assert.equal(camp.buffer.name, 'camp');
+
+  sound.music('risen');
+  assert.equal(camp.stopped, undefined, 'the camp plays on while the other is got ready');
+  asked[1].done();
+  await settle();
+  sound.music('risen');
+  assert.ok(camp.stopped > 0, 'then it fades');
+  assert.equal(tunes(ctx).at(-1).buffer.name, 'risen');
+  sound.music('camp');
+  assert.deepEqual(asked.map((a) => a.name), ['camp', 'risen'], 'the camp is still known by heart');
+  sound.music('nobody has written this one');
+  assert.equal(asked.length, 2);
+  assert.ok(tunes(ctx).at(-1).stopped > 0);
+});
+
+test('music: a pause hushes it where it is, mute stops it, and there is none before the first tap', async () => {
+  const { asked, mix } = band();
+  const { ctx, sound } = awake({}, mix);
+  sound.music('risen');
+  asked[0].done();
+  await settle();
+  sound.music('risen');
+  const [tune] = tunes(ctx);
+  assert.equal(tune.to.gain.value, 0.5);
+  sound.music('risen', true);
+  assert.equal(tune.to.gain.value, 0);
+  assert.equal(tune.stopped, undefined);
+  sound.music('risen');
+  assert.equal(tune.to.gain.value, 0.5);
+  sound.set({ volume: 1, muted: true });
+  sound.music('risen');
+  assert.ok(tune.stopped >= 0);
+  sound.set({ volume: 1, muted: false });
+  sound.music('risen');
+  assert.equal(tunes(ctx).length, 2, 'and unmuting starts it again');
+
+  const early = band();
+  const untapped = createSound(() => fakeContext(), early.mix);
+  untapped.set({ volume: 1, muted: false });
+  untapped.music('camp');
+  assert.equal(early.asked.length, 0);
+});
+
+test('music: a band that cannot play leaves the game without music, and does not ask again every frame', async (t) => {
+  const warned = t.mock.method(console, 'warn', () => {});
+  let asked = 0;
+  const { ctx, sound } = awake({}, async () => { asked++; throw new Error('no'); });
+  for (let i = 0; i < 3; i++) { sound.music('camp'); await settle(); }
+  assert.equal(asked, 1);
+  assert.equal(warned.mock.callCount(), 1, 'and says so');
+  assert.equal(tunes(ctx).length, 0);
+  sound.menu('press');
+  assert.equal(ctx.started.length, 1);
 });

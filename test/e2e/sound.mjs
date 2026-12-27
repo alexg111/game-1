@@ -1,4 +1,4 @@
-// Browser check of the sound: every sound and a whole mission through the browser's own audio, judged by numbers,
+// Browser check of the sound: every sound, every tune and a whole mission through the browser's own audio, judged by numbers,
 // then the real game with a mouse and with a finger: heard, muted, remembered, and quiet while out of sight.
 // Usage: node test/e2e/sound.mjs [--port 8151]
 import { spawn } from 'node:child_process';
@@ -25,7 +25,7 @@ const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if
 
 /** Runs in the page: the game's own player on an OfflineAudioContext, fed events, and what came out of it. */
 async function measure({ classId, sound }) {
-  const [{ createSound }, { SOUNDS }, { DT, FX }] = await Promise.all(['audio/player.js', 'audio/sounds.js', 'shared/contracts.js'].map((f) => import(`/src/${f}`)));
+  const [{ createSound }, { SOUNDS }, { MENU }, { DT, FX }] = await Promise.all(['audio/player.js', 'audio/sounds.js', 'audio/menu.js', 'shared/contracts.js'].map((f) => import(`/src/${f}`)));
   const RATE = 44100;
   const db = (x) => Math.round(200 * Math.log10(x || 1e-9)) / 10;
   /** `feed(player, tick)` hands over events; every tick() is one step of game time. */
@@ -102,9 +102,23 @@ async function measure({ classId, sound }) {
   const whose = (name) => Object.keys(OWN).find((faction) => OWN[faction].includes(name)) || 'risen';
   const out = {};
   for (const name of Object.keys(SOUNDS)) out[name] = await record(6, (player, tick) => { for (let i = 0; i < 60; i++) tick(); player.react([heard[name]], undefined, whose(name)); }); // (the limiter needs a moment to settle)
+  for (const name of Object.keys(MENU)) out[name] = await record(3, (player, tick) => { for (let i = 0; i < 60; i++) tick(); player.menu(name); });
   const everything = Object.values(heard).flatMap((event) => [event, event, event]);
   out.crush = await record(62, (player, tick) => { for (let i = 1; i < 60 * 60; i++) { tick(); if (i % 90 === 0) player.react([...everything]); } }); // each time a little different
   out.archer.far = await record(6, (player, tick) => { for (let i = 0; i < 60; i++) tick(); player.react([heard.archer], () => -3); });
+  return out;
+}
+
+/** Mix every tune, and measure one time round it. */
+async function measureTunes() {
+  const [{ mix }, { TUNES }] = await Promise.all(['band', 'music'].map((m) => import(`/src/audio/${m}.js`)));
+  const out = {};
+  for (const [name, { loud }] of Object.entries(TUNES)) {
+    const { buffer, seconds, gain } = await mix(name);
+    const ears = [0, 1].map((i) => buffer.getChannelData(i).subarray(0, Math.round(seconds * buffer.sampleRate)));
+    const eighths = Array.from({ length: 8 }, (_, i) => { const part = ears[0].subarray((i * ears[0].length) / 8, ((i + 1) * ears[0].length) / 8); return gain * Math.sqrt(part.reduce((s, x) => s + x * x, 0) / part.length); });
+    out[name] = { loud, seconds, quietest: Math.min(...eighths), loudest: Math.max(...eighths), peak: gain * Math.max(...ears.map((e) => e.reduce((p, x) => Math.max(p, Math.abs(x)), 0))), seam: gain * Math.max(...ears.map((e) => Math.abs(e[0] - e.at(-1)))) };
+  }
   return out;
 }
 
@@ -124,6 +138,9 @@ async function numbers() {
     check(m.peak < 1, `a ${who}'s whole mission at full volume does not clip (peak ${m.peak.toFixed(2)}, at most ${m.most} sounds at once)`);
     check(m.max - m.busy < 12 && m.busy > -26 && m.busy < -10, `and stays even: usually ${m.median} dB, busy ${m.busy} dB, loudest ${m.max} dB`);
   }
+  for (const [name, t] of Object.entries(await page.evaluate(measureTunes))) {
+    check(t.quietest > t.loud * 0.5 && t.loudest < t.loud * 1.6 && t.peak < 0.3 && t.seam < 0.005, `the tune for ${name}: ${t.seconds.toFixed(0)} s, even, under the fight, and round again without a click (peak ${t.peak.toFixed(2)})`);
+  }
   await page.close();
 }
 
@@ -136,7 +153,10 @@ async function open(options) {
     const Real = window.AudioContext;
     window.AudioContext = class extends Real { constructor(...a) { super(...a); this.ear = this.createAnalyser(); this.ear.fftSize = 32768; window.__audio.push(this); } };
     const connect = AudioNode.prototype.connect;
-    AudioNode.prototype.connect = function (to, ...rest) { if (to === this.context.destination) connect.call(this, this.context.ear); return connect.call(this, to, ...rest); };
+    AudioNode.prototype.connect = function (to, ...rest) { if (to === this.context.destination && this.context.ear) connect.call(this, this.context.ear); return connect.call(this, to, ...rest); };
+    window.__played = []; // what was started: how long it is, and whether it goes round
+    const begin = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...rest) { if (!(this.context instanceof OfflineAudioContext)) window.__played.push({ seconds: this.buffer.duration, tune: this.loop }); return begin.apply(this, rest); };
     window.__loud = () => { const { ear } = window.__audio.at(-1); const x = new Float32Array(ear.fftSize); ear.getFloatTimeDomainData(x); return Math.max(...x.map(Math.abs)); };
   });
   const page = await context.newPage();
@@ -150,6 +170,9 @@ async function open(options) {
     state: () => page.evaluate(() => window.__audio.map((a) => a.state).join()),
     reaches: (state) => page.waitForFunction((s) => window.__audio.at(-1).state === s, state, { timeout: 5000 }).then(() => true, () => false),
     loud: () => page.evaluate(() => window.__loud()),
+    /** How many sounds that are not music have been started; and wait for that many tunes. */
+    sounds: () => page.evaluate(() => window.__played.filter((p) => !p.tune).length),
+    tunes: (many) => page.waitForFunction((n) => window.__played.filter((p) => p.tune).length === n, many, { timeout: 20000 }).then(() => true, () => false),
     kept: () => page.evaluate(() => window.__bb.save.settings.sound),
     async start(press) {
       await press('[data-action="play"]');
@@ -160,14 +183,27 @@ async function open(options) {
 }
 
 async function mouse() {
-  const { page, errors, state, reaches, loud, kept, start } = await open({ viewport: { width: 1280, height: 720 } });
+  const { page, errors, state, reaches, loud, sounds, tunes, kept, start } = await open({ viewport: { width: 1280, height: 720 } });
   check(await state() === '', 'no audio is asked for before the first click');
-  await start((what) => page.click(what));
+  await page.click('[data-action="play"]');
   check(await reaches('running'), 'the first click starts it');
+  await page.waitForTimeout(100);
+  check(await sounds() === 1, 'and is heard itself');
+  check(await tunes(1), 'the camp has music');
+  await page.waitForTimeout(1500);
+  check(await loud() > 0.005, 'that can be heard');
+  const before = await sounds();
+  await page.click('[data-tab="merchant"]');
+  await page.click('[data-tab="missions"]');
+  check(await sounds() === before + 2, 'the tabs are heard');
+  await page.click('[data-action="start-mission"]');
+  check(await tunes(2), 'and so has the realm, from the moment one sets off');
+  await page.waitForFunction(() => window.__bb.view, null, { timeout: 60000 });
   await page.mouse.move(900, 300);
+  const still = await sounds();
   await page.mouse.down();
   await page.waitForTimeout(900);
-  check(await loud() > 0.02, 'shooting is heard');
+  check(await loud() > 0.02 && await sounds() > still, 'shooting is heard');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(1500);
   check(await loud() < 0.001, 'a paused game is quiet');
@@ -178,13 +214,18 @@ async function mouse() {
   await page.mouse.down();
   await page.waitForTimeout(900);
   check(await page.evaluate(() => window.__bb.view.projectiles.length > 0) && await loud() === 0, 'shooting while muted is silent');
+  await page.keyboard.press('Escape');
+  await page.click('[data-action="restart"]');
+  await page.waitForFunction(() => window.__bb.view && window.__bb.view.hud.time < 2, null, { timeout: 60000 });
+  check(!await page.evaluate(() => window.__bb.paused), 'starting over from the pause screen');
   await page.reload();
   await page.click('[data-action="play"]');
   check((await kept()).muted && await page.locator('.bb-camp [aria-label="Unmute"]').isVisible(), 'mute survives a reload');
   await page.click('.bb-camp [data-action="mute"]');
   await page.focus('.bb-camp [data-action="volume"]');
+  const quiet = await sounds();
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft');
-  check(await loud() > 0.005, 'changing the volume in the camp plays a sound to judge it by');
+  check(await loud() > 0.005 && await sounds() > quiet, 'changing the volume in the camp plays a sound to judge it by');
   await page.reload();
   await page.click('[data-action="play"]');
   const { volume, muted } = await kept();

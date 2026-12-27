@@ -6,7 +6,7 @@ Shapes and constants live in `src/shared/contracts.js`. Read both before writing
 ## Hard rules
 
 1. **Plain stack.** JavaScript ES modules, no build step, no dependencies, no game engine. Canvas 2D for drawing.
-2. **Headless core.** `src/shared`, `src/sim`, `src/link`, `src/data`, `src/game` use no browser APIs and run in Node 22. Only `src/render`, `src/ui`, `src/touch/touch.js`, `src/pad/pad.js`, `src/pad/menu.js`, `src/input.js` and `src/main.js` touch the DOM, and only `src/audio/player.js` the browser's audio.
+2. **Headless core.** `src/shared`, `src/sim`, `src/link`, `src/data`, `src/game` use no browser APIs and run in Node 22. Only `src/render`, `src/ui`, `src/touch/touch.js`, `src/pad/pad.js`, `src/pad/menu.js`, `src/input.js` and `src/main.js` touch the DOM, and only `src/audio/player.js` and `src/audio/band.js` the browser's audio.
 3. **Deterministic.** No `Math.random`, `Date.now` or timers in the headless core. Use `src/shared/rng.js` and the tick clock. The same seed and inputs give the same run on one JavaScript engine. Engines differ in the last digit of some maths functions (`Math.atan2` in Node 22 and Chromium 159, for one), so a run in Node and the same run in a browser can drift apart: never build on them matching.
 4. **Co-op-ready.** Heroes are a list, never one global player. The hero side and the horde side exchange data only through the link (below). Neither side reads the other's objects.
 5. **Content is data.** Classes, talents, items, bonuses, enemies and missions are tables in `src/data`.
@@ -30,7 +30,7 @@ Shapes and constants live in `src/shared/contracts.js`. Read both before writing
 | `src/ui` | camp screens (DOM), styles | ui |
 | `src/touch` | the phone's controls: `touch.js` and `touch.css` (fingers, buttons), `aim.js`, `dodge.js`, `jump.js`, `shoot.js` (what a thumb means; no DOM) | lead |
 | `src/pad` | a controller: `pad.js` (asked once a frame: the fight's input, or the menus), `menu.js` (moves the focus about and presses what has it), `read.js` (what sticks and buttons mean; no DOM), `steer.js` (where a push goes; no DOM). It aims with `src/touch/aim.js` | lead |
-| `src/audio` | sound effects: `sounds.js` (every sound and the event that plays it, as data), `synth.js` (recipe to samples; no browser), `player.js` (Web Audio: how many at once, volume, starting and stopping) | lead |
+| `src/audio` | sound: `sounds.js` (every sound of a fight and the event that plays it, as data), `menu.js` (the same for what is pressed in the menus), `music.js` (the tunes, as data), `band.js` (the instruments; mixes a tune), `synth.js` (recipe to samples; no browser), `player.js` (Web Audio: how many at once, volume, starting and stopping) | lead |
 | `src/main.js`, `index.html` | boot, loop, input, scene switching | lead |
 | `test` | `sim-*.test.js`, `game-*.test.js`, `e2e/*` | each task its own files |
 
@@ -160,7 +160,7 @@ Warren-folk, whose going up walls and along the roof is in `src/sim/enemy-ai.js`
 `lobs` (`src/sim/lob.js`: a shot with gravity, `g`, and a mark where it will land) and `rides` for the Standing Army.
 How fast an enemy goes and gets round to the next thing is `paceOf` (hasted, cheered, wound up); how far one is wound is sent over
 the link (`wound`) to be drawn. Pictures, effects, sounds and the narrator's lines go by the faction as well: `ARTS` in
-`src/render/enemy-art.js`, `PLACES` in `world.js`, `HOLES` in `spawners.js`, `INSTEAD` in `src/audio/sounds.js`, tables in `hud.js`.
+`src/render/enemy-art.js`, `PLACES` in `world.js`, `HOLES` in `spawners.js`, `INSTEAD` in `src/audio/sounds.js`, `TUNES` in `src/audio/music.js`, tables in `hud.js`.
 
 A mission may have a **roof** (`MissionDef.roof`): so many px above the ground, or above each floor of a tower. `src/shared/view.js`
 (`roofOver`) says where it is, for both sides and the picture. It stops a hero's head and nothing else.
@@ -190,7 +190,7 @@ createDropRoller({ missionLevel, classId, tier, itemLevel }) // src/game/drops.j
 applyMissionResult(save, result, rollMissionChest(...))  // banks gold, XP, items and stars; restocks the merchant
 createUi(root, host)                                     // src/ui/ui.js: showTitle, showCamp, showLoading, showResults, showPause, hide
 renderer.prepare(mission, onProgress, hero)              // src/render/renderer.js: paints the mission's art behind the loading card
-createSound()                                            // src/audio/player.js: .react(view.events, across, faction) every frame, .set(soundOf(save)), .tap() on every tap and key, .away(hidden)
+createSound()                                            // src/audio/player.js: .react(view.events, across, faction) every frame, .music(tune, hushed) every frame, .menu(sound), .set(soundOf(save)), .tap() on every tap and key, .away(hidden)
 ```
 
 The camp never changes the save itself: it calls the pure actions in `src/game/save.js` and hands the new save
@@ -199,6 +199,10 @@ to `host.setSave`, which stores it.
 Mute and volume live in the save's settings (`soundOf` and `setSound` in `src/game/save.js`), so they travel with a save
 code. Audio does not exist until the first tap, because a browser would refuse to start it, and is stopped while the
 page is out of sight.
+
+A tune is added up once, when it is first wanted, a little at a time between frames, and given its echo by an
+`OfflineAudioContext`. What comes out goes round and round: nothing has to keep time during a fight. The last tune plays on until
+the next is ready. In a pause it is hushed and keeps its place.
 
 ## Starting values
 

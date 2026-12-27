@@ -25,7 +25,8 @@ A slice for one player, or for up to four together, playable from title to camp 
 - shrines that bless for 20 seconds, chests that want a key, and two more kinds of trouble: a parish clerk who has the others
   up and hurrying, and a grave robber who takes gold off the ground (`docs/DECISIONS.md`, 96 to 104);
 - keyboard and mouse, touch controls for a phone, and a controller (`src/pad`; `docs/DECISIONS.md`, 105 to 107);
-- sound effects made by code (`src/audio`), with mute and volume in the camp and on the pause screen;
+- sound effects, menu sounds and music made by code (`src/audio`; `docs/DECISIONS.md`, 135 to 138), with mute and volume in the camp and on the pause screen;
+- helms, armor, boots and cloaks that show on whoever wears them (`docs/decisions-render.md`, 50 and 51);
 - four classes (Fletcher, Reaver, Hexer, Warden), each with a trait, an ability, three or four families of weapon and three
   branches of talents;
 - 44 primary weapons that each play their own way: swung, shot, thrown and come back, whirled, sprayed, held on a string, put down

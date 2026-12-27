@@ -11,6 +11,7 @@ import { createTouch, touchMode } from './touch/touch.js';
 import { createPad, padMode } from './pad/pad.js';
 import { createUi } from './ui/ui.js';
 import { createSound } from './audio/player.js';
+import { changed, pressed } from './audio/menu.js';
 import { activeCharacter, applyMissionResult, loadSave, soundOf, storeSave, switchClass } from './game/save.js';
 import { computeHeroStats } from './game/stats.js';
 import { createDropRoller, rollMissionChest } from './game/drops.js';
@@ -52,12 +53,23 @@ const sound = createSound();
 sound.set(soundOf(save));
 for (const type of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, sound.tap, true);
 document.addEventListener('visibilitychange', () => sound.away(document.hidden));
+document.getElementById('ui').addEventListener('click', ({ target }) => { // before the button gets it: by then it may be gone
+  const button = target.closest('.bb-app button');
+  if (button) sound.menu(pressed(button.dataset, button.getAttribute('aria-disabled') === 'true'));
+}, true);
+
+/** The tune for where the player is: the realm's from the moment they set off, the camp's everywhere else. */
+function playMusic() {
+  const away = ui.screen === 'loading' || (run && !run.result && ui.screen !== 'camp' && ui.screen !== 'title');
+  sound.music(away ? bound.faction : 'camp', ui.screen === 'pause' && !run.together);
+}
 
 // ---- missions ----
 
 /** @type {null | {mission:any, itemLevel:number, session:any, heroId:string, hero:any, stats:any, seed:number, view:any, ended:boolean, endTimer:number, result:any, together:boolean}} */
 let run = null;
 let paused = false;
+let bound = null; // the mission they set off for last
 const perf = { step: [], draw: [], frame: [] };
 
 let starting = 0; // counts starts, so that a second one overtakes the first
@@ -84,6 +96,7 @@ async function begin({ mission: missionId, tier, level }, trip) {
   const mission = light ? { ...def, decor: { ...def.decor, light } } : def;
   const mine = ++starting;
   run = null;
+  bound = mission;
   ui.showLoading(mission);
   const stats = computeHeroStats(character, save);
   await renderer.prepare(mission, ui.loadingProgress, { classId: stats.classId, look: stats.look, element: stats.primary.element });
@@ -133,7 +146,7 @@ const ui = createUi(document.getElementById('ui'), {
   missionOrder: MISSION_ORDER,
   saveStatus: loaded.status,
   getSave: () => save,
-  setSave(next) { save = next; sound.set(soundOf(save)); persist(); showCard(); },
+  setSave(next) { sound.menu(changed(save, next)); save = next; sound.set(soundOf(save)); persist(); showCard(); },
   startMission,
   resume,
   restart() { if (run) startMission(run.mission.id, run.mission.tier); },
@@ -252,6 +265,7 @@ function frame(now) {
   last = now;
   pad.poll(now, frameDt, ui.screen !== null);
   if (party) party.tick();
+  playMusic();
   // The camp and the title cover the whole view: nothing to simulate or draw behind them.
   if (run && ui.screen !== 'camp' && ui.screen !== 'title') {
     const t0 = performance.now();
