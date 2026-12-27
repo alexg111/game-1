@@ -4,9 +4,9 @@ A side-scrolling horde shooter for the browser, painted like an illustration and
 worse. Somebody rang a bell over the Barrowfields and the residents took it personally. Run, jump and shoot through
 the crowd, open each gate its own way, and take whatever they drop back to camp.
 
-**Status:** a single-player slice. Three realms of five missions each, four classes (Fletcher, Reaver, Hexer and Warden), loot
+**Status:** a slice, for one player or up to four together. Three realms of five missions each, four classes (Fletcher, Reaver, Hexer and Warden), loot
 with twenty legendaries at the top of it, talents, a merchant, and saves that stay in your browser with a code to move
-them. Up to four can play together online. More content comes later.
+them. More content comes later.
 
 ## Play
 
@@ -75,6 +75,9 @@ faces the side you aim at; on a phone it turns to meet an arrow by itself.
 Keyboard and mouse come first: press a key or move the mouse and the touch controls or the controller step aside. The
 game follows whatever was used last.
 
+Mute and volume are in the camp, beside the tabs, and on the pause screen. An iPhone switched to silent may keep the game
+silent too.
+
 ### Together
 
 Press **Play together** in the camp and start a party, then send somebody the link or read them the code. Up to four can be in it, each on
@@ -83,8 +86,7 @@ their own computer or phone. When one of you sets off, everybody goes. Everybody
 Whoever goes down stays down until another holds F beside them for three seconds (B on a controller, Help on a phone). When all of you are
 down, that was that. There is no pausing. If somebody leaves, or their line does, the others carry on; and anybody can come back in.
 
-Mute and volume are in the camp, beside the tabs, and on the pause screen. An iPhone switched to silent may keep the game
-silent too.
+If the camp has no such button, nobody has put the relay up yet, which carries what the players say to each other: `relay/README.md`.
 
 ## Develop
 
