@@ -164,6 +164,10 @@ export const SOUNDS = {
     { hz: 1300, q: 3, decay: 0.07, strikes: 10, over: 0.7, at: 0.2, stray: 0.5, level: 0.3 }, // stones coming down
   ] },
   jump: { level: 0.13, max: 1, layers: [{ hz: [420, 950], q: 0.9, decay: 0.22, attack: 0.02 }, { hz: 240, q: 1, decay: 0.06, level: 0.5 }] },
+  springs: { level: 0.2, max: 1, layers: [ // a mattress, and every one of its opinions
+    { hz: [210, 520], decay: 0.3, attack: 0.01, level: 0.8 }, { hz: [640, 1180], decay: 0.24, strikes: 4, over: 0.22, stray: 0.2, level: 0.5 },
+    { hz: [420, 950], q: 0.9, decay: 0.24, attack: 0.02, level: 0.7 },
+  ] },
   dodge: { level: 0.16, max: 1, layers: [{ hz: [2000, 450], q: 1, decay: 0.36, attack: 0.04 }, { hz: 1700, q: 2, decay: 0.04, strikes: 5, over: 0.14, at: 0.05, stray: 0.3, level: 0.4 }] },
   shove: { level: 0.4, max: 1, layers: [ // a shoulder and a plank
     { hz: [170, 90], decay: 0.18, level: 0.7 },
@@ -281,6 +285,8 @@ const HEARD = {
   [`${FX.EXPLODE}:ward`]: 'shove',
   [`${FX.EXPLODE}:remark`]: null,
   [FX.JUMP]: 'jump',
+  [`${FX.JUMP}:bed`]: 'springs',
+  [`${FX.EXPLODE}:load`]: 'shove',
   [FX.DODGE]: 'dodge',
   [FX.SHOVE]: 'shove',
   [FX.PICKUP]: 'pocket',

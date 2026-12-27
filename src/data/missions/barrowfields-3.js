@@ -8,7 +8,7 @@
 // Nobody looks after the others in the last encounter: it is hard enough (docs/DECISIONS.md, 100).
 
 import { LIGHT } from '../../shared/contracts.js';
-import { GROUND, TIER1, TIER2, TIER3, block, ledge } from './terrain.js';
+import { GROUND, TIER1, TIER2, TIER3, bank, block, ledge, mound, plank } from './terrain.js';
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
 export default {
@@ -29,12 +29,11 @@ export default {
     ledge(1440, TIER1, 260),
     ledge(1780, TIER2, 280),
     // 2: the long bridge
-    block(2560, 160, 100),
     ledge(2780, TIER1, 620),
     ledge(2960, TIER2, 260),
     ledge(3280, TIER3, 260),
     ledge(3620, TIER2, 260),
-    block(3960, 420, 60),
+    mound(3960, 420, 60),
     ledge(4450, TIER1, 280),
     // 3: the ropewalk
     ledge(5120, TIER1, 260),
@@ -46,20 +45,31 @@ export default {
     // 4: the crossroads
     block(7560, 180, 70),
     ledge(7800, TIER1, 280),
+    mound(8180, 200, 100),
     ledge(8140, TIER2, 320),
     ledge(8520, TIER1, 280),
     block(8880, 200, 110),
     ledge(9140, TIER1, 220),
     // 5: the last half mile
     ledge(9760, TIER1, 260),
-    block(10100, 520, 60),
+    mound(10100, 520, 60),
     ledge(10180, TIER2, 280),
     ledge(10700, TIER1, 260),
     ledge(11020, TIER2, 260),
     ledge(11340, TIER3, 260),
     block(11680, 200, 100),
-    ledge(11940, TIER1, 260),
+    ledge(11920, TIER1, 240),
   ],
+  ramps: [
+    plank(640, 220, 120, 240),
+    plank(2540, 240, 0, 120), plank(3400, 240, 120, 0), bank(3840, 120, 0, 60), bank(4380, 120, 60, 0),
+    plank(5220, 220, 120, 240), plank(6220, 220, 120, 240), plank(6640, 200, 240, 120),
+    bank(7980, 200, 0, 100), bank(8380, 200, 100, 0),
+    bank(9980, 120, 0, 60), bank(10620, 120, 60, 0), plank(10800, 220, 120, 240),
+  ],
+  barrels: [{ x: 420, y: GROUND }, { x: 1480, y: GROUND }, { x: 2970, y: GROUND }, { x: 4020, y: GROUND - 60 }, { x: 6460, y: GROUND }, { x: 8280, y: GROUND - 100 }, { x: 10150, y: GROUND - 60 }, { x: 11500, y: GROUND }],
+  loads: [{ x: 7140, y: GROUND - 250 }, { x: 12290, y: GROUND - 250 }],
+  beds: [{ x: 2140, y: GROUND }, { x: 9145, y: GROUND }],
   zones: [
     {
       x0: 0,

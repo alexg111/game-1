@@ -9,6 +9,12 @@ export const TIER3 = GROUND - 360;
 export const ledge = (x, y, w) => ({ x, y, w, h: 16, oneWay: true });
 /** A lump of old masonry standing on the ground. Up to 130 high, any horde gets over it. */
 export const block = (x, w, height) => ({ x, y: GROUND - height, w, h: height, oneWay: false });
+/** Level ground on top of a hill, `height` up: walked onto by the banks on either side of it. Up to 130 high unless it has both. */
+export const mound = (x, w, height) => ({ ...block(x, w, height), earth: true });
+/** A slope of solid earth, `from` px over the ground at its left end and `to` px at its right. */
+export const bank = (x, w, from, to) => ({ x, w, y0: GROUND - from, y1: GROUND - to, oneWay: false });
+/** A gangplank, the same way round: feet hold on it from above, everything else passes through. */
+export const plank = (x, w, from, to) => ({ ...bank(x, w, from, to), oneWay: true });
 /** Where the rock over a gallery of Deepwarren starts, px up: a gob hanging from it is still on the screen (MissionDef.roof). */
 export const ROOF = 470;
 /**

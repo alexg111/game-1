@@ -8,6 +8,7 @@
 
 import { CLASSES as CLASS_DATA } from '../data/classes.js';
 import { BASE_BY_ID } from '../data/items.js';
+import { heightOn } from '../sim/level.js';
 import { smallStar } from './bits.js';
 import { textStyle } from './gfx.js';
 import { display } from './palette.js';
@@ -330,6 +331,10 @@ function floorUnder(mission, x, y) {
   let floor = gy >= y - 4 ? { y: gy, x0: -Infinity, x1: Infinity, ledge: false } : null;
   for (const p of list(mission && mission.platforms)) {
     if (p && p.y >= y - 4 && x > p.x - 8 && x < p.x + p.w + 8 && !(floor && floor.y <= p.y)) floor = { y: p.y, x0: p.x, x1: p.x + p.w, ledge: true };
+  }
+  for (const r of list(mission && mission.ramps)) {
+    const at = x >= r.x && x <= r.x + r.w ? heightOn(r, x) : Infinity;
+    if (at >= y - 4 && !(floor && floor.y <= at)) floor = { y: at, x0: x - 26, x1: x + 26, ledge: true };
   }
   return floor;
 }

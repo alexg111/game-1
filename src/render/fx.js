@@ -175,6 +175,15 @@ export function createFx() {
       shake(0.06 + r / 1400);
       return;
     }
+    if (ev.kind === 'load') { // several hundredweight of it, all at once
+      spray(warren ? 'slat' : 'chip', x, y + 20, some(warren ? 9 : 14), r * 4.4, 1, 1.6, DEBRIS, 900, 0.9, 12);
+      spray('earth', x, y + 30, some(10), r * 2.4, 0.7, 2, PUFF);
+      spray('clod', x, y + 30, some(8), r * 4, 0.7, 1.1, DEBRIS, 900, 0.9, 12);
+      ring(x, y + 24, r * 0.25, r, 0.32, '#ecd9ae', 11);
+      shake(0.4);
+      return;
+    }
+    if (ev.kind === 'barrel') spray('slat', x, y, some(8), r * 4, 0.9, 1, DEBRIS, 900, 0.8, 12);
     if (ev.kind === 'lightning') { // all the way down from wherever it is kept
       fx.bolt(x, y - 460, 0, 460, '#fff3a4');
       for (let i = 0; i < 6; i++) emit('zap', x + jitter() * 16, y - 14 - i * 62, 0, 0, 0.24 + 0.02 * i, 3.2, POP);
@@ -472,6 +481,9 @@ export function createFx() {
           ring(x, y - 6, 12, 110, 0.36, '#f4ecd8', 9);
           for (let i = 0; i < 6; i++) fx.line(x + jitter() * 46, y - 10 - rng.next() * 30, 0, -(46 + rng.next() * 50), 0.24 + rng.next() * 0.1);
           for (const d of [-1, 1]) for (let i = 0; i < 3; i++) emit('dust', x + d * 10, y - 4, d * (120 + rng.next() * 160), 30 + rng.next() * 40, 0.45, 0.8 + 0.2 * i, PUFF);
+        } else if (ev.kind === 'bed') { // feathers
+          ring(x, y - 26, 14, 74, 0.3, '#f4ecd8', 7);
+          for (let i = 0; i < 8; i++) emit('feather', x + jitter() * 60, y - 34, jitter() * 160, -60 - rng.next() * 150, 1.1, 0.8, DEBRIS, 160, 6);
         } else if (ev.kind === 'stomp') {
           emit('crit', x, y, 0, 0, 0.2, 0.8, POP);
           for (const d of [-1, 1]) emit('dust', x, y, d * 150, 20, 0.3, 0.7, PUFF);

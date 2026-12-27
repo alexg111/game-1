@@ -6,10 +6,12 @@
 // Then the walk to the bell at `end`.
 // Two shrines stand on the road itself, on the masonry everybody has to climb over, and give the same every time: this is
 // where a player finds out what they are. The chest is off the road, up two ledges, past where most of the keys turn up.
+// The first barrel stands by the first grave, the first bed under the second one's ledge, and the barrow road has a barrel on top of the
+// barrow, to be sent down either side.
 // A thief may come from the second encounter on; nobody who looks after the others does until the second mission.
 
 import { BLESSING, LIGHT } from '../../shared/contracts.js';
-import { GROUND, TIER1, TIER2, TIER3, block, ledge } from './terrain.js';
+import { GROUND, TIER1, TIER2, TIER3, bank, block, ledge, mound, plank } from './terrain.js';
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
 export default {
@@ -23,25 +25,23 @@ export default {
   width: 9000,
   groundY: GROUND,
   platforms: [
-    // 1: the lych field
-    block(480, 130, 60),
-    ledge(700, TIER1, 260),
+    // 1: the lych field, and a low barrow to walk over
+    mound(560, 260, 70),
     ledge(1280, TIER1, 240),
-    ledge(1540, TIER2, 260),
-    block(1800, 180, 100),
+    ledge(1540, TIER2, 290),
     ledge(2000, TIER2, 300),
-    // 2: the chapel ruins
+    // 2: the chapel ruins, with the mason's scaffolding still up
     ledge(2620, TIER1, 280),
     ledge(2960, TIER2, 300),
-    ledge(3320, TIER1, 280),
     block(3660, 180, 100),
     ledge(3900, TIER1, 280),
     ledge(4240, TIER2, 300),
     ledge(4580, TIER1, 240),
-    // 3: the barrow road
+    // 3: the barrow road, and the barrow
     block(5150, 150, 70),
     ledge(5400, TIER1, 260),
     ledge(5720, TIER2, 260),
+    mound(6060, 280, 120),
     ledge(6060, TIER3, 280),
     ledge(6400, TIER2, 260),
     ledge(6700, TIER1, 260),
@@ -50,6 +50,14 @@ export default {
     ledge(7680, TIER2, 280),
     block(8000, 180, 90),
   ],
+  ramps: [
+    bank(420, 140, 0, 70), bank(820, 140, 70, 0), plank(1520, 240, 120, 0),
+    plank(2740, 220, 120, 240), plank(4020, 220, 120, 240),
+    bank(5820, 240, 0, 120), bank(6340, 240, 120, 0),
+  ],
+  barrels: [{ x: 985, y: GROUND }, { x: 2560, y: GROUND }, { x: 3260, y: GROUND }, { x: 5430, y: GROUND }, { x: 6200, y: GROUND - 120 }, { x: 8300, y: GROUND }],
+  loads: [{ x: 3450, y: GROUND - 250 }],
+  beds: [{ x: 1880, y: GROUND }, { x: 7645, y: GROUND }],
   zones: [
     {
       x0: 0,

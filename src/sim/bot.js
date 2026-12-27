@@ -10,7 +10,7 @@ import { upClose, weaponReach } from '../shared/math.js';
 import { hash32 } from '../shared/rng.js';
 import { ENEMIES, SPAWNER, bodyHeight } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
-import { segmentBoxEntry } from './level.js';
+import { bankEntry, heightOn, segmentBoxEntry } from './level.js';
 
 const RANGE = 760; // how far away the bot will shoot at something
 const MUZZLE_Y = TUNING.hero.muzzleY;
@@ -34,7 +34,7 @@ const CHASE = 460; // with something to swing in its hand, it goes after anybody
 
 /** True if a straight shot from (x0, y0) to (x1, y1) would hit solid ground or a solid platform. */
 function shotBlocked(mission, x0, y0, x1, y1) {
-  if (y1 >= mission.groundY) return true;
+  if (y1 >= mission.groundY || bankEntry(mission.ramps || [], x0, y0, x1, y1) >= 0) return true;
   for (const p of mission.platforms) {
     if (p.oneWay) continue;
     if (segmentBoxEntry(x0, y0, x1, y1, p.x, p.y, p.x + p.w, p.y + p.h) >= 0) return true;
@@ -42,10 +42,14 @@ function shotBlocked(mission, x0, y0, x1, y1) {
   return false;
 }
 
-/** True if a solid block stands in the way of walking in `dir` from the hero's feet. */
+/** The ramp the hero is standing on, or null. */
+const rampUnder = (mission, me) => (mission.ramps || []).find((r) => me.x >= r.x && me.x <= r.x + r.w && Math.abs(heightOn(r, me.x) - me.y) < 2) || null;
+
+/** True if a solid block stands in the way of walking in `dir` from the hero's feet. (What a ramp leads up to does not.) */
 function wallAhead(mission, me, dir) {
+  const low = rampUnder(mission, me) ? 30 : 2;
   for (const p of mission.platforms) {
-    if (p.oneWay || p.y >= me.y - 2 || p.y + p.h < me.y - 50) continue;
+    if (p.oneWay || p.y >= me.y - low || p.y + p.h < me.y - 50) continue;
     const gap = dir > 0 ? p.x - (me.x + 14) : me.x - 14 - (p.x + p.w);
     if (gap > -20 && gap < 46) return true;
   }
@@ -123,6 +127,11 @@ function climbTo(mission, me, onGround, x, y) {
   }
   let here = null;
   for (const s of surfaces) if (gapTo(s, me.x, me.x) < 14 && Math.abs(s.y - me.y) < 3) here = s;
+  const ramp = here ? null : rampUnder(mission, me);
+  if (ramp) { // on a slope: along it, to whichever end is nearer to where it is going
+    const ends = [[ramp.x, ramp.y0], [ramp.x + ramp.w, ramp.y1]].map(([ex, ey]) => Math.min(...[...jumps].filter(([s]) => Math.abs(s.y - ey) < 3 && gapTo(s, ex, ex) < 14).map(([, n]) => n)));
+    return ends[0] === ends[1] ? null : { dir: ends[0] < ends[1] ? -1 : 1, jump: false };
+  }
   if (!jumps.has(here) || here === goal) return null;
   let next = null;
   for (const s of jumps.keys()) if (jumps.get(s) === jumps.get(here) - 1 && here.y >= s.y && here.y - s.y <= STEP_UP && gapTo(s, here.x, here.x + here.w) <= STEP_ACROSS) next = nearer(s, next);
@@ -277,6 +286,19 @@ export function botInput(view, stats) {
     if (score > bestScore) {
       bestScore = score;
       best = { x: s.x, y: cy, d, feet: s.y, spawner: true, type: 'spawner' };
+    }
+  }
+  for (const p of view.traps) { // something to set off, with a crowd about it
+    const { h, blastRadius } = TUNING.traps[p.kind];
+    const land = p.kind === 'load' ? floor : p.y;
+    const caught = view.enemies.filter((e) => e.type !== ENEMY.PILE && Math.hypot(e.x - p.x, e.y - land) < blastRadius).length;
+    const cy = p.y - h / 2;
+    const d = Math.hypot(p.x - me.x, cy - eyeY);
+    if (caught < 3 || p.state === 'fuse' || p.state === 'fall' || d > range || shotBlocked(mission, me.x, eyeY, p.x, cy)) continue;
+    const score = 1100 + 300 * caught - d * 0.5;
+    if (score > bestScore) {
+      bestScore = score;
+      best = { x: p.x, y: cy, d, feet: p.y, spawner: false, type: p.kind };
     }
   }
   const target = bestScore > -1500 ? best : null;
