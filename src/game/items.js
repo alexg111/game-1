@@ -204,7 +204,8 @@ function weaponLines(w, replaced) {
     } else if (alone) {
       lines.push(`Goes for one after another by itself for ${plainNumber(w.life)} s, striking ${aSecond(w.again)}`, `Up to ${w.out * w.count} at once`);
     } else if (w.homeward) {
-      lines.push(w.hops > 0 ? `Goes on to ${w.hops} more, one after the other, and comes home` : 'Comes back, and hits again on the way', 'Throw it again as soon as it is back');
+      lines.push(w.hops > 0 ? `Goes on to ${w.hops} more, one after the other, and comes home` : 'Comes back, and hits again on the way',
+        w.interval > 0.3 ? `Throw it again once it is back, ${plainNumber(1 / w.interval)} times a second at most` : 'Throw it again as soon as it is back');
     } else {
       lines.push(`${plainNumber(1 / w.interval)} ${swings ? 'swings' : 'shots'} a second`);
     }

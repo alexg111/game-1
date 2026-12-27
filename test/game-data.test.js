@@ -259,7 +259,7 @@ test('primaries: what is in the hand changes whoever holds it: quick weapons mak
     const tough = (b) => adds(b, 'maxHealth') + 2 * adds(b, 'damageReduction');
     const toughness = mine.map(tough);
     assert.ok(Math.max(...toughness) - Math.min(...toughness) >= 0.14, `${id}: some protect more than others`);
-    for (const b of mine) if (b.weapon.path === 'swing') assert.ok(tough(b) > 0, `${b.id}: whoever stands that close needs it`);
+    for (const b of mine) if (b.weapon.path === 'swing') assert.ok(tough(b) >= 0.2, `${b.id}: whoever stands that close needs it, and has ${tough(b).toFixed(2)}`);
   }
   for (const b of PRIMARIES) assert.ok(adds(b, 'moveSpeed') * (adds(b, 'maxHealth') + adds(b, 'damageReduction')) < 0.03, `${b.id} is not both very quick and very tough`);
 });

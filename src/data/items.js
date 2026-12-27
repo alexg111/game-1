@@ -81,7 +81,7 @@ export const BASES = deepFreeze([
     { damage: 5.5, interval: 0.115, speed: 1100, life: 0.7, knockback: 25 }, [...BOW_EDGE, ...body({ speed: 0.08 })]),
   primary('hedgebow', CLASS.FLETCHER, 'shortbow', 'Hedge Bow', 'Rapid pairs at short range, for the very quick',
     'Cut from a hedge that was not consulted. Quick, and not fussy about where.',
-    { damage: 5.5, interval: 0.19, count: 2, spread: 9, speed: 950, life: 0.52, knockback: 40 }, [...BOW_EDGE, ...body({ speed: 0.14, health: -0.1 })]),
+    { damage: 5.5, interval: 0.19, count: 2, spread: 9, speed: 950, life: 0.52, knockback: 40 }, [...BOW_EDGE, ...body({ speed: 0.14, health: 0.1 })]),
   primary('longbow', CLASS.FLETCHER, 'longbow', 'Longbow', 'One huge shot from far away',
     'Takes a moment to draw. Whatever it hits takes longer to get over it.',
     { mode: 'charge', damage: 16, interval: 0.3, speed: 1700, life: 0.9, size: 5, knockback: 160, chargeTime: 0.85, chargeMult: 6 },
@@ -98,15 +98,15 @@ export const BASES = deepFreeze([
     { damage: 8.5, interval: 0.72, count: 7, spread: 32, speed: 1050, life: 0.34, knockback: 300 }, [...BOW_EDGE, ...body({ health: 0.18, guard: 0.07 })]),
   primary('breadknives', CLASS.FLETCHER, 'knife', 'Bread Knives', 'Very fast melee and critical hits',
     'Long teeth and no conversation. The bread never stood a chance.',
-    { ...swung(95, 12, 90), damage: 7, interval: 0.13, pierce: 1, knockback: 30 },
-    [{ stat: 'critChance', op: 'add', value: 0.12 }, { stat: 'dodgeCooldown', op: 'rate', value: 0.15 }, { stat: 'healOnKill', op: 'add', value: 0.35, scale: 'item' }, ...body({ guard: 0.04, speed: 0.12 })]),
+    { ...swung(95, 12, 90), damage: 8.5, interval: 0.13, pierce: 1, knockback: 30 },
+    [{ stat: 'critChance', op: 'add', value: 0.12 }, { stat: 'dodgeCooldown', op: 'rate', value: 0.15 }, { stat: 'healOnKill', op: 'add', value: 0.8, scale: 'item' }, ...body({ health: 0.15, guard: 0.18, speed: 0.09 })]),
   primary('toastingfork', CLASS.FLETCHER, 'knife', 'Toasting Fork', 'Long, narrow jabs that keep them off you',
     'Three points. All of them are about personal space.',
-    { ...swung(175, 10, 24), damage: 22, interval: 0.38, pierce: 2, knockback: 220 }, [{ stat: 'critChance', op: 'add', value: 0.1 }, ...body({ guard: 0.07, speed: 0.05 })]),
+    { ...swung(175, 10, 24), damage: 22, interval: 0.38, pierce: 2, knockback: 220 }, [{ stat: 'critChance', op: 'add', value: 0.1 }, ...body({ health: 0.25, guard: 0.18, speed: 0.05 })]),
   // On a string: one goes wherever it is wanted, the other goes and comes back.
   primary('champconker', CLASS.FLETCHER, 'string', 'Champion Conker', 'Goes where you aim, and stays on them',
     'Unbeaten since October. The string has been changed twice.',
-    { path: 'held', ...sent(290, 1050), damage: 10, interval: 0.12, again: 0.2, out: 1, size: 15, knockback: 25 }, [...BOW_EDGE, ...body({ speed: 0.05, guard: 0.03 })]),
+    { path: 'held', ...sent(290, 1050), damage: 12, interval: 0.12, again: 0.2, out: 1, size: 15, knockback: 25 }, [...BOW_EDGE, ...body({ health: 0.12, guard: 0.1, speed: 0.05 })]),
   primary('coathanger', CLASS.FLETCHER, 'string', 'Coat Hanger', 'Out through all of them, and back again',
     'You can throw it away as often as you like.',
     { ...sent(400, 1250), damage: 21, interval: 0.1, homeward: true, out: 1, pierce: 9, size: 14, knockback: 90 }, [...BOW_EDGE, ...body({ speed: 0.1 })]),
@@ -136,7 +136,7 @@ export const BASES = deepFreeze([
   // Hammers are lobbed at the spot aimed at, over whoever is in between, and burst where they come down.
   primary('tentmallet', CLASS.REAVER, 'hammer', 'Tent Mallet', 'Lobbed bursts that daze a group',
     'For tent pegs. The pegs have stopped complaining.',
-    { path: 'lob', damage: 24, interval: 0.55, speed: 880, gravity: 1600, life: 2, size: 10, knockback: 140, blastRadius: 85, pin: 1.1 }, body({ speed: -0.03 })),
+    { path: 'lob', damage: 28, interval: 0.55, speed: 880, gravity: 1600, life: 2, size: 10, knockback: 140, blastRadius: 92, pin: 1.1 }, body({ speed: -0.03 })),
   primary('anvilonastick', CLASS.REAVER, 'hammer', 'Anvil on a Stick', 'Slow, very wide bursts that daze everybody in them',
     'Somebody was asked to bring a hammer, and did their best.',
     { path: 'lob', damage: 50, interval: 1.25, speed: 800, gravity: 1600, life: 2, size: 15, knockback: 380, blastRadius: 140, pin: 1.3 }, body({ health: 0.1, speed: -0.1 })),
@@ -147,14 +147,14 @@ export const BASES = deepFreeze([
     body({ health: 0.15, guard: 0.08, speed: -0.06 })),
   primary('dinnergong', CLASS.REAVER, 'peal', 'Dinner Gong', 'Everybody comes, and everybody gets it',
     'One bang and they all come running. It has never once been about dinner.',
-    { path: 'ring', damage: 30, interval: 0.7, blastRadius: 220, pull: 950, knockback: 0 }, body({ health: 0.22, guard: 0.1, speed: -0.04 })),
+    { path: 'ring', damage: 26, interval: 0.9, blastRadius: 220, pull: 950, knockback: 0 }, body({ health: 0.22, guard: 0.1, speed: -0.04 })),
   // Sprays: a great many small hits, on everybody in the way of them.
   primary('fireeatersflask', CLASS.REAVER, 'spray', 'Fire-Eater\'s Flask', 'Breathes fire on everybody close by',
     'For external use only. The label is quite firm about it.',
     { ...sent(240, 640), damage: 3.7, interval: 0.07, spread: 14, pierce: 5, size: 9, grow: 75, knockback: 12, element: ELEMENT.FIRE, elementPower: 0.45 }, body({ health: 0.12, guard: 0.07, speed: 0.03 })),
   primary('gravypump', CLASS.REAVER, 'spray', 'Gravy Pump', 'Hoses them down, slows them and leaves a mess',
     'Thick enough to stand a spoon in. Several people are still in it.',
-    { path: 'arc', speed: 820, gravity: 1500, life: 0.7, damage: 4.4, interval: 0.12, spread: 9, pierce: 3, size: 9, knockback: 30, chill: 0.16, trail: { duration: 1.6, radius: 48, share: 0.55 } }, body({ health: 0.1, speed: -0.05 })),
+    { path: 'arc', speed: 820, gravity: 1500, life: 0.7, damage: 5, interval: 0.12, spread: 9, pierce: 3, size: 9, knockback: 30, chill: 0.16, trail: { duration: 1.6, radius: 48, share: 0.55 } }, body({ health: 0.1, speed: -0.05 })),
 
   // ------------------------------------------------------------------ Hexer primaries
   // Each comes with an element of its own; a bonus for an element replaces it at full strength.
@@ -200,7 +200,7 @@ export const BASES = deepFreeze([
     { path: 'plant', speed: 760, gravity: 1500, life: 3, damage: 13, interval: 0.55, out: 3, size: 11, knockback: 30, sentry: { life: 14, every: 0.55, range: 400 }, element: ELEMENT.STORM, elementPower: 0.4 }, body({ speed: 0.07 })),
   primary('bottleddraught', CLASS.HEXER, 'jar', 'Bottled Draught', 'A gale that pushes, chills and turns arrows round',
     'From under the door of a very old house. Keep it stoppered.',
-    { ...sent(330, 720), damage: 4, interval: 0.1, spread: 12, pierce: 8, size: 13, grow: 110, knockback: 190, swats: true, element: ELEMENT.FROST, elementPower: 0.3 }, body({ health: 0.18, guard: 0.06 })),
+    { ...sent(330, 720), damage: 4.7, interval: 0.1, spread: 12, pierce: 8, size: 13, grow: 110, knockback: 190, swats: true, element: ELEMENT.FROST, elementPower: 0.3 }, body({ health: 0.18, guard: 0.06 })),
 
   // ------------------------------------------------------------------ Warden primaries
   primary('javelin', CLASS.WARDEN, 'javelin', 'Javelin', 'One heavy throw through a whole line',
@@ -217,24 +217,24 @@ export const BASES = deepFreeze([
     { damage: 4, interval: 0.62, count: 6, spread: 44, speed: 900, life: 0.45, size: 7, knockback: 60, barbs: 1 }, body({ health: 0.05, speed: 0.05 })),
   primary('harpoon', CLASS.WARDEN, 'harpoon', 'Harpoon', 'Drags them in and holds them there',
     'Made for whales. It is adapting.',
-    { damage: 18, interval: 0.5, speed: 1000, life: 0.75, pierce: 1, size: 7, pull: 1000, pin: 0.9 }, body({ guard: 0.06 })),
+    { damage: 22, interval: 0.5, speed: 1000, life: 0.75, pierce: 1, size: 7, pull: 1000, pin: 0.9 }, body({ guard: 0.06 })),
   primary('boathook', CLASS.WARDEN, 'harpoon', 'Boat Hook', 'Long melee that hauls a group in',
     'Nobody has mentioned a boat.',
-    { ...swung(195, 14, 50), damage: 20, interval: 0.5, pierce: 3, pull: 900 }, body({ health: 0.08, guard: 0.08 })),
+    { ...swung(195, 14, 50), damage: 25, interval: 0.5, pierce: 3, pull: 900 }, body({ health: 0.08, guard: 0.08 })),
   // Two more things to stand behind.
   primary('dustbinlid', CLASS.WARDEN, 'door', 'Dustbin Lid', 'Bounces from one to the next, and comes home',
     'It always comes back. So does the smell.',
-    { ...sent(520, 950), damage: 34, interval: 0.12, hops: 3, homeward: true, out: 1, size: 13, knockback: 160 }, body({ guard: 0.07, speed: 0.04 })),
+    { ...sent(520, 950), damage: 34, interval: 0.8, hops: 3, homeward: true, out: 1, size: 13, knockback: 160 }, body({ guard: 0.07, speed: 0.04 })),
   primary('barndoor', CLASS.WARDEN, 'door', 'Barn Door', 'Hide behind it, let them hit it, then let go',
     'People say you could not hit one. People have been hitting this one all week.',
-    { ...swung(150, 26, 140), mode: 'charge', damage: 21, interval: 0.35, pierce: 9, knockback: 640, pin: 0.6, chargeTime: 1.1, chargeMult: 5.5, braces: 0.75 }, body({ health: 0.22, guard: 0.08, speed: -0.1 })),
+    { ...swung(180, 26, 140), mode: 'charge', damage: 24, interval: 0.35, pierce: 9, knockback: 640, pin: 0.6, chargeTime: 1.1, chargeMult: 5.5, braces: 0.75 }, body({ health: 0.22, guard: 0.08, speed: -0.1 })),
   // And two to run at people with: how hard they hit is a matter of how fast she is going.
   primary('curtainpole', CLASS.WARDEN, 'charge', 'Curtain Pole', 'Run at them with it: the faster, the harder',
     'It was always going to be curtains for somebody.',
     { path: 'lance', ...sent(160, 800), size: 12, damage: 32, interval: 0.3, spread: 56, again: 0.45, pierce: 7, knockback: 300 }, body({ health: 0.05, guard: 0.05, speed: 0.14 })),
   primary('wheelbarrow', CLASS.WARDEN, 'charge', 'Wheelbarrow', 'Scoops them up and takes them with you',
     'One wheel, two handles, and no plan for the far end.',
-    { path: 'lance', ...sent(78, 400), size: 16, damage: 12, interval: 0.15, spread: 110, again: 0.15, pierce: 12, carry: true, knockback: 0 }, body({ health: 0.25, guard: 0.14, speed: 0.04 })),
+    { path: 'lance', ...sent(120, 400), size: 16, damage: 13, interval: 0.15, spread: 110, again: 0.15, pierce: 12, carry: true, knockback: 0 }, body({ health: 0.25, guard: 0.14, speed: 0.04 })),
 
   // ------------------------------------------------------------------ heavies: siege gear anyone can carry
   siege('firepot', 'Firepot',

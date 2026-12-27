@@ -273,6 +273,9 @@ test('items: descriptions are plain, complete and in the item\'s own words', () 
   assert.ok(describeItem(keen).lines.includes('+10% primary damage'), describeItem(keen).lines.join(' | '));
   const fiery = { ...shortbow, rarity: 1, affixes: [{ id: 'fire', value: 1.1 }] };
   assert.ok(describeItem(fiery).lines.some((line) => /fire/i.test(line)));
+  const lines = (base) => describeItem(generateItem({ ilvl: 1, classId: 'warden', rng: createRng(3), base, rarity: 0 })).lines;
+  assert.ok(lines('coathanger').includes('Throw it again as soon as it is back'), lines('coathanger').join(' | '));
+  assert.ok(lines('dustbinlid').includes('Throw it again once it is back, 1.3 times a second at most'), lines('dustbinlid').join(' | '));
   const potent = { ...shortbow, base: 'magpiering', slot: 'trinket', classId: null, rarity: 1, affixes: [{ id: 'elementPower', value: 0.2 }] };
   assert.ok(describeItem(potent).lines.includes('+20% element power'), describeItem(potent).lines.join(' | '));
 });
