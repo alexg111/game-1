@@ -8,11 +8,12 @@ import { createRng, hash32 } from '../shared/rng.js';
 import { bigHealthScale, enemyDamageScale, enemyHealthScale } from '../shared/scaling.js';
 import { floorsOf, isTower } from '../shared/view.js';
 import { TUNING } from '../data/tuning.js';
-import { FACTIONS, SPAWNER, isHidden, kindsOf } from '../data/enemies.js';
+import { FACTIONS, SPAWNER, isBoss, isHidden, kindsOf } from '../data/enemies.js';
 import { tierOf } from '../data/tiers.js';
 import { createLevel } from './level.js';
 import { createRollingList, createRollingReader } from './rolling.js';
 import { setState, stepEnemy } from './enemy-ai.js';
+import { dazeFor, healthAfter, isSafe, wearParts } from './boss.js';
 import { createDirector, guardOf, stepDirector } from './director.js';
 import { createZoneStates, stepLocks, writeObjective } from './locks.js';
 import { addBarb, addBlightStack, addChill, applyStatus, elementalDamage, freshStatuses, spreadFire, toughnessOf } from './statuses.js';
@@ -41,7 +42,7 @@ const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']
  * @property {{lock:string, timeLeft:number|null, target:string|null, targetHp:number|null}} objective  the active zone's lock; targetHp stays null until the champion has appeared
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
  * @property {Object[]} spawners {id, x, y, zone, hp, max, stage, dead}
- * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, elite2, atk, burn, frost, shock, blight, barbs, shield, scale, champion, aim, cheered, bag, wound, spent}; spent: it has been paid for once, and will not be again
+ * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, elite2, atk, burn, frost, shock, blight, barbs, shield, scale, champion, aim, cheered, bag, wound, spent, safe, broken}; spent: it has been paid for once, and will not be again. safe: a boss between two phases (boss.js). broken: which of its parts are, as bits
  * @property {import('../shared/contracts.js').DeathInfo[]} deaths  rolling list
  * @property {Object[]} shots       rolling list: {seq, id, kind, x, y, vx, vy, damage, life, size, ownerId, turns}; turns: how often it comes back from the wall, never when left out
  * @property {Object[]} explosions  rolling list: {seq, x, y, r, damage, kind, element}
@@ -77,7 +78,7 @@ function spawn(H, type, x, y, opts = {}) {
     phase: rng.range(0, 6.28),
     cd: rng.range(0.2, 0.6), jumpCd: 0,
     timer: type === ENEMY.SHOOTER ? rng.range(0.5, 1.4) : def.flies ? rng.range(1, 2.2) : 0,
-    slow: 1, haste: 1, wind: 1, wound: 0, about: 0, cheerT: 0, cheerBy: 1, bag: 0, stunT: 0, pinAt: 0, knockT: 0, shield: false, scale: 1, trailT: 0,
+    slow: 1, haste: 1, wind: 1, wound: 0, about: 0, cheerT: 0, cheerBy: 1, bag: 0, stunT: 0, pinAt: 0, dazeAt: 0, pressAt: 0, opened: 0, safeTill: 0, broken: 0, worn: [0, 0, 0], knockT: 0, shield: false, scale: 1, trailT: 0,
     ...freshStatuses(),
     sx: 0, sy: 0, ex: 0, ty: 0, aim: null,
     spawnerId: opts.spawnerId || 0, zone: opts.zone === undefined ? -1 : opts.zone, wave: false, champion: false, guard: null,
@@ -96,7 +97,7 @@ function spawn(H, type, x, y, opts = {}) {
   if (!mod && type === ENEMY.RUSHER && H.faction.shields && ROLLS_ELITE.has(e.from)) e.shield = rng.next() < H.faction.shields;
   e.net = {
     id: e.id, type, x, y, vx: 0, facing: -1, hp: e.hp, max: e.maxHp, state, stateT: 0, elite: e.elite, elite2: e.elite2, atk: 0,
-    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: e.shield, scale: 1, champion: false, aim: null, cheered: false, bag: 0, wound: 0, spent: false,
+    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: e.shield, scale: 1, champion: false, aim: null, cheered: false, bag: 0, wound: 0, spent: false, safe: false, broken: 0,
   };
   H.enemies.push(e);
   H.byId.set(e.id, e);
@@ -176,7 +177,7 @@ function killEnemy(H, e, killerId, cause, element = null, power = 0) {
 function hurtEnemy(H, e, damage, by, cause, raw = false, element = null, power = 0) {
   if (e.dead || e.dying) return;
   const dealt = raw ? damage : damage * (1 - toughnessOf(e));
-  e.hp -= dealt;
+  e.hp = isBoss(e) ? healthAfter(H, e, dealt) : e.hp - dealt;
   if (e.hp > DEAD_EPS) return;
   if (e.type === ENEMY.BURSTER && !e.exploded) {
     e.hp = 0;
@@ -264,6 +265,10 @@ function applyReport(H, report, heroId) {
     e.shield = false;
   }
 
+  const boss = isBoss(e);
+  if (boss && isSafe(H, e)) return;
+  const daze = (time) => { e.stunT = Math.max(e.stunT, boss ? dazeFor(H, e, time) : time); };
+
   let dealt = elementalDamage(H, e, report.damage, element, power);
   if (element === ELEMENT.BLIGHT && power > 0) addBlightStack(e, heroId, report.last);
   const tough = toughnessOf(e);
@@ -273,16 +278,18 @@ function applyReport(H, report, heroId) {
     e.knockT = 0.25;
     if (Math.abs(report.knockX) >= 200 && (e.state === 'windup' || e.state === 'dig')) setState(e, 'move'); // a shove breaks a wind-up, and spoils a hole
   }
-  if (report.stun > 0) e.stunT = Math.max(e.stunT, report.stun);
+  if (report.stun > 0) daze(report.stun);
   if (report.pin > 0 && !tough && H.t >= e.pinAt) {
     e.pinAt = H.t + report.pin + T.pin.rest;
-    e.stunT = Math.max(e.stunT, report.pin);
+    daze(report.pin);
   }
   if (report.chill > 0) addChill(e, report.chill, report.last);
   if (report.barbs > 0) addBarb(e, report.barbs, heroId);
   if (report.mud > 0) e.mudT = Math.max(e.mudT, report.mud);
   if (element && power > 0) applyStatus(H, e, element, power, dealt, heroId, report.last);
+  const before = e.hp;
   hurtEnemy(H, e, dealt, heroId, DEATH_CAUSE[cause] || 'other', true, element, power);
+  if (report.parts) wearParts(H, e, report.parts, before - e.hp);
 }
 
 function readHeroes(H) {
@@ -415,6 +422,8 @@ function publish(H) {
     n.bag = Math.min(1, e.bag / (e.def.bag || 1));
     n.wound = e.wound;
     n.spent = !e.rewarded;
+    n.safe = isBoss(e) && isSafe(H, e);
+    n.broken = e.broken;
     n.aim = e.aim; // a shooter's line of fire while it winds up and shoots, else null
     list.push(n);
   }

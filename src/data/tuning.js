@@ -91,6 +91,7 @@ export const TUNING = Object.freeze({
   mud: Object.freeze({ lies: 4, every: 100, radius: 60, slow: 0.5 }), // what a slide in the wrong boots leaves: for how long, a patch every so many px, how far each reaches, and what is left of the speed of whoever walks into it
   decoy: Object.freeze({ draw: 320 }), // enemies this near the leavesCard power's card go for it
   pin: Object.freeze({ rest: 2 }), // an enemy cannot be pinned again for this long
+  boss: Object.freeze({ dazed: 2, again: 5 }), // what a dazed boss takes is multiplied by this; and a hero can daze one for one part in so many of the time
   chargeWiden: 0.6, // how much wider a full charge makes a blast or a cloud
   // near: whoever is this close is struck wherever the swing is aimed. extra: each projectile more than one makes a blow this much
   // harder, and a shot too (game/stats.js), which shares it out among them. back: what a swing that comes back is worth, `backAfter` seconds later. chopArc: how wide a thrown weapon chops, degrees

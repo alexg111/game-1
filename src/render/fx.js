@@ -20,6 +20,8 @@ import { DEBRIS, NUMBER, POP, PUFF, burnOf, createParticles } from './particles.
 import { warmPickups } from './pickups.js';
 import { clamp, list, num } from './util.js';
 
+/** What comes off a boss with each of his parts, and how many of it. */
+const PART_BITS = { pendulum: [['shard', 7], ['bob', 1], ['cog', 2]], weights: [['ingot', 2], ['nut', 5], ['coil', 1]], key: [['bigkey', 1], ['cog', 4], ['coil', 2]] };
 const MAX_SHAKE = 13; // px at full trauma
 const CONE_HALF = (num(TUNING.heavy && TUNING.heavy.coneHalfAngle, 35) * Math.PI) / 180; // how wide a horn blows
 
@@ -488,7 +490,7 @@ export function createFx() {
           emit('dust', x + jitter() * 8, y, jitter() * 60, -20, 0.3, 0.55, PUFF);
           spray(elementColor(ev.element) ? 'sparkWhite' : faction === 'clockwork' ? 'spark' : crumb, x, y, 2, 230, 0.34, 0.9, DEBRIS, 500, 0.4, 20);
         }
-        if (value > 0) { if (pours(view, ev.hero)) tally(value, x, y - 14); else number(NUMBER.HIT, `${Math.round(value)}!`, x, y - 14); }
+        if (value > 0) { if (pours(view, ev.hero)) tally(value, x, y - 14); else if (ev.dazed) number(NUMBER.CRIT, `${Math.round(value)}!!`, x, y - 14); else number(NUMBER.HIT, `${Math.round(value)}!`, x, y - 14); } // (dazed: a boss, taking twice as much)
         break;
       case FX.CRIT:
         emit('crit', x, y, 0, 0, 0.24, 1, POP);
@@ -737,6 +739,13 @@ export function createFx() {
           for (const d of [-1, 1]) emit('dust', x, y, d * 150, 20, 0.3, 0.7, PUFF);
           shake(0.08);
         } else emit('earth', x, y - 3, 0, 10, 0.3, 0.65, PUFF);
+        break;
+      case FX.PART: // the thing itself goes, and what held it on
+        emit('crit', x, y, 0, 0, 0.3, 1.5, POP);
+        ring(x, y, 12, 90, 0.34, '#ffe2a0', 9);
+        spray('spark', x, y, some(10), 420, 0.4, 1.2, DEBRIS, 500, 0.4);
+        for (const [name, n] of PART_BITS[ev.kind] || []) spray(name, x, y, n, 330, 1, 1.3, DEBRIS, 900, 0.8, 12);
+        shake(0.35);
         break;
       case FX.MACHINE:
         if (ev.kind === 'press') {

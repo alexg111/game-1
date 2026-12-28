@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { ENEMY } from '../src/shared/contracts.js';
 import { FACTIONS } from '../src/data/enemies.js';
 import { ARTS, ENEMY_ART } from '../src/render/enemy-art.js';
-import { frameOf } from '../src/render/enemies.js';
+import { artOf, frameOf } from '../src/render/enemies.js';
 
 const STATES = readFileSync(new URL('../src/shared/contracts.js', import.meta.url), 'utf8').match(/@property \{('spawn'[^}]*)\} state/)[1].split('|').map((s) => s.slice(1, -1));
 const ROOF = ['cling', 'hang']; // along the roof goes the mob, and nobody else but the Pit Boss
@@ -29,4 +29,12 @@ test('enemies: every kind of every faction has a picture for every state', () =>
     }
   }
   assert.ok(looked > 50000);
+});
+
+test('enemies: a boss with parts has a picture without each of them, and without any two', () => {
+  const looks = ARTS.clockwork[ENEMY.ESCAPEMENT];
+  const seen = [0, 1, 2, 3, 4, 5, 6].map((broken) => artOf(ARTS.clockwork, { type: ENEMY.ESCAPEMENT, broken }, 3));
+  assert.deepEqual(seen, [...looks], 'a different one each time');
+  assert.equal(new Set(seen).size, 7);
+  assert.equal(artOf(ARTS.clockwork, { type: ENEMY.ESCAPEMENT }, 3), looks[0], 'and whole, if nobody says');
 });

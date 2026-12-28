@@ -3,6 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ENEMY, FX } from '../src/shared/contracts.js';
 import { ENEMIES } from '../src/data/enemies.js';
+import { MISSIONS } from '../src/data/missions/index.js';
+import { TUNING } from '../src/data/tuning.js';
+import { blastAt } from '../src/sim/hero-damage.js';
+import { createHordeSide } from '../src/sim/horde-side.js';
+import { addPool } from '../src/sim/pools.js';
 import { createRig, flatMission } from '../src/sim/testkit.js';
 import { testHeroStats } from '../src/sim/session.js';
 
@@ -233,6 +238,7 @@ test('escapement: a shove does not move it, frost slows it without stopping it, 
   rig.run(def.strikeAt + 0.1, rig.stand());
   assert.ok(rig.marks().length > 0);
   const n = rig.bangs().length;
+  rig.H.zones[0].phase = b.opened = 2;
   rig.horde.hurt(b.id, b.maxHp * 2, { by: 'h1' });
   rig.run(2);
   assert.equal(rig.bangs().length, n);
@@ -255,4 +261,185 @@ test('escapement: out of the hero\'s sight it does nothing but come closer, in a
     assert.equal(rig.bangs().length, n, rig.states.join(' '));
     assert.ok(b.x < 1400, `it comes: ${b.x}`);
   }
+});
+
+// ---- its parts
+
+const PART = Object.fromEntries(def.breakable.map((p) => [p.id, p]));
+const shareOf = (rig) => rig.boss().hp / rig.boss().maxHp;
+/** Break these of its parts, and wait until it has come to. */
+const without = (rig, ...ids) => {
+  for (const id of ids) {
+    rig.until('move');
+    rig.H.reportFrom('h1', { enemyId: rig.boss().id, damage: rig.boss().maxHp * 0.2, parts: PART[id].bit });
+    assert.ok(rig.boss().broken & PART[id].bit, `${id} is broken`);
+    rig.run(def.partDaze + 0.1, rig.stand());
+  }
+};
+/** On to phase `n`, past its opening. */
+const reach = (rig, n) => { for (let i = rig.H.zones[0].phase; i < n; i++) { rig.wear(0); rig.run(5, rig.stand()); } assert.equal(rig.H.zones[0].phase, n); };
+/** Everything it does in `seconds`, up close by turns. */
+const watch = (rig, seconds) => { rig.until('move'); rig.states.length = 0; rig.run(seconds, () => rig.stand(Math.floor(rig.ticks / 240) % 2 ? -100 : -300)()); return rig.states; };
+
+test('escapement: a shot lands on the part at the height it strikes, and counts for the boss as well', () => {
+  for (const { bit, high } of def.breakable) {
+    const rig = meet();
+    rig.until('move');
+    const b = rig.boss();
+    const got = [];
+    for (let i = 0; i < 90 && got.length === 0; i++) {
+      b.x = 800;
+      b.stunT = 0;
+      rig.place(560);
+      rig.step(() => rig.aim({ fire: true }, b.x - rig.h.x, 34 - high));
+      got.push(...rig.ctx.reports.list.filter((r) => r.enemyId === b.id));
+    }
+    assert.equal(got[0].parts, bit, `at ${high}`);
+    rig.step(null, 3);
+    assert.ok(b.hp < b.maxHp && b.worn[def.breakable.findIndex((p) => p.bit === bit)] === b.maxHp - b.hp);
+  }
+});
+
+test('escapement: a blast takes in every part in its circle, and counts once for the boss', () => {
+  const rig = meet();
+  rig.until('move');
+  const b = rig.boss();
+  const { hp } = b;
+  const at = (up, r) => { rig.step(null, 2); const n = rig.ctx.reports.seq; blastAt(rig.ctx, b.x - 50, b.y - up, r, 10, {}); return rig.ctx.reports.list.filter((x) => x.seq > n && x.enemyId === b.id).map((x) => x.parts); };
+  assert.deepEqual(at(PART.weights.high, 90), [7], 'one report, for all three');
+  assert.deepEqual(at(PART.key.high + 20, 40), [PART.key.bit]);
+  assert.deepEqual(at(0, 12), [0], 'its feet are no part of it');
+  rig.step(null, 3);
+  assert.ok(Math.abs(hp - b.hp - 3 * 10 * (1 - def.toughness)) < 1e-6);
+  assert.ok(b.worn.every((w) => w > 0));
+});
+
+test('escapement: fire on the floor, burning and thorns are for the boss, and for no part of it', () => {
+  const rig = meet();
+  rig.until('move');
+  const b = rig.boss();
+  addPool(rig.ctx, b.x, GROUND, { radius: 80, duration: 2, dps: 50 }, 'fire', 1);
+  rig.run(1.5, rig.stand());
+  assert.ok(b.hp < b.maxHp);
+  assert.deepEqual(b.worn, [0, 0, 0]);
+});
+
+test('escapement: a part breaks when it has had its share, which dazes it for a moment, and every hero is told once', () => {
+  const rig = meet();
+  rig.until('move');
+  const b = rig.boss();
+  const hit = (share, parts) => rig.H.reportFrom('h1', { enemyId: b.id, damage: (b.maxHp * share) / (1 - def.toughness), parts });
+  hit(def.partHealth * 0.9, PART.key.bit);
+  assert.equal(b.broken, 0);
+  hit(def.partHealth * 0.2, PART.key.bit);
+  assert.equal(b.broken, PART.key.bit);
+  assert.ok(Math.abs(shareOf(rig) - 1 + def.partHealth * 1.1) < 1e-9, 'the boss has had as much');
+  rig.step(rig.stand(), 3);
+  assert.equal(b.state, 'stun');
+  assert.equal(rig.view.enemies.find((e) => e.id === b.id).broken, PART.key.bit);
+  rig.run(def.partDaze, rig.stand());
+  assert.notEqual(b.state, 'stun');
+  assert.deepEqual(rig.fx(FX.PART).map((e) => e.kind), ['key']);
+});
+
+test('escapement: two of its parts can be broken, and the third is there to the end', () => {
+  for (const { id, bit } of def.breakable) {
+    const rig = meet();
+    without(rig, ...def.breakable.map((p) => p.id).filter((p) => p !== id));
+    for (let i = 0; i < 4; i++) { rig.H.reportFrom('h1', { enemyId: rig.boss().id, damage: rig.boss().maxHp * 0.2, parts: 7 }); rig.run(3, rig.stand()); }
+    assert.equal(rig.boss().broken, 7 - bit);
+  }
+});
+
+test('escapement: what a part did goes with it for good, and what it would have learned later it does already', () => {
+  const does = (gone, phase) => { const rig = meet(); without(rig, gone); reach(rig, phase); return new Set(watch(rig, 40)); };
+  const never = (gone, states) => { for (const phase of [0, 1, 2]) { const did = does(gone, phase); for (const s of states) assert.ok(!did.has(s), `without its ${gone} in phase ${phase}: ${[...did]}`); } };
+  never('pendulum', ['windup', 'attack', 'reach', 'swing']);
+  never('weights', ['strike']);
+  never('key', ['chime']);
+  assert.ok(does('weights', 0).has('swing'));
+  assert.ok(does('pendulum', 1).has('chime'));
+  const rig = meet();
+  without(rig, 'key');
+  rig.wear(0.5);
+  rig.states.length = 0;
+  rig.run(1, rig.stand());
+  assert.ok(rig.states.includes('chime'), 'but it still chimes at the start of a phase');
+});
+
+test('escapement: two presses stand over its floor, in the gaps between the ledges, with room to stand either side of them', () => {
+  const mission = MISSIONS['foundry-5'];
+  const { floor } = mission.zones.find((z) => z.lock.enemy === 'escapement');
+  const over = mission.presses.filter((p) => p.y === floor);
+  const half = TUNING.press.w / 2;
+  assert.equal(over.length, 2);
+  for (const p of over) {
+    const ledges = mission.platforms.filter((q) => q.y === floor - 120);
+    assert.ok(ledges.some((q) => q.x + q.w <= p.x - half) && ledges.some((q) => q.x >= p.x + half) && ledges.every((q) => q.x + q.w <= p.x - half || q.x >= p.x + half), `the press at ${p.x}`);
+  }
+});
+
+test('escapement: every part that goes makes it do the rest of it sooner', () => {
+  const rests = (...gone) => {
+    const rig = meet();
+    without(rig, ...gone);
+    const b = rig.boss();
+    let most = 0;
+    rig.run(20, () => { if (b.state === 'move') most = Math.max(most, b.cd); return rig.stand()(); });
+    return most;
+  };
+  const [none, one, two] = [rests(), rests('key'), rests('key', 'pendulum')];
+  assert.ok(Math.abs(one / none - def.sooner) < 0.03 && two < one, `${none.toFixed(2)}, ${one.toFixed(2)}, ${two.toFixed(2)}`);
+});
+
+test('escapement: left with its pendulum it sweeps and swings by turns; with its weights, two at a time; with its key, tick and tock again and again', () => {
+  const others = (id) => def.breakable.map((p) => p.id).filter((p) => p !== id);
+  const pendulum = meet();
+  without(pendulum, ...others('pendulum'));
+  const did = watch(pendulum, 30);
+  assert.ok(did.includes('swing') && did.includes('windup') && !did.includes('strike') && !did.includes('chime'), did.join(' '));
+
+  const weights = meet();
+  without(weights, ...others('weights'));
+  weights.until('strike');
+  const marked = new Map();
+  weights.until('move', 40, () => { for (const m of weights.H.marks.list) marked.set(m.id, m); return weights.stand()(); });
+  const down = [...marked.values()];
+  assert.equal(down.length, 2 * def.strikesLeft);
+  for (let i = 0; i < down.length; i += 2) assert.ok(Math.abs(down[i].x - down[i + 1].x) >= 2 * def.weightRadius + 40, 'with room for a hero between the two');
+
+  const key = meet();
+  without(key, ...others('key'));
+  watch(key, 30);
+  assert.ok(key.states.filter((s) => s === 'chime').length >= 5, key.states.join(' '));
+  key.until('move');
+  key.until('chime');
+  key.until('stun');
+  assert.ok(key.boss().stunT < def.runDown - 0.4, 'and it is wound up again sooner');
+});
+
+test('escapement: what is broken stays broken when another player takes over the horde', () => {
+  const rig = meet();
+  without(rig, 'weights');
+  const sent = JSON.parse(JSON.stringify(rig.H.pub));
+  const next = createHordeSide({ mission: rig.mission, endpoint: { publish() {}, peers: () => new Map() }, seed: 1, from: sent, by: 'h2' });
+  next.step(1 / 60);
+  assert.equal(next.debug.enemies.find((e) => e.type === ENEMY.ESCAPEMENT).broken, PART.weights.bit);
+});
+
+test('escapement: a press that comes down on it dazes it, but not every time, and it walks under one all the same', () => {
+  const rig = meet({ over: { presses: [{ x: 800, y: GROUND, every: 3.2, at: 2 }] } });
+  const b = rig.boss();
+  rig.until('move');
+  const from = rig.H.t;
+  let last = 0;
+  const at = [];
+  rig.run(30, () => { b.x = 800; if (b.stunT > last + 0.5) at.push(rig.H.t - from); last = b.stunT; if (b.state !== 'stun') { b.state = 'move'; b.cd = 1; } rig.place(500); return null; });
+  assert.ok(at.length >= 3 && at.length <= 4, `${at.map((t) => t.toFixed(1))}`);
+  for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= def.pressed.again);
+  const led = meet({ over: { presses: [{ x: 800, y: GROUND, every: 3.2, at: 2 }] } });
+  led.boss().x = 500;
+  let under = false;
+  led.run(20, () => { led.note(); led.place(950); under ||= Math.abs(led.boss().x - 800) < 40; return null; });
+  assert.ok(under);
 });

@@ -10,6 +10,8 @@ import { createRollingReader } from './rolling.js';
 /** What an enemy goes on doing. Anything else it was in the middle of is over: half of it would be missing here. */
 const GOES_ON = new Set(['spawn', 'fuse', 'cling']);
 
+const ROUNDED = 0.1; // health loses the digits after that on the link (link/pack.js), and a boss stops at the very point where its next phase begins
+
 /** The grave an enemy stands guard at, as far as anybody can tell: the one it is standing about beside. */
 const graveOf = (H, { x, y }) => H.spawners.find((s) => !s.dead && !s.bell && Math.abs(s.x - x) <= SPAWNER.garrisonSpread && Math.abs(s.y - y) < 60);
 
@@ -19,7 +21,7 @@ function bringBack(H, wire, zone) {
   const goesOn = !wire.champion && (GOES_ON.has(wire.state) || type === ENEMY.TROLLEY); // (and which way a trolley is going is all there is to one)
   H.nextId = wire.id; // the same one, as far as any hero is concerned
   const e = H.spawn(type, wire.x, wire.y, { from: 'handover', count: false, rewarded: !wire.spent, pile: !wire.spent, zone, hp: wire.hp, healthMult: 1, elite: wire.elite, elite2: wire.elite2, state: goesOn ? wire.state : wire.state === 'hang' && !wire.champion ? 'cling' : 'move' });
-  Object.assign(e, { hp: wire.hp, maxHp: wire.max, vx: wire.vx, facing: wire.facing, atk: wire.atk, shield: wire.shield, scale, w: def.w * scale, h: def.h * scale });
+  Object.assign(e, { hp: wire.hp, maxHp: wire.max, vx: wire.vx, facing: wire.facing, atk: wire.atk, shield: wire.shield, broken: wire.broken, scale, w: def.w * scale, h: def.h * scale });
   if (goesOn || type === ENEMY.PILE) e.stateT = wire.stateT;
   if (type === ENEMY.BURSTER && wire.hp <= 0) e.dying = true;
   if (type === ENEMY.THIEF) e.bag = Math.round(wire.bag * def.bag);
@@ -46,7 +48,7 @@ function bringBack(H, wire, zone) {
 /** How far into its phases an encounter had got: by its clock or its champion's health, and by which of its graves are open. */
 function phaseOf(z, zone, state) {
   const { lock, phases, champion } = z;
-  const reached = ({ from, below }) => (lock.type === 'holdout' ? lock.seconds - z.timeLeft >= from : champion !== null && champion.hp <= champion.maxHp * below);
+  const reached = ({ from, below }) => (lock.type === 'holdout' ? lock.seconds - z.timeLeft >= from : champion !== null && champion.hp <= champion.maxHp * below + ROUNDED);
   const isOpen = (at) => state.spawners.some((s) => s.x === at.x && s.y === at.y);
   let n = 0;
   while (phases[n + 1] && reached(phases[n + 1]) && zone.spawners.filter((at) => at.phase === n + 1).every(isOpen)) n += 1;

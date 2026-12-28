@@ -8,6 +8,7 @@
 // Like every enemy he knows heroes only as the link reports them.
 
 import { ENEMY } from '../shared/contracts.js';
+import { isDue, openPhase } from './boss.js';
 import { onScreen, setState, walk } from './enemy-ai.js';
 
 const REPERTOIRE = [['throw'], ['throw', 'under'], ['throw', 'under', 'ring']]; // by phase; the spade is always to hand
@@ -41,14 +42,14 @@ export function sexton(H, e, target) {
   const { def } = e;
   const zone = H.zones[e.zone];
   const phase = Math.min(zone ? zone.phase : 0, REPERTOIRE.length - 1);
-  if (e.last === undefined) { e.phase = 0; e.last = null; e.done = false; }
+  if (e.last === undefined) { e.last = null; e.done = false; }
   const begin = (state) => { setState(e, state); e.last = state; e.done = false; };
   const rest = () => { setState(e, 'move'); e.cd = def.rest[phase]; };
   /** Once, `at` seconds into the state. */
   const once = (at, act) => { if (!e.done && e.stateT >= at) { e.done = true; if (onScreen(H, e, target)) act(H, e, target); } };
   const seen = onScreen(H, e, target); // out of sight he only comes closer, over the boards or under them
-  if (phase > e.phase && seen && e.state !== 'under' && e.state !== 'fuse') {
-    e.phase = phase;
+  if (isDue(H, e) && seen && e.state !== 'under' && e.state !== 'fuse') {
+    openPhase(H, e);
     begin('ring');
   }
   const dx = target.x - e.x;

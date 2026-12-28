@@ -101,7 +101,7 @@ test('pit boss: at two thirds and one third of his health he whistles, tunnels o
   assert.equal(rig.boss().state, 'whistle');
   rig.run(18, rig.stand(-330));
   assert.ok(rig.states.includes('leap') && rig.states.includes('cling') && rig.states.includes('hang') && rig.states.includes('drop'), `now he goes up: ${rig.states.join(' ')}`);
-  rig.horde.hurt(b.id, b.maxHp * 0.33);
+  rig.horde.hurt(b.id, b.maxHp * 0.34);
   rig.run(0.5, rig.stand());
   assert.equal(rig.view.spawners.length, 3);
   const before = rig.states.filter((s) => s === 'whistle').length;

@@ -114,6 +114,8 @@ test('bellfounder: from two thirds he hangs small bells that ring for more of th
 
 test('bellfounder: when he goes, so does everything he hung', () => {
   const rig = meet();
+  rig.wear(0.6);
+  rig.run(2, rig.stand());
   rig.wear(0.2);
   rig.until('muster', 60);
   rig.run(def.musterTime + 0.2, rig.stand());
@@ -126,7 +128,7 @@ test('bellfounder: when he goes, so does everything he hung', () => {
 test('bellfounder: every other realm\'s boss has a phase to open tents in, and so has he', () => {
   const rig = meet();
   rig.wear(0.6);
-  rig.run(0.2, rig.stand());
+  rig.run(2, rig.stand());
   assert.equal(rig.H.spawners.length, 2);
   rig.wear(0.3);
   rig.run(0.2, rig.stand());

@@ -47,6 +47,7 @@ function assertCarriesOn({ before, after, events }, what) {
     near(e.max, was.max, 0.06, `${what}: full health`);
     near(e.x, was.x, Math.max(14, Math.abs(was.vx) / 40), `${what}: ${was.type} in state ${was.state} has not jumped`);
     assert.ok(e.hp <= was.hp + 0.06, `${what}: nobody got better`);
+    assert.equal(e.broken & was.broken, was.broken, `${what}: nothing that was broken is whole`);
   }
   // the last grave of a zone may fall in this very tick: then its gate is open and the next zone's turn has come
   const cleared = after.zone === before.zone + 1 && after.spawners.filter((s) => s.zone === before.zone).every((s) => s.dead);
@@ -194,6 +195,24 @@ test('handover: a host who leaves while somebody is down does not lose the missi
   assert.equal(up.side.result(), null);
   crew.run(3.5, (c) => (c === up ? makeInput({ interact: true, aimX: 9999 }) : null));
   assert.equal(fallen.ctx.hero.down, false, 'who can still be got up');
+});
+
+test('handover: the host leaves in the middle of the Escapement, over a slow line that drops things, and what was broken off it stays off', () => {
+  const tower = MISSIONS['foundry-5'];
+  const mission = { ...tower, platforms: tower.platforms.filter((p) => p.y <= tower.zones[3].floor), groundY: tower.zones[3].floor, zones: [{ ...tower.zones[3], spawners: [], lock: { type: 'holdout', seconds: 1 }, phases: undefined }, tower.zones[4]] };
+  const crew = createCrew({ mission, wire: { delayMs: 150, loss: 0.05 }, heroes: ['fletcher', 'reaver', 'warden'].map((classId, i) => ({ id: `h${i + 1}`, stats: finished(classId, tower.level + 1, 2) })), seed: 3 });
+  const boss = () => crew.client('h2').view.enemies.find((e) => e.type === ENEMY.ESCAPEMENT);
+  for (let s = 0; s < 240 && !(boss() && boss().broken); s++) crew.run(0.5, bots);
+  const { broken, hp } = boss();
+  assert.ok(broken > 0, 'something came off it');
+  crew.leave('h1', 'h2');
+  crew.run(1, bots);
+  assert.equal(boss().broken & broken, broken, 'with somebody else in charge');
+  assert.ok(boss().hp <= hp);
+  let seen = 0;
+  for (let s = 0; s < 480 && crew.horde.debug.state === MISSION_STATE.PLAYING; s++) { crew.run(0.5, bots); if (boss()) { assert.equal(boss().broken & broken, broken); seen |= boss().broken; } }
+  assert.equal(crew.horde.debug.state, MISSION_STATE.COMPLETE, 'and it is finished');
+  assert.ok(seen !== 7, 'the last of them stays');
 });
 
 test('handover: whoever has been paid for is not paid for again', () => {

@@ -78,6 +78,12 @@ const BOSS_LINES = table({
   escapement: [['It strikes the hour.', 'Two forges open. More staff have been sent for.'], ['It strikes thirteen.', 'Two more forges, and it has stopped being polite.']],
   bellfounder: [['He hangs a few small ones.', 'Hit them, or they will go on ringing. Two tents open as well.'], ['He hangs some more.', 'Two more tents, and he is pouring with both hands.']],
 });
+/** What is said as each of a boss's parts goes: what it can no longer do, and that this has a price. */
+const PART_LINES = table({
+  pendulum: ['It has lost its swing.', 'Everything else it does, it now does sooner.'],
+  weights: ['That is a weight off.', 'Two, in fact. It was keeping those for visitors, and is in more of a hurry without.'],
+  key: ['Nobody can wind it up any more.', 'It was wound up already, and is not going to slow down on your account.'],
+});
 /** What held the gate that has just opened. The objective may already be the next encounter's, so the gate's place says which it was. */
 function lockOf(ev, view) {
   const won = view.mission && list(view.mission.zones)[ev.zone];
@@ -143,6 +149,7 @@ function clock(seconds) {
 const PILL = textStyle(`800 14px ${HEAD}`, INK);
 const PILL_HOT = textStyle(`800 14px ${HEAD}`, CREAM);
 const SUB = `800 18px ${BODY}`;
+const STEEL = '#9fb4c4';
 const TILT = -0.035; // how a banner hangs
 
 // ---- the pieces, baked on first use ----------------------------------------------------------------------------
@@ -250,6 +257,7 @@ export function createHud() {
       if (!zone || zone.floor === undefined) show('gate', GATE_LINES[how] || GATE_LINES.graves);
       else if (lock !== 'bell') show('gate', HATCH_LINES[zone.hatch === undefined ? zone.lock.enemy : how]);
     }
+    else if (ev.type === FX.PART) { if (PART_LINES[ev.kind]) show('part', PART_LINES[ev.kind]); }
     else if (ev.type === FX.SHRINE) { if (SHRINE_LINES[ev.kind]) show('shrine', SHRINE_LINES[ev.kind]); }
     else if (ev.type === FX.CHEER) first('cheer', CHEER_LINES[view.mission && view.mission.faction]);
     else if (ev.type === FX.SNATCH) first('thief', FIRSTS.thief);
@@ -494,7 +502,13 @@ export function createHud() {
       phase = begun;
     }
     if (champion) { // a wide health bar for the one that matters
-      liveBar(g, MID - 210, 62, 420, 17, clamp01(num(o.targetHp)));
+      const boss = list(view.enemies).find((e) => e && e.champion === true && e.safe === true); // between two of his phases: steel, and nothing takes any of it off
+      liveBar(g, MID - 210, 62, 420, 17, clamp01(num(o.targetHp)), 0, boss ? STEEL : BLOOD);
+      if (remarks && storey && storey.phases) { // where a blow stops, and what he does next begins
+        g.world();
+        ctx.fillStyle = rgba(CREAM, 0.85);
+        for (const { below } of storey.phases) if (below < 1) ctx.fillRect(MID - 210 + 420 * below - 1, 64, 2, 13);
+      }
       g.blit(crownOf(g), MID - 214, 79); // his crown, at the head of it
       if (camX != null && num(o.targetHp) > 0) { // out of sight: say which way it is
         for (const e of list(view.enemies)) {

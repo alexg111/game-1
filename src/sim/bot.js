@@ -8,7 +8,7 @@
 import { ENEMY, MISSION_STATE, PICKUP } from '../shared/contracts.js';
 import { upClose, weaponReach } from '../shared/math.js';
 import { hash32 } from '../shared/rng.js';
-import { SPAWNER, bodyHeight, isHidden, kindsOf } from '../data/enemies.js';
+import { SPAWNER, bodyHeight, isBoss, isHidden, kindsOf, partAt } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
 import { bankEntry, heightOn, segmentBoxEntry } from './level.js';
 
@@ -51,6 +51,14 @@ function outOfWay(mission, me, at, flies) {
   if (at.y > me.y - (flies ? 90 : 40)) return false;
   return flies || !((mission.ramps || []).some((r) => at.x >= r.x && at.x <= r.x + r.w && Math.abs(heightOn(r, at.x) - at.y) < 3)
     || mission.platforms.some((p) => !p.oneWay && Math.abs(p.y - at.y) < 3 && at.x >= p.x && at.x <= p.x + p.w));
+}
+
+/** Where to stand, `off` px from the press nearest to a boss at `x`, for him to have to come under it; null when this floor has none. */
+function beyondPress(view, me, floor, x, off) {
+  const [press] = view.presses.filter((p) => Math.abs(p.y - floor) < 3).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x));
+  if (!press) return null;
+  const under = Math.abs(x - press.x) < TUNING.press.w * 0.7; // he is there: whichever side the hero is on will do
+  return press.x + (Math.sign(under ? me.x - press.x : press.x - x) || 1) * off;
 }
 
 /** The ramp the hero is standing on, or null. */
@@ -160,9 +168,12 @@ function climbTo(mission, me, onGround, x, y) {
  * @param {import('../shared/contracts.js').ViewState} view
  * @param {import('../shared/contracts.js').HeroStats} [stats]  the hero's stats, if known: the bot then allows
  *   for its weapon's speed, range and drop. Without them it assumes a fast, straight-shooting bow.
+ * @param {{leave?:string, spend?:'now'|'dazed', lead?:boolean}} [plan]  what it has in mind for a boss. leave: the part that is to be left at the end.
+ *   spend: it uses its heavy weapon and its ability on him as well, as soon as it has them, or only while he is dazed. lead: it goes where he has to come
+ *   under a press to get to it. Left out, it breaks whatever is nearest to its own height, and keeps the other two for crowds.
  * @returns {import('../shared/contracts.js').HeroInput}
  */
-export function botInput(view, stats) {
+export function botInput(view, stats, plan = {}) {
   const me = view.heroes[0];
   const hud = view.hud;
   const input = {
@@ -239,7 +250,8 @@ export function botInput(view, stats) {
       if (e.type === ENEMY.MOLE && e.state === 'fuse' && Math.abs(dx) < def.blastRadius + 40 && Math.abs(e.y - me.y) < 90) runFrom(dx || 1, 2);
       continue;
     }
-    const cy = e.y - (bodyHeight(e.type, e.state) * e.scale) / 2;
+    const part = partAt(def, e.broken, e.y, me.y, plan.leave);
+    const cy = part ? e.y - part.high : e.y - (bodyHeight(e.type, e.state) * e.scale) / 2;
     const d = Math.hypot(dx, cy - eyeY);
     const adx = Math.abs(dx);
     const level = Math.abs(e.y - me.y) < 100;
@@ -255,7 +267,7 @@ export function botInput(view, stats) {
       if (dx * me.facing >= 0) frontHug++;
     }
     if (e.type === ENEMY.BURSTER && d < 200 && (e.state === 'fuse' || (d < 125 && !brawler))) runFrom(dx, 2);
-    if (brawler && !pile && d < (prey ? prey.d : CHASE) && !(e.type === ENEMY.BURSTER && e.state === 'fuse') && Math.abs(e.y - me.y) < (e.type === ENEMY.FLYER ? 260 : 130) && !shotBlocked(mission, me.x, eyeY, e.x, cy)) prey = { x: e.x, y: cy, d, flies: e.type === ENEMY.FLYER };
+    if (brawler && !pile && d < (prey ? prey.d : CHASE) && !(e.type === ENEMY.BURSTER && e.state === 'fuse') && Math.abs(e.y - me.y) < (e.type === ENEMY.FLYER ? 260 : 130) && !shotBlocked(mission, me.x, eyeY, e.x, cy)) prey = { x: e.x, y: cy, d, flies: e.type === ENEMY.FLYER, part };
     const inItsPath = onGround ? level : e.y > me.y - 20 && e.y < me.y + 280; // a hero in the air comes down in front of it
     if (e.type === ENEMY.BRUTE && inItsPath && (e.state === 'windup' || e.state === 'charge') && dx * e.facing < 0 && adx < 560) {
       if (brawler && adx < 200 && (e.state === 'charge' || e.stateT > 0.3)) through = Math.sign(dx) || 1;
@@ -291,7 +303,7 @@ export function botInput(view, stats) {
     else if (e.type === ENEMY.FLYER) score += e.state === 'move' ? 400 : 700;
     else if (e.type === ENEMY.BRUTE) score += d < 460 ? 650 : 150; // do not let brutes pile up
     else if (pile) score -= 700;
-    if (e.champion) score += 500;
+    if (e.champion) score += plan.spend === 'dazed' && isBoss({ def }) && e.state === 'stun' ? 2500 : 500;
     const over = rolls && outOfWay(mission, me, e, def.flies); // it has to be thrown at those, and does not go far
     if (over ? !inThrow(dx, cy - eyeY, shotSpeed, weapon.gravity) : d > range) score -= 3000;
     else if (shotBlocked(mission, me.x, eyeY, e.x, cy)) score -= 5000;
@@ -439,16 +451,20 @@ export function botInput(view, stats) {
     }
   }
   if (climb && prey && prey.d < 150) climb = null; // whoever is in the way first
+  const lure = plan.lead && !climb && champion && kinds[champion.type].pressed && champion.state !== 'stun' && !(prey && prey.d < 150) ? beyondPress(view, me, floor, champion.x, brawler ? 110 : 230) : null;
   if (climb) {
     wish = climb.dir;
   } else if (food) {
     wish = Math.abs(food.x - me.x) < 12 ? 0 : food.x > me.x ? 1 : -1;
   } else if (errand) {
     wish = Math.abs(errand.x - me.x) < 20 ? 0 : Math.sign(errand.x - me.x);
+  } else if (lure !== null) {
+    wish = Math.abs(lure - me.x) < 20 ? 0 : Math.sign(lure - me.x);
   } else if (prey) {
     const past = Math.abs(prey.x - me.x) < 170 && Math.abs(me.vx) > 60;
     wish = tilts ? Math.sign(past ? me.vx : prey.x - me.x) || 1 : band(prey.x, 0, range * 0.6); // with something to run at people with, it runs on past them
     if (prey.flies && Math.abs(prey.x - me.x) < 60 && prey.d > range) leap = true;
+    if (prey.part && Math.abs(prey.x - me.x) < range * 0.7 && prey.d > range * 0.9) leap = true; // up to it
   } else if ((objective.lock === 'graves' || objective.lock === 'bell') && goalSpawner) {
     wish = brawler ? band(goalSpawner.x, 0, range * (goalSpawner.y < me.y - 40 ? 0.3 : 0.7)) : rolls && objective.lock === 'bell' ? band(goalSpawner.x, 0, (0.7 * shotSpeed * shotSpeed) / weapon.gravity)
       : band(goalSpawner.x, standOff - 90, standOff + 90);
@@ -577,7 +593,15 @@ export function botInput(view, stats) {
     input.dodge = press;
   }
   if (hud.use && hud.use.ready && (hud.use.kind === 'chest' || champion || crowdLeft + crowdRight >= 3)) input.interact = press; // a blessing is not for an empty field
-  if (hud.abilityReady) {
+  const boss = plan.spend && champion && isBoss({ def: kinds[champion.type] }) ? champion : null;
+  const open = boss && !boss.safe && (plan.spend === 'now' || boss.state === 'stun') && !shotBlocked(mission, me.x, eyeY, boss.x, boss.y - 60) ? Math.abs(boss.x - me.x) : Infinity; // how far off he is, if this is the time for it
+  if (hud.abilityReady && boss && (plan.spend === 'dazed' || open < Infinity)) {
+    if (open < (stats && stats.ability.id === 'whirl' ? 130 : 420)) {
+      input.ability = press;
+      input.aimX = boss.x;
+      input.aimY = eyeY;
+    }
+  } else if (hud.abilityReady) {
     const side = crowdRight >= crowdLeft ? 1 : -1;
     const crowd = Math.max(crowdLeft, crowdRight);
     const planted = stats && stats.ability.id === 'bulwark' && champion && Math.abs(champion.x - me.x) < 450; // a banner is as good against one large thing
@@ -587,7 +611,13 @@ export function botInput(view, stats) {
       input.aimY = eyeY;
     }
   }
-  if (hud.heavyCharges > 0 && target && !batAt && target.d > 130 && target.d < 520) {
+  if (hud.heavyCharges > 0 && boss && (plan.spend === 'dazed' || open < Infinity)) {
+    if (open > 60 && open < 300 && !batAt) {
+      input.heavy = press;
+      input.aimX = boss.x;
+      input.aimY = boss.y - 60;
+    }
+  } else if (hud.heavyCharges > 0 && target && !batAt && target.d > 130 && target.d < 520) {
     const worth = target.spawner ? objective.lock === 'graves' : target.type === ENEMY.BRUTE || crowdLeft + crowdRight >= 14;
     if (worth) {
       input.heavy = press;

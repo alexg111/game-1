@@ -98,7 +98,8 @@ function campaign(who, seed, bot, last, tiers) {
     let id = MISSION_ORDER.find((m) => !recordOf(save, m, tier));
     if (missionBlocker(save, id, MISSIONS, MISSION_ORDER, tier)) id = MISSION_ORDER.filter((m) => MISSIONS[m].realm === MISSIONS[id].realm && recordOf(save, m, tier)).sort((a, b) => starsOf(a) - starsOf(b))[0]; // short of stars: the worst one again
     const played = play(save, id, tier, seed * 1000 + n, bot, branch);
-    rows.push({ classId: who, seed, first: !tried.has(played.row.id), ...played.row });
+    const first = !tried.has(played.row.id);
+    rows.push({ classId: who, seed, first, ...played.row, came: first && MISSIONS[id].type === 'belfry' ? save : null }); // (whoever came to a boss, for measure-bosses.mjs)
     tried.add(played.row.id);
     save = played.save;
   }

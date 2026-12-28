@@ -157,20 +157,21 @@ const doorOf = (g, right, down) => g.sprite(`ov|door|${right}|${down}`, -30, -66
 /** Which of the four looks a rusher has (and the pile it leaves, and what gets up out of that): two in five are the plain one. */
 const lookOf = (id) => ((id % 5) + 5) % 5 % 4;
 
-/** Which picture somebody of this faction gets: `arts` is its row of ARTS. */
-function artOf(arts, e, id) {
+/** Which picture somebody of this faction gets: `arts` is its row of ARTS. Exported for its test. */
+export function artOf(arts, e, id) {
   const its = arts[e.type];
   if (!its) return arts.rusher[lookOf(id)]; // anything not drawn yet
   switch (e.type) {
     case ENEMY.RUSHER: return its[lookOf(id)];
     case ENEMY.FLYER: return its.length > 1 && (id & 3) === 1 ? its[1] : its[0]; // one crow in four came prepared
     case ENEMY.THIEF: return its[num(e.bag) > 0 ? 1 : 0];
+    case ENEMY.ESCAPEMENT: return its[num(e.broken)]; // one for each lot of parts it may have lost
     default: return its[0];
   }
 }
 const artsOf = (mission) => ARTS[mission && mission.faction] || ARTS.risen;
-/** The arts a kind needs, for baking ahead: a rusher may leave a pile. */
-const needs = (arts, type) => [...(arts[type] || []), ...(type === ENEMY.RUSHER && arts.pile ? arts.pile : [])];
+/** The arts a kind needs, for baking ahead: a rusher may leave a pile, and a boss who has lost parts will not get them back. */
+const needs = (arts, type, broken = 0) => [...(type === ENEMY.ESCAPEMENT ? arts[type].slice(broken, broken + 1) : arts[type] || []), ...(type === ENEMY.RUSHER && arts.pile ? arts.pile : [])];
 
 /** Walk cycle driven by distance, so feet do not slide; `id` de-synchronises the crowd. A bigger body takes longer strides. */
 const stride = (e, id, len, n) => Math.floor(frac((num(e.facing, -1) * num(e.x)) / len + id * 0.37) * n) % n;
@@ -355,13 +356,13 @@ export function createEnemies(options = {}) {
   }
 
   /** One small job for every pose (and its shadow) that a kind of enemy can strike at a size, both ways round. None, if they have been handed out. */
-  function jobs(g, type, scale) {
+  function jobs(g, type, scale, broken) {
     const q = stepOf(scale);
     const out = [];
-    const what = `${needs(arts, type)}|${q}`;
+    const what = `${needs(arts, type, broken)}|${q}`;
     if (known.has(what)) return out;
     known.add(what);
-    for (const k of needs(arts, type)) {
+    for (const k of needs(arts, type, broken)) {
       const art = ENEMY_ART[k];
       for (let f = 0; f < art.frames; f++) {
         if (art.spare && art.spare.includes(f)) continue;
@@ -413,7 +414,7 @@ export function createEnemies(options = {}) {
     if (LAYER[under] > LAYER[skin]) [skin, under] = [under, skin];
     const z = setFor(g, stepOf(e.scale), skin, under);
     for (let b = z; b; b = b.base) b.seen = g.t;
-    if (options.prewarm && (z.q === SIZE_ONE || e.champion === true)) for (const job of jobs(g, e.type, e.scale)) todo.push(job);
+    if (options.prewarm && (z.q === SIZE_ONE || e.champion === true)) for (const job of jobs(g, e.type, e.scale, e.broken)) todo.push(job);
     const right = num(e.facing, num(e.vx) > 0 ? 1 : -1) > 0 ? 1 : 0;
     const a = art.aimed && (st === 'windup' || st === 'attack') ? aimStep(e.aim, right) : AIM_LEVEL;
     o.e = e; o.id = id; o.k = k; o.art = art; o.skin = skin; o.under = under; o.sc = z.sc; o.right = right; o.dy = dy;

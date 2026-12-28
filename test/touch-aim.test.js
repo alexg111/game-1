@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ENEMIES } from '../src/data/enemies.js';
 import { createThumbAim } from '../src/touch/aim.js';
 
 const BOW = { primary: { mode: 'auto', path: 'straight', speed: 1100, life: 0.8, gravity: 0 } };
@@ -105,4 +106,16 @@ test('a hammer is thrown at the enemy itself, and only at one it can reach', () 
   const hammer = { primary: { mode: 'auto', path: 'lob', speed: 880, life: 2, gravity: 1600 } }; // 484 px
   assert.equal(createThumbAim()(view([enemy(1, 1400)]), hammer, null, 0).aimX, 1400);
   assert.equal(createThumbAim()(view([enemy(1, 1600)]), hammer, null, 1).aimX, 1300, 'too far: straight ahead');
+});
+
+test('of a boss with parts it takes the one nearest to the height the hero stands at, and none that is gone', () => {
+  const at = (y, broken = 0) => {
+    const v = view([enemy(1, 1300, { type: 'escapement', champion: true, broken })]);
+    v.heroes[0].y = y;
+    return 600 - createThumbAim()(v, BOW, null, 0).aimY;
+  };
+  const [pendulum, weights, key] = ENEMIES.escapement.breakable.map((p) => p.high);
+  assert.deepEqual([at(600), at(480), at(400)], [pendulum, weights, key], 'from the floor, from a ledge, and from a jump off one');
+  assert.deepEqual([at(600, 1), at(400, 4)], [weights, weights], 'the next nearest');
+  assert.equal(at(480, 5), 65, 'with one left, which stays, it is a body like any other');
 });

@@ -3,6 +3,7 @@
 
 import { ELEMENT, ELITE_MOD, ENEMY, FX } from '../shared/contracts.js';
 import { circleHitsFeetBox, clamp } from '../shared/math.js';
+import { isBoss } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
 import { hasMod } from './elites.js';
 import { emit } from './fx.js';
@@ -34,6 +35,7 @@ export const blowOf = (stats) => (stats.blow === undefined ? stats.primary.damag
  * @property {number} chill          how far towards frozen the hit takes its target, whatever its element
  * @property {number} barbs          damage a second from what the hit leaves in its target
  * @property {number} mud            seconds its target is slowed for by what it has walked into
+ * @property {number} parts          of a boss: which of its parts the hit landed on, as bits (ENEMIES.breakable)
  */
 
 /**
@@ -85,11 +87,32 @@ export function shieldBlocks(target, fromX, cause) {
 }
 
 /**
+ * Which of a boss's parts a hit lands on, as bits. A blast (`o.blast`) has every part in its circle. Anything else has the one nearest to the
+ * height it strikes at, which is where its line of flight, or of the hero's aim, meets the middle of the boss; and what only lingers has none.
+ */
+function partsHit(ctx, target, o) {
+  const parts = target.def && target.def.breakable;
+  if (!parts || o.cause === 'fire' || o.cause === 'status') return 0;
+  if (o.blast) {
+    const { x, y, r } = o.blast;
+    const beside = Math.max(0, Math.abs(x - target.x) - target.w / 2);
+    return parts.reduce((bits, p) => (Math.hypot(beside, target.y - p.high - y) <= r ? bits | p.bit : bits), 0);
+  }
+  const h = ctx.hero;
+  const from = o.y === undefined ? { x: h.x, y: h.y - TUNING.hero.muzzleY, angle: h.aim } : { angle: 0, ...o };
+  const dx = target.x - from.x;
+  const drop = Math.cos(from.angle) * dx > 0 ? Math.tan(from.angle) * dx : 0;
+  const high = clamp(target.y - from.y - drop, 0, target.h);
+  return parts.reduce((a, b) => (Math.abs(b.high - high) < Math.abs(a.high - high) ? b : a)).bit;
+}
+
+/**
  * Report damage to one target this hero can see.
  * @param {Object} ctx     hero-side context
  * @param {Object} target  a seen enemy or spawner record
  * @param {number} amount  damage before the hero's conditional multipliers and the horde side's own (toughness, weakness, statuses)
  * @param {Object} o       { element, power, knockX, cause, crit, fromX, stun, pin, chill, barbs (a share of the damage), x, y,
+ *                          angle (which way it was going there), blast ({ x, y, r } if it is one),
  *                          finish (it is the end of them), felled (a function: what becomes of it if this kills, given the DeathInfo) }
  * @returns {number} the damage reported
  */
@@ -115,21 +138,23 @@ export function dealDamage(ctx, target, amount, o) {
     pin: Math.max(o.pin || 0, crit && critDaze ? critDaze[target.elite ? 'elite' : 'time'] : 0),
     barbs: damage * (o.barbs || 0),
     mud: 0,
+    parts: partsHit(ctx, target, o),
   }, ctx.t);
   if (o.felled) ctx.felled.set(target.id, { till: ctx.t + WORD_BACK, then: o.felled });
   const x = o.x === undefined ? target.x : o.x;
   const y = o.y === undefined ? target.y - target.h / 2 : o.y;
-  if (shieldBlocks(target, fromX, cause)) {
+  if (shieldBlocks(target, fromX, cause) || target.safe) {
     emit(ctx, FX.DEFLECT, x, y, { kind: target.type, hero: ctx.heroId });
     return damage;
   }
   target.hurtAt = ctx.t;
-  emit(ctx, crit ? FX.CRIT : FX.HIT, x, y, { value: o.finish ? target.hp : damage, kind: target.type, element: o.element || null, hero: ctx.heroId });
+  const dazed = isBoss(target) && target.state === 'stun';
+  emit(ctx, crit ? FX.CRIT : FX.HIT, x, y, { value: o.finish ? target.hp : dazed ? damage * TUNING.boss.dazed : damage, kind: target.type, element: o.element || null, hero: ctx.heroId, dazed });
   return damage;
 }
 
 /** A report of something that is not a hit: a cause, and whom it is about. */
-export const plainReport = (ctx, enemyId) => ({ enemyId, damage: 0, element: null, elementPower: 0, knockX: 0, cause: 'other', crit: false, fromX: ctx.hero.x, stun: 0, last: 1, chill: 0, pin: 0, barbs: 0, mud: 0 });
+export const plainReport = (ctx, enemyId) => ({ enemyId, damage: 0, element: null, elementPower: 0, knockX: 0, cause: 'other', crit: false, fromX: ctx.hero.x, stun: 0, last: 1, chill: 0, pin: 0, barbs: 0, mud: 0, parts: 0 });
 
 /**
  * Tell the horde side that an enemy landed a hit on this hero: thorns damage goes back to it, with the thornsAll power to
@@ -208,7 +233,7 @@ export function blastAt(ctx, x, y, r, amount, o) {
     dealDamage(ctx, target, amount, {
       element: o.element, power: o.power, stun: o.stun, pin: o.pin, chill: o.chill, barbs: o.barbs, crit: o.crit,
       knockX: (target.x >= x ? 1 : -1) * push,
-      cause: 'blast', fromX: x,
+      cause: 'blast', fromX: x, blast: { x, y, r },
     });
   });
   emit(ctx, FX.EXPLODE, x, y, { r, element: o.element || null, kind: o.kind, hero: ctx.heroId });

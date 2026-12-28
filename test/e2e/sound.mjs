@@ -97,11 +97,12 @@ async function measure({ classId, sound }) {
     chest: { type: FX.CHEST }, blessing: { type: FX.SHRINE, kind: 'gale' }, hurt: { type: FX.HERO_HURT }, toll: { type: FX.TOLL },
     cart: { type: FX.SHOT, kind: 'cart' }, sling: { type: FX.SHOT, kind: 'doorknob' }, thud: { type: FX.HIT, kind: 'rusher' }, spill: { type: FX.KILL, kind: 'rusher' }, kettle: { type: FX.CHEER },
     spring: { type: FX.SHOT, kind: 'hexbolt' }, clank: { type: FX.HIT, kind: 'rusher' }, undone: { type: FX.KILL, kind: 'rusher' }, alarm: { type: FX.EXPLODE, kind: 'burster' }, weight: { type: FX.EXPLODE, kind: 'escapement' }, ratchet: { type: FX.CHEER },
+    unswung: { type: FX.PART, kind: 'pendulum' }, unweighted: { type: FX.PART, kind: 'weights' }, unwound: { type: FX.PART, kind: 'key' },
     heave: { type: FX.SHOT, kind: 'loaf' }, crust: { type: FX.EXPLODE, kind: 'loaf' }, dismiss: { type: FX.KILL, kind: 'rusher' }, drumroll: { type: FX.CHEER }, dong: { type: FX.EXPLODE, kind: 'bellfounder' },
     yelp: { type: FX.KILL, kind: 'hound' }, tinkle: { type: FX.SHOT, kind: 'note' }, stamp: { type: FX.MACHINE, kind: 'press' }, ballista: { type: FX.SHOT, kind: 'bolt' },
     puncture: { type: FX.KILL, kind: 'balloon' }, boulder: { type: FX.EXPLODE, kind: 'boulder' }, slung: { type: FX.JUMP, kind: 'sling' },
   };
-  const OWN = { warren: ['sling', 'thud', 'spill', 'kettle'], clockwork: ['spring', 'clank', 'undone', 'alarm', 'weight', 'ratchet'], army: ['heave', 'crust', 'dismiss', 'drumroll', 'dong'] }; // what the other factions have instead of the first's
+  const OWN = { warren: ['sling', 'thud', 'spill', 'kettle'], clockwork: ['spring', 'clank', 'undone', 'alarm', 'weight', 'ratchet', 'unswung', 'unweighted', 'unwound'], army: ['heave', 'crust', 'dismiss', 'drumroll', 'dong'] }; // what the other factions have instead of the first's
   const whose = (name) => Object.keys(OWN).find((faction) => OWN[faction].includes(name)) || 'risen';
   const out = {};
   for (const name of Object.keys(SOUNDS)) out[name] = await record(6, (player, tick) => { for (let i = 0; i < 60; i++) tick(); player.react([heard[name]], undefined, whose(name)); }); // (the limiter needs a moment to settle)

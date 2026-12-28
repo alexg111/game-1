@@ -6,11 +6,12 @@
 import { ELITE_MOD, ENEMY } from '../shared/contracts.js';
 import { approach, clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
-import { SPAWNER } from '../data/enemies.js';
+import { SPAWNER, isBoss } from '../data/enemies.js';
 import { ceilingOver, surelySeen } from '../shared/view.js';
 import { heightOn, moveBody } from './level.js';
 import { tickStatuses } from './statuses.js';
 import { hasMod, stepElite } from './elites.js';
+import { isDue } from './boss.js';
 import { sexton } from './sexton.js';
 import { pitboss } from './pitboss.js';
 import { escapement } from './escapement.js';
@@ -396,6 +397,10 @@ export function stepEnemy(H, e) {
   } else if (e.state === 'spawn') {
     if (e.stateT >= T.director.spawnTime) setState(e, 'move');
     acting = false;
+  }
+  if (e.stunT > 0 && isBoss(e) && isDue(H, e)) { // it has something to say first
+    e.stunT = 0;
+    setState(e, 'move');
   }
   if (e.stunT > 0) {
     e.stunT -= dt;

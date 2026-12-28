@@ -5,6 +5,7 @@
 import { rakeUp } from './arsenal.js';
 import { bellShape } from './bellfounder.js';
 import { dial } from './clockwork.js';
+import { clockWeight, pendulum } from './escapement.js';
 import { RED, STRAW, drum, kettle, loaf, snail, stick } from './soldier.js';
 import { darken, lighten, mix, rgba } from './color.js';
 import { glove, windingKey } from './footman.js';
@@ -285,6 +286,10 @@ function nut(c, K, i) {
 const looseKey = (c, K) => { c.translate(-4, 0); windingKey(c, K, 0, 1.1); };
 /** A powdered wig, with nobody in it. */
 function wig(c, K) { paint(c, K, spline([[-8, 4, 0.3], [-9, -2], [-4, -7.6], [3, -7.8], [8.4, -3], [9, 4], [6, 6.6, 0.4], [4, 2], [-2, 0.6], [-5, 3]], true, 0.6), { col: '#ece8e0', box: [-9, -7.8, 9, 6.6], kind: 'ball', tex: MAT.tin, ao: 0.6, light: 1.2, detail: (d) => { fold(d, K, [[-8, -2], [0, -5.4], [8, -2]], 0.5, 0.5); wear(d, 'grime', 0.12, 3, 5, 10, 0.5); } }); }
+/** What comes off the Great Escapement, as large as it was on it. */
+const lostPendulum = (c, K) => { c.translate(0, -30); pendulum(c, K, 44, 10); };
+const lostWeight = (c, K) => { c.scale(0.62, 0.62); c.translate(0, 28); clockWeight(c, K, 0); };
+const lostKey = (c, K) => { c.translate(-13, 0); windingKey(c, K, 0, 3.4); };
 const lostGlove = (c, K) => { c.translate(0, -3); glove(c, K, {}); };
 /** One hand of a clock. It does not mean anything by itself. */
 function clockHand(c, K) { c.fillStyle = '#241f28'; c.beginPath(); c.moveTo(-12, -1.2); c.quadraticCurveTo(-2, -2.4, 4, -1.8); c.lineTo(4, -4); c.lineTo(13, 0); c.lineTo(4, 4); c.lineTo(4, 1.8); c.quadraticCurveTo(-2, 2.2, -12, 1.2); c.closePath(); c.fill(); c.strokeStyle = rgba(K.light.keyCol, 0.5); c.lineWidth = 0.6; c.stroke(); }
@@ -302,7 +307,7 @@ export const DEBRIS = Object.freeze({
   skull: [9, skull], ribs: [10, ribs], bone: [10, bone], sliver: [5, sliver], pan: [16, pan], cap: [14, cap], club: [14, club], feather: [11, feather], rag: [8, (c, K) => rag(c, K)], scrap: [8, (c, K) => rag(c, K, K.pal.plum)], button: [4, button],
   helm: [18, helm], plate: [18, plate], boot: [17, boot], crown: [10, crown], chip: [8, chip], clod: [6, clod], board: [11, board], hoop: [15, hoop], boss: [6, boss], lock: [14, lock],
   oddsock: [11, oddSock, 3], spoon: [12, spoon], teacup: [10, teacup], knob: [9, knob], cosy: [10, cosy, 3], potlid: [12, potLid], slat: [14, slat, 2], bowler: [24, bowler], rosette: [16, rosette], fluff: [4, fluff, 3],
-  cog: [8, cog, 3], coil: [13, coil], nut: [6, nut, 2], key: [14, looseKey], wig: [11, wig], glove: [9, lostGlove], hand: [14, clockHand], dial: [14, lostDial], cover: [20, dishCover], brick: [10, brick, 2],
+  cog: [8, cog, 3], coil: [13, coil], nut: [6, nut, 2], key: [14, looseKey], wig: [11, wig], glove: [9, lostGlove], bob: [36, lostPendulum], ingot: [23, lostWeight], bigkey: [27, lostKey], hand: [14, clockHand], dial: [14, lostDial], cover: [20, dishCover], brick: [10, brick, 2],
   kettle: [15, kettleHat], tabard: [12, tabard], pikehead: [16, pikeHead], crust: [10, crust, 2], wheel: [15, woodenWheel], drum: [15, lostDrum], stick: [12, lostStick], crownbell: [32, crownBell], canvas: [10, canvas, 2],
   collar: [11, collar], note: [17, note], rake: [32, rakeUp],
   paperGold: [7, paper('#dba638')], paperRed: [7, paper('#b0402c')], paperCream: [7, paper('#efe2c0')],

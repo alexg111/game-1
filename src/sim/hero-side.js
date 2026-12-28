@@ -183,6 +183,10 @@ function onHordeState(ctx, state, was) {
     if (!before) emit(ctx, FX.SPAWN, s.x, s.y, { kind: 'spawner' }); // a grave that opens part way through
     else if (s.stage !== before.stage && !s.dead) emit(ctx, FX.SPAWNER_STAGE, s.x, s.y, { value: s.stage });
   }
+  for (const e of state.enemies) { // a part that has gone since
+    const before = e.broken && was.enemies.find((o) => o.id === e.id);
+    if (before) for (const p of ctx.seen.kinds[e.type].breakable) if (e.broken & ~before.broken & p.bit) emit(ctx, FX.PART, e.x, e.y - p.high, { kind: p.id });
+  }
   state.shrines.forEach((s, i) => { if (s.left !== null && was.shrines[i].left === null) emit(ctx, FX.SHRINE, s.x, s.y, { kind: s.gives }); });
   if (state.beat !== was.beat) {
     emit(ctx, FX.BEAT, h.x, h.y, { kind: state.beat });

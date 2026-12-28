@@ -192,6 +192,11 @@ test('view: matches the contract field for field through a busy fight, and every
   spawnPickup(rig.ctx, PICKUP.GOLD, rig.h.x - 300, GROUND, 5);
   rig.spawn('thief', rig.h.x - 400, GROUND);
   run(9);
+  // a boss loses the first of his parts
+  const boss = rig.enemy(rig.spawn('escapement', rig.h.x + 300, GROUND, { inert: true }));
+  run(0.2);
+  boss.broken = 1;
+  run(0.2);
   for (const e of [...rig.H.enemies]) rig.horde.hurt(e.id, 1e9);
   rig.h.hp = rig.h.maxHp; // whatever state the fight left the hero in, stand them up for the walk out
   rig.h.down = false;

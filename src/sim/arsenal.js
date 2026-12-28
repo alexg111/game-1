@@ -74,7 +74,7 @@ export function beam(ctx, blast) {
     for (const [t, e] of struck) {
       dealDamage(ctx, e, hit.damage, {
         element: spec.element, power: hit.power, chill: hit.chill, crit: hit.crit, pin: spec.pin, barbs: spec.barbs, cause: 'hit', fromX: h.x,
-        knockX: spec.knockback * Math.sign(Math.cos(a)), x: from.x + (x1 - from.x) * t, y: from.y + (y1 - from.y) * t,
+        knockX: spec.knockback * Math.sign(Math.cos(a)), x: from.x + (x1 - from.x) * t, y: from.y + (y1 - from.y) * t, angle: a,
       });
     }
     emit(ctx, FX.SHOT, from.x, from.y, { kind: spec.id, element: spec.element, hero: ctx.heroId, r: end * long, arc: 0, value: a });

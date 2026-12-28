@@ -294,6 +294,20 @@ export const SOUNDS = {
     { hz: 1650, decay: 0.03, strikes: 9, over: 0.62, at: 0.12, stray: 0.02, level: 0.8 }, { hz: 3300, q: 2, decay: 0.02, strikes: 9, over: 0.62, at: 0.12, stray: 0.02, level: 0.6 },
     { hz: [360, 720], decay: 0.5, attack: 0.2, at: 0.15, level: 0.4 },
   ] },
+  unswung: { level: 0.5, max: 1, layers: [ // a pane of glass, and a warming pan that has kept time for the last time
+    { hz: [5200, 2600], q: 0.7, decay: 0.14, attack: 0.002, level: 0.7 }, { hz: 3900, decay: 0.08, strikes: 12, over: 0.5, at: 0.03, stray: 0.5, level: 0.5 },
+    { hz: 392, decay: 0.8, at: 0.05, level: 0.8 }, { hz: 1040, decay: 0.6, at: 0.05, level: 0.6 }, { hz: 1870, decay: 0.35, at: 0.05, level: 0.35 }, { hz: 640, decay: 0.12, strikes: 4, over: 0.6, at: 0.34, stray: 0.1, level: 0.6 },
+  ] },
+  unweighted: { level: 0.55, max: 1, layers: [ // two lots of iron arriving, one just after the other, and the chain catching up
+    { hz: [190, 80], decay: 0.3, level: 1 }, { hz: 520, decay: 0.22, level: 0.8 }, { hz: 1210, decay: 0.12, level: 0.5 }, { hz: [900, 300], q: 0.7, decay: 0.14, attack: 0.003, level: 0.7 },
+    { hz: [180, 76], decay: 0.3, at: 0.2, level: 1 }, { hz: 480, decay: 0.24, at: 0.2, level: 0.8 }, { hz: 1130, decay: 0.12, at: 0.2, level: 0.5 },
+    { hz: 2300, decay: 0.05, strikes: 14, over: 0.6, at: 0.26, stray: 0.4, level: 0.45 },
+  ] },
+  unwound: { level: 0.5, max: 1, layers: [ // a key shearing off, and everything it had wound up letting go
+    { hz: 2700, q: 0.8, decay: 0.05, attack: 0.002, level: 0.9 }, { hz: 1480, decay: 0.16, level: 0.7 }, { hz: 610, decay: 0.16, level: 0.7 },
+    { hz: 1700, decay: 0.03, strikes: 24, over: 0.8, at: 0.08, stray: 0.03, level: 0.8 }, { hz: 3300, q: 2, decay: 0.02, strikes: 24, over: 0.8, at: 0.08, stray: 0.03, level: 0.5 },
+    { hz: [900, 210], decay: 0.8, attack: 0.02, at: 0.08, level: 0.7 }, { hz: 1960, decay: 0.3, at: 0.94, level: 0.4 },
+  ] },
   chest: { level: 0.42, max: 1, vary: 0.03, layers: [ // a lock, a hinge, and what was in it
     { hz: 1450, decay: 0.05, level: 0.8 }, { hz: 2600, q: 2, decay: 0.04, level: 0.7 }, { hz: 420, decay: 0.09, level: 0.6 },
     { hz: [380, 760], q: 5, at: 0.09, decay: 0.34, attack: 0.08, level: 0.9 }, { hz: [620, 1180], q: 7, at: 0.12, decay: 0.3, attack: 0.08, level: 0.5 },
@@ -416,6 +430,9 @@ const HEARD = {
   [FX.TREASURE]: 'treasure',
   [FX.SNATCH]: 'snatch',
   [FX.CHEER]: 'register',
+  [`${FX.PART}:pendulum`]: 'unswung',
+  [`${FX.PART}:weights`]: 'unweighted',
+  [`${FX.PART}:key`]: 'unwound',
   [FX.CHEST]: 'chest',
   [FX.SHRINE]: 'blessing',
   [FX.HERO_HURT]: 'hurt',

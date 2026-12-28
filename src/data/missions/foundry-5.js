@@ -5,7 +5,8 @@
 //               presses that do.
 //   3. holdout: 100 seconds beside the works, on one long gantry.
 //   4. graves:  five more, behind the dials.
-//   5. slay:    the Great Escapement, under the bell. Two forges open at two thirds of its health and two more at one third.
+//   5. slay:    the Great Escapement, under the bell. Two forges open at two thirds of its health and two more at one third. It has never
+//               looked up at the two presses.
 //   6. bell:    the bell itself, which was the first the bellfounder ever hung and the last anybody will hear of him.
 // Breaking it ends the mission where the hero stands. There is a shrine on the third floor and on the last, and a chest on the fourth.
 
@@ -45,7 +46,7 @@ export default {
   ],
   barrels: [{ x: 370, y: FLOOR[0] }, { x: 520, y: FLOOR[0] - 240 }, { x: 1240, y: FLOOR[0] }, { x: 330, y: FLOOR[1] }, { x: 800, y: FLOOR[1] }, { x: 600, y: FLOOR[2] }, { x: 330, y: FLOOR[2] - 120 }, { x: 1000, y: FLOOR[2] }, { x: 600, y: FLOOR[3] }, { x: 1000, y: FLOOR[3] }],
   belts: [{ x: 680, w: 240, y: FLOOR[0] - 240, v: 90 }, { x: 420, w: 760, y: FLOOR[2] - 120, v: -100 }],
-  presses: [{ x: 490, y: FLOOR[1], every: 4.4, at: 2 }, { x: 1110, y: FLOOR[1], every: 4.4, at: 4.2 }],
+  presses: [{ x: 490, y: FLOOR[1], every: 4.4, at: 2 }, { x: 1110, y: FLOOR[1], every: 4.4, at: 4.2 }, { x: 410, y: FLOOR[4], every: 4.4, at: 2 }, { x: 1190, y: FLOOR[4], every: 4.4, at: 4.2 }],
   beds: [{ x: 920, y: FLOOR[1] }],
   zones: [
     {
@@ -92,7 +93,7 @@ export default {
       x0: 0,
       x1: WIDTH,
       floor: FLOOR[4],
-      lock: { type: 'slay', enemy: 'escapement', elite: null, healthMult: 4.5, scale: 1, name: 'the Great Escapement' },
+      lock: { type: 'slay', enemy: 'escapement', elite: null, healthMult: 5.6, scale: 1, name: 'the Great Escapement' },
       spawners: [
         { x: 230, y: FLOOR[4], phase: 1 }, { x: 1380, y: FLOOR[4], phase: 1 },
         { x: 575, y: FLOOR[4] - 120, phase: 2 }, { x: 1025, y: FLOOR[4] - 120, phase: 2 },

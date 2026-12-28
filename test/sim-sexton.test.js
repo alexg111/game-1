@@ -75,7 +75,7 @@ test('sexton: at two thirds and one third of his health he rings, graves open, a
   assert.equal(rig.boss().state, 'ring');
   rig.run(16, rig.stand(-330));
   assert.ok(rig.states.includes('under'), `now he digs: ${rig.states.join(' ')}`);
-  rig.horde.hurt(b.id, b.maxHp * 0.33);
+  rig.horde.hurt(b.id, b.maxHp * 0.34);
   rig.run(0.5, rig.stand());
   assert.equal(rig.view.spawners.length, 3);
   const rings = rig.states.filter((s) => s === 'ring').length;

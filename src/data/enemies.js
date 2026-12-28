@@ -207,7 +207,7 @@ export const ENEMIES = Object.freeze({
   [ENEMY.SEXTON]: Object.freeze({
     w: 46, h: 120, hitW: 74, hitH: 172, lowH: 44, health: 1000, toughness: 0.2, noFreeze: true, speedMin: 95, speedMax: 140, accel: 900,
     rest: Object.freeze([1.5, 1.25, 1]), // seconds between one thing and the next, by phase
-    damage: 22, reach: 128, reachUp: 46, reachDown: 30, front: true, inView: 50, windup: 0.7, attackTime: 0.4, swingWindow: 0.16, heroKnock: 560,
+    damage: 22, opens: 1.2, reach: 128, reachUp: 46, reachDown: 30, front: true, inView: 50, windup: 0.7, attackTime: 0.4, swingWindow: 0.16, heroKnock: 560,
     clods: 5, clodFan: 0.62, clodSpeed: 400, clodDamage: 8, clodLife: 2.6, clodSize: 9, throwAt: 0.55, throwTime: 0.95,
     sink: 0.6, digSpeed: 420, digTime: 2.4, fuse: 0.85, blastRadius: 115, blastHero: 22, recover: 1.3,
     ringAt: 0.75, ringTime: 1.2, rippleSpeed: 400, rippleDamage: 12, rippleLife: 3.6, rippleSize: 18,
@@ -217,7 +217,7 @@ export const ENEMIES = Object.freeze({
   [ENEMY.PITBOSS]: Object.freeze({
     w: 60, h: 124, hitW: 96, hitH: 168, health: 1000, toughness: 0.2, noFreeze: true, speedMin: 85, speedMax: 125, accel: 900,
     rest: Object.freeze([1.6, 1.35, 1.1]), // seconds between one thing and the next, by phase
-    damage: 22, reach: 132, reachUp: 150, reachDown: 30, front: true, inView: 50, windup: 0.8, attackTime: 0.45, swingWindow: 0.16, heroKnock: 560,
+    damage: 22, opens: 1.1, reach: 132, reachUp: 150, reachDown: 30, front: true, inView: 50, windup: 0.8, attackTime: 0.45, swingWindow: 0.16, heroKnock: 560,
     cartAt: 0.65, cartTime: 1.1, cartSpeed: 430, cartDamage: 14, cartLife: 7, cartSize: 22,
     crouch: 0.4, leapTime: 0.35, roofSpeed: 360, roofTime: 3, hang: 0.85, dropTime: 0.28, blastRadius: 120, blastHero: 22, recover: 1.4, // up to the roof, along it, a mark on the floor, and down
     whistleAt: 0.65, whistleTime: 1.1, whistled: 3, whistleSpread: 330,
@@ -227,17 +227,23 @@ export const ENEMIES = Object.freeze({
   [ENEMY.ESCAPEMENT]: Object.freeze({
     w: 52, h: 130, hitW: 84, hitH: 184, health: 1000, toughness: 0.2, noFreeze: true, speedMin: 80, speedMax: 120, accel: 900,
     rest: Object.freeze([1.6, 1.35, 1.1]), // seconds between one thing and the next, by phase
-    damage: 22, reach: 150, reachUp: 56, reachDown: 30, inView: 50, windup: 0.9, attackTime: 0.5, swingWindow: 0.2, heroKnock: 560, pad: 8, // both sides of it: there is no getting behind a pendulum
-    strikes: Object.freeze([3, 4, 5]), strikeAt: 0.55, beat: 0.55, fuse: 0.95, weightRadius: 100, weightHero: 14, // weights, by phase: the first after `strikeAt`, one every `beat`, each on a spot it has marked for `fuse`
+    damage: 22, opens: 1.65, reach: 150, reachUp: 56, reachDown: 30, inView: 50, windup: 0.9, attackTime: 0.5, swingWindow: 0.2, heroKnock: 560, pad: 8, // both sides of it: there is no getting behind a pendulum
+    strikes: Object.freeze([3, 4, 5]), strikeAt: 0.55, beat: 0.55, fuse: 0.95, weightRadius: 100, weightHero: 5, // weights, by phase: the first after `strikeAt`, one every `beat`, each on a spot it has marked for `fuse`
     grip: 0.95, swingTime: 1.2, swingNear: 200, swingFar: 280, swingHigh: 190, swingLow: 12, swingH: 76, swingMark: 150, settle: 0.8, // on the beam overhead: how far it goes to either side of where it is lowest, how high it ends up, how much of it there is to run into, and how much of the floor it had better have to itself
     chimeAt: 0.7, tock: 1.15, chimeTime: 2.4, stripe: 200, runDown: 1.9, // tick, and `tock` later the other half of the floor; then somebody has to wind it
+    // what can be broken off it, how high over its feet each of them is, and its `bit` in EnemyView.broken. Each has this share of its health; losing one dazes it for
+    // `partDaze` seconds, and it rests `sooner` times as long from then on. The last one cannot be broken: with that it does
+    // more. Left with its pendulum it rests `swingRest` times as long again; with its weights it drops `strikesLeft` pairs of them, `besides` px apart; with its key it has run down for `runDownLeft`
+    breakable: Object.freeze([{ id: 'pendulum', bit: 1, high: 65 }, { id: 'weights', bit: 2, high: 112 }, { id: 'key', bit: 4, high: 158 }].map(Object.freeze)),
+    partHealth: 0.15, partDaze: 1.5, sooner: 0.8, swingRest: 0.3, strikesLeft: 4, besides: 260, runDownLeft: 1.4,
+    pressed: Object.freeze({ daze: 1.5, again: 8 }), // a press that comes down on it, and how long it is before another counts
     gold: 120, xp: 120, killPoints: 30, flies: false,
   }),
   // The last of them, at the top of the siege: what he does with these numbers is in sim/bellfounder.js.
   [ENEMY.BELLFOUNDER]: Object.freeze({
     w: 54, h: 124, hitW: 88, hitH: 178, health: 1000, toughness: 0.2, noFreeze: true, speedMin: 80, speedMax: 120, accel: 900,
     rest: Object.freeze([1.6, 1.35, 1.1]), // seconds between one thing and the next, by phase
-    damage: 22, reach: 138, reachUp: 60, reachDown: 30, front: true, inView: 50, windup: 0.8, attackTime: 0.45, swingWindow: 0.16, heroKnock: 560,
+    damage: 22, opens: 1.2, reach: 138, reachUp: 60, reachDown: 30, front: true, inView: 50, windup: 0.8, attackTime: 0.45, swingWindow: 0.16, heroKnock: 560,
     pourAt: 0.9, pourLong: 560, pourStep: 56, pourEvery: 0.06, pourTime: 1.7, moltenRadius: 32, moltenTime: 0.6, moltenDamage: 8, empty: 1.4, // the ladle, how far it runs, how long that burns, and how long he takes to see to it
     pealAt: 0.6, peal: 0.2, pealWide: 172, fuse: 0.95, bellRadius: 74, bellHero: 14, // a row of bells: the first after pealAt, another every `peal`, each on a spot marked for `fuse`
     musterAt: 0.6, musterTime: 1.2, musters: Object.freeze([0, 2, 2]), musterHigh: 215, // small bells, by phase, and how high they hang
@@ -255,6 +261,20 @@ const KINDS = Object.fromEntries(Object.entries(FACTIONS).map(([id, { own = {} }
   ...ENEMIES, ...Object.fromEntries(Object.entries(own).map(([type, theirs]) => [type, Object.freeze({ ...ENEMIES[type], ...theirs })])),
 })]));
 export const kindsOf = (faction) => KINDS[faction] || ENEMIES;
+
+/** One of the four that keep the bells: `opens` is how many seconds a new phase of theirs takes to say what it is (sim/boss.js). */
+export const isBoss = (e) => Boolean(e.def && e.def.opens);
+
+/** What is left of an enemy's parts, given what is `broken` of them; nothing for one that has none. */
+export const partsLeft = (def, broken) => (def.breakable || []).filter((p) => !(broken & p.bit));
+
+/** Of the parts of an enemy at `y` that can still be broken (all but the last), the one nearest to the height of `feetY`; null when there is none. */
+export function partAt(def, broken, y, feetY, but = null) {
+  const left = partsLeft(def, broken);
+  if (left.length < 2) return null;
+  const off = (p) => Math.abs(y - p.high - feetY);
+  return left.filter((p) => p.id !== but).reduce((a, b) => (off(b) < off(a) ? b : a));
+}
 
 /** Is there nothing there to hit just now? */
 export const isHidden = (type, state) => { const { hides } = ENEMIES[type]; return hides !== undefined && hides.includes(state); };

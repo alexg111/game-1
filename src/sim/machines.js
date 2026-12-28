@@ -6,6 +6,7 @@ import { FX } from '../shared/contracts.js';
 import { feetBoxOverlap } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { isHidden } from '../data/enemies.js';
+import { pressBoss } from './boss.js';
 import { hurtHero } from './hero-body.js';
 import { emit } from './fx.js';
 import { toughnessOf } from './statuses.js';
@@ -94,7 +95,11 @@ export function runMachines(H) {
   });
   for (const p of presses) {
     if (!landed(p, H.t - H.dt, H.t)) continue;
-    for (const e of H.enemies) if (!e.dead && !isHidden(e.type, e.state) && underPress(p, e)) H.hurt(e, PRESS.enemy * H.healthScale, nearestHero(H, e.x, e.y), 'blast', true);
+    for (const e of H.enemies) {
+      if (e.dead || isHidden(e.type, e.state) || !underPress(p, e)) continue;
+      H.hurt(e, PRESS.enemy * H.healthScale, nearestHero(H, e.x, e.y), 'blast', true);
+      pressBoss(H, e);
+    }
   }
 }
 

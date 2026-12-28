@@ -12,7 +12,7 @@ export const SHARED = new Set([FX.SHOT, FX.HEAVY, FX.ABILITY, FX.SHOVE, FX.EXPLO
  * @param {string} type   FX value
  * @param {number} x
  * @param {number} y
- * @param {Object} [more] optional FxEvent fields: value, kind, element, r, arc, hero, zone
+ * @param {Object} [more] optional FxEvent fields: value, kind, element, r, arc, hero, zone, dazed
  */
 export function emit(ctx, type, x, y, more) {
   const events = ctx.events;
@@ -26,6 +26,7 @@ export function emit(ctx, type, x, y, more) {
     if (more.arc !== undefined) event.arc = more.arc;
     if (more.hero !== undefined) event.hero = more.hero;
     if (more.zone !== undefined) event.zone = more.zone;
+    if (more.dazed) event.dazed = true;
   }
   events.push(event);
   if (ctx.deeds && event.hero === ctx.heroId && SHARED.has(type)) ctx.deeds.push({ ...event }, ctx.t);

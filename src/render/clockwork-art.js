@@ -221,7 +221,7 @@ const ESCAPE_POSE = {
   [ESCAPE.CHIME + 2]: { lean: -7, bob: 2, handN: [-44, -152], handF: [66, -100], bend: [1, -1], tash: TOCK, jaw: 34, swing: 30, wheel: 0.8, heat: 0.7, head: [4, 0] },
   [ESCAPE.STUN]: { bob: 12, lean: 15, footN: [-20, 0], footF: [22, 0], handN: [-50, -34], handF: [14, -34], tash: [-62, 62], jaw: 12, dead: true, head: [16, 4], swing: 0 }, // somebody ought to wind it
 };
-const drawEscapement = (ctx, f, kit) => escapement(ctx, kit.KBIG, f < ESCAPE.WALK_N ? escapeWalk(f) : f >= ESCAPE.SWING && f < ESCAPE.CHIME ? escapeSwing(-24 + 12 * (f - ESCAPE.SWING)) : ESCAPE_POSE[f]);
+const drawEscapement = (ctx, f, broken, kit) => escapement(ctx, kit.KBIG, { ...(f < ESCAPE.WALK_N ? escapeWalk(f) : f >= ESCAPE.SWING && f < ESCAPE.CHIME ? escapeSwing(-24 + 12 * (f - ESCAPE.SWING)) : ESCAPE_POSE[f]), broken });
 
 // ---- the sweet trolley, on its way through -------------------------------------------------------------------------------------
 
@@ -255,6 +255,8 @@ const drawMusicbox = (ctx, f, kit) => musicbox(ctx, kit.KF, f < MUSICBOX.WALK_N 
 
 const footman = (name, look, h) => ({ name, as: 'rusher', F: FOOTMAN, stride: 48, box: [-62, -100, 42, 8], h, w: 15, foot: 12, frames: 16, gear: [-13, -24, 0.9], draw: (c, f, aim, kit) => drawFootman(c, f, look, kit) });
 const cloakroom = (name, full) => ({ name, as: 'thief', F: CLOAKROOM, stride: full ? 46 : 58, box: [-44, -84, 48, 12], h: 64, w: 16, foot: 13, frames: 15, gear: [-12, -24, 0.85], draw: (c, f, aim, kit) => drawCloak(c, f, full, kit) });
+/** `broken`: which of its parts are gone, as EnemyView.broken says it. */
+const clock = (broken) => ({ name: `escapement-${broken}`, as: 'escapement', F: ESCAPE, stride: ESCAPE_STRIDE, box: [-150, -270, 150, 40], h: 192, w: 44, foot: 30, frames: 28, draw: (c, f, aim, kit) => drawEscapement(c, f, broken, kit) });
 /** Order matters: CLOCKWORK below numbers them, from wherever enemy-art.js puts the first. */
 export const CLOCKWORK_ART = [
   footman('footman-candles', 0, 62), footman('footman-fork', 1, 62), footman('footman-salver', 2, 62), footman('footman-pan', 3, 62),
@@ -264,8 +266,9 @@ export const CLOCKWORK_ART = [
   { name: 'whirligig', as: 'flyer', F: WHIRLIGIG, box: [-46, -60, 46, 34], h: 40, w: 20, flies: true, frames: 16, gear: [-9, -8, 0.62], draw: (c, f, aim, kit) => drawWhirligig(c, f, kit) },
   { name: 'alarm', as: 'burster', F: ALARM, stride: 44, glow: '#ffb060', box: [-38, -78, 38, 10], h: 64, w: 20, foot: 14, frames: 14, gear: [-15, -22, 1], draw: (c, f, aim, kit) => drawAlarm(c, f, kit) },
   { name: 'waiter', as: 'brute', F: WAITER, stride: WAITER_STRIDE, box: [-140, -236, 100, 14], h: 162, w: 48, foot: 40, frames: 19, spare: [WAITER.SLAM, WAITER.SLAM + 1], gear: [-40, -52, 2.3], draw: (c, f, aim, kit) => drawWaiter(c, f, kit) },
-  { name: 'escapement', as: 'escapement', F: ESCAPE, stride: ESCAPE_STRIDE, box: [-150, -270, 150, 40], h: 192, w: 44, foot: 30, frames: 28, draw: (c, f, aim, kit) => drawEscapement(c, f, kit) },
+  clock(0),
   { name: 'trolley', as: 'trolley', F: TROLLEY, stride: 38, box: [-56, -96, 60, 8], h: 82, w: 30, foot: 32, frames: 9, gear: [-20, -34, 1.1], draw: (c, f, aim, kit) => drawTrolley(c, f, kit) },
   { name: 'musicbox', as: 'musicbox', F: MUSICBOX, stride: 26, box: [-42, -90, 50, 8], h: 50, w: 22, foot: 20, frames: 17, gear: [-14, -22, 0.95], draw: (c, f, aim, kit) => drawMusicbox(c, f, kit) },
+  clock(1), clock(2), clock(3), clock(4), clock(5), clock(6),
 ];
-export const CLOCKWORK = { FOOTMAN: [0, 1, 2, 3], THROWER: 4, TINKER: 5, CLOAK: 6, CLOAK_LADEN: 7, WHIRLIGIG: 8, ALARM: 9, WAITER: 10, ESCAPEMENT: 11, TROLLEY: 12, MUSICBOX: 13 };
+export const CLOCKWORK = { FOOTMAN: [0, 1, 2, 3], THROWER: 4, TINKER: 5, CLOAK: 6, CLOAK_LADEN: 7, WHIRLIGIG: 8, ALARM: 9, WAITER: 10, ESCAPEMENT: [11, 14, 15, 16, 17, 18, 19], TROLLEY: 12, MUSICBOX: 13 };

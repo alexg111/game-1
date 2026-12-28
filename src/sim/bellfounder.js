@@ -8,6 +8,7 @@
 //                    also does this at the start of each phase, which is when more tents open (`phases` in the mission's data)
 // He has a bell on his head, and hears nothing. Like every enemy he knows heroes only as the link reports them.
 
+import { isDue, openPhase } from './boss.js';
 import { onScreen, setState, walk } from './enemy-ai.js';
 import { mark } from './marks.js';
 import { hang } from './traps.js';
@@ -36,12 +37,12 @@ export function bellfounder(H, e, target) {
   const zone = H.zones[e.zone];
   const { x0: left, x1: right, floor = H.level.groundY } = H.mission.zones[e.zone] || { x0: 0, x1: H.level.width };
   const phase = Math.min(zone ? zone.phase : 0, REPERTOIRE.length - 1);
-  if (e.last === undefined) { e.phase = 0; e.last = null; e.done = 0; e.run = []; }
+  if (e.last === undefined) { e.last = null; e.done = 0; e.run = []; }
   const begin = (state) => { setState(e, state); e.last = state; e.done = 0; };
   const rest = () => { setState(e, 'move'); e.cd = def.rest[phase]; };
   const seen = onScreen(H, e, target); // out of sight he only comes closer
-  if (phase > e.phase && seen && e.onGround) {
-    e.phase = phase;
+  if (isDue(H, e) && seen && e.onGround) {
+    openPhase(H, e);
     begin('muster');
   }
   const dx = target.x - e.x;

@@ -51,6 +51,7 @@ export const FX = Object.freeze({
   CHEST: 'chest', // this hero has opened a chest
   SHRINE: 'shrine', // a shrine has blessed every hero
   MACHINE: 'machine', // a cart has set off or a press has come down (`kind`), near enough to be heard
+  PART: 'part', // one of a boss's parts is broken (`kind`: its id in ENEMIES.breakable), and every hero is told
   SPAWN: 'spawn', FERVOR_UP: 'fervorUp', FERVOR_DOWN: 'fervorDown', MISSION_END: 'missionEnd',
 });
 
@@ -510,6 +511,8 @@ export const NO_PERKS = Object.freeze({
  * @property {boolean} cheered  true while a support's good word is still making it hurry
  * @property {number} bag       0..1 how full a thief's bag is
  * @property {number} wound     0..1 how far something of the Clockwork Host is wound by now: the further, the faster it goes
+ * @property {boolean} safe     true while a boss is between two phases, and nothing hurts it
+ * @property {number} broken    which of a boss's parts are broken: the `bit`s of ENEMIES.breakable, added together
  * @property {number} [aim]     radians; where a shooter is aiming, during its 'windup' and 'attack'
  */
 
@@ -539,6 +542,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} [value]   damage, heal or gold amount (for escape, what it got away with); for the pickup of an item and for treasure, its rarity
  * @property {string} [kind]    enemy type, pickup kind, weapon id, ability id or BLESSING; for a dodge or a jump, the move (HeroStats.groundMove, airMove), or 'bed'; for an explosion, what burst
  * @property {string|null} [element]
+ * @property {boolean} [dazed]  for a hit or a crit: on a boss that is dazed, and takes more for it (`value` says how much)
  * @property {number} [r]       radius for explosions and for how far a support is heard; for 'heavy', how far the weapon reaches (a bolt's length, otherwise its blast radius)
  * @property {number} [arc]     for the shot of a weapon that swings: how wide it went, in degrees; `r` is then how far it reached. 0 for a beam, which got as far as `r`
  * @property {string} [hero]    hero id involved

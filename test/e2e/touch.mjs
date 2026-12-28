@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ENEMIES } from '../../src/data/enemies.js';
 import { MISSIONS } from '../../src/data/missions/index.js';
 import { newSave, switchClass } from '../../src/game/save.js';
 
@@ -364,6 +365,46 @@ async function using(name, width, height) {
   check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
 }
 
+/** The Great Escapement on its own floor: which of its parts is shot at is a matter of where the hero stands, with a thumb on Shoot that never drags. */
+async function parts() {
+  const t = await open('parts', { viewport: { width: 750, height: 340 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 'fletcher');
+  const { page, check, fingers, wait } = t;
+  await page.touchscreen.tap(300, 200); // fingers are what is being used
+  const { floor } = MISSIONS['foundry-5'].zones.find((z) => z.lock.enemy === 'escapement');
+  await page.evaluate(async () => {
+    await window.__bb.startMission('foundry-5');
+    const { horde } = window.__bb.run.session; // only where the shots go is being tested: nobody else about, and it stands still
+    horde.setSpawning(false);
+    for (const s of horde.debug.spawners) horde.hurt(s.id, 1e9);
+    for (const e of [...horde.debug.enemies]) horde.hurt(e.id, 1e9);
+  });
+  const r = await page.locator('#touch .shoot').boundingBox();
+  const shoot = [2, r.x + r.width / 2, r.y + r.height / 2];
+  const { breakable } = ENEMIES.escapement;
+  for (const [part, up, jumps] of [['pendulum', 0, false], ['weights', 120, false], ['key', 120, true]]) {
+    await page.evaluate(([y, high]) => {
+      const { session, hero } = window.__bb.run;
+      if (window.__clock) session.horde.hurt(window.__clock, 1e9);
+      Object.assign(hero.debug.hero, { x: 600, y: y - high, vx: 0, vy: 0 });
+      window.__clock = session.horde.spawnEnemy('escapement', 800, y, { inert: true, hp: 900 });
+    }, [floor, up]);
+    await wait(600);
+    const broken = () => page.evaluate(() => window.__bb.view.enemies.find((e) => e.id === window.__clock)?.broken);
+    await fingers('touchStart', shoot);
+    const until = Date.now() + 40000;
+    while (await broken() === 0 && Date.now() < until) {
+      if (jumps) { await fingers('touchStart', shoot, [3, 100, 250]); await fingers('touchEnd', [3, 100, 250]); }
+      await wait(100);
+    }
+    await t.shot(part);
+    await fingers('touchEnd');
+    const bits = await broken();
+    const gone = breakable.filter((p) => p.bit & bits).map((p) => p.id);
+    check(gone.length === 1 && gone[0] === part, `without a drag, ${jumps ? 'jumping on a ledge' : up ? 'on a ledge' : 'on the floor'}, what goes is the ${part} (${gone.join(', ') || 'nothing'})`);
+  }
+  check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
+}
+
 async function everything() {
   const t = await open('finger, keys and mouse', { viewport: { width: 1280, height: 720 }, hasTouch: true });
   const { page, wait, check } = t;
@@ -395,7 +436,7 @@ async function everything() {
 
 try {
   await Promise.all([phone('phone', 750, 340), phone('short phone', 667, 280), everything(), tower('tower', 'barrowfields-5', [[290, 0], [410, 45], [745, 45], [830, -45], [610, 0]]), shield()]);
-  await Promise.all([using('using', 750, 340), using('using, short', 667, 280), tower('shaft', 'deepwarren-5', [[240, 0], [350, 45], [710, 45], [950, 0]]), tower('clock tower', 'foundry-5', [[270, 0], [385, 45], [800, 0], [800, 0]]), tower('keep', 'siege-5', [[240, 0], [560, 0], [900, 0]])]);
+  await Promise.all([using('using', 750, 340), using('using, short', 667, 280), tower('shaft', 'deepwarren-5', [[240, 0], [350, 45], [710, 45], [950, 0]]), tower('clock tower', 'foundry-5', [[270, 0], [385, 45], [800, 0], [800, 0]]), parts(), tower('keep', 'siege-5', [[240, 0], [560, 0], [900, 0]])]);
 } catch (e) {
   failures.push(e.message);
   console.error(e);

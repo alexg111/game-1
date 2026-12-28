@@ -3,7 +3,7 @@
 // (0, 0), about 184 units to the top of its finial. Its moustache is its hands: they say what time it is, and what it thinks of it.
 
 import { dial } from './clockwork.js';
-import { chipped, PLATE, rivet } from './footman.js';
+import { chipped, PLATE, rivet, windingKey } from './footman.js';
 import { darken, lighten, mix, rgba } from './color.js';
 import { ellipse, fold, glow, paint, poly, rrect, spline, strand } from './paint.js';
 import { RAD, along, frame, ik, seg } from './parts.js';
@@ -17,7 +17,7 @@ const FACE = [-3, -140];
 
 /** Standing over somebody: what a pose leaves out, it takes from here. */
 const STAND = {
-  x: 0, y: 0, bob: 0, lean: 1, footN: [-14, 0], footF: [18, 0], handN: [-34, -74], handF: [40, -70], bend: [-1, 1], tash: [-30, 30], jaw: 0, wheel: 0, swing: 0, bob2: 0, out: null, look: 0, head: [0, 0], heat: 0, dead: false,
+  x: 0, y: 0, bob: 0, lean: 1, footN: [-14, 0], footF: [18, 0], handN: [-34, -74], handF: [40, -70], bend: [-1, 1], tash: [-30, 30], jaw: 0, wheel: 0, swing: 0, bob2: 0, out: null, broken: 0, look: 0, head: [0, 0], heat: 0, dead: false,
 };
 
 /** The wheel that does the letting out: `n` hooked teeth. The middle of it at (0, 0), `R` to the ends of them. */
@@ -62,7 +62,8 @@ function bigGlove(ctx, K, far, o) {
 /**
  * @param {object} [pose] what differs from STAND: x, y (how far off the floor), bob, lean of the case; footN, footF: [x, how far off the floor]; handN, handF: where its hands
  *   are; bend: which way each elbow goes; tash: [near, far] degrees each half of its moustache is below level; wheel: radians; swing: degrees the pendulum behind the glass is out;
- *   out: [x, y, degrees] when the pendulum is in its hand instead; high: its near hand is over its head; point: a finger out; head: [nod, sink]; heat: 0..1; dead: it has run down
+ *   out: [x, y, degrees] when the pendulum is in its hand instead; high: its near hand is over its head; point: a finger out; head: [nod, sink]; heat: 0..1; dead: it has run down;
+ *   broken: which of its parts are gone, as bits: 1 the pendulum, 2 the weights at its shoulders, 4 the key in its back (ENEMIES.escapement.breakable)
  */
 export function escapement(ctx, K, pose) {
   const p = { ...STAND, ...pose };
@@ -92,10 +93,29 @@ export function escapement(ctx, K, pose) {
     // its feet are pallets: one catches while the other lets go
     frame(ctx, ank, Math.min(30, lift * 1.4), () => paint(ctx, K, spline([[6, -5, 0.3], [9, 6.6, 0.1], [-13, 7, 0.1], [-19, 1.6, 0.2], [-15.6, 2, 0.2], [-6, -4, 0.3]], true, 0.4), { col: C.iron, box: [-19, -5, 9, 7], kind: 'cyl', axis: 'x', gloss: 0.8, tex: MAT.iron, texUnit: 2, far, ao: 0.5 }));
   };
-  const holdOut = () => { if (p.out) { ctx.save(); ctx.translate(p.out[0], p.out[1]); ctx.rotate(p.out[2] * RAD); pendulum(ctx, K, 62, 15); ctx.restore(); } };
+  const gone = (bit) => (p.broken & bit) !== 0;
+  /** A weight at its shoulder: it hangs straight down, whatever the case is doing. Or what is left of the chain. */
+  const weight = (x, far) => {
+    ctx.save(); ctx.translate(...at([x, -121])); ctx.rotate((p.swing * -0.25 + (gone(2) ? (far ? -16 : 12) : 0)) * RAD);
+    const links = new Path2D(); for (let i = 0; i < (gone(2) ? 2 : 3); i++) { links.moveTo(0, i * 5); links.ellipse(0, i * 5 + 2.4, i % 2 ? 1.1 : 1.9, 2.9, 0, -Math.PI / 2, TAU - Math.PI / 2); }
+    strand(ctx, K, links, C.iron, 1.2, { dark: C.ironDark, light: lighten(C.iron, 0.25) });
+    if (!gone(2)) { ctx.translate(0, 47); ctx.scale(0.62, 0.62); clockWeight(ctx, K, 0); if (far) { ctx.globalAlpha = 0.28; ctx.fillStyle = K.light.shadowCol; ctx.fill(rrect(-16, -54, 32, 54, 3)); } }
+    ctx.restore();
+  };
+  const holdOut = () => { if (p.out && !gone(1)) { ctx.save(); ctx.translate(p.out[0], p.out[1]); ctx.rotate(p.out[2] * RAD); pendulum(ctx, K, 62, 15); ctx.restore(); } };
 
-  // the works, behind its head
-  inCase(() => { ctx.save(); ctx.translate(4, -134); escapeWheel(ctx, K, 50, p.wheel); ctx.restore(); });
+  // the works, behind its head, the key they are wound with, and the yoke its weights hang from
+  inCase(() => {
+    ctx.save(); ctx.translate(28, -152); ctx.rotate(-14 * RAD);
+    if (gone(4)) { // it went off at the neck, and what turned it is showing
+      paint(ctx, K, poly([[0, -3], [24, -3], [27, -1], [24.6, 0.6], [26.4, 2.6], [0, 3]]), { col: C.brass, box: [0, -3, 27, 3], kind: 'cyl', axis: 'x', gloss: 1, tex: MAT.tin, texUnit: 2, ao: 0.5 });
+      ctx.strokeStyle = '#fff0c0'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(24, -3); ctx.lineTo(27, -1); ctx.lineTo(24.6, 0.6); ctx.lineTo(26.4, 2.6); ctx.stroke();
+    } else { ctx.translate(9, 0); windingKey(ctx, K, p.dead ? 62 : (p.wheel / TAU) * 900, 3.4); }
+    ctx.restore();
+    ctx.save(); ctx.translate(4, -134); escapeWheel(ctx, K, 50, p.wheel); ctx.restore();
+    paint(ctx, K, spline([[-36, -119, 0.4], [-34, -124], [0, -118], [34, -124], [36, -119, 0.4], [0, -111]], true, 0.5), { col: C.brass, box: [-36, -124, 36, -111], kind: 'cyl', axis: 'x', gloss: 1, tex: MAT.tin, texUnit: 2, ao: 0.5 });
+  });
+  weight(33, true);
   arm([20, -104], p.handF, 0.7, p.bend[1]);
   if (p.high) arm([-20, -103], p.handN, 0, p.bend[0]); // up past its ear, not across its face
   leg(10, p.footF, 0.7);
@@ -109,10 +129,16 @@ export function escapement(ctx, K, pose) {
     const G = rrect(-15.4, -103, 23, 45, 3);
     paint(ctx, K, rrect(-17.6, -105.4, 27.4, 49.8, 4), { col: C.brass, box: [-17.6, -105.4, 9.8, -55.6], kind: 'soft', gloss: 1, tex: MAT.tin, texUnit: 2, ao: 0.4 });
     ctx.save(); ctx.fillStyle = '#17131c'; ctx.fill(G); ctx.clip(G);
-    glow(ctx, -4, -62, 24, p.dead ? '#4a6a8a' : '#ffa24a', 0.5 + 0.4 * p.heat);
-    if (!p.out) { ctx.translate(-4, -106); ctx.rotate(p.swing * RAD); pendulum(ctx, K, 34, 7.6); }
+    if (gone(1)) { // nothing in there but the hook, and a door with most of its glass out
+      glow(ctx, -4, -62, 18, '#4a6a8a', 0.35);
+      strand(ctx, K, new Path2D('M -4 -106 L -4 -99 L -1.6 -95.6'), C.brass, 1.6, { dark: C.ironDark, light: lighten(C.brass, 0.3) });
+      for (const shard of [[[-15.4, -103], [-3, -103], [-9, -95], [-12, -97], [-15.4, -84]], [[7.6, -103], [7.6, -86], [3.6, -96], [1, -103]], [[-15.4, -58], [-15.4, -70], [-11, -65], [-6, -67], [-1, -58]], [[7.6, -58], [7.6, -73], [4, -64], [1.4, -58]]]) { const P = poly(shard); ctx.fillStyle = rgba('#dff4ff', 0.4); ctx.fill(P); ctx.strokeStyle = rgba('#ffffff', 0.75); ctx.lineWidth = 0.7; ctx.stroke(P); }
+    } else {
+      glow(ctx, -4, -62, 24, p.dead ? '#4a6a8a' : '#ffa24a', 0.5 + 0.4 * p.heat);
+      if (!p.out) { ctx.translate(-4, -106); ctx.rotate(p.swing * RAD); pendulum(ctx, K, 34, 7.6); }
+    }
     ctx.restore();
-    ctx.save(); ctx.clip(G); ctx.fillStyle = rgba('#dff4ff', 0.16); ctx.beginPath(); ctx.moveTo(-15, -70); ctx.lineTo(4, -104); ctx.lineTo(11, -104); ctx.lineTo(-10, -58); ctx.lineTo(-16, -58); ctx.fill(); ctx.restore();
+    if (!gone(1)) { ctx.save(); ctx.clip(G); ctx.fillStyle = rgba('#dff4ff', 0.16); ctx.beginPath(); ctx.moveTo(-15, -70); ctx.lineTo(4, -104); ctx.lineTo(11, -104); ctx.lineTo(-10, -58); ctx.lineTo(-16, -58); ctx.fill(); ctx.restore(); }
     // a tail coat, painted down either side of the door, and a stripe of medals for punctuality
     for (const [x0, x1] of [[-21.6, -18], [11, 21.6]]) paint(ctx, K, poly([[x0, -107], [x1, -107], [x1 + 0.6, -57], [x0 - 0.4, -57]]), { col: '#8c2f38', box: [x0 - 0.4, -107, x1 + 0.6, -57], kind: 'soft', tex: PLATE, texUnit: 2, gloss: 0.7, ao: 0.4, detail: (c) => chipped(c, K, x0, -108, 14, 52, 6, 0.6) });
     for (const [i, col] of ['#eabb3e', '#aab2b4', '#4fa0e8'].entries()) { ctx.fillStyle = col; ctx.fillRect(12.8 + i * 2.8, -99, 2, 5); ctx.beginPath(); ctx.arc(13.8 + i * 2.8, -92, 1.5, 0, TAU); ctx.fill(); }
@@ -145,6 +171,7 @@ export function escapement(ctx, K, pose) {
     hand(180 - p.tash[0], 11.6); hand(p.tash[1], 14.6);
     if (p.heat > 0) glow(ctx, -2, 0, 24, '#ff8a3c', p.heat * 0.45, 'screen');
   });
+  weight(-33, false);
   holdOut();
   if (!p.high) arm([-20, -103], p.handN, 0, p.bend[0]);
   ctx.restore();

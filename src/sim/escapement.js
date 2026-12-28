@@ -7,13 +7,19 @@
 //   chime            from the third: tick, every other stretch of the floor, and tock, the rest. Then it has run down, and somebody
 //                    has to wind it. It also does this at the start of every phase, which is when more forges open (`phases` in the
 //                    mission's data)
+// Three of its parts can be broken off it, and what it does with one goes with it: the pendulum it sweeps and swings with, the weights it
+// strikes with, the key it is wound with for the last phase. Each makes it do the rest sooner. The one that is left cannot be broken: with
+// that it does more than it used to.
 // Like every enemy it knows heroes only as the link reports them.
 
 import { clamp } from '../shared/math.js';
+import { partsLeft } from '../data/enemies.js';
+import { isDue, openPhase } from './boss.js';
 import { onScreen, setState, walk } from './enemy-ai.js';
 import { mark } from './marks.js';
 
-const REPERTOIRE = [['strike'], ['strike', 'swing'], ['strike', 'swing', 'chime']]; // by phase; the pendulum is always to hand
+const LEARNS = ['strike', 'swing', 'chime']; // one more each phase; sweeping is always to hand
+const WITH = { strike: 'weights', swing: 'pendulum', windup: 'pendulum', chime: 'key' }; // and what it does each of them with
 const EDGE = 60; // how far from the walls it keeps
 const FALL = 0.3; // seconds after it lets go for which ledges are nothing to it: past them, and not yet at the floor
 
@@ -24,15 +30,20 @@ export function escapement(H, e, target) {
   const { def } = e;
   const zone = H.zones[e.zone];
   const { x0: left, x1: right, floor = H.level.groundY } = H.mission.zones[e.zone] || { x0: 0, x1: H.level.width };
-  const phase = Math.min(zone ? zone.phase : 0, REPERTOIRE.length - 1);
-  if (e.last === undefined) { e.phase = 0; e.last = null; e.done = 0; }
-  const begin = (state) => { setState(e, state); e.last = state === 'reach' ? 'swing' : state; e.done = 0; };
-  const rest = () => { setState(e, 'move'); e.cd = def.rest[phase]; };
-  const rundown = (time) => { e.stunT = time; setState(e, 'stun'); e.cd = def.rest[phase]; };
+  const phase = Math.min(zone ? zone.phase : 0, LEARNS.length - 1);
+  const parts = partsLeft(def, e.broken);
+  const can = (state) => parts.some((p) => p.id === WITH[state]);
+  const repertoire = LEARNS.filter(can).slice(0, phase + 1); // where a broken part leaves a gap, the next thing comes early
+  const last = parts.length === 1 ? parts[0].id : null;
+  const pause = def.rest[phase] * def.sooner ** (def.breakable.length - parts.length) * (last === 'pendulum' ? def.swingRest : 1);
+  if (e.last === undefined) { e.last = null; e.done = 0; }
+  const begin = (state, opening = false) => { setState(e, state); e.last = state === 'reach' ? 'swing' : state; e.done = 0; e.opening = opening; };
+  const rest = () => { setState(e, 'move'); e.cd = pause; };
+  const rundown = (time) => { e.stunT = time; setState(e, 'stun'); e.cd = pause; };
   const seen = onScreen(H, e, target); // out of sight it only comes closer
-  if (phase > e.phase && seen && e.onGround && e.y >= floor - 1 && e.state !== 'reach' && e.state !== 'swing') {
-    e.phase = phase;
-    begin('chime');
+  if (isDue(H, e) && seen && e.onGround && e.y >= floor - 1 && e.state !== 'reach' && e.state !== 'swing') {
+    openPhase(H, e);
+    begin('chime', true);
   }
   const dx = target.x - e.x;
 
@@ -47,10 +58,15 @@ export function escapement(H, e, target) {
       return false;
     case 'strike': {
       walk(H, e, 0, 0);
-      const n = def.strikes[phase];
+      const n = last ? def.strikesLeft : def.strikes[phase];
       if (e.done < n && e.stateT >= def.strikeAt + e.done * def.beat) {
         e.done += 1;
-        if (seen) weight(H, e, clamp(target.x, left + EDGE, right - EDGE), floor);
+        if (seen) {
+          const x = clamp(target.x, left + EDGE, right - EDGE);
+          weight(H, e, x, floor);
+          const beside = x + (e.done % 2 ? def.besides : -def.besides);
+          if (last) weight(H, e, beside > left + EDGE && beside < right - EDGE ? beside : 2 * x - beside, floor); // and one to a side of it
+        }
       }
       if (e.stateT >= def.strikeAt + (n - 1) * def.beat + def.fuse) rest();
       return false;
@@ -63,7 +79,7 @@ export function escapement(H, e, target) {
         for (let i = e.done; i < cells; i += 2) weight(H, e, left + (i + 0.5) * wide, floor);
         e.done += 1;
       }
-      if (e.stateT >= def.chimeAt + def.tock + def.fuse) rundown(def.runDown);
+      if (e.stateT >= def.chimeAt + def.tock + def.fuse) rundown(last && !e.opening ? def.runDownLeft : def.runDown);
       return false;
     case 'reach': {
       if (e.done === 0) { // up on its toes, and it says where it is going to be
@@ -96,8 +112,8 @@ export function escapement(H, e, target) {
       walk(H, e, Math.abs(dx) > def.reach * 0.6 ? e.facing : 0, def.speedMin + (def.speedMax - def.speedMin) * (phase / 2));
       if (e.onGround && e.y < floor - 1) e.dropT = FALL; // it was stunned off the beam, and came down on a ledge
       if (e.cd > 0 || !e.onGround || e.y < floor - 1 || !seen) return false;
-      if (e.last !== 'windup' && Math.abs(dx) <= def.reach * 0.85 && Math.abs(target.y - e.y) <= def.reachUp) { begin('windup'); return false; }
-      const choice = REPERTOIRE[phase].filter((s) => s !== e.last || REPERTOIRE[phase].length === 1);
+      if (can('windup') && e.last !== 'windup' && Math.abs(dx) <= def.reach * 0.85 && Math.abs(target.y - e.y) <= def.reachUp) { begin('windup'); return false; }
+      const choice = repertoire.filter((s) => s !== e.last || repertoire.length === 1);
       const next = H.rng.pick(choice);
       begin(next === 'swing' ? 'reach' : next);
       return false;

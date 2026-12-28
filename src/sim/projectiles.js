@@ -584,7 +584,7 @@ function stepOne(ctx, p) {
     const blocked = shieldBlocks(target, x0, p.cause);
     dealDamage(ctx, target, p.damage, {
       element: p.element, power: p.power, stun: p.stun, pin: p.pin, chill: p.chill, barbs: p.barbs, crit: p.crit, cause: p.cause,
-      knockX: pushOf(ctx, p, target), fromX: x0, x: hx, y: hy, felled: p.felled,
+      knockX: pushOf(ctx, p, target), fromX: x0, x: hx, y: hy, angle: Math.atan2(p.vy, p.vx), felled: p.felled,
     });
     if (p.hits === null) p.hits = [];
     p.hits.push(target.id);
