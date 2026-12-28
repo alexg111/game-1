@@ -70,10 +70,10 @@ export default {
     {
       x0: 0,
       x1: 2400,
-      lock: { type: 'slay', enemy: 'flyer', elite: 'splitting', healthMult: 62, scale: 1.9, name: 'the Half Hour' },
+      lock: { type: 'slay', enemy: 'flyer', elite: 'splitting', healthMult: 41, scale: 1.9, name: 'the Half Hour' },
       spawners: [{ x: 620, y: GROUND }, { x: 1740, y: TIER2 }],
       mix: { rusher: 64, trolley: 6, musicbox: 3, shooter: 8, flyer: 8, burster: 4, brute: 5, thief: 2 },
-      tollSize: 9,
+      tollSize: 13,
     },
     {
       x0: 2400,
@@ -81,7 +81,7 @@ export default {
       lock: { type: 'graves' },
       spawners: [{ x: 2720, y: GROUND - 60 }, { x: 3300, y: GROUND - 230 }, { x: 4520, y: GROUND }],
       mix: { rusher: 58, trolley: 7, musicbox: 7, shooter: 7, flyer: 6, burster: 5, brute: 7, support: 2, thief: 1 },
-      tollSize: 9,
+      tollSize: 13,
     },
     {
       x0: 4900,
@@ -89,7 +89,7 @@ export default {
       lock: { type: 'holdout', seconds: 95 },
       spawners: [{ x: 5460, y: TIER2 }, { x: 6000, y: GROUND }, { x: 6780, y: TIER2 }],
       mix: { rusher: 56, trolley: 9, musicbox: 7, shooter: 7, flyer: 6, burster: 4, brute: 7, support: 3, thief: 1 },
-      tollSize: 10,
+      tollSize: 14,
     },
     {
       x0: 7400,
@@ -97,7 +97,7 @@ export default {
       lock: { type: 'graves' },
       spawners: [{ x: 7800, y: TIER2 }, { x: 8460, y: GROUND - 110 }, { x: 9260, y: TIER2 }, { x: 9740, y: GROUND }],
       mix: { rusher: 57, trolley: 4, musicbox: 10, shooter: 7, flyer: 6, burster: 4, brute: 8, support: 3, thief: 1 },
-      tollSize: 10,
+      tollSize: 14,
     },
     {
       x0: 9900,
@@ -105,7 +105,7 @@ export default {
       lock: { type: 'slay', enemy: 'brute', elite: 'molten', healthMult: 9, name: 'the Flambé' },
       spawners: [{ x: 10380, y: TIER2 }, { x: 12020, y: TIER2 }, { x: 12200, y: GROUND }],
       mix: { rusher: 58, trolley: 8, musicbox: 7, shooter: 7, flyer: 6, burster: 5, brute: 8, thief: 1 },
-      tollSize: 11,
+      tollSize: 15,
     },
   ],
   shrines: [{ x: 5200, y: TIER1 }, { x: 11230, y: GROUND - 110 }],

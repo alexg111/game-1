@@ -8,7 +8,8 @@ import { testHeroStats } from '../src/sim/session.js';
 
 const GROUND = 600;
 const base = (over = {}) => ({ ...testHeroStats('fletcher'), critChance: 0, maxHealth: 100, ...over });
-const dummy = (rig, type, dx, dy = 0) => rig.spawn(type, rig.h.x + dx, GROUND + dy, { inert: true });
+const HEALTH = { rusher: 10, flyer: 10, shooter: 20 }; // what these tests measure blows with, whatever the real ones have
+const dummy = (rig, type, dx, dy = 0) => rig.spawn(type, rig.h.x + dx, GROUND + dy, { inert: true, hp: HEALTH[type] });
 const tap = (rig, key, extra = {}) => {
   rig.step(rig.aim({ [key]: true, ...extra }), 1);
   rig.step(rig.aim(extra), 1);
@@ -239,7 +240,7 @@ test('heavy bolt: an instant line through everything along the aim', () => {
   const mission = flatMission({ platforms: [{ x: 700, y: 300, w: 40, h: 300, oneWay: false }] });
   const rig = createRig({ mission, stats: base({ heavy: heavy({ kind: 'bolt', damage: 50 }) }) });
   const line = [150, 500, 900].map((dx) => dummy(rig, 'brute', dx));
-  const off = rig.spawn('flyer', rig.h.x + 500, GROUND - 300, { inert: true });
+  const off = rig.spawn('flyer', rig.h.x + 500, GROUND - 300, { inert: true, hp: HEALTH.flyer });
   const behind = dummy(rig, 'shooter', -200);
   rig.run(0.1);
   rig.step(rig.aim({ heavy: true }), 1);
@@ -254,7 +255,7 @@ test('heavy cone: a short blast in front only', () => {
   const front = dummy(rig, 'brute', 150);
   const farFront = dummy(rig, 'brute', 320);
   const behind = dummy(rig, 'brute', -100);
-  const above = rig.spawn('flyer', rig.h.x + 20, GROUND - 200, { inert: true });
+  const above = rig.spawn('flyer', rig.h.x + 20, GROUND - 200, { inert: true, hp: HEALTH.flyer });
   rig.run(0.1);
   rig.step(rig.aim({ heavy: true }), 1);
   rig.step(rig.aim(), 3);
@@ -290,7 +291,7 @@ test('heavy placed: dropped at the feet, explodes after its fuse', () => {
 // ---------------------------------------------------------------- class abilities
 
 const kills = (rig, n) => {
-  for (let i = 0; i < n; i++) rig.horde.hurt(rig.spawn('rusher', rig.h.x - 1500 - i, GROUND, { inert: true }), 1e9, { by: 'h1' });
+  for (let i = 0; i < n; i++) rig.horde.hurt(rig.spawn('rusher', rig.h.x - 1500 - i, GROUND, { inert: true, hp: HEALTH.rusher }), 1e9, { by: 'h1' });
   rig.run(0.1);
 };
 

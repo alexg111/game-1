@@ -1,7 +1,7 @@
 // How a party does in each mission: stand-ins for people, each on a device of their own, on a line with a delay between them, in
 // plain gear of the mission's level. Reports how many runs were finished, how long they took, how often somebody went down and was
 // got up again, and whether all of them counted the same dead.
-// usage: node tools/measure-party.mjs [players, 2 to 4] [seeds] [strict|mild|plain|weak] [missions: ids or realms, with commas]
+// usage: node tools/measure-party.mjs [players, 2 to 4] [seeds] [mild|strict|plain|weak] [missions: ids or realms, with commas]
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { FX } from '../src/shared/contracts.js';
@@ -41,7 +41,7 @@ function play(id, players, seed, bot) {
 if (!isMainThread) {
   parentPort.on('message', (job) => parentPort.postMessage(play(...job)));
 } else {
-  const [players = '4', seeds = '2', bot = 'strict', which = 'all'] = process.argv.slice(2);
+  const [players = '4', seeds = '2', bot = 'mild', which = 'all'] = process.argv.slice(2);
   const wanted = which.split(',');
   const missions = MISSION_ORDER.filter((id) => which === 'all' || wanted.includes(id) || wanted.includes(MISSIONS[id].realm));
   const jobs = [];

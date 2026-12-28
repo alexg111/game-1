@@ -179,7 +179,7 @@ A mission may have a **roof** (`MissionDef.roof`): so many px above the ground, 
 ### Tiers
 
 Every mission can be played at three tiers. Tier 1 is the mission as its file has it. What the others change is a table, `src/data/tiers.js`:
-how far above the hero the enemies are (which is also how much harder they hit), how often elites come and with how many modifiers, the odds of each rarity, and the least rarity that is found there at all.
+how far above the hero the enemies are, as a share of the hero's level (`above`, and about half of that in a bell tower, `inTower`: more health and harder blows), how much harder still they hit (`hits`), how often elites come and with how many modifiers, the odds of each rarity, and the least rarity that is found there at all.
 
 - `src/game/tiers.js` makes the mission of a tier: `atTier(mission, tier, heroLevel)` is a copy with another `level`, other `stars` and a `tier`; for the first
   tier it is the mission itself. Everything that scales reads `mission.level` as before, and only what the level does not say asks `tierOf(mission.tier)`.
@@ -251,48 +251,48 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | The Warden's shield | stops hostile shots coming from the side she faces, from 55 degrees above level to 55 below; up again 0.15 s after the last throw |
 | Auras | reach 260 px; the strongest of each kind counts |
 | Fervor | steps at 0, 8, 20, 36, 56, 80 chained kills; drains after 3 s without a kill; a hit costs the progress towards the next step; +25% gold and XP and +20% ability charge per step |
-| Rusher | 10 health, 150 to 190 px/s, 8 contact damage |
-| Shooter | 20 health, holds 260 to 500 px away and in the hero's view, shot every 3.2 s after a 0.4 s tell, 380 px/s, 10 damage; archers take turns, 1.2 s apart at each hero |
-| Flyer | 10 health, sine swoops, 6 contact damage |
-| Burster | 20 health, 220 px/s, 0.5 s fuse, 120 px blast, 25 to heroes and 30 to enemies |
-| Support | 40 health, holds 300 to 460 px away; every 7 s, after a 0.9 s tell, 20 health and 25% more haste for 4 s to whoever is within 260 px, and bone piles get up |
-| Thief | 60 health, 235 to 250 px/s, 180 with something in the bag; five coins at most, a 5 s run, 1.6 s to dig; pays back double |
+| Rusher | 15 health, 150 to 190 px/s, 8 contact damage |
+| Shooter | 30 health, holds 260 to 500 px away and in the hero's view, shot every 3.2 s after a 0.4 s tell, 380 px/s, 10 damage; archers take turns, 1.2 s apart at each hero |
+| Flyer | 15 health, sine swoops, 6 contact damage |
+| Burster | 30 health, 220 px/s, 0.5 s fuse, 120 px blast, 25 to heroes and 45 to enemies |
+| Support | 60 health, holds 300 to 460 px away; every 7 s, after a 0.9 s tell, 30 health and 25% more haste for 4 s to whoever is within 260 px, and bone piles get up |
+| Thief | 90 health, 235 to 250 px/s, 180 with something in the bag; five coins at most, a 5 s run, 1.6 s to dig; pays back double |
 | Ramps | at most 0.6 up for 1 along; heroes and enemies keep their speed on them |
-| Barrel | 30 health, 0.4 s fuse, 150 px blast, 45 to enemies and 100 to a grave; a shove rolls it off at 320 px/s, and downhill it gains speed until it meets somebody |
-| Hanging load | 8 health; where it lands, 90 to enemies within 130 px and 160 to a grave |
+| Barrel | 30 health, 0.4 s fuse, 150 px blast, 67 to enemies and 100 to a grave; a shove rolls it off at 320 px/s, and downhill it gains speed until it meets somebody |
+| Hanging load | 8 health; where it lands, 135 to enemies within 130 px and 160 to a grave |
 | Bed | a jump from it starts 1.45 times as fast, which is about twice as high |
 | Fresh earth | 0.6 s on it and somebody has hold: two fifths of the usual speed, until a jump |
-| Cart on a rail | 560 px/s, 1.3 s after its lamps; 16 to a hero, 60 to an enemy, more at higher levels like everything else; a jump clears it |
+| Cart on a rail | 560 px/s, 1.3 s after its lamps; 16 to a hero, 90 to an enemy, more at higher levels like everything else; a jump clears it |
 | Press | red floor for 0.9 s, then down in 0.12: 22 to a hero and 110 to an enemy within 116 px |
 | Belt | carries everybody at 80 to 130 px/s |
 | Siege sling | a jump from it: 1.25 times as fast up and 880 px/s along |
-| Barrage | stones 1.35 s after their marks, one near each hero and the others 120 to 460 px off: 16 to heroes within 64 px, 45 to enemies, 40 to a tent |
+| Barrage | stones 1.35 s after their marks, one near each hero and the others 120 to 460 px off: 16 to heroes within 64 px, 67 to enemies, 40 to a tent |
 | Shrine | 20 s: 2 more projectiles; or 2x attack speed; or no damage; or 1.35x speed and 1.15x jump; or 2x gold |
 | Chest | a key from 1 elite in 4; 2 or 3 items, one of them rare or better |
 | Brute | 200 health, 70 px/s, 0.8 s wind-up then a 520 px/s charge, 30 damage and knockback |
-| Good boy (Risen) | 8 health, 250 to 280 px/s, three at a time; crouches 0.4 s, then a jump of 480 px/s along, 8 damage |
-| Great-aunt (Risen) | 30 health, through everything at 105 to 125 px/s; nothing hits her until she gathers herself, 0.75 s, and speaks: 14 damage over 124 px; then 2 s sulking |
-| Short cut (Warren-folk) | 30 health, 270 px/s underneath, out of reach there; a mark of 0.75 s, up with 14 damage over 66 px, dazed 0.9 s, about for 3.6 s |
-| Ordinary gentleman (Warren-folk) | 60 health, 92 to 104 px/s, umbrella 16 damage after 0.6 s; then he is three rushers |
-| Sweet trolley (Clockwork) | 70 health, 230 to 245 px/s, 14 damage to whoever is in the way; turns round 620 px beyond a hero |
-| Musical box (Clockwork) | 50 health; opens for 0.8 s, then four rows of five notes, 8 damage at 185 px/s, then 4.6 s of rest |
-| Observation balloon (Standing Army) | 30 health, 165 to 205 px overhead; a sandbag every 2.6 s, 13 damage over 58 px on a mark; brought down, the basket falls on whoever is underneath |
-| Ballista crew (Standing Army) | 80 health, 330 to 480 px away; 1.4 s along a line that no longer moves for the last 0.5; a bolt of 26 damage at 1250 px/s, every 4.4 s |
+| Good boy (Risen) | 12 health, 250 to 280 px/s, three at a time; crouches 0.4 s, then a jump of 480 px/s along, 8 damage |
+| Great-aunt (Risen) | 45 health, through everything at 105 to 125 px/s; nothing hits her until she gathers herself, 0.75 s, and speaks: 14 damage over 124 px; then 2 s sulking |
+| Short cut (Warren-folk) | 45 health, 270 px/s underneath, out of reach there; a mark of 0.75 s, up with 14 damage over 66 px, dazed 0.9 s, about for 3.6 s |
+| Ordinary gentleman (Warren-folk) | 90 health, 92 to 104 px/s, umbrella 16 damage after 0.6 s; then he is three rushers |
+| Sweet trolley (Clockwork) | 105 health, 230 to 245 px/s, 14 damage to whoever is in the way; turns round 620 px beyond a hero |
+| Musical box (Clockwork) | 75 health; opens for 0.8 s, then four rows of five notes, 8 damage at 185 px/s, then 4.6 s of rest |
+| Observation balloon (Standing Army) | 45 health, 165 to 205 px overhead; a sandbag every 2.6 s, 13 damage over 58 px on a mark; brought down, the basket falls on whoever is underneath |
+| Ballista crew (Standing Army) | 120 health, 330 to 480 px away; 1.4 s along a line that no longer moves for the last 0.5; a bolt of 26 damage at 1250 px/s, every 4.4 s |
 | Risen twist | 20% of rushers leave a bone pile that reassembles after 2.5 s unless hit again, burned or blasted; the second death gives no reward |
 | Warren-folk twist | up any wall in the way at 260 px/s; 40% of the rushers from the sides come along the roof, hang 0.5 s over a mark, and drop; no swing for 0.4 s after |
 | The Pit Boss | 1000 health before the mission's sixfold; a prop, 22 damage after 0.8 s; a cart, 14, at 430 px/s, to the wall and back; from two thirds a drop from the roof, 22 over 120 px after a mark of 0.85 s; from one third a whistle for 3 more |
-| Clockwork twist | 85% of its pace at first; from 3 s on it winds up to 135%, over 15 s; champions and hasted elites do not wind; a Tinker mends 40 instead of 20 |
+| Clockwork twist | 85% of its pace at first; from 3 s on it winds up to 135%, over 15 s; champions and hasted elites do not wind; a Tinker mends 60 instead of 30 |
 | The Great Escapement | 1000 health before the mission's four and a half times; the pendulum, 22 damage after 0.9 s, 150 px to both sides and 56 up; weights, 14 over 100 px after a mark of 0.95 s, one every 0.55 s, 3 / 4 / 5 by phase; from two thirds a swing along the beam, 22, up to 280 px to either side of its mark; from one third every other 200 px of the floor and 1.15 s later the rest, then 1.9 s run down |
 | Standing Army twist | 20% of rushers carry a door: nothing from in front until a shove, a blast or a hit from behind; loaves are 1.3 s in the air and burst over 54 px on a marked spot; the cavalry's charge gains or loses up to 90% of a slope's steepness |
 | The Bellfounder | 1000 health before the mission's fourfold; the ladle, 22 damage in front of him after 0.8 s, 138 px; bronze, 8 a touch, 560 px along the floor from 0.9 s, 0.6 s in any one place, then he is busy for 1.4 s; a row of bells, 14 over 74 px after a mark of 0.95 s, one every 0.2 s and 172 px, with one missing; from two thirds 2 small bells at a time, 26 health, a pikeman every 5 s each |
 | Roof | 470 px above the ground; in Deepwarren's shaft, 480 above each floor; none in the Foundry or the keep, whose floors are 500 apart |
-| Spawner | 400 health, three stages by thirds, one enemy every 3 / 4.5 / 6.5 s, never more than 12 of its own alive |
-| Crowd cap | 20 alive for one hero, +10 per extra hero |
+| Spawner | 400 health, three stages by thirds, one enemy every 2.1 / 3.2 / 4.6 s, never more than 17 of its own alive |
+| Crowd cap | 28 alive for one hero, +14 per extra hero; a mission may ask for a smaller crowd, and its Tolls, guards and graves go by the same share (`crowd` in a MissionDef: 0.85 in the first) |
 | Director | Build 25 s, Toll (a wave: partly out of the plots, mostly along the roof, all from one side, or in three ranks 1.9 s apart, by faction), Breather 10 s with food; each cycle's Build is 15% shorter, floor 10 s |
-| Food | heals 25% of max health; 4.5% drop chance |
+| Food | heals 25% of max health; 3.2% drop chance |
 | Second winds | 2 per mission: up after 2 s at 50% health, briefly immune |
 | One blow | takes 45% of a full bar at most, before a raised shield or a banner has its share of that; then immune for 0.5 s |
-| Enemy and item scaling | 8% a level for what items give, and a little more for enemies' health; enemies hit for the damage above times 1.6 at level 1, 2.1 at 5, 4.6 at 11, 12 at 20 and 27 at 30 (`src/shared/scaling.js`) |
+| Enemy and item scaling | 8% a level for what items give. Enemies' health grows by what a plain weapon keeps up with, and for ordinary ones by as much again on top by level 21, for brutes, champions and graves by 2% a level; enemies hit for the damage above times 1.6 at level 1, 2.3 at 5, 6.1 at 11, 18 at 20 and 39 at 30 (`src/shared/scaling.js`) |
 
 ## Tests and commands
 
@@ -305,10 +305,10 @@ node test/e2e/touch.mjs           # the touch controls on two sizes of phone, an
 node test/e2e/pad.mjs             # a controller: title to fight and back, every control in the camp within reach, handing over to keyboard and mouse
 node test/e2e/coop.mjs            # playing together: three pages by hand, from the invitation to coming back in, a beginner at a harder tier, and four bots. Takes --only people|tiers|bots
 node test/e2e/sound.mjs           # sound: every effect and a whole mission by numbers, mute, volume, going out of sight
-node tools/measure-campaign.mjs   # the realms played in order by a stand-in for a person: completion, length, downs, scores. Takes [seeds] [strict|weak] [classes, or class:branch, with commas] [last mission] [tiers]
-node tools/measure-weapons.mjs    # every primary weapon by itself, plain, played by the stand-in. Takes [seeds] [missions: 1,3,5, ids, or all] [a class, family, base or base:class, with commas; what anybody can hold is tried by each class] [strict|weak] [tier: then the heroes are finished ones]
+node tools/measure-campaign.mjs   # the realms played in order by a stand-in for a person: completion, length, downs, scores. Takes [seeds] [mild|strict|weak] [classes, or class:branch, with commas] [last mission] [tiers]
+node tools/measure-weapons.mjs    # every primary weapon by itself, plain, played by the stand-in. Takes [seeds] [missions: 1,3,5, ids, or all] [a class, family, base or base:class, with commas; what anybody can hold is tried by each class] [mild|strict|weak] [tier: then the heroes are finished ones]
 node tools/measure-legendaries.mjs # what each legendary's power changes in one mission. Takes [seeds] [mission] [ids, with commas]
-node tools/measure-party.mjs      # every mission played by a party: completion, length, downs, and whether they counted the same dead. Takes [players] [seeds] [strict|weak] [missions]
+node tools/measure-party.mjs      # every mission played by a party: completion, length, downs, and whether they counted the same dead. Takes [players] [seeds] [mild|strict|weak] [missions]
 node tools/serve.js 8080          # static server for the browser build and Playwright, with a relay beside it
 ```
 

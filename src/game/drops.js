@@ -12,23 +12,23 @@ import { TUNING } from '../data/tuning.js';
 import { clampLevel } from './modifiers.js';
 import { generateItem, rollRarity } from './items.js';
 
-/** An elite is worth five times the gold and XP. */
-export const ELITE_REWARD_MULT = 5;
-/** So is a champion, the target of a 'slay' encounter. One that is also an elite is worth both: 25 times. */
+/** An elite is worth seven times the gold and XP. */
+export const ELITE_REWARD_MULT = 7;
+/** A champion, the target of a 'slay' encounter, is worth five times. One that is also an elite is worth both: 35 times. */
 export const CHAMPION_REWARD_MULT = 5;
 /** Each Fervor step adds this share of gold and XP (0.25). Fervor and food are tuned in data/tuning.js. */
 export const FERVOR_REWARD_STEP = TUNING.fervor.goldXpPerStep;
 /** Fervor has five steps above none. */
 export const FERVOR_MAX_STEP = TUNING.fervor.steps.length - 1;
-/** Chance of food from any rewarded death, before the hero's food find (0.045). */
+/** Chance of food from any rewarded death, before the hero's food find (0.032). */
 export const FOOD_CHANCE = TUNING.food.dropChance;
-/** Chance of one heavy-weapon charge: about 13 a mission of 245 kills, 3 elites and 5 spawners. */
-export const CHARGE_CHANCE = Object.freeze({ common: 0.03, spawner: 0.5, elite: 1 });
+/** Chance of one heavy-weapon charge: about 12 a mission of 365 kills, 3 elites and 3 spawners. */
+export const CHARGE_CHANCE = Object.freeze({ common: 0.021, spawner: 0.5, elite: 1 });
 /**
  * Chance of a piece of gear; a champion always has one. Whatever comes up below the tier's `least` (data/tiers.js) is not left:
  * nothing common at the first tier, nothing below rare at the others. About 7 pieces a mission, before the chest.
  */
-export const GEAR_CHANCE = Object.freeze({ common: 1 / 40, spawner: 1 / 3, elite: 1 });
+export const GEAR_CHANCE = Object.freeze({ common: 1 / 56, spawner: 1 / 3, elite: 1 });
 /** An elite's item is at least this rarity (fine). */
 export const ELITE_RARITY_FLOOR = 1;
 /** Chance that an elite had a key to a chest on it. */
@@ -61,9 +61,9 @@ function roundByChance(rng, value) {
 /**
  * Make the DropRoller for one hero in one mission.
  *
- * Gold and XP: the kind's worth in data/enemies.js, x5 for an elite, x5 for a champion, x rewardScale(level),
- * x (1 + 0.25 x Fervor step), x the hero's gold find or XP gain. Food 4.5% x food find. A heavy charge from 3%
- * of deaths, half of spawners and every elite. Gear from 1 death in 40, 1 spawner in 3, every elite (fine or
+ * Gold and XP: the kind's worth in data/enemies.js, x7 for an elite, x5 for a champion, x rewardScale(level),
+ * x (1 + 0.25 x Fervor step), x the hero's gold find or XP gain. Food 3.2% x food find. A heavy charge from 2.1%
+ * of deaths, half of spawners and every elite. Gear from 1 death in 56, 1 spawner in 3, every elite (fine or
  * better) and every champion (rare or better), at the death's level, unless it is below what the tier bothers with; a key
  * from 1 elite in 4. A death that is not rewarded, and a bone pile, give nothing. A locked chest (type 'chest') gives two
  * or three items, one of them rare or better.

@@ -1,6 +1,6 @@
 // How each primary weapon does on its own: every base, plain, in the hands of a hero of the mission's level and of its class, or of
 // each class in turn if anybody can hold it, played by the stand-in for a person. Reports how many runs were finished, how long they took, the downs and the hits taken.
-// usage: node tools/measure-weapons.mjs [seeds] [missions, with commas: 1,3,5] [who, with commas] [strict|mild|plain|weak] [tier]
+// usage: node tools/measure-weapons.mjs [seeds] [missions, with commas: 1,3,5] [who, with commas] [mild|strict|plain|weak] [tier]
 //   missions: a number is one of the Barrowfields; any other goes by its id (siege-5); or all of them.
 //   who: all of them; a class, which is its own weapons and what anybody can hold; a family; a base; or a base in the hands of one
 //   class (stockpot:hexer), which is how to try another class's as well.
@@ -102,7 +102,7 @@ function pacesOf(rows) {
 if (!isMainThread) {
   parentPort.on('message', (job) => parentPort.postMessage(play(...job)));
 } else {
-  const [seeds = '6', which = '1,3,5', who = 'all', bot = 'strict', tier = '0'] = process.argv.slice(2);
+  const [seeds = '6', which = '1,3,5', who = 'all', bot = 'mild', tier = '0'] = process.argv.slice(2);
   const wanted = who.split(',');
   const asked = ({ id, family, classId: own }, c) => wanted.some((w) => w === `${id}:${c}` || (own ? own === c && [id, family, own].includes(w) : [id, family, c].includes(w)));
   const hands = BASES.filter((b) => b.slot === 'primary').flatMap((b) => CLASS_IDS.filter((c) => (who === 'all' ? !b.classId || b.classId === c : asked(b, c))).map((c) => [b, c]));

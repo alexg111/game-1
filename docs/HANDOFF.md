@@ -22,7 +22,7 @@ A slice for one player, or for up to four together, playable from title to camp 
   (`docs/decisions-siege.md`). It is on `main` at the owner's word, and only bots have played it;
 - in each of the four, two enemies, a ground, a kind of Toll and a shape of layout that no other realm has: hands in fresh earth, carts and the dark, belts and presses,
   slings and stones over the wall (`docs/decisions-variety.md`);
-- three difficulty tiers for every realm: breaking its bell opens the next. Enemies a few levels above whoever is going, who hit harder, more elites with two
+- three difficulty tiers for every realm: breaking its bell opens the next. Enemies well above the level of whoever is going, who hit harder still, more elites with two
   modifiers each, and better odds of something rare (`docs/decisions-tiers.md`). They are on `main` at the owner's word, and only bots have played them;
 - shrines that bless for 20 seconds, chests that want a key, and two more kinds of trouble: a parish clerk who has the others
   up and hurrying, and a grave robber who takes gold off the ground (`docs/DECISIONS.md`, 96 to 104);
@@ -51,7 +51,10 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
    (`docs/DECISIONS.md`, 21 and 31). The owner played the second: "Difficulty better". Then: "The arrow / ranger enemies shoot too
    frequently. Especially when they pile up". Done: they shoot less often and take turns (32). And after the balance pass: "It's too easy now,
    starting from level 1". Done: enemies hit harder, from the first mission on, and are no more than they were (144), and no one blow takes half a bar (145).
-   The owner has not played that yet. If it is too hard again, soften hits (`enemyDamageScale`) or lower the champion's health before thinning further.
+   Then: "The game is still too easy. There doesn't seem to be much value in building damage since most things get one-shot", and "Earlier claims of too hard were
+   due to not being able to aim or control properly on mobile". So the first two in this list are no verdict on how hard the game is. Done, with the owner's yes to each part: ordinary enemies stand half as much again at level 1 and more later,
+   there are 1.4 times as many, and tiers 2 and 3 are a real step up (`docs/decisions-difficulty.md`). The owner has not played that yet.
+   If it is too hard now, ask first on what: on a phone the controls may be to blame, and those are to be mended there.
 2. The art must be "Not cartoony but more realistic", keeping the humour: **"Mixed: keep the cleaner interface,
    grittier edges and wear. Light can be dependent on mission"**. Done, in the game and the camp.
 3. Art stays drawn by code. Painted part images, 3D rendered to sprites and live 3D were explained and not chosen.
@@ -115,20 +118,22 @@ plan doc's Build briefs tab.
 
 The balance pass is built (`docs/decisions-balance.md` has what was decided, the numbers before and after, and what was left alone on purpose). To know before changing any of it:
 
-- **Two tools.** `node tools/measure-weapons.mjs 1 all all strict 3` (about three minutes on four cores) puts every weapon in a finished hero's hands at tier 3 and says how often it got through and its pace
+- **Two tools.** `node tools/measure-weapons.mjs 1 all all mild 3` (about three minutes on four cores) puts every weapon in a finished hero's hands at tier 3 and says how often it got through and its pace
   (1 is the class's usual weapon in the same encounter, 2 takes twice as long). What anybody can hold is tried in all four classes; `stockpot:hexer` is one of them, and `hexer` is all that a Hexer can hold. Without a tier its heroes go with half their slots empty, which nobody does in the later realms: it is for comparing weapons, not for saying whether a mission can be won.
-  `node tools/measure-campaign.mjs` plays the realms in order. With `weak` for `strict` it is a much clumsier player. Compare a weapon with the others of its class,
+  `node tools/measure-campaign.mjs` plays the realms in order. Both take `mild` unless told otherwise: it aims at what it sees and fires 60% of the time, and is the measure of how hard the game should be with a mouse. `strict` and `weak` are clumsier, and nearer to somebody on a phone. Compare a weapon with the others of its class,
   within about a quarter either way, and not with everybody's.
 - **What a hero wears decides more than the mission does.** At tier 3 "Kindly Stop Ringing" was finished 31 times of 44 in one set of epics and 44 of 44 in the next. One seed says nothing about a mission.
-- **How dangerous the game is comes from one line,** `enemyDamageScale` in `src/shared/scaling.js`: a number for the first missions and one for everything after them. The harder tiers are made of it. With 0.04 for its 0.03, the ordinary stand-in went down
-  0.40 times a run instead of 0.28 over the four realms, and the weaker one 0.91 instead of 0.69 (both from just before there were fewer and better drops). No blow takes more than `hurtMost` (`src/data/tuning.js`) of a full bar, and from the Foundry on the big ones are all at that limit: raising the line
-  makes only the small ones harder there. How many enemies there are is not for tuning: the owner has settled it.
-- **`test/sim-danger.test.js` holds the first mission** between "too easy" and "too hard", as the owner found them. Anything that makes it fail has changed how hard the game is, whatever it was meant to do.
+- **How dangerous the game is comes from one line,** `enemyDamageScale` in `src/shared/scaling.js`: a number for the first missions and one for everything after them. The harder tiers are made of it. With 0.045 for its 0.03 the stand-in went down 0.41 times a run
+  instead of 0.23 over the four realms (on the layouts from before). No blow takes more than `hurtMost` (`src/data/tuning.js`) of a full bar, and from the Foundry on the big ones are all at that limit: raising the line
+  makes only the small ones harder there. How many enemies there are is `TUNING.crowd` and what goes with it (`docs/decisions-difficulty.md`, 1), and a mission can ask for a smaller share (`crowd`, which only the first does).
+- **How long ordinary enemies stand is `enemyHealthScale`,** in the same file. It is there so that building damage is worth something: raise what weapons do across the board, and it has to go up as well, or everything falls to one blow again.
+- **`test/sim-danger.test.js` holds the first mission** above what the owner found too easy, and makes sure that a new hero still gets through it. Anything that makes it fail has changed how hard the game is, whatever it was meant to do.
 - **Damage slows or speeds a weapon less than expected** once one blow fells a foot soldier. How often it strikes, how far it reaches and how many it strikes at once move it more.
-- **Hardest, for the weaker stand-in:** the bell towers; at tier 3 whatever works close up without much to stand behind (the Overdue Book, the Bread Knives, the Dinner Gong and the Toasting Fork: one first attempt in two, where all 44 together
-  finish nearly four in five); and the Barrowfields' Belfry at tier 2 and 3 for a hero who goes straight on: one first attempt in four, and about five before it is done. A person's stand-in gets through it two times in five.
+- **Hardest, for the stand-in:** tier 3 in nothing better than epics (a little over half of all first attempts), and there whatever works close up: the Champion Conker 4 times in 20, the Boat Hook and the Dinner Gong 5.
+  A hero who goes straight on from the Barrowfields finishes 61 of 80 first attempts at tier 2 and 56 at tier 3.
+- **Averages hide walls.** A tier in which nine first attempts in ten went well had one hero lose the same tower 307 times. Look at the longest run of losses as well; that is why towers have a smaller step (`inTower` in `src/data/tiers.js`).
 - **The numbers in `docs/decisions-balance.md` are from before the missions were laid out again** and before the stand-in learnt hills (it used to turn round for ever at the foot of one).
-  All four realms, and the 44 weapons at tier 3, were played through again since (`docs/decisions-variety.md`, 9).
+  All four realms, and the 44 weapons at tier 3, were played through again since (`docs/decisions-variety.md`, 9), and again with more enemies that stand longer (`docs/decisions-difficulty.md`).
 - **The stand-in in a party has a fault left:** it goes to a friend who is down but does not climb to one on a ledge above it (`src/sim/party-bot.js`), so now and then a party stands under somebody
   until the time runs out ("Dinner Was at Eight", `measure-party.mjs 4 1 weak`). The mission can be finished; the stand-in cannot jump to it.
 
@@ -152,7 +157,7 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
   feels, or for how a kind of weapon works, never for what is drawn or written.
 - A new layout uses the pieces in `src/data/missions/terrain.js`; `test/sim-missions-ground.test.js` says what they may do. Look at it in the game before
   believing it.
-- Run `touch.mjs` with nothing beside it: on a machine with four cores its phones time out while a mission is being painted. `pad.mjs` can fail beside others too, where it presses
+- Run `touch.mjs` with nothing beside it: on a machine with four cores its phones time out while a mission is being painted. So can the pages of `coop.mjs`. `pad.mjs` can fail beside others too, where it presses
   a button twice in quick succession.
 - `node tools/measure-campaign.mjs` also says what became of the shrines, keys, chests and thieves. To compare one mission before and
   after a change, give both the same character: over a campaign, whoever loses a mission more often comes to the next one stronger.
@@ -182,7 +187,8 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
 - Whose level the enemies go by when a party plays a harder tier. It is whoever sets off (`docs/decisions-coop.md`, 19).
 - The final name is still to decide (see the plan).
 - What a person makes of Deepwarren, of the Foundry and of the Long Siege, on a phone above all, and of the harder tiers.
-- Whether it is hard enough now, or too hard: the first mission above all, and whether the later realms and the harder tiers keep up with it (`docs/DECISIONS.md`, 144).
+- Whether it is hard enough now, with mouse and keyboard: the first mission above all, and whether the later realms and the harder tiers keep up with it (`docs/decisions-difficulty.md`). And how it is on a phone, for which nothing was made easier.
+- The plan doc still has the old numbers: hits to kill, 20 enemies at once, the spawners' pace, and what a harder tier is (`docs/decisions-difficulty.md` has the new ones).
 - What a person makes of the new enemies and of what the ground does (`docs/decisions-variety.md`): the dark stretches of Deepwarren on a phone out of doors, whether being held by the ankles is funny or a nuisance,
   and whether the carts and presses can be read in time.
 - The plan doc still says the enemies are seven behaviours re-skinned for each faction, which is no longer so.

@@ -18,7 +18,8 @@ const arm = (over = {}) => ({
 const rigWith = (primary, { classId = 'fletcher', perks = {}, mission, ...over } = {}) => createRig({
   mission, stats: { ...testHeroStats(classId), critChance: 0, closeRangeBonus: 1, primary: arm(primary), perks: { ...NO_PERKS, ...perks }, ...over },
 });
-const dummy = (rig, type, dx, dy = 0) => rig.spawn(type, rig.h.x + dx, GROUND + dy, { inert: true });
+const HEALTH = { rusher: 10, flyer: 10, shooter: 20 }; // what these tests measure blows with, whatever the real ones have
+const dummy = (rig, type, dx, dy = 0) => rig.spawn(type, rig.h.x + dx, GROUND + dy, { inert: true, hp: HEALTH[type] });
 const settle = (rig) => rig.run(0.1, () => rig.aim());
 const hold = (rig, seconds, ...aim) => rig.run(seconds, () => rig.aim({ fire: true }, ...aim));
 const left = (rig, id) => { const e = rig.enemy(id); return e ? e.hp : 0; };

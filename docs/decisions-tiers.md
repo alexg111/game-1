@@ -3,12 +3,12 @@
 Calls made without asking, biggest first. Each says what was chosen and what the alternative is. What a tier changes is one table,
 `src/data/tiers.js`; what it is made of is described in `docs/ARCHITECTURE.md`, under Tiers.
 
-1. **At tiers 2 and 3 the enemies go by the hero: three and six levels above whoever is going,** or above the mission, if that is higher. The plan opens
+1. (How far above is another number now: about a quarter and a half of the hero's level, and half as much in a bell tower: `decisions-difficulty.md`, 2.) **At tiers 2 and 3 the enemies go by the hero: three and six levels above whoever is going,** or above the mission, if that is higher. The plan opens
    a realm's next tier as soon as its bell is broken, which for the Barrowfields is at about level 11, and has tiers 2 and 3 for the end of the game. A
    fixed level cannot be both a fair fight on the day it opens and worth playing at 30. It also means that a mission at a harder tier is never
    outgrown by levels, only by gear and talents, and that whoever cannot beat one yet has to come back better dressed. Alternative: a fixed level for each
    mission and tier, from about 28 up, and a tier that opens long before anybody can play it.
-2. (Replaced by `decisions-balance.md`, 3: a level counts for more now, and is all there is.) **They also hit harder than their level says: half as hard again at tier 2, twice as hard at tier 3.** The plan has only the higher level, and that alone made
+2. (Replaced by `decisions-balance.md`, 3, and back again in part since `decisions-difficulty.md`, 2: 1.2 and 1.35 times.) **They also hit harder than their level says: half as hard again at tier 2, twice as hard at tier 3.** The plan has only the higher level, and that alone made
    the tiers easier than tier 1. Levels are mostly health, and the better loot of a harder tier outruns them: seven and fourteen levels above the hero, the
    ordinary stand-in for a person still finished 80 of 80 first attempts in the Barrowfields. Alternative: more enemies, which the owner has asked not to have, or more health, which
    makes long fights and no danger.
@@ -20,7 +20,7 @@ Calls made without asking, biggest first. Each says what was chosen and what the
    enemies, elites, champions, locked chests, the mission chest and a boss's first defeat alike. The merchant's shelf stays as it is. Somebody who plays the Barrowfields at all three finds about
    four legendaries. Alternative: rarer, since there are only twenty.
 6. **Elites come twice as often at tier 2 and three times at tier 3, with two different modifiers at both.** Five times the health, as before, and not twenty-five; and one elite's
-   gold, not two. The mission decides how many come and what they are, and the crowd cap is the owner's 20. Alternative: a third modifier at tier 3.
+   gold, not two. The mission decides how many come and what they are, and the crowd cap is the same at every tier. Alternative: a third modifier at tier 3.
 7. **A champion that has a modifier gets a second one too, and that is never leeching.** Leeching gives back a quarter of all health for a blow that lands. On a foot soldier
    that is a nuisance. On the Verger, who has fifteen times the health, four blows undid the whole fight: two heroes were at him for fourteen minutes and he was where he had started. The Landlord, who
    leeches on purpose, still does. The three bosses and the champions without a modifier stay as they are. Alternative: leeching by a fixed amount, which would change tier 1.

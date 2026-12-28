@@ -14,7 +14,8 @@ const blade = (over = {}) => ({
   blastRadius: 0, grow: 0, pull: 0, pin: 0, chill: 0, chop: 0, barbs: 0, trail: null, element: null, elementPower: 0, ...over,
 });
 const stats = (primary = {}, perks = {}, over = {}) => ({ ...testHeroStats('fletcher'), critChance: 0, primary: blade(primary), perks: { ...NO_PERKS, ...perks }, ...over });
-const dummy = (rig, type, dx, dy = 0) => rig.spawn(type, rig.h.x + dx, GROUND + dy, { inert: true });
+const HEALTH = { rusher: 10, flyer: 10, shooter: 20 }; // what these tests measure blows with, whatever the real ones have
+const dummy = (rig, type, dx, dy = 0) => rig.spawn(type, rig.h.x + dx, GROUND + dy, { inert: true, hp: HEALTH[type] });
 const once = (rig, ...aim) => { rig.run(0.35, () => rig.aim()); rig.step(rig.aim({ fire: true }, ...aim), 1); rig.step(rig.aim({}, ...aim), 2); };
 const left = (rig, id) => { const e = rig.enemy(id); return e ? e.hp : 0; };
 
@@ -160,7 +161,7 @@ test('a cloud leaves something lying about where it ends, which goes on hurting'
   rig.run(0.4, () => rig.aim());
   const pool = rig.view.areas.find((a) => a.kind === 'pool');
   assert.ok(pool && pool.r === 80 && pool.y === GROUND, 'on the ground');
-  const id = rig.spawn('shooter', pool.x, GROUND, { inert: true });
+  const id = rig.spawn('shooter', pool.x, GROUND, { inert: true, hp: HEALTH.shooter });
   rig.run(1.1, () => rig.aim());
   assert.ok(left(rig, id) < 20 && left(rig, id) >= 20 - 0.5 * 10 * 1.6);
 });
@@ -211,7 +212,7 @@ test('a swing does not go through a wall', () => {
   const wall = { x: 460, y: 500, w: 20, h: 100, oneWay: false };
   const rig = createRig({ stats: stats({ pierce: 9 }), mission: flatMission({ platforms: [wall] }) });
   rig.place(430);
-  const behind = rig.spawn('shooter', 510, GROUND, { inert: true });
+  const behind = rig.spawn('shooter', 510, GROUND, { inert: true, hp: HEALTH.shooter });
   once(rig);
   assert.equal(left(rig, behind), 20);
 });

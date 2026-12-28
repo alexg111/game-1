@@ -1,5 +1,5 @@
 // How dangerous the first mission is, held where the owner wants it. Nobody was watching while it slid from "Difficulty better" to
-// "too easy now, starting from level 1", a little with every batch (docs/DECISIONS.md, 144).
+// "too easy now, starting from level 1", a little with every batch (docs/DECISIONS.md, 144, and docs/decisions-difficulty.md).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DT } from '../src/shared/contracts.js';
@@ -17,7 +17,7 @@ function firstMission(classId, seed) {
   const stats = defaultHeroStats(classId, mission.level);
   const session = createSession({ mission, seed, heroes: [{ id: 'h1', stats }], dropRoller: createDropRoller({ missionLevel: mission.level, classId }) });
   const side = session.hero('h1');
-  const think = handicapBot(botInput, { tracks: false });
+  const think = handicapBot(botInput);
   let view = side.view();
   let hp = 1;
   let lost = 0;
@@ -36,7 +36,6 @@ test('danger: the first mission is no stroll for a new hero, and no wall', (t) =
   const lost = runs.reduce((sum, r) => sum + r.lost, 0) / runs.length;
   const won = runs.filter((r) => r.won).length;
   t.diagnostic(`${won} of ${runs.length} finished, ${lost.toFixed(1)} full bars of health lost a run, ${(runs.reduce((sum, r) => sum + r.downs, 0) / runs.length).toFixed(2)} downs`);
-  assert.ok(lost > 2.3, `it was 1.9 when the owner found it too easy: ${lost.toFixed(1)} bars a run`);
-  assert.ok(lost < 4, `and 4.5 when it was too hard: ${lost.toFixed(1)}`);
-  assert.ok(won >= runs.length * 0.8, `a person gets through it: ${won} of ${runs.length}`);
+  assert.ok(lost > 2.4, `it was 2.3 when the owner found it too easy: ${lost.toFixed(1)} bars a run`);
+  assert.ok(won >= runs.length * 0.9, `a person gets through it: ${won} of ${runs.length}`);
 });

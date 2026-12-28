@@ -9,15 +9,15 @@ import { EQUIP_LEVELS_ABOVE } from './saveformat.js';
 export const recordId = (id, tier = 1) => (tier > 1 ? `${id}@${tier}` : id);
 
 /**
- * Mission `mission` as a hero of level `heroLevel` finds it at tier `tier`: its enemies are so many levels above the hero, or
+ * Mission `mission` as a hero of level `heroLevel` finds it at tier `tier`: its enemies are so far above the hero, or
  * above where the mission is if the hero is not there yet, and its stars cost as much more as the gold is worth.
  * @param {import('../shared/contracts.js').MissionDef} mission
  * @returns {import('../shared/contracts.js').MissionDef}  the first tier is the mission itself
  */
 export function atTier(mission, tier, heroLevel) {
-  const { tier: which, above } = tierOf(tier);
+  const { tier: which, above, inTower } = tierOf(tier);
   if (which === 1) return mission;
-  const level = Math.max(mission.level, heroLevel) + above;
+  const level = Math.round(Math.max(mission.level, heroLevel) * (1 + (mission.type === 'belfry' ? inTower : above)));
   const more = rewardScale(Math.min(MAX_LEVEL, level)) / rewardScale(mission.level); // no enemy pays more than one at the cap
   return { ...mission, tier: which, level, stars: mission.stars.map((need) => Math.round((need * more) / 100) * 100) };
 }

@@ -357,7 +357,7 @@ export function reassemble(H, e) {
   e.def = def;
   e.w = def.w;
   e.h = def.h;
-  e.maxHp = def.health * H.healthScale;
+  e.maxHp = H.healthOf(def);
   e.hp = e.maxHp;
   e.rewarded = false;
   e.canPile = false;

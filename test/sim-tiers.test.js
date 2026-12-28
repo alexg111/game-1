@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ELITE_MOD, ENEMY, FX } from '../src/shared/contracts.js';
-import { enemyDamageScale, enemyHealthScale } from '../src/shared/scaling.js';
+import { bigHealthScale, enemyDamageScale, enemyHealthScale } from '../src/shared/scaling.js';
 import { TUNING } from '../src/data/tuning.js';
 import { ENEMIES } from '../src/data/enemies.js';
 import { TIERS } from '../src/data/tiers.js';
@@ -55,10 +55,12 @@ test('tiers in play: enemies are as tough as their level says, past the level ca
   const rig = createRig({ mission: flatMission({ tier: 3, level: 36 }), stats: calm() });
   const id = rig.spawn(ENEMY.RUSHER, rig.h.x + 400, GROUND, { inert: true });
   assert.ok(Math.abs(rig.enemy(id).maxHp - ENEMIES[ENEMY.RUSHER].health * enemyHealthScale(36)) < 1e-9);
+  const big = rig.spawn(ENEMY.BRUTE, rig.h.x + 500, GROUND, { inert: true });
+  assert.ok(Math.abs(rig.enemy(big).maxHp - ENEMIES[ENEMY.BRUTE].health * bigHealthScale(36)) < 1e-9, 'a brute goes by the gentler of the two');
   assert.ok(enemyHealthScale(36) > enemyHealthScale(30) && enemyDamageScale(36) > enemyDamageScale(30));
 });
 
-test('tiers in play: everything that hurts a hero hurts as much as its level says, at whatever tier: a blow, an arrow, a blast', () => {
+test('tiers in play: everything that hurts a hero hurts as much as its level and its tier say: a blow, an arrow, a blast', () => {
   /** The health the first hit of a kind costs a hero who stands still. */
   const cost = (tier, level, bring) => {
     const rig = createRig({ mission: flatMission({ tier, level }), stats: calm({ damageReduction: 0 }) });
@@ -74,12 +76,13 @@ test('tiers in play: everything that hurts a hero hurts as much as its level say
   for (const [name, bring] of Object.entries({ blow, arrow, blast })) {
     const plain = cost(1, 12, bring);
     assert.ok(plain > 0, name);
-    for (const { tier, above } of TIERS) {
-      const more = enemyDamageScale(12 + above) / enemyDamageScale(12);
-      assert.ok(Math.abs(cost(tier, 12 + above, bring) / plain - more) < 1e-6, `${name} at tier ${tier}: ${cost(tier, 12 + above, bring)}, where the first tier's costs ${plain}`);
+    for (const { tier, above, hits } of TIERS) {
+      const level = Math.round(12 * (1 + above));
+      const more = (hits * enemyDamageScale(level)) / enemyDamageScale(12);
+      assert.ok(Math.abs(cost(tier, level, bring) / plain - more) < 1e-6, `${name} at tier ${tier}: ${cost(tier, level, bring)}, where the first tier's costs ${plain}`);
     }
   }
-  assert.ok(enemyDamageScale(18) / enemyDamageScale(12) > 1.5 && enemyDamageScale(36) / enemyDamageScale(30) > 1.4, 'and that is a good deal harder at the third');
+  assert.deepEqual(TIERS.map((t) => t.hits), [1, 1.2, 1.35]);
 });
 
 test('two modifiers: both count, whichever comes first, and both cross the link', () => {

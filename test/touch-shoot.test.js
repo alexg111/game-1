@@ -15,6 +15,7 @@ function shots(baseId, downAt, upAt, ticks = 120) {
   const item = { uid: 'i1', base: baseId, slot: 'primary', classId: base.classId, rarity: 0, ilvl: 1, affixes: [], legendary: null, name: base.name };
   const stats = computeHeroStats({ classId: base.classId, level: 1, xp: 0, talents: {}, equipped: { primary: 'i1' } }, { stash: [item] });
   const session = createSession({ mission: MISSIONS['barrowfields-1'], heroes: [{ id: 'h', stats }], seed: 1 });
+  session.horde.setSpawning(false); // nobody to run into: a lance goes off at whoever it meets
   const side = session.hero('h');
   const trigger = createTrigger();
   const heard = [];

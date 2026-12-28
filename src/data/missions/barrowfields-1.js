@@ -22,6 +22,7 @@ export default {
   realm: 'barrowfields',
   faction: 'risen',
   level: 1,
+  crowd: 0.85, // somebody's first: not the full house yet
   width: 9000,
   groundY: GROUND,
   ...lay(
@@ -57,7 +58,7 @@ export default {
       lock: { type: 'graves' },
       spawners: [{ x: 1100, y: GROUND }, { x: 2160, y: TIER2 }],
       mix: { rusher: 70, shooter: 15, flyer: 10, burster: 5 },
-      tollSize: 6,
+      tollSize: 8,
     },
     {
       x0: 2400,
@@ -65,15 +66,15 @@ export default {
       lock: { type: 'holdout', seconds: 90 },
       spawners: [{ x: 3150, y: GROUND }, { x: 4390, y: TIER2 }, { x: 4700, y: GROUND }],
       mix: { rusher: 62, hound: 6, shooter: 12, flyer: 10, burster: 6, brute: 3, thief: 1 },
-      tollSize: 9,
+      tollSize: 13,
     },
     {
       x0: 4900,
       x1: 8600,
-      lock: { type: 'slay', enemy: 'brute', elite: null, healthMult: 6, name: 'the Barrow Giant' },
+      lock: { type: 'slay', enemy: 'brute', elite: null, healthMult: 4.5, name: 'the Barrow Giant' },
       spawners: [{ x: 5540, y: GROUND - 80 }, { x: 6350, y: GROUND - 260 }, { x: 7580, y: GROUND }],
       mix: { rusher: 60, hound: 5, ghost: 4, shooter: 11, flyer: 9, burster: 6, brute: 4, thief: 1 },
-      tollSize: 11,
+      tollSize: 15,
     },
   ],
   shrines: [{ x: 3750, y: GROUND - 100, gives: BLESSING.SPLITSHOT }, { x: 7190, y: GROUND - 100, gives: BLESSING.STONESKIN }],
