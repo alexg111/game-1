@@ -242,7 +242,7 @@ test('stats: a level-1 Fletcher with starter gear is the hero the architecture d
   assert.deepEqual(s.primary, { ...BASE_BY_ID.shortbow.weapon });
   assert.deepEqual(
     { mode: s.primary.mode, path: s.primary.path, damage: s.primary.damage, interval: s.primary.interval, speed: s.primary.speed, life: s.primary.life },
-    { mode: 'auto', path: 'straight', damage: 5.5, interval: 0.115, speed: 1100, life: 0.7 },
+    { mode: 'auto', path: 'straight', damage: 6.5, interval: 0.115, speed: 1100, life: 0.7 },
   );
   for (const [perk, value] of Object.entries(s.perks)) assert.ok(value === null || value === false || value === 0, `${perk} is off`);
   assert.deepEqual(s.look, { primary: 'shortbow', heavy: 'firepot', helm: null, armor: null, boots: null, cloak: null });
@@ -264,7 +264,7 @@ test('stats: a level-1 Reaver swings a hand axe and hits harder up close', () =>
   assert.equal(s.primary.id, CLASSES.reaver.starterPrimary);
   assert.deepEqual([s.heavy.id, s.heavy.kind, s.look.heavy], ['powderkeg', 'placed', 'powderkeg']);
   assert.equal(s.slamPower, 1);
-  assert.deepEqual([s.primary.mode, s.primary.path, s.primary.pierce, s.primary.damage], ['auto', 'swing', 2, 12]);
+  assert.deepEqual([s.primary.mode, s.primary.path, s.primary.pierce, s.primary.damage], ['auto', 'swing', 2, 14.5]);
   assert.deepEqual([s.maxHealth, s.damageReduction, s.healOnKill], [118, 0.12, 1], 'and it looks after its owner, who has to stand close');
   assert.equal(s.critChance, 0.05, 'axes have no edge in critical hits');
 });
@@ -272,7 +272,7 @@ test('stats: a level-1 Reaver swings a hand axe and hits harder up close', () =>
 test('stats: attributes grow the hero as the architecture says', () => {
   // Fletcher at level 11 has 30 Might, 20 Guard, 50 Haste, 20 Arcana.
   const s = defaultHeroStats('fletcher', 11);
-  assertClose(s.primary.damage, 5.5 * itemScale(11) * 1.30, 'Might: +1% weapon damage a point');
+  assertClose(s.primary.damage, 6.5 * itemScale(11) * 1.30, 'Might: +1% weapon damage a point');
   assert.equal(s.maxHealth, 100 + 20 * 4, 'Guard: +4 max health a point');
   assertClose(s.damageReduction, 0.02, 'Guard: +0.1% damage reduction a point');
   assertClose(s.blow, 10 * itemScale(11) * 1.30, 'and on what abilities go by');
@@ -282,7 +282,7 @@ test('stats: attributes grow the hero as the architecture says', () => {
   assertClose(s.shoveDamage, 4 * itemScale(11) * 1.30, 'the shove keeps pace with weapons');
   // Reaver at level 30 has 145 Might, 87 Guard, 58 Haste.
   const r = defaultHeroStats('reaver', 30);
-  assertClose(r.primary.damage, 12 * itemScale(30) * 2.45, 'Reaver Might');
+  assertClose(r.primary.damage, 14.5 * itemScale(30) * 2.45, 'Reaver Might');
   assert.equal(r.maxHealth, Math.round((100 + 87 * 4) * 1.18));
   assertClose(r.damageReduction, 0.087 + 0.12, 'Reaver Guard');
   assertClose(r.primary.interval, 0.15 / (1 + 58 * 0.004), 'Reaver Haste');

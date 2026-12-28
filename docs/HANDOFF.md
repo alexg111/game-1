@@ -118,7 +118,7 @@ plan doc's Build briefs tab.
 
 The balance pass is built (`docs/decisions-balance.md` has what was decided, the numbers before and after, and what was left alone on purpose). To know before changing any of it:
 
-- **Two tools.** `node tools/measure-weapons.mjs 1 all all mild 3` (about three minutes on four cores) puts every weapon in a finished hero's hands at tier 3 and says how often it got through and its pace
+- **Two tools.** `node tools/measure-weapons.mjs 1 all all mild 3` (about ten minutes on four cores) puts every weapon in a finished hero's hands at tier 3 and says how often it got through and its pace
   (1 is the class's usual weapon in the same encounter, 2 takes twice as long). What anybody can hold is tried in all four classes; `stockpot:hexer` is one of them, and `hexer` is all that a Hexer can hold. Without a tier its heroes go with half their slots empty, which nobody does in the later realms: it is for comparing weapons, not for saying whether a mission can be won.
   `node tools/measure-campaign.mjs` plays the realms in order. Both take `mild` unless told otherwise: it aims at what it sees and fires 60% of the time, and is the measure of how hard the game should be with a mouse. `strict` and `weak` are clumsier, and nearer to somebody on a phone. Compare a weapon with the others of its class,
   within about a quarter either way, and not with everybody's.
@@ -129,7 +129,8 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
 - **How long ordinary enemies stand is `enemyHealthScale`,** in the same file. It is there so that building damage is worth something: raise what weapons do across the board, and it has to go up as well, or everything falls to one blow again.
 - **`test/sim-danger.test.js` holds the first mission** above what the owner found too easy, and makes sure that a new hero still gets through it. Anything that makes it fail has changed how hard the game is, whatever it was meant to do.
 - **Damage slows or speeds a weapon less than expected** once one blow fells a foot soldier. How often it strikes, how far it reaches and how many it strikes at once move it more.
-- **Hardest, for the stand-in:** tier 3 in nothing better than epics (a little over half of all first attempts), and there whatever works close up: the Champion Conker 4 times in 20, the Boat Hook and the Dinner Gong 5.
+- **Hardest, for the stand-in:** tier 3 in nothing better than epics (about three first attempts in five), and there the Pig's Bladder in a Reaver's hands (15 times in 40), the Hand Axe and the Champion Conker (a little under half).
+  The first weapons are held back by the first mission: whatever makes a Hand Axe better at tier 3 makes that one easier as well (`docs/decisions-difficulty.md`, 11).
   A hero who goes straight on from the Barrowfields finishes 61 of 80 first attempts at tier 2 and 56 at tier 3.
 - **Averages hide walls.** A tier in which nine first attempts in ten went well had one hero lose the same tower 307 times. Look at the longest run of losses as well; that is why towers have a smaller step (`inTower` in `src/data/tiers.js`).
 - **The numbers in `docs/decisions-balance.md` are from before the missions were laid out again** and before the stand-in learnt hills (it used to turn round for ever at the foot of one).
@@ -157,7 +158,7 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
   feels, or for how a kind of weapon works, never for what is drawn or written.
 - A new layout uses the pieces in `src/data/missions/terrain.js`; `test/sim-missions-ground.test.js` says what they may do. Look at it in the game before
   believing it.
-- Run `touch.mjs` with nothing beside it: on a machine with four cores its phones time out while a mission is being painted. So can the pages of `coop.mjs`. `pad.mjs` can fail beside others too, where it presses
+- Run `touch.mjs` with nothing beside it: on a machine with four cores its phones time out while a mission is being painted. So can the pages of `coop.mjs`: its four bots play after the people and not beside them, or nobody else gets a mission painted in time. The gallery's draw time depends on the day as well: before looking for what made it slower, measure an older commit beside it. `pad.mjs` can fail beside others too, where it presses
   a button twice in quick succession.
 - `node tools/measure-campaign.mjs` also says what became of the shrines, keys, chests and thieves. To compare one mission before and
   after a change, give both the same character: over a campaign, whoever loses a mission more often comes to the next one stronger.

@@ -164,7 +164,7 @@ export function missionsTab(camp) {
     const save = camp.save();
     const was = out;
     out = host.party ? host.party.out : null;
-    if ((out && out.tag) !== (was && was.tag)) picked = out && out.mission;
+    if ((out && out.tag) !== (was && was.tag)) { picked = out && out.mission; tier = 1; } // theirs may not be open here
     const order = Array.isArray(host.missionOrder) ? host.missionOrder.filter((id) => host.missions && host.missions[id]) : [];
     if (order.length === 0) {
       fill(list, h('p', { class: 'bb-card bb-more', text: 'No bells within reach. Suspicious.' }));

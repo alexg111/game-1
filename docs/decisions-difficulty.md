@@ -39,3 +39,30 @@ All of it was measured with stand-ins, on the layouts of `decisions-variety.md` 
 9. **A host sends about 2.7 KiB fifteen times a second for a party of four,** and never much over 7. The plan said about 2.5.
 10. **What changed in tests that were there,** besides numbers. Two who play a late mission in them have their talents now (`finished` in `test/fixtures/heroes.js`): a hero of level 24 without one is nobody, and lost the Foundry's tower one time in three where the others win it 40 times in 40. `test/sim-coop-foundry.test.js` has another seed for it, one in which its keeper lives to do all he can.
    `test/sim-handover.test.js` allows for a shrine that is touched, and for somebody a floor below who is forgotten, in the very tick it compares. `test/sim-danger.test.js` is in 4.
+11. **A second pass over the weapons, with the four that anybody can hold.** `DECISIONS.md`, 182, tuned those four on the easier game, and on this one two of them fell behind. The owner said yes to raising what was weak and leaving what is strong. All 48 were tried at tier 3 by a finished hero in epics, 40 first attempts each and for the
+   four in each pair of hands. A weapon was to come within about a quarter of the average of its class's own. What was changed, as finished of 40 before and now (60 where it says so; chance moves one by about 3):
+
+   | Weapon | Before | Now | What was done |
+   | --- | --- | --- | --- |
+   | Wheel of Cheese: Fletcher, Reaver, Hexer, Warden | 22, 15, 15, 17 | 29, 22, 28, 30 | 38 damage for 30, a throw every 0.75 s for 0.8, more to stand behind |
+   | Pig's Bladder: the same | 26, 10, 14, 23 | 35, 15, 22, 26 | 74 damage for 58, more to stand behind, and less speed for it |
+   | Stockpot: the same | 25, 15, 23, 24 | 28, 26, 28, 26 | 25 damage for 20, more to stand behind |
+   | Rake in the Grass: the same | 31, 25, 25, 28 | as it was | |
+   | Shortbow | 18 | 26 | 6.5 damage for 5.5 |
+   | Toasting Fork | 17 | 21 | 30 damage for 26, more to stand behind |
+   | Champion Conker | 13 | 19 | 18 damage for 15, more to stand behind, and a little less speed |
+   | Hand Axe | 13 | 28 of 60, and 16 of 40 | 14.5 damage for 12 |
+   | Great Axe | 16 | 20 | more to stand behind |
+   | Dinner Gong | 17 | 25 | 40 damage for 34 |
+   | Burning Glass | 20 | 23 | more to stand behind: with more damage it is worth three of a Hazel Wand against one that stands still, which `test/game-data.test.js` does not allow |
+   | Churchyard Railing | 15 | 25 | 25 damage for 20, something to stand behind, and less slow |
+   | Harpoon | 15 | 24 | 32 damage for 28, one more pierced, something to stand behind |
+   | Boat Hook | 14 | 23 | 42 damage for 34, more to stand behind |
+
+   *The Pig's Bladder is still the Fletcher's more than the Reaver's.* A Reaver hits harder within arm's reach, and a ball is mostly somewhere else; what would help them there makes it the best weapon a Warden has (36 of 40 with twice the health and guard).
+   *The Hand Axe could be better at tier 3 and is not,* because it is the first weapon a Reaver has: with more of everything it got through 29 of 60 and took a third off what the first mission costs. That mission now costs 3.2 bars of health for 3.5 with it, and 3.5 for 4.1 with the Shortbow, which loses one first attempt in 32 for three.
+   *The classes are still not equal.* A Hexer's and a Fletcher's own weapons finish about seven in ten there, a Reaver's and a Warden's between five and six. It was seven, six, five and five.
+   *The game is as hard as it was.* The campaigns of item 1 again: 307, 304 and 304 of 320 first attempts at the three tiers for 305, 299 and 299, with 60%, 51% and 45% of ordinary enemies falling to one blow for 57%, 56% and 50%, and six losses in a row at the most for eight.
+   *The legendaries need nothing.* All 18 weapons among them were tried again (`measure-legendaries.mjs 16 foundry-3`): none saves more than a third of the time, and Fly-Tipping comes closest with 28%. Of the other 24 only Camel's Back was (13%).
+   Alternative: lower the Loose Goose and the Dustbin Lid (37 and 32 of 40), which are the strongest of their classes by a good way.
+12. **A handover may come in the very tick a balloon is popped,** and then there is a basket on its way down that nobody had heard of. `test/sim-handover.test.js` allows for it. `test/sim-coop-foundry.test.js` has another seed again, for the reason in 10: in half of them the keeper dies before it has shown everything.
