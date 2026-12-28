@@ -14,6 +14,7 @@ import { bonePile, skeleton } from './art/skeleton.js';
 import { table } from './util.js';
 import { ARMY, ARMY_ART } from './army-art.js';
 import { CLOCKWORK, CLOCKWORK_ART } from './clockwork-art.js';
+import { RISEN, RISEN_ART } from './risen-art.js';
 import { WARREN, WARREN_ART } from './warren-art.js';
 
 const TAU = Math.PI * 2;
@@ -345,22 +346,23 @@ const from = (first, its) => Object.fromEntries(Object.entries(its).map(([name, 
 const FOLK = from(ENEMY_ART.length, WARREN);
 const HOST = from(ENEMY_ART.length + WARREN_ART.length, CLOCKWORK);
 const MEN = from(ENEMY_ART.length + WARREN_ART.length + CLOCKWORK_ART.length, ARMY);
+const DEAD = from(ENEMY_ART.length + WARREN_ART.length + CLOCKWORK_ART.length + ARMY_ART.length, RISEN);
 export const ARTS = table({
   risen: table({
     rusher: [ART.RUSHER, ART.RUSHER_POT, ART.RUSHER_COLANDER, ART.RUSHER_ARM], shooter: [ART.SHOOTER], flyer: [ART.FLYER, ART.FLYER_HELM], burster: [ART.BURSTER], brute: [ART.BRUTE],
-    support: [ART.SUPPORT], thief: [ART.THIEF, ART.THIEF_LADEN], pile: [ART.PILE], sexton: [ART.SEXTON],
+    support: [ART.SUPPORT], thief: [ART.THIEF, ART.THIEF_LADEN], pile: [ART.PILE], hound: DEAD.HOUND, ghost: DEAD.GHOST, sexton: [ART.SEXTON],
   }),
   warren: table({
     rusher: FOLK.MOB, shooter: FOLK.SLINGER, flyer: FOLK.BAT, burster: FOLK.BOILER, brute: FOLK.MOVER,
-    support: FOLK.TEA, thief: [...FOLK.TALLY, ...FOLK.TALLY_LADEN], pitboss: FOLK.PITBOSS,
+    support: FOLK.TEA, thief: [...FOLK.TALLY, ...FOLK.TALLY_LADEN], mole: FOLK.MOLE, coat: FOLK.COAT, pitboss: FOLK.PITBOSS,
   }),
   clockwork: table({
     rusher: HOST.FOOTMAN, shooter: HOST.THROWER, flyer: HOST.WHIRLIGIG, burster: HOST.ALARM, brute: HOST.WAITER,
-    support: HOST.TINKER, thief: [...HOST.CLOAK, ...HOST.CLOAK_LADEN], escapement: HOST.ESCAPEMENT,
+    support: HOST.TINKER, thief: [...HOST.CLOAK, ...HOST.CLOAK_LADEN], trolley: HOST.TROLLEY, musicbox: HOST.MUSICBOX, escapement: HOST.ESCAPEMENT,
   }),
   army: table({
     rusher: MEN.PIKEMAN, shooter: MEN.ORDERLY, flyer: MEN.PIGEON, burster: MEN.SAPPER, brute: MEN.CAVALRY,
-    support: MEN.DRUMMER, thief: [...MEN.QUARTER, ...MEN.QUARTER_LADEN], bellfounder: MEN.FOUNDER,
+    support: MEN.DRUMMER, thief: [...MEN.QUARTER, ...MEN.QUARTER_LADEN], balloon: MEN.BALLOON, ballista: MEN.BALLISTA, bellfounder: MEN.FOUNDER,
   }),
 });
-ENEMY_ART.push(...WARREN_ART, ...CLOCKWORK_ART, ...ARMY_ART);
+ENEMY_ART.push(...WARREN_ART, ...CLOCKWORK_ART, ...ARMY_ART, ...RISEN_ART);

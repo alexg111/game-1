@@ -8,7 +8,7 @@
 import { ENEMY, MISSION_STATE, PICKUP } from '../shared/contracts.js';
 import { upClose, weaponReach } from '../shared/math.js';
 import { hash32 } from '../shared/rng.js';
-import { ENEMIES, SPAWNER, bodyHeight } from '../data/enemies.js';
+import { SPAWNER, bodyHeight, isHidden, kindsOf } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
 import { bankEntry, heightOn, segmentBoxEntry } from './level.js';
 
@@ -24,8 +24,8 @@ const HOLD = 260; // a crowd inside this distance, in the way, makes it hold and
 const HOLD_COUNT = 4;
 const CORNERED = 230; // this close to a wall, backing away stops being an option
 const TOO_HIGH = 260; // a grave further up than this is climbed to before it is shot at (a heavy axe is not thrown even that high)
-const HARMLESS_NEAR = new Set([ENEMY.SHOOTER, ENEMY.FLYER, ENEMY.SUPPORT, ENEMY.THIEF]); // there is no need to back away from these
-const COMES_DOWN = new Set(['weight', 'pendulum', 'bell', 'lob']); // marks to be out from under
+const HARMLESS_NEAR = new Set([ENEMY.SHOOTER, ENEMY.FLYER, ENEMY.SUPPORT, ENEMY.THIEF, ENEMY.TROLLEY, ENEMY.MUSICBOX, ENEMY.BALLOON, ENEMY.BALLISTA]); // there is no need to back away from these
+const COMES_DOWN = new Set(['weight', 'pendulum', 'bell', 'lob', 'boulder']); // marks to be out from under
 const ERRAND = 900; // how far it goes out of its way for a shrine or a chest
 const STEP_UP = 150; // the most one plain jump climbs, with a little to spare
 const STEP_ACROSS = 150;
@@ -107,7 +107,7 @@ function standingOn(mission, me) {
  * is no way, or it is already there.
  */
 function climbTo(mission, me, onGround, x, y) {
-  const surfaces = [{ x: 0, y: mission.groundY, w: mission.width, oneWay: false }, ...mission.platforms];
+  const surfaces = [{ x: 0, y: mission.groundY, w: mission.width, oneWay: false }, ...mission.platforms.filter((p) => !p.hangs)];
   const gapTo = (s, from, to) => Math.max(0, s.x - to, from - (s.x + s.w));
   const goal = surfaces.find((s) => s.y === y && gapTo(s, x, x) < 14);
   if (!goal) return null;
@@ -131,6 +131,8 @@ function climbTo(mission, me, onGround, x, y) {
   const ramp = here ? null : rampUnder(mission, me);
   if (ramp) { // on a slope: along it, to whichever end is nearer to where it is going
     const ends = [[ramp.x, ramp.y0], [ramp.x + ramp.w, ramp.y1]].map(([ex, ey]) => Math.min(...[...jumps].filter(([s]) => Math.abs(s.y - ey) < 3 && gapTo(s, ex, ex) < 14).map(([, n]) => n)));
+    const [low, high] = ramp.y0 > ramp.y1 ? ends : [ends[1], ends[0]];
+    if (!ramp.oneWay && low <= high && low < Infinity) return { dir: steer(x), jump: false }; // the ground goes on behind a hill: over it, if that is where it wants to be
     return ends[0] === ends[1] ? null : { dir: ends[0] < ends[1] ? -1 : 1, jump: false };
   }
   if (!jumps.has(here) || here === goal) return null;
@@ -216,9 +218,14 @@ export function botInput(view, stats) {
   let prey = null; // a brawler: whoever is nearest, with nothing solid between, { x, y, d, flies }
   let through = 0; // a brawler: dodge this way, through a knight that is about to charge
 
+  const kinds = kindsOf(mission.faction);
   for (const e of view.enemies) {
-    const def = ENEMIES[e.type];
+    const def = kinds[e.type];
     const dx = e.x - me.x;
+    if (isHidden(e.type, e.state)) { // nothing to be done about those, but for getting off the spot where one is about to come up
+      if (e.type === ENEMY.MOLE && e.state === 'fuse' && Math.abs(dx) < def.blastRadius + 40 && Math.abs(e.y - me.y) < 90) runFrom(dx || 1, 2);
+      continue;
+    }
     const cy = e.y - (bodyHeight(e.type, e.state) * e.scale) / 2;
     const d = Math.hypot(dx, cy - eyeY);
     const adx = Math.abs(dx);
@@ -243,6 +250,10 @@ export function botInput(view, stats) {
       else if (adx < chargeRight) { chargeRight = adx; chargingRight = e.state === 'charge'; }
     }
     if (e.type === ENEMY.FLYER && e.state === 'attack' && d < 170) runFrom(dx, 1);
+    if (e.type === ENEMY.HOUND && e.state === 'windup' && d < def.springFar) runFrom(dx, 1);
+    if (e.type === ENEMY.GHOST && e.state === 'windup' && d < def.reach + 60) runFrom(dx, 2);
+    if (e.type === ENEMY.TROLLEY && level && e.state === 'charge' && dx * e.facing < 0 && adx < 120) leap = true;
+    if (e.type === ENEMY.BALLISTA && e.state === 'windup' && e.stateT > def.tell - 0.15 && d < 700) leap = true;
     if (e.champion) champion = e;
     if (e.type === ENEMY.BELLFOUNDER && level && (e.state === 'windup' || e.state === 'attack') && adx < def.reach + 60) runFrom(dx, 3);
     if (e.type === ENEMY.SEXTON && level && (e.state === 'fuse' ? adx < def.blastRadius + 50 : (e.state === 'windup' || e.state === 'attack') && adx < def.reach + 60)) runFrom(dx, 3);
@@ -261,7 +272,8 @@ export function botInput(view, stats) {
     if (shielded) score -= 6000;
     if (d < 170) score += 2000;
     if (e.type === ENEMY.SHOOTER) score += 500;
-    else if (e.type === ENEMY.SUPPORT || (e.type === ENEMY.THIEF && e.bag > 0)) score += 600;
+    else if (e.type === ENEMY.SUPPORT || e.type === ENEMY.MUSICBOX || e.type === ENEMY.BALLISTA || (e.type === ENEMY.THIEF && e.bag > 0)) score += 600;
+    else if (e.type === ENEMY.GHOST || e.type === ENEMY.BALLOON || e.type === ENEMY.MOLE) score += 500;
     else if (e.type === ENEMY.BURSTER) score += e.state === 'fuse' || (d < 140 && !brawler) ? -6000 : d < 480 ? 700 : 100; // never pop one close by
     else if (e.type === ENEMY.FLYER) score += e.state === 'move' ? 400 : 700;
     else if (e.type === ENEMY.BRUTE) score += d < 460 ? 650 : 150; // do not let brutes pile up
@@ -344,6 +356,11 @@ export function botInput(view, stats) {
     if (a.kind !== 'telegraph' || !COMES_DOWN.has(a.by) || Math.abs(a.x - me.x) > a.r + 40) continue;
     runFrom(Math.abs(a.x - me.x) < 20 ? -Math.sign(me.vx) || 1 : a.x - me.x, 4);
   }
+
+  // ---- what the place itself has going: a cart to be jumped, a press to be out from under, earth that has hold of its feet
+  for (const c of view.carts) if (c.running && Math.abs(c.y - me.y) < 70 && (me.x - c.x) * c.dir > 0 && Math.abs(me.x - c.x) < 230) leap = true;
+  for (const p of view.presses) if ((p.warn > 0.25 || (p.drop > 0 && p.warn > 0)) && Math.abs(p.y - me.y) < 60 && Math.abs(p.x - me.x) < TUNING.press.w / 2 + 50) runFrom(p.x - me.x || 1, 4);
+  if (me.held > 0.7) leap = true;
 
   // ---- aim and fire
   if (target) {

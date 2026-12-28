@@ -1,13 +1,13 @@
 // Enemy behaviours: rusher, shooter, flyer, burster, brute, the Risen bone pile, the way the Warren-folk get about, and the way the
-// Clockwork Host winds itself up. The bosses, the support and the thief have files of their own.
+// Clockwork Host winds itself up. The bosses, the support, the thief and what each faction has to itself have files of their own.
 // Everything works on the horde-side context `H` (see horde-side.js). Enemies never read hero objects:
 // their targets are the hero states the link has delivered.
 
 import { ELITE_MOD, ENEMY } from '../shared/contracts.js';
 import { approach, clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
-import { ENEMIES, SPAWNER } from '../data/enemies.js';
-import { roofOver, surelySeen } from '../shared/view.js';
+import { SPAWNER } from '../data/enemies.js';
+import { ceilingOver, surelySeen } from '../shared/view.js';
 import { heightOn, moveBody } from './level.js';
 import { tickStatuses } from './statuses.js';
 import { hasMod, stepElite } from './elites.js';
@@ -17,10 +17,18 @@ import { escapement } from './escapement.js';
 import { bellfounder } from './bellfounder.js';
 import { support } from './support.js';
 import { thief } from './thief.js';
+import { hound } from './hound.js';
+import { ghost } from './ghost.js';
+import { mole } from './mole.js';
+import { trolley } from './trolley.js';
+import { musicbox } from './musicbox.js';
+import { balloon } from './balloon.js';
+import { ballista } from './ballista.js';
 
 const T = TUNING;
 const KNOCK_FRICTION = 600; // px/s^2 while an enemy is reeling from a knockback
 const IDLE_FRICTION = 1800;
+const ROCK_FACE = 700; // px/s that somebody on the roof gets up and down the sides of the rock
 
 /** Put an enemy into a state and restart its state clock. */
 export function setState(e, state) {
@@ -117,6 +125,7 @@ function overhead(H, e, target) {
     walk(H, e, e.facing, e.speed);
   } else e.vx = 0;
   e.x += e.vx * H.dt;
+  e.y = approach(e.y, ceilingOver(H.mission, e.x, e.y) + e.h, ROCK_FACE * H.dt); // and down or up the side of whatever hangs from it
   return true;
 }
 
@@ -263,7 +272,10 @@ function brute(H, e, target) {
 }
 
 /** What each kind does with a target. One that has seen to its own movement this tick, off the ground, says so by returning true. */
-const GROUND_AI = { [ENEMY.RUSHER]: rusher, [ENEMY.SHOOTER]: shooter, [ENEMY.BURSTER]: burster, [ENEMY.BRUTE]: brute, [ENEMY.SEXTON]: sexton, [ENEMY.PITBOSS]: pitboss, [ENEMY.ESCAPEMENT]: escapement, [ENEMY.BELLFOUNDER]: bellfounder, [ENEMY.SUPPORT]: support, [ENEMY.THIEF]: thief };
+const GROUND_AI = { [ENEMY.RUSHER]: rusher, [ENEMY.SHOOTER]: shooter, [ENEMY.BURSTER]: burster, [ENEMY.BRUTE]: brute, [ENEMY.SEXTON]: sexton, [ENEMY.PITBOSS]: pitboss, [ENEMY.ESCAPEMENT]: escapement, [ENEMY.BELLFOUNDER]: bellfounder, [ENEMY.SUPPORT]: support, [ENEMY.THIEF]: thief,
+  // (a gentleman goes about it as anybody would, with a longer arm)
+  [ENEMY.HOUND]: hound, [ENEMY.MOLE]: (H, e, target) => mole(H, e, target, rusher), [ENEMY.COAT]: rusher, [ENEMY.TROLLEY]: trolley, [ENEMY.MUSICBOX]: musicbox, [ENEMY.BALLISTA]: ballista,
+};
 
 /** Flyers ignore the level entirely, but for the roof: they cruise above their target and swoop through it in an arc. */
 function stepFlyer(H, e, target) {
@@ -314,8 +326,11 @@ function stepFlyer(H, e, target) {
     if (e.timer <= 0 && Math.abs(target.x - e.x) <= def.diveRange) setState(e, 'windup');
   }
   e.x = clamp(e.x + e.vx * dt, e.w / 2, level.width - e.w / 2);
-  e.y = Math.max(roofOver(H.mission, target ? target.y : e.y) + e.h, Math.min(level.groundY, e.y + e.vy * dt));
+  e.y = Math.max(ceilingOver(H.mission, e.x, target ? target.y : e.y) + e.h, Math.min(level.groundY, e.y + e.vy * dt));
 }
+
+/** The same for those who are not on the ground at all: they see to their own movement, and are called with no target as well. */
+const AIR_AI = { [ENEMY.GHOST]: ghost, [ENEMY.BALLOON]: balloon };
 
 /**
  * A grave's guard stands by it until a hero comes near the grave or the guard, the grave is damaged or gone,
@@ -337,7 +352,7 @@ function guardWakes(H, e) {
 
 /** A bone pile that has lain long enough gets back up as a rusher. Its second death gives no reward. */
 export function reassemble(H, e) {
-  const def = ENEMIES[ENEMY.RUSHER];
+  const def = H.kinds[ENEMY.RUSHER];
   e.type = ENEMY.RUSHER;
   e.def = def;
   e.w = def.w;
@@ -400,7 +415,7 @@ export function stepEnemy(H, e) {
   const target = acting ? targetOf(H, e) : null;
 
   if (e.def.flies) {
-    stepFlyer(H, e, target);
+    (AIR_AI[e.type] || stepFlyer)(H, e, target);
     return;
   }
   if (target) {

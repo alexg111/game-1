@@ -1,14 +1,15 @@
-// Deepwarren, mission 3: a March through five encounters, past the people who keep the books. More Tallymen than anywhere else.
-//   1. graves:  two, and a wall.
-//   2. holdout: 95 seconds in the counting house.
-//   3. slay:    the Chief Cashier, a sock slinger twice the size of the others. He pays out in doorknobs.
-//   4. graves:  three.
-//   5. slay:    the Landlord, who takes his share of every blow he lands and passes it round.
-// The shrines are on the high ledge of 1 and on top of the wall of 3, the chest on the ledge before the wall of 4. Nobody makes tea in
+// Deepwarren, mission 3: a March through five encounters, past the people who keep the books. More Tallymen than anywhere else, and more
+// gentlemen going about their business.
+//   1. graves:  two, where the deliveries come in.
+//   2. holdout: 95 seconds in the counting house, up and down its shelves.
+//   3. slay:    the Chief Cashier, a sock slinger twice the size of the others. He pays out in doorknobs, over a counter nobody can jump, in the dark.
+//   4. graves:  three, in and round the strongroom: two walls, and between them a roof to bump your head on.
+//   5. slay:    the Landlord, who takes his share of every blow he lands and passes it round. The last cart of the night is his.
+// The shrines are on a ledge of 1 and on top of the counter, the chest in the strongroom. Nobody makes tea in
 // the last encounter, as in the Barrowfields (docs/DECISIONS.md, 100).
 
 import { LIGHT } from '../../shared/contracts.js';
-import { GROUND, ROOF, TIER1, TIER2, bank, block, ledge, mound, plank, wall } from './terrain.js';
+import { GROUND, ROOF, TIER1, TIER2, block, hang, lay, ledge, plank, wall } from './terrain.js';
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
 export default {
@@ -22,101 +23,96 @@ export default {
   width: 13000,
   groundY: GROUND,
   roof: ROOF,
-  platforms: [
+  ...lay(
     // 1: deliveries
-    mound(420, 480, 60),
-    ledge(640, TIER2, 260),
-    ledge(960, TIER1, 240),
-    ledge(1220, TIER2, 240),
-    ...wall(1660, 160, 200),
-    block(2140, 160, 90),
+    ledge(300, TIER1, 260),
+    hang(640, 600, 270),
+    ledge(700, TIER1, 220),
+    ledge(1000, TIER1, 220),
+    ledge(1320, TIER1, 280), plank(1460, 200, 120, 240),
+    ledge(1660, TIER2, 280),
+    ledge(1980, TIER1, 280),
     // 2: the counting house
-    ledge(2600, TIER1, 260),
-    ledge(2920, TIER2, 280),
-    mound(3260, 420, 70),
-    ledge(3340, TIER2, 260),
-    ledge(3760, TIER1, 260),
-    ledge(4080, TIER2, 280),
-    ledge(4420, TIER1, 260),
+    ledge(2560, TIER1, 280),
+    ledge(2560, TIER2, 280), plank(2840, 220, 240, 120),
+    ledge(3060, TIER1, 280),
+    ledge(3060, TIER2, 280),
+    block(3500, 180, 100),
+    ledge(3840, TIER1, 280),
+    ledge(3840, TIER2, 280), plank(4120, 220, 120, 240),
+    ledge(4340, TIER1, 280),
+    ledge(4340, TIER2, 280),
     // 3: the counter
-    ledge(5080, TIER1, 260),
-    ledge(5400, TIER2, 240),
-    ...wall(5820, 200, 230),
-    ledge(6300, TIER2, 300),
-    ledge(6660, TIER1, 260),
-    block(7000, 180, 90),
+    ledge(5060, TIER1, 260), plank(5200, 200, 120, 240),
+    ledge(5400, TIER2, 220),
+    ...wall(5980, 280, 230, 220),
+    ledge(6580, TIER2, 280), plank(6860, 200, 240, 120),
+    ledge(6960, TIER1, 260),
     // 4: the strongroom
-    block(7600, 180, 80),
-    ledge(7860, TIER1, 260),
-    ledge(8180, TIER2, 320),
-    ...wall(8880, 160, 180, 240),
-    ledge(9360, TIER2, 260),
+    ...wall(7760, 160, 200),
+    hang(8180, 560, 250),
+    ledge(8300, TIER1, 320),
+    ...wall(9000, 160, 200), plank(9360, 200, 120, 0),
     // 5: the landing
-    ledge(10100, TIER1, 260),
+    ledge(10080, TIER1, 320), plank(10220, 200, 120, 240),
     ledge(10420, TIER2, 280),
-    mound(10780, 200, 110),
-    ledge(11040, TIER1, 260),
-    ledge(11360, TIER2, 260),
-    ledge(11680, TIER1, 280),
-    block(12040, 180, 90),
-    ledge(12280, TIER1, 220),
-  ],
-  ramps: [
-    bank(300, 120, 0, 60), bank(900, 120, 60, 0), plank(1020, 200, 120, 240),
-    plank(2720, 200, 120, 240), bank(3120, 140, 0, 70), bank(3680, 140, 70, 0), plank(3880, 200, 120, 240), plank(4340, 200, 240, 120),
-    plank(5200, 200, 120, 240), plank(6560, 200, 240, 120),
-    plank(7980, 200, 120, 240), plank(8440, 200, 240, 120),
-    plank(10220, 200, 120, 240), bank(10560, 220, 0, 110), bank(10980, 220, 110, 0), plank(11160, 200, 120, 240), plank(11560, 200, 240, 120),
-  ],
-  barrels: [{ x: 860, y: GROUND - 60 }, { x: 3590, y: GROUND - 70 }, { x: 4470, y: GROUND }, { x: 5350, y: GROUND }, { x: 6860, y: GROUND }, { x: 8240, y: TIER2 }, { x: 9390, y: GROUND }, { x: 10880, y: GROUND - 110 }, { x: 11730, y: GROUND }],
-  loads: [{ x: 2080, y: GROUND - 230 }, { x: 4760, y: GROUND - 230 }, { x: 7275, y: GROUND - 230 }, { x: 9740, y: GROUND - 230 }],
-  beds: [{ x: 11300, y: GROUND }],
+    hang(10820, 520, 270),
+    ledge(10900, TIER1, 340),
+    ledge(11400, TIER1, 300), plank(11520, 200, 120, 240),
+    ledge(11720, TIER2, 280),
+    ledge(12080, TIER1, 300),
+  ),
+  rails: [{ x0: 80, x1: 2320, y: GROUND, every: 8, at: 5 }, { x0: 9980, x1: 12520, y: GROUND, every: 9, at: 3 }],
+  barrels: [{ x: 1050, y: TIER1 }, { x: 2200, y: TIER1 }, { x: 2720, y: TIER1 }, { x: 4760, y: GROUND }, { x: 5460, y: GROUND }, { x: 7100, y: GROUND }, { x: 7500, y: GROUND }, { x: 8700, y: GROUND }, { x: 10130, y: TIER1 }, { x: 11190, y: TIER1 }],
+  loads: [{ x: 3430, y: GROUND - 230 }, { x: 3760, y: GROUND - 230 }],
   zones: [
     {
       x0: 0,
       x1: 2400,
       lock: { type: 'graves' },
-      spawners: [{ x: 1080, y: GROUND }, { x: 1340, y: TIER2 }],
-      mix: { rusher: 60, shooter: 14, flyer: 10, burster: 8, brute: 3, thief: 5 },
+      spawners: [{ x: 810, y: TIER1 }, { x: 1800, y: TIER2 }],
+      mix: { rusher: 60, mole: 4, coat: 8, shooter: 3, flyer: 6, burster: 12, brute: 2, thief: 5 },
       tollSize: 9,
     },
     {
       x0: 2400,
       x1: 4900,
       lock: { type: 'holdout', seconds: 95 },
-      spawners: [{ x: 3060, y: TIER2 }, { x: 3480, y: GROUND - 70 }, { x: 4560, y: GROUND }],
-      mix: { rusher: 55, shooter: 14, flyer: 10, burster: 8, brute: 4, support: 3, thief: 6 },
+      spawners: [{ x: 3200, y: TIER2 }, { x: 3590, y: GROUND - 100 }, { x: 4480, y: TIER2 }],
+      mix: { rusher: 56, coat: 12, shooter: 4, flyer: 6, burster: 10, brute: 3, support: 3, thief: 6 },
       tollSize: 10,
     },
     {
       x0: 4900,
       x1: 7400,
       lock: { type: 'slay', enemy: 'shooter', elite: null, healthMult: 55, scale: 2, name: 'the Chief Cashier' },
-      spawners: [{ x: 5250, y: GROUND }, { x: 6450, y: TIER2 }],
-      mix: { rusher: 57, shooter: 12, flyer: 10, burster: 8, brute: 4, support: 3, thief: 6 },
+      dark: true,
+      spawners: [{ x: 5160, y: GROUND }, { x: 6720, y: TIER2 }],
+      mix: { rusher: 58, mole: 10, coat: 4, shooter: 2, flyer: 5, burster: 10, brute: 3, support: 3, thief: 5 },
       tollSize: 10,
     },
     {
       x0: 7400,
       x1: 9900,
       lock: { type: 'graves' },
-      spawners: [{ x: 8020, y: GROUND }, { x: 8340, y: TIER2 }, { x: 9500, y: GROUND }],
-      mix: { rusher: 54, shooter: 14, flyer: 10, burster: 9, brute: 4, support: 3, thief: 6 },
+      dark: true,
+      spawners: [{ x: 8030, y: GROUND }, { x: 8540, y: TIER1 }, { x: 9700, y: GROUND }],
+      mix: { rusher: 56, mole: 8, coat: 6, shooter: 2, flyer: 4, burster: 14, brute: 3, support: 2, thief: 5 },
       tollSize: 10,
     },
     {
       x0: 9900,
       x1: 12600,
       lock: { type: 'slay', enemy: 'brute', elite: 'leeching', healthMult: 9, name: 'the Landlord' },
-      spawners: [{ x: 10240, y: GROUND }, { x: 11490, y: TIER2 }, { x: 11820, y: GROUND }],
-      mix: { rusher: 57, shooter: 14, flyer: 10, burster: 9, brute: 5, thief: 5 },
+      spawners: [{ x: 10560, y: TIER2 }, { x: 11860, y: TIER2 }, { x: 12230, y: TIER1 }],
+      mix: { rusher: 58, mole: 8, coat: 8, shooter: 2, flyer: 5, burster: 10, brute: 4, thief: 5 },
       tollSize: 11,
     },
   ],
-  shrines: [{ x: 770, y: TIER2 }, { x: 5920, y: GROUND - 230 }],
-  chests: [{ x: 8700, y: TIER1 }],
+  shrines: [{ x: 1380, y: TIER1 }, { x: 6120, y: GROUND - 230 }],
+  chests: [{ x: 8360, y: TIER1 }],
   start: { x: 150 },
   end: { x: 12800 },
-  stars: [3400, 6800, 11000], // of the 11,300 gold a person's stand-in collects (median)
+  stars: [4000, 8000, 12000], // of 12,000 (median)
   decor: { theme: 'warren', seed: 86, light: LIGHT.LAMPLIGHT },
 };

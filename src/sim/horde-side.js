@@ -8,7 +8,7 @@ import { createRng, hash32 } from '../shared/rng.js';
 import { enemyDamageScale, enemyHealthScale } from '../shared/scaling.js';
 import { floorsOf, isTower } from '../shared/view.js';
 import { TUNING } from '../data/tuning.js';
-import { ENEMIES, FACTIONS, SPAWNER } from '../data/enemies.js';
+import { FACTIONS, SPAWNER, isHidden, kindsOf } from '../data/enemies.js';
 import { tierOf } from '../data/tiers.js';
 import { createLevel } from './level.js';
 import { createRollingList, createRollingReader } from './rolling.js';
@@ -18,7 +18,9 @@ import { createZoneStates, stepLocks, writeObjective } from './locks.js';
 import { addBarb, addBlightStack, addChill, applyStatus, elementalDamage, freshStatuses, spreadFire, toughnessOf } from './statuses.js';
 import { stepMarks } from './marks.js';
 import { lob } from './lob.js';
-import { createTraps, hitTrap, setOffTrap, stepTraps, trapsSeen } from './traps.js';
+import { stepBarrage } from './barrage.js';
+import { runMachines } from './machines.js';
+import { createTraps, dropBasket, hitTrap, setOffTrap, stepTraps, trapsSeen } from './traps.js';
 import { hasMod, leech, makeElite, onEliteDeath, rollElite, rollSecond, stepHazards } from './elites.js';
 import { takeOver } from './handover.js';
 
@@ -61,7 +63,7 @@ function stageOf(spawner) {
 
 /** Bring an enemy into the world. Returns it. */
 function spawn(H, type, x, y, opts = {}) {
-  const def = ENEMIES[type];
+  const def = H.kinds[type];
   const rng = H.rng;
   const maxHp = opts.hp !== undefined ? opts.hp : def.health * H.healthScale * (opts.healthMult || 1);
   const state = opts.state || 'move';
@@ -111,7 +113,7 @@ function burst(H, x, y, def, killerId, kind = ENEMY.BURSTER) {
   const enemies = H.enemies;
   for (let i = 0; i < enemies.length; i++) {
     const o = enemies[i];
-    if (o.dead || !circleHitsFeetBox(x, y, def.blastRadius, o.x, o.y, o.w, o.h)) continue;
+    if (o.dead || isHidden(o.type, o.state) || !circleHitsFeetBox(x, y, def.blastRadius, o.x, o.y, o.w, o.h)) continue;
     if (!toughnessOf(o)) {
       o.vx = (o.x >= x ? 1 : -1) * 300;
       o.knockT = 0.25;
@@ -121,10 +123,19 @@ function burst(H, x, y, def, killerId, kind = ENEMY.BURSTER) {
 }
 
 function leavePile(H, e) {
-  const pile = spawn(H, ENEMY.PILE, e.x, e.y, { state: 'move', from: 'pile', inert: e.inert, rewarded: false, pile: false, hp: ENEMIES[ENEMY.PILE].health, count: false, zone: e.zone });
-  const rusher = ENEMIES[ENEMY.RUSHER];
+  const pile = spawn(H, ENEMY.PILE, e.x, e.y, { state: 'move', from: 'pile', inert: e.inert, rewarded: false, pile: false, hp: H.kinds[ENEMY.PILE].health, count: false, zone: e.zone });
+  const rusher = H.kinds[ENEMY.RUSHER];
   pile.speed = H.rng.range(rusher.speedMin, rusher.speedMax);
   pile.offset = H.rng.range(-24, 24);
+}
+
+/** Not a gentleman at all, then: as many gobs as there was room for in the coat. */
+function comeApart(H, e) {
+  for (let i = 0; i < e.def.parts; i++) {
+    const side = i - (e.def.parts - 1) / 2;
+    const gob = spawn(H, ENEMY.RUSHER, e.x + side * 20, e.y, { from: 'coat', inert: e.inert, pile: false, count: false, zone: e.zone });
+    Object.assign(gob, { vx: side * 170, vy: -300 - 90 * i, knockT: 0.25 });
+  }
 }
 
 /** One fewer of its grave's own, and of the wave it came with. */
@@ -150,6 +161,8 @@ function killEnemy(H, e, killerId, cause, element = null, power = 0) {
   if (e.elite) onEliteDeath(H, e);
   leaveCount(H, e);
   if (e.champion && H.zones[e.zone]) H.zones[e.zone].slain = true;
+  if (e.type === ENEMY.COAT) comeApart(H, e);
+  if (e.type === ENEMY.BALLOON) dropBasket(H, e.x, e.y, killerId);
   // the Risen twist: some rushers leave a pile that gets back up, unless they were burned, blasted or shattered
   if (e.type === ENEMY.RUSHER && e.canPile && cause !== 'fire' && cause !== 'blast' && !burning && e.frozenT <= 0 && H.rng.next() < H.faction.piles) {
     leavePile(H, e);
@@ -226,6 +239,7 @@ function applyReport(H, report, heroId) {
   }
   const e = H.byId.get(report.enemyId);
   if (!e || e.dead || e.dying) return;
+  if (isHidden(e.type, e.state) && report.cause !== 'struck') return; // (it was still there on that hero's screen)
   const cause = report.cause;
   const element = report.element || null;
   const power = report.elementPower || 0;
@@ -437,6 +451,7 @@ export function createHordeSide({ mission, endpoint, seed, from = null, by = '',
     mission, level, endpoint,
     storey: isTower(mission) ? floors[0] - floors[1] : 0, // how high the floors of a tower are, from one to the next
     tier: tierOf(mission.tier), // how often elites come, and how many modifiers they have
+    kinds: kindsOf(mission.faction), // what each kind of enemy is like in this faction
     faction: FACTIONS[mission.faction] || {}, // who they are: what they are weak to, what they throw, and their twist
     rng: createRng(hash32(seed, HORDE_PEER, ...(from ? [by] : []))),
     t: 0,
@@ -464,6 +479,7 @@ export function createHordeSide({ mission, endpoint, seed, from = null, by = '',
     boons: createRollingList(T.link.rollWindow),
     marks: createRollingList(T.link.rollWindow),
     due: [], // what has been marked and has not landed yet
+    shelled: { zone: -1, at: 0 }, // which encounter stones are coming down on, and when the next do (barrage.js)
     cheers: createRollingList(T.link.rollWindow),
     escapes: createRollingList(T.link.rollWindow),
     shrines: [],
@@ -555,7 +571,9 @@ export function createHordeSide({ mission, endpoint, seed, from = null, by = '',
       for (let i = 0; i < enemies.length; i++) if (!enemies[i].dead) stepEnemy(H, enemies[i]);
       stepTraps(H);
       if (H.hazards.length > 0) stepHazards(H);
+      stepBarrage(H);
       stepMarks(H);
+      runMachines(H);
       for (const s of H.shrines) if (s.left > 0) s.left = Math.max(0, s.left - dt);
       if (H.storey) forgetBelow(H);
       sweep(H);

@@ -2,6 +2,7 @@
 
 Calls made without asking, biggest first. Each line says what was chosen and what the alternative is.
 The builders keep their own lists in `docs/decisions-sim.md`, `docs/decisions-render.md` and `docs/decisions-game.md`.
+What makes each realm its own (enemies, ground, Tolls, layouts) is in `docs/decisions-variety.md`.
 
 1. **Solo play runs through the co-op seam.** Even with one player, the hero side and the horde side only talk through the link (an in-memory loopback at 60 updates a second). Alternative: a simpler direct solo game, at the cost of a rewrite for co-op.
 2. **Hits are decided on the shooter's side, damage to a hero on that hero's side.** This is the plan's model. It trusts clients. Alternative: the horde side decides everything, which needs prediction code and a server for fairness.

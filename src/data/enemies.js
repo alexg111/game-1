@@ -18,9 +18,11 @@ export const FACTIONS = Object.freeze({
     spawners: 'graves', // what they come out of, as the camp and the HUD have it
     shot: 'bonearrow', // what its shooters loose: a kind of hostile shot
     piles: 0.2, // their twist: this share of rushers leave a bone pile
+    toll: Object.freeze({ way: 'plots', share: 0.6, near: 620 }), // how a Toll of theirs arrives: this share of it out of the fresh earth (MissionDef.plots) this near to a hero, the rest from both sides
     skins: Object.freeze({
       rusher: 'Bone rabble', shooter: 'Grave archer', flyer: 'Carrion crow',
       burster: 'Bog lantern', brute: 'Barrow knight', support: 'Parish clerk', thief: 'Grave robber', pile: 'Bone pile', sexton: 'The Sexton',
+      hound: 'Good boy', ghost: 'Great-aunt',
     }),
   }),
   // They live under everybody's floors and have everything anybody ever lost.
@@ -33,9 +35,12 @@ export const FACTIONS = Object.freeze({
     // Their twist. Everybody goes up a wall that is in the way, at `speed`. Where there is a roof (MissionDef.roof), this share of
     // the rushers who come in from the sides come along it, hang by their hands over a hero for `tell` seconds, and drop
     climbs: Object.freeze({ speed: 260, overhead: 0.4, tell: 0.5, above: 26, lands: 0.4 }), // above: how near to over somebody they stop, px; lands: how long after letting go before they may swing
+    toll: Object.freeze({ way: 'roof', share: 0.7 }), // and of a Toll this many of them do
+    own: Object.freeze({ rusher: Object.freeze({ w: 24, h: 40, health: 8, speedMin: 185, speedMax: 225, damage: 7, reach: 42, cooldown: 0.7 }) }), // small and quick
     skins: Object.freeze({
       rusher: 'Gob mob', shooter: 'Sock slinger', flyer: 'Bat rider',
       burster: 'Boiler gob', brute: 'Furniture mover', support: 'Tea gob', thief: 'Tallyman', pitboss: 'The Pit Boss',
+      mole: 'Short cut', coat: 'Ordinary gentleman',
     }),
   }),
   // The bellfounder built himself a household and sent out the invitations. Nobody came. They have kept dinner warm.
@@ -49,9 +54,12 @@ export const FACTIONS = Object.freeze({
     // `over` more. Champions go at their own pace, and a hasted elite was wound as far as it goes before it left the bench
     winds: Object.freeze({ from: 0.85, to: 1.35, after: 3, over: 15 }),
     repairs: 2, // what a support's visit puts right, against what anybody else's does
+    toll: Object.freeze({ way: 'column', every: 0.4 }), // a procession: all of them from the same side, one every so many seconds
+    own: Object.freeze({ rusher: Object.freeze({ speedMin: 165, speedMax: 165, damage: 10, reach: 54, windup: 0.4, cooldown: 1.1 }) }), // all alike, and in no hurry about it
     skins: Object.freeze({
       rusher: 'Wind-up footman', shooter: 'Bolt thrower', flyer: 'Whirligig',
       burster: 'Wake-up call', brute: 'Dumb waiter', support: 'Tinker', thief: 'Cloakroom attendant', escapement: 'The Great Escapement',
+      trolley: 'Sweet trolley', musicbox: 'Musical box',
     }),
   }),
   // The war has been over for eleven years. A pigeon was sent, and nobody will sign for the letter.
@@ -67,10 +75,13 @@ export const FACTIONS = Object.freeze({
     // Their shooters throw high, over whatever is in the way: `time` seconds in the air, onto a spot within `spread` px of the hero, marked
     // from the moment it leaves the hand; `radius` is how near is too near when it lands
     lobs: Object.freeze({ time: 1.3, gravity: 1250, radius: 54, spread: 36 }),
+    toll: Object.freeze({ way: 'ranks', ranks: 3, pause: 1.9, doors: 0.5 }), // in so many ranks, one from this side and the next from that, so many seconds apart; this share of each goes in front, behind doors
+    own: Object.freeze({ rusher: Object.freeze({ speedMin: 135, speedMax: 155, damage: 11, reach: 84, front: true, windup: 0.45, cooldown: 1.3 }) }), // a pike reaches a long way, and only forwards
     rides: 0.9, // and their brute is on wheels: this much of a slope's steepness is added to its charge going down it, and taken off going up
     skins: Object.freeze({
       rusher: 'Pikeman', shooter: 'Mess orderly', flyer: 'Dispatch pigeon',
       burster: 'Sapper', brute: 'The cavalry', support: 'Drummer', thief: 'Quartermaster', bellfounder: 'The Bellfounder',
+      balloon: 'Observation balloon', ballista: 'Ballista crew',
     }),
   }),
 });
@@ -133,6 +144,63 @@ export const ENEMIES = Object.freeze({
     laden: 180, run: 5, dig: 1.6, // its speed with something in the bag (a hero does 330); how long it runs before it digs
     gold: 12, xp: 10, killPoints: 6, flies: false,
   }),
+  // ---- each faction's own two. `hides`: the states in which nothing can touch it
+  // The Risen's. They come three at a time, low and fast, crouch, and jump: over whatever is in the way, and past whoever is not there any more.
+  [ENEMY.HOUND]: Object.freeze({
+    w: 40, h: 28, hitH: 40, health: 8, speedMin: 250, speedMax: 280, accel: 1800, jumpSpeed: 840, pack: 3,
+    springNear: 90, springFar: 230, springLevel: 130, windup: 0.4, springX: 480, springY: 620, recover: 0.7, cooldown: 1.3,
+    damage: 8, swingWindow: 0.8, heroKnock: 260, pad: 4,
+    gold: 1, xp: 1, killPoints: 1, flies: false,
+  }),
+  // She comes through walls, floors and hillsides, and as long as she can be seen through there is no hitting her. To say what
+  // she thinks of anybody she has to be there; and afterwards she is upset, and stays so for a while.
+  [ENEMY.GHOST]: Object.freeze({
+    w: 34, h: 62, hitW: 48, hitH: 78, health: 30, speedMin: 105, speedMax: 125, accel: 500, hides: Object.freeze(['fade']),
+    near: 110, least: 1.1, windup: 0.75, attackTime: 0.45, sulk: 2, sulkSpeed: 45,
+    damage: 14, reach: 124, reachUp: 120, reachDown: 96, swingWindow: 0.2, heroKnock: 420, hoverMin: 40, hoverMax: 70,
+    gold: 5, xp: 5, killPoints: 3, flies: true,
+  }),
+  // The Warren-folk's. He goes underneath: only the earth he throws up shows. He comes up wherever the hero is standing, a moment after the
+  // ground says so, and is about for a while with his pick before he goes down again. Three hits, once he can be got at.
+  [ENEMY.MOLE]: Object.freeze({
+    w: 28, h: 42, lowH: 14, hitH: 54, health: 30, speedMin: 130, speedMax: 150, accel: 1200, jumpSpeed: 840, hides: Object.freeze(['under', 'fuse']),
+    digSpeed: 270, near: 26, least: 0.8, most: 5, fuse: 0.75, blastRadius: 66, blastHero: 14, dazed: 0.9, about: 3.6, dig: 0.5, // most: he comes up for air after this long, wherever he is
+    damage: 8, reach: 46, reachUp: 60, reachDown: 30, windup: 0.3, attackTime: 0.2, cooldown: 1, swingWindow: 0.12, heroKnock: 260,
+    gold: 5, xp: 5, killPoints: 3, flies: false,
+  }),
+  // One tall gentleman with an umbrella, going about his business. Six hits, and then it is three gobs in a coat.
+  [ENEMY.COAT]: Object.freeze({
+    w: 30, h: 92, hitW: 42, hitH: 104, health: 60, speedMin: 92, speedMax: 104, accel: 900, jumpSpeed: 810, parts: 3,
+    damage: 16, reach: 112, front: true, reachUp: 84, reachDown: 34, windup: 0.6, attackTime: 0.3, cooldown: 1.5, swingWindow: 0.14, heroKnock: 440,
+    gold: 5, xp: 5, killPoints: 3, flies: false,
+  }),
+  // The Clockwork Host's. It goes from one end of the room to the other, and then back. It is not after anybody.
+  [ENEMY.TROLLEY]: Object.freeze({
+    w: 64, h: 56, hitW: 76, hitH: 84, health: 70, speedMin: 230, speedMax: 245, accel: 700, past: 620, turn: 0.6, // past: how far beyond a hero it goes before it turns
+    damage: 14, swingWindow: 30, heroKnock: 460, pad: -10,
+    gold: 6, xp: 6, killPoints: 4, flies: false,
+  }),
+  // It finds a good place, opens, and plays: slow notes, a row at a time, that go on until they meet something. Five hits.
+  [ENEMY.MUSICBOX]: Object.freeze({
+    w: 46, h: 48, hitW: 56, hitH: 76, health: 50, speedMin: 84, speedMax: 96, accel: 900, jumpSpeed: 810,
+    holdMin: 190, holdMax: 400, sightY: 300, inView: 60,
+    tell: 0.8, bars: 4, bar: 0.62, notes: 5, fan: 1.7, noteSpeed: 185, noteDamage: 8, noteLife: 4, noteSize: 9, rest: 4.6,
+    gold: 6, xp: 6, killPoints: 4, flies: false,
+  }),
+  // The Standing Army's. It keeps over a hero and lets things fall, straight down. Whatever holds it up, one good shot does not agree
+  // with; and then the basket comes down as well, on whoever is underneath.
+  [ENEMY.BALLOON]: Object.freeze({
+    w: 44, h: 40, hitW: 78, hitH: 136, health: 30, speedMin: 95, speedMax: 115, accel: 240, hoverMin: 165, hoverMax: 205, inView: 10,
+    above: 60, tell: 0.4, attackTime: 0.3, dropEvery: 2.6, dropG: 900, dropRadius: 58, dropDamage: 13, dropSize: 10,
+    gold: 5, xp: 5, killPoints: 3, flies: true,
+  }),
+  // Two of them and a very large crossbow. They take their time, and everybody can see where it points; for the last of it, it no longer moves.
+  [ENEMY.BALLISTA]: Object.freeze({
+    w: 60, h: 46, hitW: 84, hitH: 72, health: 80, speedMin: 58, speedMax: 66, accel: 600, jumpSpeed: 810,
+    holdMin: 330, holdMax: 480, sightY: 330, inView: 40, muzzle: 34,
+    tell: 1.4, sets: 0.5, attackTime: 0.6, shotEvery: 4.4, shotGap: 1.6, boltSpeed: 1250, boltDamage: 26, boltLife: 1.3, boltSize: 9,
+    gold: 8, xp: 8, killPoints: 5, flies: false,
+  }),
   // The boss of the Barrowfields: what he does with these numbers is in sim/sexton.js. A tower's lock says how much
   // of this health he has.
   [ENEMY.SEXTON]: Object.freeze({
@@ -180,6 +248,15 @@ export const ENEMIES = Object.freeze({
     gold: 0, xp: 0, killPoints: 0, flies: false,
   }),
 });
+
+/** Every kind as it is in one faction: FACTIONS.own says what is different about theirs. */
+const KINDS = Object.fromEntries(Object.entries(FACTIONS).map(([id, { own = {} }]) => [id, Object.freeze({
+  ...ENEMIES, ...Object.fromEntries(Object.entries(own).map(([type, theirs]) => [type, Object.freeze({ ...ENEMIES[type], ...theirs })])),
+})]));
+export const kindsOf = (faction) => KINDS[faction] || ENEMIES;
+
+/** Is there nothing there to hit just now? */
+export const isHidden = (type, state) => { const { hides } = ENEMIES[type]; return hides !== undefined && hides.includes(state); };
 
 /** How tall an enemy's body is just now: hardly anything shows of one that is digging. */
 export const bodyHeight = (type, state) => {

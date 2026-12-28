@@ -1,4 +1,4 @@
-// Barrels, hanging loads and the Bellfounder's small bells, on the horde side: what stands or hangs about in a mission until somebody sets it off. A few hits light a
+// Barrels, hanging loads, what falls off a balloon and the Bellfounder's small bells, on the horde side: what stands or hangs about in a mission until somebody sets it off. A few hits light a
 // barrel and a shove sends it rolling; a hit brings a load down. Either way it bursts among the horde and leaves the heroes alone.
 
 import { ENEMY } from '../shared/contracts.js';
@@ -25,6 +25,13 @@ export const createTraps = (H) => [...(H.mission.barrels || []).map(({ x, y }) =
 /** Hang something up in the middle of a fight. It comes down with whoever hung it. */
 export function hang(H, kind, x, y, owner) {
   H.traps.push(make(H, kind, 'hang', x, y, owner));
+}
+
+/** What hung under a balloon comes down after it. */
+export function dropBasket(H, x, y, by) {
+  const p = make(H, 'basket', 'fall', x, y);
+  p.by = by || null;
+  H.traps.push(p);
 }
 
 /** A small bell rings, and somebody comes, by whichever wall is nearer. */

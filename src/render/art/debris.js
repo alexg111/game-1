@@ -9,6 +9,7 @@ import { darken, lighten, mix, rgba } from './color.js';
 import { glove, windingKey } from './footman.js';
 import { ellipse, fold, paint, poly, rrect, spline, strand } from './paint.js';
 import { limb } from './parts.js';
+import { note } from './musicbox.js';
 import { rng } from './rand.js';
 import { MAT, pattern } from './tex.js';
 import { cloche } from './waiter.js';
@@ -255,6 +256,8 @@ const lostDrum = (c, K) => { c.translate(9.6, -1); drum(c, K, {}); };
 const lostStick = (c, K) => { c.rotate(1.5); c.translate(0, 5); stick(false)(c, K); };
 /** The bell that was on his head. He will want to have a word with somebody. */
 const crownBell = (c, K) => { c.translate(0, 22); bellShape(c, K, 46, { words: ['TOP'] }); };
+/** A collar, with a name on it. He will want it back; he will want everything back. */
+function collar(c, K) { paint(c, K, spline([[-8, -2, 0.3], [0, 1.4], [8, -2, 0.3], [8, 1.4, 0.3], [0, 5], [-8, 1.4, 0.3]], true, 0.6), { col: RED, box: [-8, -2, 8, 5], kind: 'cyl', axis: 'y', tex: MAT.leather, ao: 0.5, light: 1.2 }); paint(c, K, ellipse(0, 6.6, 2.8, 2.8), { col: K.pal.brass, box: [-2.8, 3.8, 2.8, 9.4], kind: 'ball', tex: MAT.tin, gloss: 1.1, ao: 0.4, light: 1.4 }); }
 /** A piece of a tent. */
 function canvas(c, K, i) { paint(c, K, poly([[-8, -4], [2, -6], [9, -2], [6, 5], [-4, 4]]), { col: i ? RED : '#e6dab8', box: [-8, -6, 9, 5], kind: 'soft', tex: MAT.linen, ao: 0.4, light: 1.15 }); }
 
@@ -300,5 +303,6 @@ export const DEBRIS = Object.freeze({
   oddsock: [11, oddSock, 3], spoon: [12, spoon], teacup: [10, teacup], knob: [9, knob], cosy: [10, cosy, 3], potlid: [12, potLid], slat: [14, slat, 2], bowler: [24, bowler], rosette: [16, rosette], fluff: [4, fluff, 3],
   cog: [8, cog, 3], coil: [13, coil], nut: [6, nut, 2], key: [14, looseKey], wig: [11, wig], glove: [9, lostGlove], hand: [14, clockHand], dial: [14, lostDial], cover: [20, dishCover], brick: [10, brick, 2],
   kettle: [15, kettleHat], tabard: [12, tabard], pikehead: [16, pikeHead], crust: [10, crust, 2], wheel: [15, woodenWheel], drum: [15, lostDrum], stick: [12, lostStick], crownbell: [32, crownBell], canvas: [10, canvas, 2],
+  collar: [11, collar], note: [17, note],
   paperGold: [7, paper('#dba638')], paperRed: [7, paper('#b0402c')], paperCream: [7, paper('#efe2c0')],
 });

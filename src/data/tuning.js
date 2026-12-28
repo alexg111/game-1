@@ -37,6 +37,14 @@ export const TUNING = Object.freeze({
   glide: Object.freeze({ fallSpeed: 110 }),
   hover: Object.freeze({ time: 1.6 }), // in all, until the ground is touched again
   bed: Object.freeze({ speedMult: 1.45, half: 46 }), // a jump from this near the middle of one starts this much faster, which is about twice as high
+  sling: Object.freeze({ speedMult: 1.25, throw: 880, half: 50, steer: 0.12 }), // a jump from this near the middle of one: how much faster up, how fast along (px/s), and how much of the usual say the hero has in it until they are down
+  // the ground of a realm: the fresh earth of the Barrowfields, which after `after` seconds has hold of whoever stands there, and leaves them this share of their speed;
+  grip: Object.freeze({ after: 0.6, pace: 0.4 }),
+  // the carts of Deepwarren (what they do to a hero, and to an enemy, at level 1) and the presses of the Foundry, with how high off it they still have somebody;
+  cart: Object.freeze({ w: 78, h: 46, speed: 560, warn: 1.3, hero: 16, enemy: 60, knock: 460, toss: 380 }),
+  press: Object.freeze({ w: 116, flat: 70, warn: 0.9, fall: 0.12, rest: 0.45, rise: 0.8, hero: 22, enemy: 110, knock: 300 }),
+  // and what comes over the wall in the siege: the first after `first` seconds of an encounter, one within `aim` px of each hero and the others `near` to `far` off, `gap` seconds apart
+  barrage: Object.freeze({ first: 6, after: 1.35, gap: 0.16, aim: 30, near: 120, far: 460, r: 64, blastRadius: 64, blastHero: 16, blastEnemy: 45, blastGrave: 40 }),
   updraft: Object.freeze({ speedMult: 1.25, rest: 4, radius: 150, knockback: 420 }),
   slates: Object.freeze({ damageMult: 1.5, speed: 700, size: 10, radius: 60, knockback: 160 }),
   dive: Object.freeze({ speedX: 620, speedY: 900, time: 0.8, radius: 95, damageMult: 1.5, knockback: 320 }),
@@ -48,6 +56,7 @@ export const TUNING = Object.freeze({
       push: 320, friction: 90, downhill: 1100, // px/s a shove gives it; px/s^2 it loses on the level, and gains on a slope as steep as it is long
     }),
     muster: Object.freeze({ w: 36, h: 44, health: 26, every: 5, blastRadius: 90, blastHero: 0, blastEnemy: 40, blastGrave: 0 }), // the Bellfounder's: it rings for another of them every so often
+    basket: Object.freeze({ w: 44, h: 36, health: 1, blastRadius: 100, blastHero: 0, blastEnemy: 60, blastGrave: 40 }), // what is left of a balloon
     load: Object.freeze({ w: 92, h: 66, health: 8, blastRadius: 130, blastHero: 0, blastEnemy: 90, blastGrave: 160 }),
   }),
 

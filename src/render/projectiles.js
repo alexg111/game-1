@@ -19,6 +19,8 @@ import { glow } from './art/paint.js';
 import { chamberpot, trap } from './art/items-household.js';
 import { slate } from './art/items-outdoors.js';
 import { coin } from './art/props.js';
+import { bolt as quarrel, sandbag } from './art/engines.js';
+import { note } from './art/musicbox.js';
 import { loaf } from './art/soldier.js';
 import * as A from './art/arsenal.js';
 import * as W from './weapon-art.js';
@@ -71,6 +73,9 @@ const LOOKS = {
   cart: { box: [-36, -40, 36, 24], flip: true, draw: (c, K) => W.mineCart(c, K) },
   hexbolt: { box: [-9, -7, 22, 7], turn: true, tip: 4, streak: [44, 5], draw: (c, K) => W.hexBolt(c, K) },
   loaf: { box: [-17, -11, 17, 11], spin: 7, draw: (c, K) => loaf(c, K, 1.7) },
+  note: { box: [-13, -16, 13, 13], flaps: 5, draw: (c, K, col, element, beat) => { c.rotate([-0.2, 0, 0.2, 0][beat]); note(c, K); } },
+  sandbag: { box: [-11, -14, 11, 9], spin: 2.4, draw: (c, K) => { c.scale(1.35, 1.35); sandbag(c, K); } },
+  quarrel: { box: [-66, -8, 28, 8], turn: true, tip: 58, streak: [120, 6], draw: (c, K) => { c.scale(1.3, 1.3); quarrel(c, K); } },
   wave: { box: [-30, -30, 40, 28], flip: true, grow: 22, draw: (c, K) => W.crest(c, K) },
 };
 
@@ -81,11 +86,12 @@ const FAMILY_LOOK = new Map(Object.entries({
   shortbow: 'arrow', longbow: 'arrow', crossbow: 'bolt', handaxe: 'axe', greataxe: 'greataxe', hammer: 'hammer',
   knife: 'arrow', tome: 'orb', wand: 'orb', staff: 'orb', censer: 'smoke', javelin: 'javelin', dart: 'dart', harpoon: 'harpoon',
   lob: 'pot', bolt: 'spear', placed: 'keg',
-  volley: 'rain', wave: 'wave', cataclysm: 'strike', bonearrow: 'bone', doorknob: 'knob', hexbolt: 'hexbolt', loaf: 'loaf',
+  volley: 'rain', wave: 'wave', cataclysm: 'strike', bonearrow: 'bone', doorknob: 'knob', hexbolt: 'hexbolt', loaf: 'loaf', note: 'note', sandbag: 'sandbag',
   jarofjanuary: 'jar', beehive: 'hive', chamberpot: 'potty', largemousetrap: 'trap', slate: 'slate', orbitgold: 'coin',
   champconker: 'conker', coathanger: 'hanger', homingpigeons: 'pigeon', loosegoose: 'goose', bellclapper: 'clapper', fireeatersflask: 'flame', gravypump: 'gravy',
   glowwormjar: 'worms', glowworm: 'orb', bottleddraught: 'gust', dustbinlid: 'lid',
 }));
+const THEIRS = new Map([['bolt', 'quarrel']]); // a kind that is one of ours as well, and looks nothing like it
 const lookByKind = new Map();
 function lookOf(kind, hostile) {
   const key = typeof kind === 'string' ? kind : '';
@@ -93,7 +99,7 @@ function lookOf(kind, hostile) {
   let look = lookByKind.get(memo);
   if (look) return look;
   const family = familyOf(key);
-  look = LOOKS[FAMILY_LOOK.get(key) || FAMILY_LOOK.get(family)] || (Object.prototype.hasOwnProperty.call(LOOKS, family) ? LOOKS[family] : null)
+  look = LOOKS[(hostile && THEIRS.get(key)) || FAMILY_LOOK.get(key) || FAMILY_LOOK.get(family)] || (Object.prototype.hasOwnProperty.call(LOOKS, family) ? LOOKS[family] : null)
     || (hostile ? LOOKS.bone : LOOKS.arrow);
   if (lookByKind.size > 256) lookByKind.clear(); // only ever a handful; a guard against a flood of made-up kinds
   lookByKind.set(memo, look);
@@ -324,8 +330,8 @@ export function warmProjectiles(g, kind, element = null, faction = 'risen') {
     for (let i = 0; i < steps; i++) for (const left of look.spin ? [false, true] : [false]) for (const trail of trails) jobs.push(() => sprite(g, look, el, danger, i, steps, left, trail));
   };
   headings(mine, element, null, mine.streak ? [true, false] : [false]);
-  if (faction === 'army') { headings(LOOKS.loaf, null, HOT, [false]); return jobs; }
-  if (faction === 'clockwork') { headings(LOOKS.hexbolt, null, HOT, [true]); return jobs; }
+  if (faction === 'army') { headings(LOOKS.loaf, null, HOT, [false]); headings(LOOKS.sandbag, null, HOT, [false]); return jobs; }
+  if (faction === 'clockwork') { headings(LOOKS.hexbolt, null, HOT, [true]); headings(LOOKS.note, null, HOT, [false]); return jobs; }
   if (faction === 'warren') { headings(LOOKS.knob, null, HOT, [true]); jobs.push(() => sprite(g, LOOKS.cart, null, HOT, 0, 2, false, false), () => sprite(g, LOOKS.cart, null, HOT, 1, 2, false, false)); return jobs; }
   headings(LOOKS.bone, null, HOT, [true]);
   headings(LOOKS.clod, null, HOT, [false]); // (the Sexton's; a few small sprites, so every mission has them)

@@ -5,18 +5,20 @@
 
 import { HORDE_PEER } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
-import { BELL, ENEMIES, SPAWNER, bodyHeight } from '../data/enemies.js';
+import { BELL, ENEMIES, SPAWNER, bodyHeight, isHidden } from '../data/enemies.js';
 
 const MAX_GAP = 0.25; // never stretch a blend longer than this
 
-/** An empty picture of the world. */
-export function createSeen() {
+/** An empty picture of the world. `kinds`: what each kind of enemy is like there (kindsOf in data/enemies.js). */
+export function createSeen(kinds = ENEMIES) {
   return {
+    kinds,
     horde: null, // newest horde state
     hordeSeq: 0,
     hordeAt: 0, // hero clock when it arrived
     hordeGap: 0, // time between the two newest arrivals
-    enemies: [], // records in horde order
+    enemies: [], // records in horde order: everybody who can be hit
+    hidden: [], // and who cannot just now (ENEMIES.hides): shown, and nothing else
     enemyById: new Map(),
     spawners: [],
     spawnerById: new Map(),
@@ -31,8 +33,8 @@ export function createSeen() {
 const targetW = (def) => def.hitW || def.w;
 const targetH = (def) => def.hitH || def.h;
 
-function enemyRecord(wire) {
-  const def = ENEMIES[wire.type];
+function enemyRecord(wire, kinds) {
+  const def = kinds[wire.type];
   return {
     id: wire.id, type: wire.type, def, w: targetW(def), h: targetH(def), spawner: false,
     x: wire.x, y: wire.y, px: wire.x, py: wire.y, cx: wire.x, cy: wire.y,
@@ -60,18 +62,19 @@ export function receiveHorde(seen, peers, t, dt, onNewEnemy) {
   const old = seen.enemyById;
   const byId = new Map();
   const list = [];
+  const hidden = [];
   const wires = state.enemies;
   for (let i = 0; i < wires.length; i++) {
     const wire = wires[i];
     let rec = old.get(wire.id);
     if (!rec) {
-      rec = enemyRecord(wire);
+      rec = enemyRecord(wire, seen.kinds);
       rec.bornAt = t;
       if (onNewEnemy) onNewEnemy(rec);
     } else {
       if (rec.type !== wire.type) { // a bone pile got back up
         rec.type = wire.type;
-        rec.def = ENEMIES[wire.type];
+        rec.def = seen.kinds[wire.type];
         rec.w = targetW(rec.def);
         rec.h = targetH(rec.def);
         rec.atkSeen = wire.atk;
@@ -108,9 +111,10 @@ export function receiveHorde(seen, peers, t, dt, onNewEnemy) {
       rec.h = (low ? rec.def.lowH : targetH(rec.def)) * rec.scale;
     }
     byId.set(wire.id, rec);
-    list.push(rec);
+    (isHidden(rec.type, rec.state) ? hidden : list).push(rec);
   }
   seen.enemies = list;
+  seen.hidden = hidden;
   seen.enemyById = byId;
 
   const spawners = [];
@@ -174,11 +178,12 @@ export function receiveHeroes(seen, peers, me, t, dt) {
 /** Move every seen thing one tick along its blend. Call once per hero step, after receiving. */
 export function blendSeen(seen, t, dt) {
   const a = seen.hordeGap > 0 ? Math.min(1, (t - seen.hordeAt + dt) / seen.hordeGap) : 1;
-  const enemies = seen.enemies;
-  for (let i = 0; i < enemies.length; i++) {
-    const e = enemies[i];
-    e.x = e.px + (e.cx - e.px) * a;
-    e.y = e.py + (e.cy - e.py) * a;
+  for (const enemies of [seen.enemies, seen.hidden]) {
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      e.x = e.px + (e.cx - e.px) * a;
+      e.y = e.py + (e.cy - e.py) * a;
+    }
   }
   for (const p of seen.traps) {
     p.x = p.px + (p.cx - p.px) * a;

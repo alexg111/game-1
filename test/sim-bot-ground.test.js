@@ -19,6 +19,17 @@ test('bot: it walks over a hill too high to jump, and on past a gangplank', () =
   assert.equal(rig.view.hud.state, 'complete', `it got to ${rig.h.x.toFixed(0)}, ${rig.h.y.toFixed(0)}`);
 });
 
+test('bot: a hill on the way to a shrine up on a block is something to walk over, not to turn back from', () => {
+  const mission = flatMission({
+    platforms: [{ x: 1000, y: GROUND - 90, w: 200, h: 90, oneWay: false, earth: true }, { x: 1740, y: GROUND - 70, w: 180, h: 70, oneWay: false }],
+    ramps: [{ x: 820, w: 180, y0: GROUND, y1: GROUND - 90, oneWay: false }, { x: 1200, w: 180, y0: GROUND - 90, y1: GROUND, oneWay: false }],
+    zones: [{ x0: 0, x1: 5600, spawners: [{ x: 4600, y: GROUND }], mix: { rusher: 1 }, tollSize: 0 }], shrines: [{ x: 1830, y: GROUND - 70 }], start: { x: 400 },
+  });
+  const rig = createRig({ mission });
+  rig.run(8, () => botInput(rig.view || rig.side.view(), rig.ctx.stats));
+  assert.ok(rig.h.x > 1500, `it got to ${rig.h.x.toFixed(0)}`);
+});
+
 test('bot: it goes up a hill and a ledge for a grave out of its reach', () => {
   const stats = testHeroStats('reaver');
   const mission = flatMission({

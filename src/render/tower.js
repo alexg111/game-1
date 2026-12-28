@@ -106,6 +106,9 @@ export function createTower() {
       return [...jobs, ...warmGraves(g, mission)];
     },
 
+    /** What gives light, [x, y, how far] (see world.js): a lantern at each end of every floor. */
+    lamps: (mission) => floorsOf(mission).flatMap((floor) => [40, mission.width - 70].map((x) => [x + LAMP[0], floor + LAMP[1], 230])),
+
     /** Everything behind the characters. */
     draw(g, view, cam, dt) {
       const { ctx } = g;

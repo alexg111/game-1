@@ -8,6 +8,7 @@ import { inCompany } from './company.js';
 import { fervorFill } from './fervor.js';
 import { mostHealth } from './hero-body.js';
 import { abilityArea, abilityReady } from './hero-specials.js';
+import { cartsSeen, pressesSeen } from './machines.js';
 
 const NEVER = 99; // "flash" for something that has never been hurt
 
@@ -17,7 +18,7 @@ function ownHeroView(ctx) {
     id: ctx.heroId, classId: ctx.stats.classId, x: h.x, y: h.y, vx: h.vx, vy: h.vy, facing: h.facing, aim: h.aim,
     anim: h.anim, animT: h.animT, hp: h.hp, maxHp: h.maxHp, down: h.down, invuln: h.invulnT > 0,
     firing: ctx.weapon.firing, charge: ctx.weapon.charge, ability: ctx.ability.activeT > 0 ? ctx.stats.ability.id : null, shield: ctx.shieldUp,
-    raise: h.down ? Math.min(1, h.raiseT / TUNING.raise.time) : 0, look: ctx.stats.look,
+    raise: h.down ? Math.min(1, h.raiseT / TUNING.raise.time) : 0, held: h.gripT / TUNING.grip.after, look: ctx.stats.look,
   };
 }
 
@@ -36,7 +37,7 @@ function otherHeroView(rec) {
   return {
     id: s.id, classId: s.classId, x: rec.x, y: rec.y, vx: s.vx, vy: s.vy, facing: s.facing, aim: s.aim,
     anim: s.anim, animT: s.animT, hp: s.hp, maxHp: s.maxHp, down: s.down, invuln: s.invuln,
-    firing: s.firing, charge: s.charge, ability: s.ability, shield: s.shield, raise: s.raise || 0, look: s.look,
+    firing: s.firing, charge: s.charge, ability: s.ability, shield: s.shield, raise: s.raise || 0, held: s.held || 0, look: s.look,
   };
 }
 
@@ -131,7 +132,7 @@ export function buildView(ctx) {
 
   const enemies = [];
   const since = t - seen.hordeAt;
-  for (const e of seen.enemies) {
+  for (const e of [...seen.enemies, ...seen.hidden]) {
     const seenEnemy = {
       id: e.id, type: e.type, x: e.x, y: e.y, vx: e.vx, facing: e.facing,
       hp: e.max > 0 ? Math.max(0, Math.min(1, e.hp / e.max)) : 0,
@@ -183,5 +184,5 @@ export function buildView(ctx) {
 
   const events = ctx.events;
   ctx.events = [];
-  return { t, me: ctx.heroId, mission: ctx.mission, heroes, enemies, spawners, traps, gates, shots, projectiles, pickups, areas, chests, shrines, events, hud: hudView(ctx) };
+  return { t, me: ctx.heroId, mission: ctx.mission, heroes, enemies, spawners, traps, gates, shots, projectiles, pickups, areas, chests, shrines, carts: cartsSeen(ctx), presses: pressesSeen(ctx), events, hud: hudView(ctx) };
 }

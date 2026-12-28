@@ -3,8 +3,10 @@
 // art/waiter.js and art/escapement.js. They move the way anything on a cam does: exactly the same every time, and slightly too much.
 
 import { alarm, whirligig } from './art/clockwork.js';
-import { candelabrum, carpetBag, coats, loupe, oilcan, pillbox, salver, smith, spanner, spares, thrower, tinman, toastingFork, topper, warmingPan } from './art/footman.js';
 import { escapement } from './art/escapement.js';
+import { candelabrum, carpetBag, coats, loupe, oilcan, pillbox, salver, smith, spanner, spares, thrower, tinman, toastingFork, topper, warmingPan } from './art/footman.js';
+import { musicbox } from './art/musicbox.js';
+import { trolley } from './art/trolley.js';
 import { waiter } from './art/waiter.js';
 
 const TAU = Math.PI * 2;
@@ -221,6 +223,34 @@ const ESCAPE_POSE = {
 };
 const drawEscapement = (ctx, f, kit) => escapement(ctx, kit.KBIG, f < ESCAPE.WALK_N ? escapeWalk(f) : f >= ESCAPE.SWING && f < ESCAPE.CHIME ? escapeSwing(-24 + 12 * (f - ESCAPE.SWING)) : ESCAPE_POSE[f]);
 
+// ---- the sweet trolley, on its way through -------------------------------------------------------------------------------------
+
+export const TROLLEY = { ROLL: 0, ROLL_N: 6, TURN: 6, TURN_N: 2, STUN: 8 };
+const trolleyRoll = (f) => { const ph = (f / TROLLEY.ROLL_N) * TAU; return { spin: f / TROLLEY.ROLL_N, key: f * 60, wobble: 0.45 + 0.5 * Math.sin(ph), lean: 1.2 * Math.sin(ph + 1) }; };
+const TROLLEY_POSE = {
+  [TROLLEY.TURN]: { wobble: -1.4, lean: 7, key: 20, spin: 0.1 },
+  [TROLLEY.TURN + 1]: { wobble: 1, lean: -5, key: 140, spin: 0.3 },
+  [TROLLEY.STUN]: { wobble: -0.8, lean: -3, key: 90, spin: 0.4, out: true },
+};
+const drawTrolley = (ctx, f, kit) => trolley(ctx, kit.KF, f < TROLLEY.ROLL_N ? trolleyRoll(f) : TROLLEY_POSE[f]);
+
+// ---- the musical box, which finds a good place and opens ------------------------------------------------------------------------
+
+export const MUSICBOX = { WALK: 0, WALK_N: 8, IDLE: 8, OPEN: 9, OPEN_N: 3, PLAY: 12, PLAY_N: 4, STUN: 16 };
+function musicboxWalk(f) {
+  const ph = (f / MUSICBOX.WALK_N) * TAU;
+  return { footA: tread(ph, 0, 5, 4), footB: tread(ph + Math.PI, 0, 5, 4), bob: 1.2 * Math.abs(Math.cos(ph)), lean: 2.4 * Math.sin(ph), key: f * 45 };
+}
+const MUSICBOX_POSE = {
+  [MUSICBOX.IDLE]: {},
+  [MUSICBOX.OPEN]: { open: 0.24, key: 30, bob: -1 },
+  [MUSICBOX.OPEN + 1]: { open: 0.62, key: 60, bob: 0, turn: 30 },
+  [MUSICBOX.OPEN + 2]: { open: 1, key: 90, bob: 1.4, turn: 60 },
+  [MUSICBOX.STUN]: { open: 0.5, lean: -6, key: 20, turn: 160, out: true },
+};
+const musicboxPlay = (n) => ({ open: 1, key: 45 * n, turn: 90 * n, play: n + 1, jig: n % 2 ? 1 : -1, bob: n % 2 ? 1.6 : 0, lean: n % 2 ? 1.4 : -1.4 });
+const drawMusicbox = (ctx, f, kit) => musicbox(ctx, kit.KF, f < MUSICBOX.WALK_N ? musicboxWalk(f) : f >= MUSICBOX.PLAY && f < MUSICBOX.STUN ? musicboxPlay(f - MUSICBOX.PLAY) : MUSICBOX_POSE[f]);
+
 // ---- all of them ---------------------------------------------------------------------------------------------------------------
 
 const footman = (name, look, h) => ({ name, as: 'rusher', F: FOOTMAN, stride: 48, box: [-62, -100, 42, 8], h, w: 15, foot: 12, frames: 16, gear: [-13, -24, 0.9], draw: (c, f, aim, kit) => drawFootman(c, f, look, kit) });
@@ -235,5 +265,7 @@ export const CLOCKWORK_ART = [
   { name: 'alarm', as: 'burster', F: ALARM, stride: 44, glow: '#ffb060', box: [-38, -78, 38, 10], h: 64, w: 20, foot: 14, frames: 14, gear: [-15, -22, 1], draw: (c, f, aim, kit) => drawAlarm(c, f, kit) },
   { name: 'waiter', as: 'brute', F: WAITER, stride: WAITER_STRIDE, box: [-140, -236, 100, 14], h: 162, w: 48, foot: 40, frames: 19, spare: [WAITER.SLAM, WAITER.SLAM + 1], gear: [-40, -52, 2.3], draw: (c, f, aim, kit) => drawWaiter(c, f, kit) },
   { name: 'escapement', as: 'escapement', F: ESCAPE, stride: ESCAPE_STRIDE, box: [-150, -270, 150, 40], h: 192, w: 44, foot: 30, frames: 28, draw: (c, f, aim, kit) => drawEscapement(c, f, kit) },
+  { name: 'trolley', as: 'trolley', F: TROLLEY, stride: 38, box: [-56, -96, 60, 8], h: 82, w: 30, foot: 32, frames: 9, gear: [-20, -34, 1.1], draw: (c, f, aim, kit) => drawTrolley(c, f, kit) },
+  { name: 'musicbox', as: 'musicbox', F: MUSICBOX, stride: 26, box: [-42, -90, 50, 8], h: 50, w: 22, foot: 20, frames: 17, gear: [-14, -22, 0.95], draw: (c, f, aim, kit) => drawMusicbox(c, f, kit) },
 ];
-export const CLOCKWORK = { FOOTMAN: [0, 1, 2, 3], THROWER: 4, TINKER: 5, CLOAK: 6, CLOAK_LADEN: 7, WHIRLIGIG: 8, ALARM: 9, WAITER: 10, ESCAPEMENT: 11 };
+export const CLOCKWORK = { FOOTMAN: [0, 1, 2, 3], THROWER: 4, TINKER: 5, CLOAK: 6, CLOAK_LADEN: 7, WHIRLIGIG: 8, ALARM: 9, WAITER: 10, ESCAPEMENT: 11, TROLLEY: 12, MUSICBOX: 13 };
