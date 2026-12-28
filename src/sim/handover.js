@@ -3,7 +3,7 @@
 // middle of something thinks again.
 
 import { ENEMY } from '../shared/contracts.js';
-import { ENEMIES, SPAWNER } from '../data/enemies.js';
+import { SPAWNER } from '../data/enemies.js';
 import { resumeDirector } from './director.js';
 import { createRollingReader } from './rolling.js';
 
@@ -15,7 +15,7 @@ const graveOf = (H, { x, y }) => H.spawners.find((s) => !s.dead && !s.bell && Ma
 
 function bringBack(H, wire, zone) {
   const { type, scale } = wire;
-  const def = ENEMIES[type];
+  const def = H.kinds[type];
   const goesOn = !wire.champion && GOES_ON.has(wire.state);
   H.nextId = wire.id; // the same one, as far as any hero is concerned
   const e = H.spawn(type, wire.x, wire.y, { from: 'handover', count: false, rewarded: !wire.spent, pile: !wire.spent, zone, hp: wire.hp, healthMult: 1, elite: wire.elite, elite2: wire.elite2, state: goesOn ? wire.state : wire.state === 'hang' && !wire.champion ? 'cling' : 'move' });
@@ -23,9 +23,9 @@ function bringBack(H, wire, zone) {
   if (goesOn || type === ENEMY.PILE) e.stateT = wire.stateT;
   if (type === ENEMY.BURSTER && wire.hp <= 0) e.dying = true;
   if (type === ENEMY.THIEF) e.bag = Math.round(wire.bag * def.bag);
-  if (type === ENEMY.PILE) e.speed = ENEMIES[ENEMY.RUSHER].speedMin; // once it is up again
+  if (type === ENEMY.PILE) e.speed = H.kinds[ENEMY.RUSHER].speedMin; // once it is up again
   if (wire.cheered) {
-    e.cheerBy = ENEMIES[ENEMY.SUPPORT].haste;
+    e.cheerBy = H.kinds[ENEMY.SUPPORT].haste;
     e.cheerT = 1;
     e.haste *= e.cheerBy;
   }

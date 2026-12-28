@@ -14,6 +14,11 @@ export const ENEMY = Object.freeze({
   RUSHER: 'rusher', SHOOTER: 'shooter', FLYER: 'flyer', BURSTER: 'burster', BRUTE: 'brute',
   SUPPORT: 'support', // keeps back, and sees to it that the others are up and hurrying
   THIEF: 'thief', // takes gold off the ground and makes off with it
+  // Two of each faction's own, who turn up nowhere else (each has a file in src/sim)
+  HOUND: 'hound', GHOST: 'ghost', // the Risen's
+  MOLE: 'mole', COAT: 'coat', // the Warren-folk's
+  TROLLEY: 'trolley', MUSICBOX: 'musicbox', // the Clockwork Host's
+  BALLOON: 'balloon', BALLISTA: 'ballista', // the Standing Army's
   PILE: 'pile', // a fallen Risen that may reassemble
   SEXTON: 'sexton', // the keeper of the Barrowfields' bell
   PITBOSS: 'pitboss', // and of Deepwarren's
@@ -45,6 +50,7 @@ export const FX = Object.freeze({
   ESCAPE: 'escape', // and is gone with it
   CHEST: 'chest', // this hero has opened a chest
   SHRINE: 'shrine', // a shrine has blessed every hero
+  MACHINE: 'machine', // a cart has set off or a press has come down (`kind`), near enough to be heard
   SPAWN: 'spawn', FERVOR_UP: 'fervorUp', FERVOR_DOWN: 'fervorDown', MISSION_END: 'missionEnd',
 });
 
@@ -377,12 +383,17 @@ export const NO_PERKS = Object.freeze({
  * @property {number} width       px
  * @property {number} groundY     y of the ground surface; solid everywhere below it
  * @property {number} [roof]      px from the ground, or from each floor of a tower, up to the rock over it. It stops a hero's head and nothing else; a faction that climbs goes about on it. Left out: open sky
- * @property {{x:number,y:number,w:number,h:number,oneWay:boolean}[]} platforms  (x, y) is the top-left corner
+ * @property {{x:number,y:number,w:number,h:number,oneWay:boolean}[]} platforms  (x, y) is the top-left corner. `earth`: part of a hill. `hangs`: rock that comes down from the roof, which nobody stands on and those who go along the roof go along
  * @property {{x:number, w:number, y0:number, y1:number, oneWay:boolean}[]} [ramps]  slopes from (x, y0) to (x + w, y1). A bank (oneWay false) is solid down to the ground; a plank only holds feet, like a ledge
- * @property {{x0:number, x1:number, spawners:{x:number, y:number, phase?:number, bell?:boolean}[], mix:Object<string,number>, tollSize:number, build?:number, breather?:number, lock?:ZoneLock, phases?:ZonePhase[], floor?:number, hatch?:number}[]} zones  a gate stands at each zone's x1 until the zone's lock is met. In a tower every zone has a `floor`, the y of the ledge it is fought on, and in place of the gate a ceiling at `hatch`, the y of the floor above, which is shut until the lock is met; two zones on one floor have no hatch between them. A spawner with a phase opens when the zone reaches it. build and breather: seconds, in place of the usual beats
+ * @property {{x0:number, x1:number, spawners:{x:number, y:number, phase?:number, bell?:boolean}[], mix:Object<string,number>, tollSize:number, build?:number, breather?:number, lock?:ZoneLock, phases?:ZonePhase[], floor?:number, hatch?:number, dark?:boolean, barrage?:{every:number, count:number, first?:number}}[]} zones  a gate stands at each zone's x1 until the zone's lock is met. In a tower every zone has a `floor`, the y of the ledge it is fought on, and in place of the gate a ceiling at `hatch`, the y of the floor above, which is shut until the lock is met; two zones on one floor have no hatch between them. A spawner with a phase opens when the zone reaches it. build and breather: seconds, in place of the usual beats
  * @property {{x:number, y:number}[]} [barrels]  a few hits light one, a shove rolls it, and it bursts among the horde. (x, y) is the middle of its foot
  * @property {{x:number, y:number}[]} [loads]  something heavy on a rope, that a hit brings down. (x, y) is the middle of its underside
  * @property {{x:number, y:number}[]} [beds]  a jump from one goes about twice as high. (x, y) is the middle of its foot
+ * @property {{x:number, w:number, y:number}[]} [plots]  fresh earth, from x to x + w on something level: whoever stands about on it is held, and part of a Toll comes out of it (FACTIONS.toll)
+ * @property {{x0:number, x1:number, y:number, every:number, at:number}[]} [rails]  a cart runs from one end to the other, by turns there and back, every so many seconds from `at` on, over whoever is in the way
+ * @property {{x:number, w:number, y:number, v:number}[]} [belts]  the top of something level that moves: it carries whoever stands on it along at v px/s
+ * @property {{x:number, y:number, every:number, at:number}[]} [presses]  comes down on (x, y) at `at` seconds and every so many after that
+ * @property {{x:number, y:number, dir:number}[]} [slings]  a jump from one goes a long way in the direction it points. (x, y) is the middle of its foot
  * @property {{x:number, y:number}[]} [chests]  locked; each hero opens each of them for themselves, with a key. (x, y) is the middle of its foot
  * @property {{x:number, y:number, gives?:string}[]} [shrines]  each blesses every hero once, for TUNING.shrine.time seconds. `gives` is a BLESSING; left out, the mission's seed decides
  * @property {{x:number}} start
@@ -426,6 +437,8 @@ export const NO_PERKS = Object.freeze({
  * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null, by:string|null}[]} areas  lingering areas; `by` is the base id of the weapon a pool is from, null for anything else. 'telegraph' (a blast about to happen; `by` is 'weight' for one of the Great Escapement's weights, 'pendulum' for where it will swing lowest itself, 'pour' for where bronze will run, 'bell' for one of the Bellfounder's bells, and 'lob' for where something thrown will land) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly; one without an element is a swarm of bees, or, by the gravypump, gravy, or, by the unwipedboots, mud) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'banner': the foot of a Bulwark's pole, and how far from it heroes are covered. 'card': the leavesCard power's, standing at (x, y), and how far it will go off. 'volley' and 'cataclysm': the middle of the strip at ground height, r is half its length
  * @property {{id:number, x:number, y:number, open:boolean}[]} chests  open: by this hero
  * @property {{id:number, x:number, y:number, gives:string, used:boolean}[]} shrines
+ * @property {{id:number, n:number, x:number, y:number, dir:number, running:boolean}[]} carts  those on the rails just now; not running: about to come out at (x, y)
+ * @property {{id:number, x:number, y:number, drop:number, warn:number}[]} presses  drop: 0 up to 1 down; warn: 0..1, how near it is to letting go
  * @property {FxEvent[]} events   everything that happened since the previous view() call
  * @property {HudView} hud
  */
@@ -451,6 +464,7 @@ export const NO_PERKS = Object.freeze({
  * @property {string|null} ability  id while the class ability is active
  * @property {boolean} shield   true while a shield is up
  * @property {number} raise     0..1 how far another hero has got this one up, who is down
+ * @property {number} held      0..1 how far the fresh earth under the feet has got hold of them; at 1 it has
  * @property {HeroStats['look']} look
  */
 

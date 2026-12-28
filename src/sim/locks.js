@@ -10,7 +10,6 @@
 
 import { BEAT } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
-import { ENEMIES } from '../data/enemies.js';
 import { arrivalY, crowdCap, resetDirector, startToll } from './director.js';
 
 const T = TUNING;
@@ -56,7 +55,7 @@ function spawnChampion(H, index) {
   const z = H.zones[index];
   const lock = z.lock;
   const x = Math.max(zone.x0 + 60, zone.x1 - T.slay.fromEnd);
-  const def = ENEMIES[lock.enemy];
+  const def = H.kinds[lock.enemy];
   const ground = arrivalY(H, zone, x);
   const champion = H.spawn(lock.enemy, x, def.flies ? ground - def.hoverMin : ground, {
     state: 'spawn', from: 'champion', zone: index, healthMult: lock.healthMult, elite: lock.elite || null, pile: false,
@@ -72,7 +71,7 @@ function spawnChampion(H, index) {
     const ex = Math.min(zone.x1 - 20, Math.max(zone.x0 + 20, x + H.rng.range(-T.slay.escortSpread, T.slay.escortSpread)));
     const type = H.rng.weighted(zone.mix);
     const eg = arrivalY(H, zone, ex);
-    H.spawn(type, ex, ENEMIES[type].flies ? eg - ENEMIES[type].hoverMin : eg, { state: 'spawn', from: 'escort', zone: index });
+    H.spawn(type, ex, H.kinds[type].flies ? eg - H.kinds[type].hoverMin : eg, { state: 'spawn', from: 'escort', zone: index });
   }
 }
 

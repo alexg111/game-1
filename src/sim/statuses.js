@@ -10,7 +10,7 @@
 
 import { ELEMENT } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
-import { factionMultiplier } from '../data/enemies.js';
+import { factionMultiplier, isHidden } from '../data/enemies.js';
 
 const E = TUNING.elements;
 
@@ -88,7 +88,7 @@ export function applyStatus(H, e, element, power, dealt, by, last = 1) {
     const enemies = H.enemies;
     for (let i = 0; i < enemies.length; i++) {
       const o = enemies[i];
-      if (o === e || o.dead) continue;
+      if (o === e || o.dead || isHidden(o.type, o.state)) continue;
       const d = Math.hypot(o.x - e.x, o.y - o.h / 2 - (e.y - e.h / 2));
       if (d > E.arcRadius) continue;
       let at = near.length;
