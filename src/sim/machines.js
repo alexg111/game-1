@@ -11,7 +11,6 @@ import { emit } from './fx.js';
 import { toughnessOf } from './statuses.js';
 
 const { cart: CART, press: PRESS } = TUNING;
-const HEARD = 900; // px from a hero to a machine that can be heard
 
 /**
  * The cart on a rail at `t` seconds, or null between two of them. They run by turns there and back.
@@ -48,6 +47,8 @@ const landed = (press, t0, t1) => t1 >= press.at && Math.floor((t1 - press.at) /
 const underPress = (p, o) => Math.abs(o.x - p.x) < (PRESS.w + o.w) / 2 && o.y <= p.y + 2 && o.y > p.y - PRESS.flat;
 const inTheWay = (c, o, h) => c.running && feetBoxOverlap(c.x, c.y, CART.w, CART.h, o.x, o.y, o.w, h);
 
+const canHear = (h, o) => Math.abs(o.x - h.x) < 900 && Math.abs(o.y - h.y) < 450; // not through a floor of a tower
+
 /** One hero side: the horde's clock as it is by now, and whatever has run into this hero. */
 export function stepMachines(ctx) {
   const { mission: { rails = [], presses = [] }, hero: h, seen } = ctx;
@@ -59,12 +60,12 @@ export function stepMachines(ctx) {
     const c = cartOn(rail, ctx.clock);
     if (!c) continue;
     const before = cartOn(rail, was);
-    if (c.running && !(before && before.running) && Math.abs(c.x - h.x) < HEARD) emit(ctx, FX.MACHINE, c.x, c.y, { kind: 'cart' });
+    if (c.running && !(before && before.running) && canHear(h, c)) emit(ctx, FX.MACHINE, c.x, c.y, { kind: 'cart' });
     if (inTheWay(c, h, h.h) && hurtHero(ctx, CART.hero * ctx.enemyDamage, h.x - c.dir, CART.knock)) ctx.totals.hurtBy.cart = (ctx.totals.hurtBy.cart || 0) + 1;
   }
   for (const p of presses) {
     if (!landed(p, was, ctx.clock)) continue;
-    if (Math.abs(p.x - h.x) < HEARD) emit(ctx, FX.MACHINE, p.x, p.y, { kind: 'press' });
+    if (canHear(h, p)) emit(ctx, FX.MACHINE, p.x, p.y, { kind: 'press' });
     if (underPress(p, h) && hurtHero(ctx, PRESS.hero * ctx.enemyDamage, p.x, PRESS.knock)) ctx.totals.hurtBy.press = (ctx.totals.hurtBy.press || 0) + 1;
   }
 }

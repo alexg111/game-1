@@ -22,3 +22,14 @@ export const ROOF = 470;
  * would stand at the foot of it for good.
  */
 export const wall = (x, w, height, steps = 180) => [ledge(x - 20 - steps, TIER1, steps), block(x, w, height), ledge(x + w + 20, TIER1, steps)];
+/** A hill: a mound with a bank down either side, each `run` px long. `x` is where the level part of it starts. */
+export const hill = (x, w, height, run = height * 2) => [bank(x - run, run, 0, height), mound(x, w, height), bank(x + w, run, height, 0)];
+/** Rock that comes down from the roof of a gallery, and leaves `room` px over the ground. */
+export const hang = (x, w, room) => ({ x, y: GROUND - ROOF, w, h: ROOF - room, oneWay: false, hangs: true });
+/** A breastwork on top of a rampart `up` px high: it stops whatever flies flat, and can be jumped. */
+export const parapet = (x, up) => ({ x, y: GROUND - up - 50, w: 40, h: 50, oneWay: false });
+/** The platforms and the ramps of a mission, out of its pieces in the order they stand in. */
+export const lay = (...pieces) => {
+  const all = pieces.flat();
+  return { platforms: all.filter((p) => p.h), ramps: all.filter((p) => !p.h) };
+};

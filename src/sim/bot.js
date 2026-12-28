@@ -131,6 +131,8 @@ function climbTo(mission, me, onGround, x, y) {
   const ramp = here ? null : rampUnder(mission, me);
   if (ramp) { // on a slope: along it, to whichever end is nearer to where it is going
     const ends = [[ramp.x, ramp.y0], [ramp.x + ramp.w, ramp.y1]].map(([ex, ey]) => Math.min(...[...jumps].filter(([s]) => Math.abs(s.y - ey) < 3 && gapTo(s, ex, ex) < 14).map(([, n]) => n)));
+    const [low, high] = ramp.y0 > ramp.y1 ? ends : [ends[1], ends[0]];
+    if (!ramp.oneWay && low <= high && low < Infinity) return { dir: steer(x), jump: false }; // the ground goes on behind a hill: over it, if that is where it wants to be
     return ends[0] === ends[1] ? null : { dir: ends[0] < ends[1] ? -1 : 1, jump: false };
   }
   if (!jumps.has(here) || here === goal) return null;

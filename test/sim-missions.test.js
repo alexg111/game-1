@@ -29,7 +29,7 @@ test('realms: Deepwarren is played at levels 8 to 15, has more thieves than the 
   for (const m of below) {
     const seen = 514; // px over the ground that a hero on it can see (shared/view.js)
     assert.ok(m.roof <= seen - 24, `${m.id}: whoever hangs from the roof is on the screen`);
-    for (const p of m.platforms) {
+    for (const p of m.platforms.filter((q) => !q.hangs)) {
       const floor = m.type === 'belfry' ? Math.min(...m.zones.map((z) => z.floor).filter((f) => f >= p.y)) : m.groundY;
       assert.ok(floor - p.y + head < m.roof && floor - p.y + ENEMIES.brute.h * 1.2 < m.roof, `${m.id}: there is room to stand on ${p.x},${p.y}`);
     }
@@ -56,7 +56,7 @@ test('missions: every mission has a name, an intro, rising star scores and an ho
   assert.equal(new Set(all.map((m) => m.decor.seed)).size, all.length, 'and each has scenery of its own');
 });
 
-test('missions: mixes are mostly rushers, and never quite nothing', () => {
+test('missions: mixes are mostly rushers: the rest are for picking out of the crowd', () => {
   for (const m of all) {
     for (const z of m.zones.flatMap((zone) => [zone, ...(zone.phases || [])]).filter((part) => part.mix)) {
       const total = Object.values(z.mix).reduce((a, b) => a + b, 0);
@@ -82,11 +82,11 @@ test('marches: three to five gated encounters, left to right without gaps, with 
     for (let i = 1; i < m.zones.length; i++) assert.equal(m.zones[i].x0, m.zones[i - 1].x1, 'each zone starts at the gate before it');
     const lastGate = m.zones[m.zones.length - 1].x1;
     assert.ok(m.end.x > lastGate && m.end.x < m.width, `${m.id}: the end lies past the last gate`);
-    for (const p of m.platforms) {
+    for (const p of m.platforms.filter((q) => !q.hangs)) {
       const at = `${m.id}: platform at ${p.x},${p.y}`;
       assert.ok(p.x >= 0 && p.x + p.w <= lastGate && p.w > 0 && p.h > 0, `${at} is inside the level`);
       assert.ok(p.y < m.groundY && p.y >= m.groundY - 360, `${at} is above the ground and clear of the HUD`);
-      if (!p.oneWay && !p.earth) assert.ok(m.groundY - p.y <= (FACTIONS[m.faction].climbs ? 230 : 130), `${at} is low enough for the horde to climb`);
+      if (!p.oneWay && !p.earth) assert.ok(p.h <= (FACTIONS[m.faction].climbs ? 230 : 130), `${at} is low enough for the horde to climb`);
       for (const z of m.zones) assert.ok(!(p.x < z.x1 + 30 && p.x + p.w > z.x1 - 30), `${at} is not built across a gate`);
     }
     for (const z of m.zones) {
@@ -94,7 +94,7 @@ test('marches: three to five gated encounters, left to right without gaps, with 
       for (const s of z.spawners) {
         const at = `${m.id}: grave at ${s.x},${s.y}`;
         assert.ok(s.x > z.x0 + 100 && s.x < z.x1 - 100, `${at} is inside its zone`);
-        const top = m.platforms.filter((p) => !p.oneWay && s.x + 42 > p.x && s.x - 42 < p.x + p.w).reduce((y, p) => Math.min(y, p.y), m.groundY);
+        const top = m.platforms.filter((p) => !p.oneWay && !p.hangs && s.x + 42 > p.x && s.x - 42 < p.x + p.w).reduce((y, p) => Math.min(y, p.y), m.groundY);
         const rests = s.y === top || m.platforms.some((p) => p.y === s.y && s.x - 42 >= p.x && s.x + 42 <= p.x + p.w);
         assert.ok(rests, `${at} rests on something, and is not walled in`);
       }
@@ -190,6 +190,6 @@ test('missions: every ledge can be reached by a hero who jumps once at a time', 
         }
       }
     }
-    for (const p of m.platforms) assert.ok(reached.has(p), `${m.id}: nobody can get up to ${p.x},${p.y}`);
+    for (const p of m.platforms) assert.ok(p.hangs || reached.has(p), `${m.id}: nobody can get up to ${p.x},${p.y}`);
   }
 });

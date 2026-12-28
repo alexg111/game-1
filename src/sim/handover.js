@@ -16,7 +16,7 @@ const graveOf = (H, { x, y }) => H.spawners.find((s) => !s.dead && !s.bell && Ma
 function bringBack(H, wire, zone) {
   const { type, scale } = wire;
   const def = H.kinds[type];
-  const goesOn = !wire.champion && GOES_ON.has(wire.state);
+  const goesOn = !wire.champion && (GOES_ON.has(wire.state) || type === ENEMY.TROLLEY); // (and which way a trolley is going is all there is to one)
   H.nextId = wire.id; // the same one, as far as any hero is concerned
   const e = H.spawn(type, wire.x, wire.y, { from: 'handover', count: false, rewarded: !wire.spent, pile: !wire.spent, zone, hp: wire.hp, healthMult: 1, elite: wire.elite, elite2: wire.elite2, state: goesOn ? wire.state : wire.state === 'hang' && !wire.champion ? 'cling' : 'move' });
   Object.assign(e, { hp: wire.hp, maxHp: wire.max, vx: wire.vx, facing: wire.facing, atk: wire.atk, shield: wire.shield, scale, w: def.w * scale, h: def.h * scale });

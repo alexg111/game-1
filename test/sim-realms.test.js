@@ -87,6 +87,17 @@ test('carts: whoever stands in the way is run over, hero or gob, and whoever jum
   assert.equal(jump.fx(FX.HERO_HURT).length, 0);
 });
 
+test('carts and presses: heard by whoever is on the same floor, and not from the one above', () => {
+  const heard = (y) => {
+    const rig = createRig({ mission: flatMission({ rails: [{ x0: 100, x1: 1900, y: GROUND, every: 5, at: 1 }], presses: [{ x: 700, y: GROUND, every: 4, at: 1 }], platforms: [{ x: 300, y: GROUND - 700, w: 400, h: 16, oneWay: true }] }) });
+    rig.place(500, y);
+    rig.run(4);
+    return new Set(rig.events.filter((e) => e.type === FX.MACHINE).map((e) => e.kind));
+  };
+  assert.deepEqual([...heard(GROUND)].sort(), ['cart', 'press']);
+  assert.deepEqual([...heard(GROUND - 700)], []);
+});
+
 test('the roof: where the rock comes down low it stops a hero, and those who go along it go along that', () => {
   const low = { x: 900, y: 80, w: 400, h: 270, oneWay: false, hangs: true }; // its underside 250 px over the ground
   const mission = { faction: 'warren', roof: 470, platforms: [low] };
