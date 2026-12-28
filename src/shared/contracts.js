@@ -275,8 +275,8 @@ export const FX = Object.freeze({
  * @property {boolean} keepsHeat       a beam that moves to another target is as hot as it was
  * @property {null|{radius:number, most:number}} tipsOut  what a lowered weapon has dealt goes off in front of the hero when they let go of it, or once it is `most` x the hero's blow
  * @property {null|{n:number, radius:number, mult:number}} dartBurst  every nth primary projectile in the same enemy, none of them older than what barbs last, bursts
- * @property {null|{more:number, wider:number, most:number}} snowballs  with each enemy a primary projectile has gone through it hits this share harder and is this share larger than it was at first, up to so many times
- * @property {null|{more:number, most:number}} staysPut  something strewn is not used up when it is trodden on, and hits this share harder each time than it did at first, up to so many times
+ * @property {null|{more:number, wider:number, most:number}} snowballs  with each enemy a primary projectile has gone through it hits this share harder and is this share larger than it was at first, up to so many times; the next one sets out as it ended, until one has met nobody
+ * @property {null|{more:number, most:number, room:number}} staysPut  something strewn is not used up when it is trodden on, and hits this share harder each time than it did at first, up to so many times; so many more may lie about
  */
 
 /** HeroPerks with nothing switched on. */

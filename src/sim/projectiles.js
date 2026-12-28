@@ -492,8 +492,8 @@ function trundle(ctx, p, dt) {
   return true;
 }
 
-/** Power snowballs: larger and harder, by a share of what it was at first, and still on the ground. */
-function grow(p) {
+/** Power snowballs: larger and harder, by a share of what it was at first, and still on the ground. The next one sets out as large (hero-attacks.js), until one has met nobody. */
+export function grow(p) {
   const { more, wider } = p.snowballs;
   const was = p.size;
   p.damage *= (1 + more * (p.grown + 1)) / (1 + more * p.grown);
@@ -595,7 +595,7 @@ function stepOne(ctx, p) {
     if (p.pierce <= 0 || blocked) return p.bounds && !p.returning ? bounceOff(ctx, p, target, hx, hy) : flightOver(ctx, p, true);
     p.pierce -= 1;
     p.damage *= 1 + p.worsens;
-    if (p.snowballs && p.grown < p.snowballs.most) grow(p);
+    if (p.snowballs && p.grown < p.snowballs.most) { grow(p); ctx.weapon.grown = Math.max(ctx.weapon.grown, p.grown); }
   }
 
   // the level: solid ground and platforms; lobbed things also come down on one-way platforms
@@ -671,7 +671,7 @@ export function stepProjectiles(ctx) {
       n.vy = p.vy;
       n.size = p.size;
       list[kept++] = p;
-    }
+    } else if (p.snowballs && p.hits === null) ctx.weapon.grown = 0; // it met nobody at all
   }
   list.length = kept;
 }

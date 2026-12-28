@@ -246,7 +246,7 @@ export const BASES = deepFreeze([
     { path: 'strew', speed: 760, gravity: 1700, life: 3, damage: 60, interval: 0.36, spread: 10, out: 5, size: 10, knockback: 120, pin: 0.8, sentry: { life: 40, every: 0.8, range: 34 } }, body({ health: 0.24, guard: 0.14, speed: 0.04 })),
   primary('stockpot', null, 'anybody', 'Stockpot', 'Scalds them where it lands, and feeds you there',
     'On the boil since the spring. Everybody gets some, wanted or not.',
-    { path: 'lob', speed: 760, gravity: 1700, life: 2, damage: 20, interval: 0.6, size: 12, knockback: 40, blastRadius: 95, trail: { duration: 2.5, radius: 85, share: 0.5 }, feeds: 0.006 }, body({ health: 0.15, guard: 0.04, speed: -0.03 })),
+    { path: 'lob', speed: 760, gravity: 1700, life: 2, damage: 20, interval: 0.6, size: 12, knockback: 40, blastRadius: 95, trail: { duration: 2.5, radius: 85, share: 0.5 }, feeds: 0.015 }, body({ health: 0.15, guard: 0.04, speed: -0.03 })),
   primary('pigsbladder', null, 'anybody', 'Pig\'s Bladder', 'One ball: get to it, and boot it on harder',
     'The whole village against the next one, once a year. This is the ball.',
     { path: 'ball', speed: 900, gravity: 1300, life: 2.2, damage: 58, interval: 0.3, out: 1, size: 14, knockback: 220, boot: { more: 0.25, most: 6 } }, body({ health: 0.24, guard: 0.12, speed: 0.08 })),

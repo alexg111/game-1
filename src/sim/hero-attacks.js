@@ -9,7 +9,7 @@ import { WORD_BACK, blastAt, blowOf, dealDamage, eachTargetInCircle, isLow, plai
 import { beam, letFly, outThere, plantRoom, ring, stepLance, tip, whirl } from './arsenal.js';
 import { DEG, PIERCE_ALL, chest, harder, inFront, lobVelocity, muzzle, roll } from './blows.js';
 import { addPool } from './pools.js';
-import { addProjectile, pushOf, setOff, splitOff } from './projectiles.js';
+import { addProjectile, grow, pushOf, setOff, splitOff } from './projectiles.js';
 
 const T = TUNING;
 const EPS = 1e-9;
@@ -23,7 +23,7 @@ const LEFT_SPINNING = 20; // px: the size of what the lingers power leaves in th
 
 /** Fresh weapon state for a hero. */
 export function createWeapon() {
-  return { cd: 0, charge: 0, charging: false, burstLeft: 0, burstT: 0, shots: 0, firing: false, holding: false, fresh: false, pace: 1, back: null, struck: new Map(), focus: { id: 0, t: 0 }, drawn: 0, load: 0 };
+  return { cd: 0, charge: 0, charging: false, burstLeft: 0, burstT: 0, shots: 0, firing: false, holding: false, fresh: false, pace: 1, back: null, struck: new Map(), focus: { id: 0, t: 0 }, drawn: 0, load: 0, grown: 0 };
 }
 
 /**
@@ -36,7 +36,7 @@ export function spawnPrimary(ctx, x, y, angle, { charge = 0, blast = null, calls
   const { primary: spec, perks } = ctx.stats;
   const { crit, damage, pierce, chill, power } = roll(ctx, { charge, blast, mult });
   const wide = 1 + T.chargeWiden * charge;
-  return addProjectile(ctx, {
+  const p = addProjectile(ctx, {
     kind: spec.id,
     x, y,
     vx: Math.cos(angle) * spec.speed,
@@ -83,6 +83,8 @@ export function spawnPrimary(ctx, x, y, angle, { charge = 0, blast = null, calls
     felled: (perks.drawnAgain && charge >= 1 && (() => drawAgain(ctx))) || (perks.callsMore && ((death) => callMore(ctx, death))) || null,
     ...more,
   });
+  for (let i = 0; i < ctx.weapon.grown; i++) grow(p);
+  return p;
 }
 
 /** Power drawnAgain: the shot after one that killed is ready. */
@@ -393,7 +395,7 @@ export function stepPrimary(ctx, input) {
     return;
   }
   const met = spec.path === 'ball' && fire && w.cd <= EPS ? meetBall(ctx) : [];
-  const free = !(spec.out > 0) || met.length > 0 || (spec.path === 'plant' || spec.path === 'strew' ? w.fresh || outThere(ctx).length < plantRoom(spec) : outThere(ctx).length <= (spec.out - 1) * Math.max(1, spec.count)); // is one to be had, or are they all out? One more of what stands about takes the place of the oldest, but only when it is asked for
+  const free = !(spec.out > 0) || met.length > 0 || (spec.path === 'plant' || spec.path === 'strew' ? w.fresh || outThere(ctx).length < plantRoom(ctx.stats) : outThere(ctx).length <= (spec.out - 1) * Math.max(1, spec.count)); // is one to be had, or are they all out? One more of what stands about takes the place of the oldest, but only when it is asked for
   if (!free) {
     w.firing = fire && spec.path === 'held';
     if (w.cd < 0) w.cd = 0;

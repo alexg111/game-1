@@ -123,6 +123,22 @@ test('snowballs (A Growing Concern): with everybody it flattens it is larger and
   assert.ok(near(last.y + last.size, GROUND, 1), 'on the ground, not in it');
 });
 
+test('snowballs: the next wheel is as large as the last one got, until one has met nobody at all', () => {
+  const { more, wider } = powerOf('agrowingconcern').snowballs;
+  const { size } = BASE_BY_ID.wheelofcheese.weapon;
+  const rig = armed('wheelofcheese', { perks: powerOf('agrowingconcern') });
+  const target = post(rig, 200);
+  settle(rig);
+  const roll = (dx) => { const before = lost(rig, target); rig.step(rig.aim({ fire: true }, dx), 1); rest(rig, 1 / 60, dx); const { size: at } = out(rig).at(-1); rest(rig, 3, dx); assert.equal(out(rig).length, 0); return { hit: lost(rig, target) - before, at }; };
+  for (const n of [0, 1, 2]) {
+    const { hit, at } = roll(300);
+    assert.ok(near(at, size * (1 + wider * n), 0.01), `wheel ${n + 1} sets out at ${at}`);
+    assert.ok(near(hit, BLOW * (1 + more * n), 0.01), `and hits for ${hit}`);
+  }
+  roll(-300);
+  assert.ok(near(roll(300).hit, BLOW, 0.01), 'after one the other way, from the beginning');
+});
+
 // ---------------------------------------------------------------- Rake in the Grass
 
 test('strew: a rake lies there until somebody treads on it, who has it in the face and stands dazed; and then it is gone', () => {
@@ -220,6 +236,14 @@ test('staysPut (Every Single Time): it is not used up, and each time it is trodd
   blows.slice(0, most + 2).forEach(([, by], i) => assert.ok(near(by, 1 + more * Math.min(i, most), 1e-3), `time ${i + 1}: ${by}`));
   assert.ok(blows[1][0] - blows[0][0] >= every * 60 - 2, 'with a rest between');
   assert.equal(out(rig).length, 1, 'and there it lies');
+});
+
+test('staysPut: more of them may lie about, by a number', () => {
+  const perks = powerOf('everysingletime');
+  const rig = armed('rakeinthegrass', { perks });
+  settle(rig);
+  hold(rig, 8, 200, 34);
+  assert.equal(out(rig).length, BASE_BY_ID.rakeinthegrass.weapon.out + perks.staysPut.room);
 });
 
 // ---------------------------------------------------------------- Stockpot

@@ -524,7 +524,8 @@ export function botInput(view, stats) {
 
   if ((brawler || rolls) && !prey && onGround && goalSpawner && goalSpawner.y > me.y + 30 && Math.abs(goalSpawner.x - me.x) <= (rolls ? standOff + 90 : 60) && (objective.lock === 'graves' || objective.lock === 'bell')) {
     const under = standingOn(mission, me);
-    if (under && under.oneWay) drop = true;
+    const between = rolls && tallWall(mission, { x: me.x, y: goalSpawner.y }, Math.sign(goalSpawner.x - me.x), Math.abs(goalSpawner.x - me.x)); // from down there it would only meet that
+    if (under && under.oneWay && !between) drop = true;
   }
 
   // walls: the edges of the level, a closed gate, and blocks to hop over

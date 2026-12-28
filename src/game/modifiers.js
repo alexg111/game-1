@@ -384,8 +384,8 @@ const WORDING = {
   'perks.keepsHeat|perk': () => 'The beam keeps its heat when it moves to a new target',
   'perks.tipsOut|perk': (v) => `What it does on the way is tipped out in front when you let go, or at ${percent(v.most)} damage`,
   'perks.dartBurst|perk': (v) => `Every ${ORDINALS[v.n]} dart in the same enemy bursts for ${percent(v.mult)} damage`,
-  'perks.snowballs|perk': (v) => `Everybody it goes through makes it ${percent(v.more)} harder and ${percent(v.wider)} larger, up to ${times(v.most)}`,
-  'perks.staysPut|perk': (v) => `Stays where it is when trodden on, and hits ${percent(v.more)} harder each time, up to ${times(v.most)}`,
+  'perks.snowballs|perk': (v) => `Each enemy it meets makes it and the next one ${percent(v.more)} harder and ${percent(v.wider)} larger, up to ${times(v.most)}. A miss starts afresh`,
+  'perks.staysPut|perk': (v) => `Stays where it is when trodden on, and hits ${percent(v.more)} harder each time, up to ${times(v.most)}; ${v.room} more may lie about`,
   'perks.fervorFrenzy|perk': (v) => `Every new step of Fervor doubles your attack speed for ${plainNumber(v.time)} s`,
 };
 

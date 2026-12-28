@@ -76,10 +76,10 @@ export const LEGENDARIES = deepFreeze([
     'dartBurst', { n: 3, radius: 80, mult: 1.8 }),
   legendary('agrowingconcern', 'wheelofcheese', 'A Growing Concern',
     'It started small. It has been promoted over a great many people.',
-    'snowballs', { more: 0.25, wider: 0.12, most: 8 }),
+    'snowballs', { more: 0.5, wider: 0.12, most: 8 }),
   legendary('everysingletime', 'rakeinthegrass', 'Every Single Time',
     'They have trodden on it before. They will tread on it again.',
-    'staysPut', { more: 0.25, most: 8 }),
+    'staysPut', { more: 0.5, most: 8, room: 5 }),
 
   // ------------------------------------------------------------------ heavies
   legendary('bottomlesskeg', 'powderkeg', 'Bottomless Keg',

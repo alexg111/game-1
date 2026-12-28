@@ -16,8 +16,8 @@ const OVERHEAD = 110; // px over the ground: a rake aimed higher than this goes 
 /** What this hero has out of the things there may only be so many of. */
 export const outThere = (ctx) => ctx.projectiles.filter((p) => p.counts);
 
-/** How many planted things may stand at once: an extra projectile is one more of them. Things that are strewn go several at a time. */
-export const plantRoom = (spec) => (spec.path === 'strew' ? spec.out * Math.max(1, spec.count) : spec.out + Math.max(1, spec.count) - 1);
+/** How many planted things may stand at once: an extra projectile is one more of them. Things that are strewn go several at a time, and with the staysPut power there may be more. */
+export const plantRoom = ({ primary: spec, perks }) => (spec.path === 'strew' ? spec.out * Math.max(1, spec.count) + (perks.staysPut ? perks.staysPut.room : 0) : spec.out + Math.max(1, spec.count) - 1);
 
 const sound = (ctx, more) => {
   const { primary: spec } = ctx.stats;
@@ -149,7 +149,7 @@ export function letFly(ctx, spawn, how) {
     const n = Math.max(1, spec.count);
     for (let i = 0; i < n; i++) spawn(ctx, from.x, from.y, h.aim, how, { held: true, slot: i - (n - 1) / 2, life: 99 });
   } else {
-    const room = plantRoom(spec);
+    const room = plantRoom(ctx.stats);
     const old = outThere(ctx).sort((a, b) => a.id - b.id);
     const strewn = spec.path === 'strew';
     const n = strewn ? Math.max(1, spec.count) : 1;
