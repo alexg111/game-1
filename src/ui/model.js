@@ -12,7 +12,7 @@ import { priceOf } from '../game/merchant.js';
 import { describeMod, plainNumber, shotDamage, shotRate, weaponDps } from '../game/modifiers.js';
 import { LEVEL_CAP, describeTalent, rankUpBlocker, respecCost, talentPoints, xpToNext } from '../game/progression.js';
 import { EQUIP_LEVELS_ABOVE, STASH_CAP, activeCharacter, buy, equip, respecTalents, sell, unequip } from '../game/save.js';
-import { findItem, unequippedCount } from '../game/stash.js';
+import { findItem, outclassed, unequippedCount } from '../game/stash.js';
 import { computeHeroStats } from '../game/stats.js';
 import { titleCase, whole } from './format.js';
 
@@ -460,10 +460,9 @@ export function stashView(save, { filter = 'all', sort = 'power' } = {}) {
   };
 }
 
-/** Loose items of one rarity, and what they would fetch together. */
-export function looseOfRarity(save, rarity) {
-  const worn = wearers(save);
-  const items = save.stash.filter((item) => item.rarity === rarity && !worn.has(item.uid));
+/** Loose items that are weaker than what is worn in their place (the game's rule), and what they would fetch together. */
+export function looseWeaker(save) {
+  const items = outclassed(save);
   return { items, gold: items.reduce((sum, item) => sum + sellValue(item), 0) };
 }
 
@@ -590,6 +589,10 @@ export function resultsView(summary) {
     chest,
     found,
     kept: Array.isArray(banked.added) ? banked.added : [],
-    autoSold: { count: autoSold.length, gold: autoSold.reduce((sum, entry) => sum + (Number(entry && entry.gold) || 0), 0) },
+    autoSold: {
+      count: autoSold.length,
+      old: autoSold.length - [...found, ...chest].filter((entry) => entry.sold).length, // had been in the stash already
+      gold: autoSold.reduce((sum, entry) => sum + (Number(entry && entry.gold) || 0), 0),
+    },
   };
 }

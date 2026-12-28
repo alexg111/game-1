@@ -142,6 +142,7 @@ function pack(save) {
   }
   const missions = {};
   for (const [id, mission] of Object.entries(save.missions)) missions[id] = [mission.stars, mission.bestScore];
+  const kept = save.stash.filter((item) => item.keep).map((item) => packUid(item.uid));
   return {
     v: save.v,
     g: save.gold,
@@ -152,6 +153,7 @@ function pack(save) {
     m: missions,
     k: [save.merchant.seed, save.merchant.items.map(packItem)],
     o: save.settings,
+    ...(kept.length > 0 ? { h: kept } : null), // on hold: marked to be kept
   };
 }
 
@@ -176,12 +178,13 @@ function unpack(packed) {
     }
   }
   const list = (value) => (Array.isArray(value) ? value.map(unpackItem).filter(Boolean) : null);
+  const kept = new Set(Array.isArray(packed.h) ? packed.h.map(unpackUid) : []);
   return {
     v: packed.v,
     gold: packed.g,
     nextUid: packed.n,
     activeClass: packed.a,
-    stash: list(packed.s) || [],
+    stash: (list(packed.s) || []).map((item) => (kept.has(item.uid) ? { ...item, keep: true } : item)),
     characters,
     missions,
     merchant: Array.isArray(packed.k) ? { seed: packed.k[0], items: list(packed.k[1]) } : null,

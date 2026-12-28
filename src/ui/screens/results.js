@@ -1,5 +1,5 @@
 // After a mission, won or lost: the outcome in the narrator's voice, stars, the tally, level-ups, the
-// mission chest, what was picked up on the way, and what the full stash made the camp sell.
+// mission chest, what was picked up on the way, and what a full stash sold to take it in.
 
 import { RARITY_NAMES } from '../../game/items.js';
 import { topTier } from '../../game/unlocks.js';
@@ -67,7 +67,7 @@ export function mountResults(ctx, { summary }) {
     h('div', { class: 'bb-loot-body bb-scroll' },
       view.autoSold.count > 0
         ? h('p', { class: 'bb-sold-note', 'data-autosold': view.autoSold.count }, icon('coin'),
-          h('span', { text: `The stash was full, so ${count(view.autoSold.count, 'item')} ${view.autoSold.count === 1 ? 'was' : 'were'} sold on the way in for ${whole(view.autoSold.gold)} gold. ${view.kept.length > 0 ? 'The best were kept.' : 'There was no room for any of it.'}` }))
+          h('span', { text: `The stash was full, so the weakest ${view.autoSold.count === 1 ? 'item was' : `${whole(view.autoSold.count)} items were`} sold for ${whole(view.autoSold.gold)} gold${view.autoSold.old > 0 ? `, ${view.autoSold.old === view.autoSold.count ? 'out of what was there already' : `${whole(view.autoSold.old)} of them out of what was there already`}` : ''}.` }))
         : null,
       view.found.length > 0
         ? h('div', { class: 'bb-found' }, order.map((entry) => itemTile(entry.item, { press: false, sold: entry.sold })))

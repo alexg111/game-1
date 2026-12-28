@@ -65,9 +65,8 @@ export function refusal(error, info = {}) {
       return info.needsLevel
         ? `Needs level ${info.needsLevel}. ${The(info.classId)} is level ${info.level}.`
         : 'Too grand for now. A few more levels.';
-    case 'stash-full': return info.doing === 'buy'
-      ? 'The stash is full. Sell something first.'
-      : 'The stash is full, so there is nowhere to put what comes off. Sell something first.';
+    case 'stash-full': return 'The stash is full, and every last thing in it is marked to be kept. Something has to give.';
+    case 'kept': return 'Marked to be kept, so it is not for sale.';
     case 'primary-required': return 'The primary stays on. Swap it for another one instead.';
     case 'empty-slot': return 'Nothing there to take off.';
     case 'wrong-slot': return 'It does not go there.';
@@ -86,6 +85,9 @@ export function refusal(error, info = {}) {
     default: return 'That did not work.';
   }
 }
+
+/** What a full stash sold to take something in, to follow whatever was done. Nothing, usually. */
+export const madeRoom = (autoSold) => autoSold.map(({ item, gold }) => ` The stash was full, so ${item.name} went for ${whole(gold)} gold.`).join('');
 
 /** Why a pasted code was refused. */
 export function importRefusal(error) {
@@ -181,7 +183,7 @@ export const CLAPPER = Object.freeze({
 });
 
 /** What a harder tier (a row of data/tiers.js) comes to, plainly. How hard they hit is against enemies of the hero's own level. */
-export const tierLine = ({ tier, above, elites, mods }) => `Tier ${tier}: enemies ${spoken(above)} levels above whoever is going, who hit ${enemyDamageScale(1 + above).toFixed(1)} times as hard. ${elites === 2 ? 'Twice' : titleCase(`${spoken(elites)} times`)} as many elites, with ${spoken(mods)} modifiers each. Better odds of something rare.`;
+export const tierLine = ({ tier, above, elites, mods }) => `Tier ${tier}: enemies ${spoken(above)} levels above whoever is going, who hit ${enemyDamageScale(1 + above).toFixed(1)} times as hard. ${elites === 2 ? 'Twice' : titleCase(`${spoken(elites)} times`)} as many elites, with ${spoken(mods)} modifiers each. Whatever they drop is rare or better.`;
 /** Said when a realm's bell is broken for the first time at a tier: what that opens. */
 export const tierWon = (realm, tier) => [
   `Somebody has already hung the bell back up. Tier 2 of ${realmName(realm)} is open.`,

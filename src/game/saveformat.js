@@ -153,6 +153,7 @@ export function sanitizeItem(raw) {
     affixes,
     legendary: legendary && legendary.id,
     name: typeof raw.name === 'string' && raw.name.length > 0 && raw.name.length <= 80 ? raw.name : legendary ? legendary.name : itemName(base, known),
+    ...(raw.keep === true ? { keep: true } : null),
   };
 }
 

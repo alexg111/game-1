@@ -16,7 +16,7 @@ Calls made without asking, biggest first. Each says what was chosen and what the
    the cap, items stop at it, and both read the one number, `MAX_LEVEL` in `src/shared/scaling.js`. Raising it later is easy; lowering it is not, once
    people have saves above it. At 40 a hero could buy every talent there is, so talent points would have to stop at 29. Alternative: 40, now.
 4. **What drops at a harder tier can be worn by whoever finds it:** never more than two levels above the hero, however far above them the enemy was. Alternative: items of the enemy's level, to be grown into.
-5. **The odds.** Common, fine, rare, epic, legendary: 55, 28, 12, 4.5 and 0.5 in a hundred at tier 1, as the plan has it; 40, 32, 18.5, 8.3 and 1.2 at tier 2; 25, 33, 25, 14.5 and 2.5 at tier 3. For
+5. (Whatever comes up below the tier's least is left out now: `DECISIONS.md`, 135.) **The odds.** Common, fine, rare, epic, legendary: 55, 28, 12, 4.5 and 0.5 in a hundred at tier 1, as the plan has it; 40, 32, 18.5, 8.3 and 1.2 at tier 2; 25, 33, 25, 14.5 and 2.5 at tier 3. For
    enemies, elites, champions, locked chests, the mission chest and a boss's first defeat alike. The merchant's shelf stays as it is. Somebody who plays the Barrowfields at all three finds about
    four legendaries. Alternative: rarer, since there are only twenty.
 6. **Elites come twice as often at tier 2 and three times at tier 3, with two different modifiers at both.** Five times the health, as before, and not twenty-five; and one elite's

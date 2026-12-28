@@ -156,15 +156,33 @@ const ctx = (seed) => ({ heroId: 'h', classId: 'fletcher', fervorStep: 0, goldFi
 const itemsOf = (roll, over) => Array.from({ length: 4000 }, (_, i) => roll(death(i + 1, over), ctx(i + 1)).items).flat();
 
 test('tiers: enemies, elites and chests all drop by the odds of the tier, and the first tier rolls exactly as it did', () => {
-  const share = (items) => items.filter((item) => item.rarity >= 3).length / items.length;
+  const share = (items) => items.filter((item) => item.rarity >= 3).length; // out of as many deaths or chests
   for (const over of [{}, { elite: null, champion: true }, { elite: null, type: 'spawner' }, { elite: null, type: 'chest' }]) {
     const [one, two, three] = [1, 2, 3].map((tier) => share(itemsOf(createDropRoller({ missionLevel: 14, classId: 'fletcher', tier }), over)));
-    assert.ok(two > one * 1.3 && three > two * 1.3, `${JSON.stringify(over)}: ${one.toFixed(3)}, ${two.toFixed(3)}, ${three.toFixed(3)}`);
+    assert.ok(two > one * 1.3 && three > two * 1.3, `${JSON.stringify(over)}: ${one}, ${two}, ${three}`);
   }
   assert.deepEqual(itemsOf(createDropRoller({ missionLevel: 14, classId: 'fletcher', tier: 1 })), itemsOf(createDropRoller({ missionLevel: 14, classId: 'fletcher' })));
   const chest = (tier) => Array.from({ length: 3000 }, (_, seed) => rollMissionChest({ stars: 3, ilvl: 14, classId: 'fletcher', seed, tier })).flat();
   assert.deepEqual(chest(1), Array.from({ length: 3000 }, (_, seed) => rollMissionChest({ stars: 3, ilvl: 14, classId: 'fletcher', seed })).flat());
   assert.ok(share(chest(3)) > share(chest(2)) && share(chest(2)) > share(chest(1)));
+});
+
+test('tiers: a harder one leaves nothing below rare, and as many rares, epics and legendaries as if it did', () => {
+  assert.deepEqual(TIERS.map((t) => t.least), [1, 2, 2]);
+  for (const { tier, least, odds = RARITY_ODDS } of TIERS) {
+    const roll = createDropRoller({ missionLevel: 14, classId: 'fletcher', tier });
+    for (const over of [{ elite: 'hasted' }, { elite: null, type: 'spawner' }, { elite: null, champion: true }, { elite: null, type: 'chest' }]) {
+      assert.ok(itemsOf(roll, over).every((item) => item.rarity >= least), `tier ${tier}, ${JSON.stringify(over)}`);
+    }
+    const share = itemsOf(roll, { elite: 'hasted' }).length / 4000;
+    const want = least === 1 ? 1 : odds.slice(least).reduce((a, b) => a + b, 0); // an elite's is lifted to fine at the first tier, so it always has one
+    assert.ok(Math.abs(share - want) < 0.025, `tier ${tier}: ${(share * 100).toFixed(1)}% of elites leave something, where ${(want * 100).toFixed(1)}% is due`);
+    assert.ok(itemsOf(roll, { elite: null, type: 'chest' }).length >= 8000, 'a locked chest is never short');
+    for (let seed = 1; seed <= 300; seed++) {
+      const chest = rollMissionChest({ stars: 3, ilvl: 14, classId: 'fletcher', seed, tier });
+      assert.ok(chest.length === 3 && chest.every((item) => item.rarity >= least), 'nor is the chest at the end');
+    }
+  }
 });
 
 test('tiers: what drops can be worn by whoever finds it, though the enemies are above them', () => {
@@ -175,7 +193,7 @@ test('tiers: what drops can be worn by whoever finds it, though the enemies are 
     const mission = atTier(FIRST, tier, 11);
     const roll = createDropRoller({ missionLevel: mission.level, classId: 'fletcher', tier, itemLevel: itemLevelAt(mission, 11) });
     const items = itemsOf(roll, { level: mission.level });
-    assert.ok(items.length > 1000 && items.every((item) => item.ilvl <= 11 + EQUIP_LEVELS_ABOVE));
+    assert.ok(items.length > 800 && items.every((item) => item.ilvl <= 11 + EQUIP_LEVELS_ABOVE));
     const plain = createDropRoller({ missionLevel: mission.level, classId: 'fletcher' });
     assert.equal(roll(death(5, { level: mission.level }), ctx(5)).gold, plain(death(5, { level: mission.level }), ctx(5)).gold, 'and the gold is worth what the enemy was');
   }

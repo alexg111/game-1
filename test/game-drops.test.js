@@ -7,7 +7,8 @@ import { RARITY } from '../src/shared/contracts.js';
 import { rewardScale } from '../src/shared/scaling.js';
 import { ENEMIES, SPAWNER } from '../src/data/enemies.js';
 import { BASE_BY_ID } from '../src/data/items.js';
-import { AFFIX_COUNT } from '../src/game/items.js';
+import { TIERS } from '../src/data/tiers.js';
+import { AFFIX_COUNT, RARITY_ODDS } from '../src/game/items.js';
 import * as dropsModule from '../src/game/drops.js';
 import {
   CHAMPION_RARITY_FLOOR, CHAMPION_REWARD_MULT, CHARGE_CHANCE, ELITE_RARITY_FLOOR, ELITE_REWARD_MULT, GEAR_CHANCE,
@@ -119,7 +120,7 @@ test('drops: a champion that is also an elite pays for both, and still leaves on
 test('drops: a spawner is never an elite or a champion, whatever it is flagged as', () => {
   assertPays(rollMany(600, 'spawner', { elite: 'molten', champion: true }), SPAWNER.gold, SPAWNER.xp, 'flagged spawner');
   const gear = rate(rollMany(6000, 'spawner', { elite: 'molten', champion: true }), (d) => d.items.length === 1);
-  assert.ok(Math.abs(gear - 1 / 3) < 0.03, 'and it keeps a spawner\'s odds');
+  assert.ok(Math.abs(gear - (1 - RARITY_ODDS[0]) / 3) < 0.03, 'and it keeps a spawner\'s odds');
 });
 
 test('drops: rewards scale with enemy level, Fervor and the hero\'s finds', () => {
@@ -197,7 +198,8 @@ test('drops: a locked chest holds two or three items at the mission\'s level, on
   }
   const three = rate(chests, (d) => d.items.length === 3);
   assert.ok(Math.abs(three - 0.5) < 0.05, `${three} of them hold three`);
-  assert.ok(rate(chests, (d) => d.items.at(-1).rarity === 0) > 0.4, 'the others are whatever they are');
+  assert.ok(chests.every((d) => d.items.at(-1).rarity >= 1), 'the others are fine at least');
+  assert.ok(rate(chests, (d) => d.items.at(-1).rarity === 1) > 0.7, 'and seldom more');
   assert.deepEqual(rollMany(3, 'chest'), rollMany(3, 'chest'), 'and a seed always holds the same');
 });
 
@@ -254,15 +256,17 @@ test('drops: heavy charges come from 3% of deaths, half of spawners and every el
   assert.equal(rate(rollMany(500, 'flyer', { elite: 'hasted' }), (d) => d.charge), 1);
 });
 
-test('drops: gear comes from about 1 common enemy in 40, 1 spawner in 3 and every elite', () => {
+test('drops: 1 common enemy in 40, 1 spawner in 3 and every elite may leave gear, and what would have been common is left out', () => {
   assert.deepEqual({ ...GEAR_CHANCE }, { common: 1 / 40, spawner: 1 / 3, elite: 1 });
   assert.equal(ELITE_RARITY_FLOOR, 1);
+  assert.equal(TIERS[0].least, 1);
+  const worthIt = 1 - RARITY_ODDS[0];
   const common = rate(rollMany(120000, 'rusher'), (d) => d.items.length === 1);
-  assert.ok(Math.abs(common - 1 / 40) < 0.002, `common: 1 in ${(1 / common).toFixed(0)}`);
+  assert.ok(Math.abs(common - worthIt / 40) < 0.0015, `common: 1 in ${(1 / common).toFixed(0)}`);
   const brutes = rate(rollMany(120000, 'brute'), (d) => d.items.length === 1);
-  assert.ok(Math.abs(brutes - 1 / 40) < 0.002, 'a brute that is not an elite is a common enemy');
+  assert.ok(Math.abs(brutes - worthIt / 40) < 0.0015, 'a brute that is not an elite is a common enemy');
   const spawner = rate(rollMany(9000, 'spawner'), (d) => d.items.length === 1);
-  assert.ok(Math.abs(spawner - 1 / 3) < 0.02, `spawner: ${(spawner * 100).toFixed(1)}%`);
+  assert.ok(Math.abs(spawner - worthIt / 3) < 0.02, `spawner: ${(spawner * 100).toFixed(1)}%`);
   const elites = rollMany(1000, 'rusher', { elite: 'shielded' });
   assert.equal(rate(elites, (d) => d.items.length === 1), 1);
   assert.ok(elites.every((d) => d.items[0].rarity >= 1), 'an elite\'s item is at least fine');
@@ -297,33 +301,19 @@ test('drops: dropped gear is of the death\'s level, mostly for the hero\'s class
   assert.ok(Math.abs(reaverPrimaries / total - 0.75) < 0.06);
 });
 
-test('drops: 10,000 pieces of gear from spawners match the rarity table within 1 percentage point', () => {
+test('drops: 10,000 pieces of gear from spawners match the rarity table without its commons within 1.5 percentage points', () => {
   const roll = createDropRoller({ missionLevel: 1, classId: 'fletcher' });
   const counts = [0, 0, 0, 0, 0];
   let total = 0;
   for (let seed = 1; total < 10000; seed++) {
-    for (const item of roll(death('spawner'), ctx(seed)).items) {
+    for (const item of roll(death(seed % 9 ? 'spawner' : KINDS[seed % KINDS.length]), ctx(seed)).items) {
       counts[item.rarity] += 1;
       total += 1;
     }
   }
-  [0.55, 0.28, 0.12, 0.05, 0].forEach((want, rarity) => {
-    assert.ok(Math.abs(counts[rarity] / total - want) <= 0.01, `${RARITY[rarity]}: ${(counts[rarity] / total * 100).toFixed(2)}%`);
-  });
-});
-
-test('drops: gear from common enemies has the same baseline odds, with no floor', () => {
-  const roll = createDropRoller({ missionLevel: 1, classId: 'fletcher' });
-  const counts = [0, 0, 0, 0, 0];
-  let total = 0;
-  for (let seed = 1; total < 2500; seed++) {
-    for (const item of roll(death(KINDS[seed % KINDS.length]), ctx(seed)).items) {
-      counts[item.rarity] += 1;
-      total += 1;
-    }
-  }
-  [0.55, 0.28, 0.12, 0.05, 0].forEach((want, rarity) => {
-    assert.ok(Math.abs(counts[rarity] / total - want) <= 0.035, `${RARITY[rarity]}: ${(counts[rarity] / total * 100).toFixed(1)}%`);
+  assert.equal(counts[0], 0, 'nothing common');
+  RARITY_ODDS.slice(1).forEach((odds, i) => {
+    assert.ok(Math.abs(counts[i + 1] / total - odds / (1 - RARITY_ODDS[0])) <= 0.015, `${RARITY[i + 1]}: ${(counts[i + 1] / total * 100).toFixed(2)}%`);
   });
 });
 
@@ -377,7 +367,7 @@ test('drops: each star\'s item is rarer than the last one\'s floor', () => {
       most[k] = Math.max(most[k], item.rarity);
     });
   }
-  assert.deepEqual(least, [0, 1, 2], 'first star: anything; second: fine or better; third: rare or better');
+  assert.deepEqual(least, [1, 1, 2], 'first and second star: fine or better; third: rare or better');
   assert.deepEqual(most, [4, 4, 4], 'and any of them can be a legendary');
 });
 

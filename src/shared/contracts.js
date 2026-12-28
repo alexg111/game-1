@@ -279,6 +279,7 @@ export const NO_PERKS = Object.freeze({
  * @property {{id:string, value:number}[]} affixes  rolled bonuses
  * @property {string|null} legendary  for rarity 4, its id in data/legendaries.js; null for everything else
  * @property {string} name      display name
+ * @property {true} [keep]      the player has marked it to be kept: it is never sold. Not there at all without the mark
  */
 
 /**

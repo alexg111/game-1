@@ -235,12 +235,12 @@ async function camp(name, viewport) {
   check(Boolean((await t.focus()).slot) && (await t.focus()).uid === uid, 'and twice, quickly, puts it on');
 
   // a question
-  await page.focus('[data-action="sell-commons"]');
+  await page.focus('[data-action="sell-weaker"]');
   await press(A);
   check(await page.locator('.bb-dialog').count() === 1 && (await reach()).missed.length === 0, 'a question can be answered');
   await page.locator('[data-action="confirm-no"]').focus();
   await press(B);
-  check(await page.locator('.bb-dialog').count() === 0 && (await t.focus()).action === 'sell-commons', 'B says no to it');
+  check(await page.locator('.bb-dialog').count() === 0 && (await t.focus()).action === 'sell-weaker', 'B says no to it');
 
   await page.focus('[data-action="sort"]');
   const sort = await page.locator('[data-action="sort"]').inputValue();

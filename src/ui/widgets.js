@@ -65,6 +65,7 @@ export function itemTile(item, { press = true, fresh = false, off = false, sold 
   if (off) words.push('cannot be worn by this character yet');
   if (who) words.push(`worn by the ${className(who)}`);
   if (sold) words.push('sold');
+  if (item.keep) words.push('kept');
   const classes = ['bb-tile', `bb-r${rarityOf(item)}`];
   if (off) classes.push('bb-is-off');
   if (sold) classes.push('bb-is-sold');
@@ -75,6 +76,7 @@ export function itemTile(item, { press = true, fresh = false, off = false, sold 
   if (level) node.append(h('span', { class: 'bb-tile-lv', 'aria-hidden': 'true', text: item.ilvl }));
   if (fresh) node.append(h('span', { class: 'bb-tile-flag', 'aria-hidden': 'true', text: 'New' }));
   if (sold) node.append(h('span', { class: 'bb-tile-flag bb-is-coin', 'aria-hidden': 'true', text: 'Sold' }));
+  if (item.keep) node.append(h('span', { class: 'bb-tile-flag bb-is-kept', 'aria-hidden': 'true', text: 'Kept' }));
   if (who) node.append(h('span', { class: 'bb-tile-who', 'aria-hidden': 'true' }, classEmblem(who)));
   return node;
 }

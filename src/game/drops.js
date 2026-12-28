@@ -24,7 +24,10 @@ export const FERVOR_MAX_STEP = TUNING.fervor.steps.length - 1;
 export const FOOD_CHANCE = TUNING.food.dropChance;
 /** Chance of one heavy-weapon charge: about 13 a mission of 245 kills, 3 elites and 5 spawners. */
 export const CHARGE_CHANCE = Object.freeze({ common: 0.03, spawner: 0.5, elite: 1 });
-/** Chance of a piece of gear; a champion always leaves one. About 12 pieces a mission, before the chest. */
+/**
+ * Chance of a piece of gear; a champion always has one. Whatever comes up below the tier's `least` (data/tiers.js) is not left:
+ * nothing common at the first tier, nothing below rare at the others. About 7 pieces a mission, before the chest.
+ */
 export const GEAR_CHANCE = Object.freeze({ common: 1 / 40, spawner: 1 / 3, elite: 1 });
 /** An elite's item is at least this rarity (fine). */
 export const ELITE_RARITY_FLOOR = 1;
@@ -36,7 +39,7 @@ export const LOCKED_RARITY_FLOOR = 2;
 export const CHAMPION_RARITY_FLOOR = 2;
 /** What a boss leaves in the chest the first time it is beaten is at least this rarity (epic). */
 export const BOSS_RARITY_FLOOR = 3;
-/** The mission chest holds one item per star; the item for star n is at least rarity n - 1. */
+/** The mission chest holds one item per star; the item for star n is at least rarity n - 1, and at least the tier's `least`. */
 export const CHEST_MAX_ITEMS = 3;
 
 const multiplier = (value) => (Number.isFinite(value) && value > 0 ? value : 1);
@@ -61,8 +64,9 @@ function roundByChance(rng, value) {
  * Gold and XP: the kind's worth in data/enemies.js, x5 for an elite, x5 for a champion, x rewardScale(level),
  * x (1 + 0.25 x Fervor step), x the hero's gold find or XP gain. Food 4.5% x food find. A heavy charge from 3%
  * of deaths, half of spawners and every elite. Gear from 1 death in 40, 1 spawner in 3, every elite (fine or
- * better) and every champion (rare or better), at the death's level; a key from 1 elite in 4. A death that is not rewarded,
- * and a bone pile, give nothing. A locked chest (type 'chest') gives two or three items, one of them rare or better.
+ * better) and every champion (rare or better), at the death's level, unless it is below what the tier bothers with; a key
+ * from 1 elite in 4. A death that is not rewarded, and a bone pile, give nothing. A locked chest (type 'chest') gives two
+ * or three items, one of them rare or better.
  * @param {Object} [options]
  * @param {number} [options.missionLevel]  used when a death carries no level of its own
  * @param {string} [options.classId]       used when the context names no class
@@ -72,7 +76,7 @@ function roundByChance(rng, value) {
  */
 export function createDropRoller({ missionLevel = 1, classId, tier = 1, itemLevel = Infinity } = {}) {
   const fallbackLevel = clampLevel(missionLevel);
-  const { odds } = tierOf(tier);
+  const { odds, least } = tierOf(tier);
   return function rollDrops(death, ctx) {
     const drops = { gold: 0, xp: 0, food: false, charge: false, key: false, items: [] };
     if (!death || death.rewarded === false || death.type === ENEMY.PILE) return drops;
@@ -84,8 +88,8 @@ export function createDropRoller({ missionLevel = 1, classId, tier = 1, itemLeve
       const count = 2 + (rng.chance(0.5) ? 1 : 0);
       for (let i = 0; i < count; i++) {
         drops.items.push(generateItem({
-          ilvl: Math.min(clampLevel(death.level || fallbackLevel), itemLevel), classId: hero.classId || classId, rng, odds,
-          rarity: i === 0 ? rollRarity(rng, LOCKED_RARITY_FLOOR, odds) : undefined, uid: `k${seed.toString(36)}-${i}`,
+          ilvl: Math.min(clampLevel(death.level || fallbackLevel), itemLevel), classId: hero.classId || classId, rng,
+          rarity: rollRarity(rng, i === 0 ? LOCKED_RARITY_FLOOR : least, odds), uid: `k${seed.toString(36)}-${i}`,
         }));
       }
       return drops;
@@ -108,15 +112,9 @@ export function createDropRoller({ missionLevel = 1, classId, tier = 1, itemLeve
     const kind = elite ? 'elite' : spawner ? 'spawner' : 'common';
     drops.charge = rng.chance(CHARGE_CHANCE[kind]);
     const floor = champion ? CHAMPION_RARITY_FLOOR : elite ? ELITE_RARITY_FLOOR : 0;
-    if (rng.chance(champion ? 1 : GEAR_CHANCE[kind])) {
-      drops.items.push(generateItem({
-        ilvl: Math.min(level, itemLevel),
-        classId: hero.classId || classId,
-        rng,
-        odds,
-        rarity: floor > 0 ? rollRarity(rng, floor, odds) : undefined,
-        uid: `d${seed.toString(36)}`,
-      }));
+    const rarity = rng.chance(champion ? 1 : GEAR_CHANCE[kind]) ? rollRarity(rng, floor, odds) : -1;
+    if (rarity >= least) {
+      drops.items.push(generateItem({ ilvl: Math.min(level, itemLevel), classId: hero.classId || classId, rng, rarity, uid: `d${seed.toString(36)}` }));
     }
     drops.key = elite && rng.chance(KEY_CHANCE); // rolled last, so that it changes nothing about the rest
     return drops;
@@ -125,7 +123,7 @@ export function createDropRoller({ missionLevel = 1, classId, tier = 1, itemLeve
 
 /**
  * The chest at the end of a completed mission: one item per star. Each star's item has a higher rarity
- * floor than the last (any, fine, rare), and a better run only adds to what a worse one would have held.
+ * floor than the last (the tier's own, fine, rare), and a better run only adds to what a worse one would have held.
  * @param {Object} options
  * @param {number} options.stars    0 to 3
  * @param {number} options.ilvl     the level of what drops in the mission (game/tiers.js itemLevelAt)
@@ -136,13 +134,13 @@ export function createDropRoller({ missionLevel = 1, classId, tier = 1, itemLeve
  * @returns {import('../shared/contracts.js').Item[]}
  */
 export function rollMissionChest({ stars, ilvl, classId, seed, firstBoss = false, tier = 1 }) {
-  const { odds } = tierOf(tier);
+  const { odds, least } = tierOf(tier);
   const count = Math.min(CHEST_MAX_ITEMS, Math.max(0, Math.floor(Number(stars)) || 0));
   const chestSeed = Number.isFinite(seed) ? seed >>> 0 : 0;
   const rng = createRng(hash32('chest', chestSeed));
   const items = [];
   for (let star = 0; star < count; star++) {
-    items.push(generateItem({ ilvl, classId, rng, rarity: rollRarity(rng, star, odds), uid: `c${chestSeed.toString(36)}-${star + 1}` }));
+    items.push(generateItem({ ilvl, classId, rng, rarity: rollRarity(rng, Math.max(star, least), odds), uid: `c${chestSeed.toString(36)}-${star + 1}` }));
   }
   if (firstBoss) {
     const own = createRng(hash32('boss', chestSeed)); // so that it does not change what the stars would have brought

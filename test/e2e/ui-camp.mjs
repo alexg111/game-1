@@ -32,7 +32,7 @@ import { generateItem, sellValue } from '../../src/game/items.js';
 import { priceOf } from '../../src/game/merchant.js';
 import { respecCost, talentPoints, xpToNext } from '../../src/game/progression.js';
 import { applyMissionResult, exportSave, newSave, sanitizeSave } from '../../src/game/save.js';
-import { equippedUids, unequippedCount } from '../../src/game/stash.js';
+import { equippedUids, outclassed, unequippedCount } from '../../src/game/stash.js';
 import { computeHeroStats } from '../../src/game/stats.js';
 import { createRng } from '../../src/shared/rng.js';
 import { attributeLines, buyPlan, compareStats, levelProgress, resultsView, sellPlan, sheetSections, stashView, talentView, wearPlans } from '../../src/ui/model.js';
@@ -377,7 +377,7 @@ try {
       shots.push(['new-camp-merchant-too-dear', 'state=new&screen=camp&tab=merchant', size, ['.bb-ware:nth-child(6)']]);
       shots.push(['rich-results-failed', 'state=rich&screen=results&outcome=failed', size]);
       shots.push(['new-results-no-stars', 'state=new&screen=results&stars=0', size]);
-      shots.push(['rich-camp-confirm', 'state=rich&screen=camp&tab=loadout', size, ['[data-action="sell-commons"]']]);
+      shots.push(['rich-camp-confirm', 'state=rich&screen=camp&tab=loadout', size, ['[data-action="sell-weaker"]']]);
       shots.push(['rich-camp-start-over', 'state=rich&screen=camp&tab=save', size, ['[data-action="start-over"]']]);
       shots.push(['deep-camp-missions', 'state=deep&screen=camp&tab=missions', size]);
       shots.push(['works-camp-missions', 'state=works&screen=camp&tab=missions', size]);
@@ -755,29 +755,51 @@ try {
       await page.close();
     });
 
-    flow('loadout: sell every Common, after asking; Escape backs out', async () => {
+    flow('loadout: sell everything weaker, after asking; Escape backs out', async () => {
       const page = await open('state=rich&screen=camp&tab=loadout');
       const before = await hostOf(page);
       const worn = equippedUids(before.save);
-      const commons = before.save.stash.filter((item) => item.rarity === 0 && !worn.has(item.uid));
-      const worth = commons.reduce((sum, item) => sum + sellValue(item), 0);
-      assert.ok(commons.length > 2, 'the seeded stash has loose common items');
-      const label = await page.locator('[data-action="sell-commons"]').textContent();
-      assert.ok(label.includes(`${commons.length} items`) && label.includes(worth.toLocaleString('en-US')), `the button says how many and how much ("${label}")`);
-      await page.click('[data-action="sell-commons"]');
+      const weaker = outclassed(before.save);
+      const worth = weaker.reduce((sum, item) => sum + sellValue(item), 0);
+      const loose = before.save.stash.length - worn.size;
+      assert.ok(weaker.length > 2 && weaker.length < loose, `the seeded stash has things that are weaker, and things that are not (${weaker.length} of ${loose})`);
+      const label = await page.locator('[data-action="sell-weaker"]').textContent();
+      assert.ok(label.includes(`${weaker.length} items`) && label.includes(worth.toLocaleString('en-US')), `the button says how many and how much ("${label}")`);
+      await page.click('[data-action="sell-weaker"]');
       assert.equal(await page.locator('.bb-dialog').count(), 1);
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('.bb-dialog').count(), 0, 'Escape closes the confirmation');
       assert.deepEqual((await hostOf(page)).calls, [], 'and nothing was sold');
-      assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.action), 'sell-commons', 'focus returns to the button');
-      await page.click('[data-action="sell-commons"]');
+      assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.action), 'sell-weaker', 'focus returns to the button');
+      await page.click('[data-action="sell-weaker"]');
       await page.click('[data-action="confirm-yes"]');
       const after = await hostOf(page);
       assert.equal(after.calls.length, 1, 'one save for the whole sale');
       assert.equal(after.save.gold, before.save.gold + worth);
-      assert.equal(after.save.stash.length, before.save.stash.length - commons.length);
-      assert.ok(!after.save.stash.some((item) => item.rarity === 0 && !equippedUids(after.save).has(item.uid)), 'no loose common item is left');
+      const sold = new Set(weaker.map((item) => item.uid));
+      assert.deepEqual(after.save.stash, before.save.stash.filter((item) => !sold.has(item.uid)), 'those are gone and nothing else is');
       for (const uid of worn) assert.ok(after.save.stash.some((item) => item.uid === uid), 'what characters wear is untouched');
+      assert.equal(await page.locator('[data-action="sell-weaker"]').textContent(), 'Nothing weaker to sell');
+      assert.equal(await page.locator('[data-action="sell-weaker"]').getAttribute('aria-disabled'), 'true');
+      await page.close();
+    });
+
+    flow('loadout: what is marked to be kept cannot be sold, by itself or with the rest, until the mark is off', async () => {
+      const page = await open('state=rich&screen=camp&tab=loadout');
+      const before = await hostOf(page);
+      const [item] = outclassed(before.save);
+      const n = outclassed(before.save).length;
+      await page.click(`.bb-grid-wrap [data-uid="${item.uid}"]`);
+      await page.click('[data-action="keep"]');
+      assert.equal((await hostOf(page)).save.stash.find((entry) => entry.uid === item.uid).keep, true);
+      assert.equal(await page.locator(`.bb-grid-wrap [data-uid="${item.uid}"] .bb-is-kept`).count(), 1, 'the tile says so');
+      assert.equal(await page.locator('.bb-detail-card [data-action="sell"]').count(), 0);
+      assert.match(await page.locator('.bb-actions').textContent(), /not for sale/);
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.action), 'keep', 'the keyboard stays on the button');
+      assert.match(await page.locator('[data-action="sell-weaker"]').textContent(), new RegExp(`${n - 1} items`));
+      await page.click('[data-action="keep"]');
+      assert.deepEqual((await hostOf(page)).save, before.save);
+      assert.equal(await page.locator('.bb-detail-card [data-action="sell"]').count(), 1);
       await page.close();
     });
 
@@ -819,12 +841,18 @@ try {
       await page.close();
     });
 
-    flow('loadout: a full stash refuses a take-off, and says why', async () => {
+    flow('loadout: a full stash sells its weakest to take something in, and says so', async () => {
       const page = await open('state=full&screen=camp&tab=loadout');
+      const before = await hostOf(page);
       await page.click('[data-slot="heavy"]');
-      await press(page, '[data-action="unequip"]');
-      assert.deepEqual((await hostOf(page)).calls, []);
-      assert.match(await toastText(page), /stash is full/i);
+      await page.click('[data-action="unequip"]');
+      const after = await hostOf(page);
+      assert.equal(after.save.stash.length, before.save.stash.length - 1);
+      assert.ok(after.save.gold > before.save.gold);
+      assert.ok(after.save.stash.some((item) => item.uid === before.save.characters.fletcher.equipped.heavy), 'what came off is there');
+      const gone = before.save.stash.find((item) => !after.save.stash.some((entry) => entry.uid === item.uid));
+      const said = await toastText(page);
+      assert.ok(/stash was full/i.test(said) && said.includes(gone.name), said);
       await page.close();
     });
 
@@ -882,15 +910,17 @@ try {
       await page.close();
     });
 
-    flow('merchant: a full stash refuses a purchase, and says why', async () => {
+    flow('merchant: a full stash sells its weakest for a purchase, and says so', async () => {
       const page = await open('state=full&screen=camp&tab=merchant');
       const before = await hostOf(page);
       const ware = before.save.merchant.items.find((item) => priceOf(item) <= before.save.gold);
       assert.ok(ware, 'the seeded purse can afford something');
       await page.click(`.bb-ware[data-uid="${ware.uid}"]`);
-      await press(page, '[data-action="buy"]');
-      assert.deepEqual((await hostOf(page)).calls, []);
-      assert.match(await toastText(page), /stash is full/i);
+      await page.click('[data-action="buy"]');
+      const after = await hostOf(page);
+      assert.equal(after.save.stash.length, before.save.stash.length);
+      assert.equal(after.save.stash.at(-1).name, ware.name);
+      assert.match(await toastText(page), /stash was full/i);
       await page.close();
     });
 
@@ -1093,9 +1123,11 @@ try {
       await page.close();
       page = await open('state=full&screen=results&stars=2');
       assert.equal(await page.locator('[data-autosold]').getAttribute('data-autosold'), '11');
-      assert.equal(await page.locator('.bb-chest-card.bb-is-sold').count(), 2);
+      assert.match(await page.locator('[data-autosold]').textContent(), /the weakest 11 items were sold .* of them out of what was there already/);
+      assert.equal(await page.locator('.bb-chest-card').count(), 2);
+      assert.equal(await page.locator('.bb-chest-card.bb-is-sold').count(), 0, 'the chest is better than what was lying about');
       await page.click('[data-action="back-to-camp"]');
-      assert.equal(await page.locator('[data-tab][aria-selected="true"]').getAttribute('data-tab'), 'missions', 'nothing new to look at, so the camp opens on the missions');
+      assert.equal(await page.locator('[data-tab][aria-selected="true"]').getAttribute('data-tab'), 'loadout', 'there is something new to look at');
       await page.close();
     });
 
@@ -1145,7 +1177,7 @@ try {
       assert.equal(await page.locator('.bb-grid-wrap button.bb-tile[tabindex="0"]').count(), 1, 'one tile takes Tab');
       // Escape in a confirmation is the confirmation's alone: main.js listens for Escape on window to pause and resume
       await page.evaluate(() => { window.__escapes = 0; window.addEventListener('keydown', (event) => { if (event.key === 'Escape') window.__escapes += 1; }); });
-      await page.click('[data-action="sell-commons"]');
+      await page.click('[data-action="sell-weaker"]');
       await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
@@ -1172,7 +1204,7 @@ try {
       await page.focus('[data-filter="helm"]');
       await page.keyboard.press('Enter');
       assert.equal(await page.evaluate(() => document.activeElement.dataset.filter), 'helm', 'pressing a filter keeps the keyboard on it');
-      await page.focus('[data-action="sell-commons"]');
+      await page.focus('[data-action="sell-weaker"]');
       await page.keyboard.press('Space');
       assert.equal(await page.locator('.bb-dialog').count(), 1, 'Space presses the focused button');
       await page.keyboard.press('Escape');
@@ -1227,7 +1259,7 @@ try {
         await page.evaluate(`window.__ui.${show}`);
         await settle(page);
         if (show.includes('loadout')) {
-          await page.click('[data-action="sell-commons"]'); // leave a dialog open, with its own key listener
+          await page.click('[data-action="sell-weaker"]'); // leave a dialog open, with its own key listener
           assert.equal(await page.locator('.bb-dialog').count(), 1);
         }
         await page.evaluate(() => { window.__ui.toast('Saving failed. The browser said no.'); window.__ui.hide(); });

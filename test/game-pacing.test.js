@@ -63,7 +63,7 @@ test('pacing: the first mission pays what the two numbers say, and is worth roug
   assert.ok(hot.levels > typical.levels && hot.levels <= 3, `Fervor held high: ${hot.levels.toFixed(2)} levels`);
 });
 
-test('pacing: a mission of about 245 kills leaves about 12 pieces of gear and about 13 heavy charges', () => {
+test('pacing: a mission of about 245 kills leaves about 7 pieces of gear and about 13 heavy charges', () => {
   // The first mission as the simulation runs it: about 245 deaths, 3 of them elites, five graves and one
   // champion. Averaged over many runs, since one run is a matter of luck.
   const kills = { rusher: 153, shooter: 36, flyer: 24, burster: 16, brute: 7 };
@@ -93,7 +93,7 @@ test('pacing: a mission of about 245 kills leaves about 12 pieces of gear and ab
     deaths += n;
   }
   assert.equal(deaths / runs, 245);
-  assert.ok(gear / runs >= 10.5 && gear / runs <= 14, `${(gear / runs).toFixed(1)} pieces of gear a mission`);
+  assert.ok(gear / runs >= 6.5 && gear / runs <= 8.5, `${(gear / runs).toFixed(1)} pieces of gear a mission`);
   assert.ok(charges / runs >= 11 && charges / runs <= 16, `${(charges / runs).toFixed(1)} heavy charges a mission`);
   assert.ok(rareOrBetter / runs >= 1.5 && rareOrBetter / runs <= 5, `${(rareOrBetter / runs).toFixed(1)} of them rare or better`);
 });
@@ -139,8 +139,8 @@ test('pacing: prices are sized against a mission\'s gold', () => {
   // A new save can afford one fine item, and what a mission's loot sells for is a supplement, not an income.
   assert.ok(newSave().gold >= priceOf(item(1)) && newSave().gold < priceOf(item(2)));
   assert.equal(newSave().gold, STARTING_GOLD);
-  const haul = 5.5 * sellValue(item(0)) + 2.8 * sellValue(item(1)) + 1.2 * sellValue(item(2)) + 0.5 * sellValue(item(3));
-  assert.ok(haul / FIRST_MISSION_GOLD > 0.1 && haul / FIRST_MISSION_GOLD < 0.3, `ten sold drops are worth ${(haul / FIRST_MISSION_GOLD * 100).toFixed(0)}% of a mission`);
+  const haul = 4.6 * sellValue(item(1)) + 2.2 * sellValue(item(2)) + 0.5 * sellValue(item(3));
+  assert.ok(haul / FIRST_MISSION_GOLD > 0.1 && haul / FIRST_MISSION_GOLD < 0.3, `what drops is worth ${(haul / FIRST_MISSION_GOLD * 100).toFixed(0)}% of a mission`);
   // A talent reset costs the same share of a mission's gold per point at every level: under 3% a point,
   // so a little at level 2 and most of a mission for all 29 points at the cap.
   assert.equal(respecCost({ ...newCharacter('fletcher'), level: 2, talents: { squint: 1 } }), Math.round(RESPEC_GOLD_PER_POINT * rewardScale(2)));

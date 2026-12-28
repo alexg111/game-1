@@ -6,7 +6,7 @@ import { ITEM_SLOTS } from '../data/items.js';
 import { generateItem, rollRarity, sellValue } from './items.js';
 import { clampLevel } from './modifiers.js';
 import { PRICE_MULT } from './pacing.js';
-import { stashRoom, stashUid } from './stash.js';
+import { makeRoom, stashUid } from './stash.js';
 
 /** Items on the merchant's shelf after a restock: one of each kind of item but one. Six. */
 export const MERCHANT_SIZE = ITEM_SLOTS.length - 1;
@@ -62,10 +62,10 @@ export function restock(save) {
 }
 
 /**
- * Buy an item off the shelf. It joins the stash under a new id.
+ * Buy an item off the shelf. It joins the stash under a new id, and a full stash sells its weakest for it (`autoSold`).
  * @param {import('../shared/contracts.js').Save} save
  * @param {string} uid  the merchant item's id ('m1' to 'm6')
- * @returns {{ok:boolean, save:import('../shared/contracts.js').Save, error:null|'no-item'|'no-gold'|'stash-full', item?:Object, price?:number}}
+ * @returns {{ok:boolean, save:import('../shared/contracts.js').Save, error:null|'no-item'|'no-gold'|'stash-full', item?:Object, price?:number, autoSold?:{item:Object, gold:number}[]}}
  *   on refusal `save` is the save passed in
  */
 export function buy(save, uid) {
@@ -73,19 +73,14 @@ export function buy(save, uid) {
   if (!wanted) return { ok: false, save, error: 'no-item' };
   const price = priceOf(wanted);
   if (save.gold < price) return { ok: false, save, error: 'no-gold' };
-  if (stashRoom(save) < 1) return { ok: false, save, error: 'stash-full' };
   const item = { ...wanted, uid: stashUid(save.nextUid) };
-  return {
-    ok: true,
-    save: {
-      ...save,
-      gold: save.gold - price,
-      stash: [...save.stash, item],
-      merchant: { ...save.merchant, items: save.merchant.items.filter((entry) => entry.uid !== uid) },
-      nextUid: save.nextUid + 1,
-    },
-    error: null,
-    item,
-    price,
-  };
+  const room = makeRoom(save, {
+    ...save,
+    gold: save.gold - price,
+    stash: [...save.stash, item],
+    merchant: { ...save.merchant, items: save.merchant.items.filter((entry) => entry.uid !== uid) },
+    nextUid: save.nextUid + 1,
+  }, item.uid);
+  if (!room) return { ok: false, save, error: 'stash-full' };
+  return { ok: true, save: room.save, error: null, item, price, autoSold: room.autoSold };
 }

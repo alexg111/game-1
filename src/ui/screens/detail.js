@@ -45,7 +45,7 @@ function planBlock(plan, item, { shop, wearer }) {
  * @param {import('../../shared/contracts.js').Item} item
  * @param {Object} options
  * @param {boolean} [options.shop]  the item is on the merchant's shelf
- * @param {{equip?:function, unequip?:function, sell?:function, buy?:function}} options.on  equip and unequip are called with (plan, button), sell and buy with (button)
+ * @param {{equip?:function, unequip?:function, sell?:function, keep?:function, buy?:function}} options.on  equip and unequip are called with (plan, button), sell, keep and buy with (button)
  * @returns {{body:Node[], actions:Node[]}}
  */
 export function itemDetail(save, item, { shop = false, on = {} } = {}) {
@@ -96,6 +96,11 @@ export function itemDetail(save, item, { shop = false, on = {} } = {}) {
   if (!mine) {
     if (selling.ok) actions.push(button(`Sell for ${whole(selling.gold)} gold`, { action: 'sell', onClick: (event) => on.sell(event.currentTarget) }));
     else actions.push(h('p', { class: 'bb-note', text: refusal(selling.error, { wearer: wearer ? wearer.classId : null }) }));
+  }
+  if (!wearer) {
+    actions.push(button(item.keep ? 'Stop keeping it' : 'Keep', {
+      action: 'keep', ariaLabel: item.keep ? null : 'Keep: never sell this', onClick: (event) => on.keep(event.currentTarget),
+    }));
   }
   return { body, actions };
 }

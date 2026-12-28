@@ -15,10 +15,10 @@ import { FIRST_MISSION_GOLD, FIRST_MISSION_XP, STARTING_GOLD } from '../src/game
 import { respecCost, talentPoints, xpToNext } from '../src/game/progression.js';
 import { rollMissionChest } from '../src/game/drops.js';
 import { rollStock } from '../src/game/merchant.js';
-import { STASH_CAP, unequippedCount } from '../src/game/stash.js';
+import { STASH_CAP, outclassed, unequippedCount } from '../src/game/stash.js';
 import {
   BACKUP_KEY, MIGRATIONS, SAVE_KEY, SAVE_VERSION, applyMissionResult, buy, equip, exportSave, importSave, loadSave,
-  migrateSave, newSave, rankUpTalent, respecTalents, sanitizeSave, sell, setSound, soundOf, storeSave, switchClass, unequip,
+  migrateSave, newSave, rankUpTalent, respecTalents, sanitizeSave, sell, setKeep, setSound, soundOf, storeSave, switchClass, unequip,
 } from '../src/game/save.js';
 
 // ------------------------------------------------------------------------------------------------ helpers
@@ -52,6 +52,15 @@ function withItems(save, specs) {
   return { save: { ...save, stash: [...save.stash, ...items], nextUid: next }, items };
 }
 
+/** `save` with its stash filled to the cap with common items of level 1, but for `room` places. */
+function filled(save, room = 0) {
+  const rng = createRng(31);
+  const junk = [];
+  for (let i = unequippedCount(save); i < STASH_CAP - room; i++) junk.push(generateItem({ ilvl: 1, classId: 'fletcher', rng, rarity: 0, uid: `i${2000 + i}` }));
+  return { save: { ...save, stash: [...save.stash, ...junk], nextUid: 3000 }, junk };
+}
+const keepAll = (save) => ({ ...save, stash: save.stash.map((item) => ({ ...item, keep: true })) });
+
 /** A MissionResult as the hero side reports it. */
 function missionResult(over = {}) {
   return {
@@ -70,7 +79,8 @@ function assertValidSave(save, where = 'save') {
   const checkItem = (item, what) => {
     const base = BASE_BY_ID[item.base];
     assert.ok(base, `${where}: ${what} has a known base`);
-    assert.deepEqual(Object.keys(item).sort(), ['affixes', 'base', 'classId', 'ilvl', 'legendary', 'name', 'rarity', 'slot', 'uid']);
+    assert.deepEqual(Object.keys(item).filter((key) => key !== 'keep').sort(), ['affixes', 'base', 'classId', 'ilvl', 'legendary', 'name', 'rarity', 'slot', 'uid']);
+    assert.ok(item.keep === undefined || item.keep === true, `${where}: ${what} is marked to be kept, or there is no mark at all`);
     assert.equal(item.slot, base.slot);
     assert.equal(item.classId, base.classId);
     assert.ok(Number.isInteger(item.rarity) && item.rarity >= 0 && item.rarity <= 4);
@@ -282,23 +292,25 @@ test('save: an item worn by one character moves when another puts it on', () => 
   assertValidSave(onReaver.save);
 });
 
-test('save: taking an item from another character is refused when what it replaces has nowhere to go', () => {
+test('save: taking an item from another character sells the weakest thing in a full stash, and never what comes off', () => {
   const { save, items: [mine, theirs] } = withItems(newSave(), [{ base: 'kettlehelm' }, { base: 'poachershood' }]);
-  const dressed = equip(equip(save, mine.uid).save, theirs.uid, { classId: 'reaver' }).save;
-  const rng = createRng(6);
-  const junk = [];
-  for (let i = 0; i < STASH_CAP; i++) junk.push(generateItem({ ilvl: 1, classId: 'fletcher', rng, uid: `i${600 + i}` }));
-  const full = deepFreeze({ ...dressed, stash: [...dressed.stash, ...junk], nextUid: 900 });
+  const { save: stuffed, junk } = filled(equip(equip(save, mine.uid).save, theirs.uid, { classId: 'reaver' }).save);
+  const full = deepFreeze(stuffed);
   assert.equal(unequippedCount(full), STASH_CAP);
-  const refused = equip(full, theirs.uid);
-  assert.deepEqual([refused.ok, refused.error], [false, 'stash-full'], 'the Fletcher\'s own helm would be the 81st loose item');
-  assert.equal(refused.save, full);
-  const roomy = deepFreeze({ ...full, stash: full.stash.slice(0, -1) });
-  const moved = equip(roomy, theirs.uid);
+  const moved = equip(full, theirs.uid);
   assert.equal(moved.ok, true);
   assert.equal(unequippedCount(moved.save), STASH_CAP);
+  assert.equal(moved.autoSold.length, 1);
+  assert.ok(junk.includes(moved.autoSold[0].item));
+  assert.equal(moved.save.gold, full.gold + moved.autoSold[0].gold);
+  assert.ok(moved.save.stash.some((item) => item.uid === mine.uid), 'the Fletcher\'s own helm is in the stash');
+  assertValidSave(moved.save);
+  const refused = equip(deepFreeze(keepAll(full)), theirs.uid);
+  assert.deepEqual([refused.ok, refused.error], [false, 'stash-full'], 'with everything marked to be kept there is nothing to sell');
+  assert.deepEqual(equip({ ...full, stash: full.stash.slice(0, -1) }, theirs.uid).autoSold, [], 'one free place is enough');
   // Swapping with something loose never needs room: one goes on, one comes off.
-  assert.equal(equip(full, junk.find((item) => item.slot !== 'primary' && item.ilvl <= 3).uid).ok, true);
+  const swapped = equip(full, junk.find((item) => item.slot !== 'primary').uid);
+  assert.deepEqual([swapped.ok, swapped.autoSold], [true, []]);
 });
 
 test('save: the starter heavy can be swapped or put away like any other gear', () => {
@@ -332,13 +344,16 @@ test('save: unequipping empties a slot, but never the weapon hand', () => {
   assert.equal(unequip(worn, 'helm', { classId: 'nobody' }).error, 'no-class');
   assert.equal(unequip(worn, 'primary').save, worn);
 
-  // With 80 loose items already, there is nowhere to put it.
-  const rng = createRng(1);
-  const junk = [];
-  for (let i = 0; i < STASH_CAP; i++) junk.push(generateItem({ ilvl: 1, classId: 'fletcher', rng, uid: `i${200 + i}` }));
-  const full = deepFreeze({ ...worn, stash: [...worn.stash, ...junk], nextUid: 400 });
+  assert.deepEqual(off.autoSold, []);
+
+  // With 80 loose items already, the weakest of them makes room.
+  const full = deepFreeze(filled(worn).save);
   assert.equal(unequippedCount(full), STASH_CAP);
-  assert.equal(unequip(full, 'helm').error, 'stash-full');
+  const squeezed = unequip(full, 'helm');
+  assert.deepEqual([squeezed.ok, squeezed.autoSold.length, unequippedCount(squeezed.save)], [true, 1, STASH_CAP]);
+  assert.ok(squeezed.save.stash.some((item) => item.uid === helm.uid), 'what came off is not what goes, however weak it is');
+  assert.equal(squeezed.save.gold, full.gold + squeezed.autoSold[0].gold);
+  assert.equal(unequip(keepAll(full), 'helm').error, 'stash-full');
 });
 
 // ----------------------------------------------------------------------------------------- selling, talents
@@ -519,45 +534,92 @@ test('save: XP at the cap and junk in a result are harmless', () => {
   }
 });
 
-test('save: the stash holds 80 loose items; overflow is sold and reported', () => {
+test('save: a full stash sells its weakest, whether it was there before or has just arrived', () => {
   assert.equal(STASH_CAP, 80);
-  const rng = createRng(77);
-  const junk = [];
-  for (let i = 0; i < 78; i++) junk.push(generateItem({ ilvl: 1, classId: 'fletcher', rng, rarity: 0, uid: `i${300 + i}` }));
-  const nearlyFull = deepFreeze({ ...newSave(), stash: [...newSave().stash, ...junk], nextUid: 500 });
+  const { save: start, junk } = filled(newSave(), 2);
+  const nearlyFull = deepFreeze(start);
   assert.equal(unequippedCount(nearlyFull), 78);
+  const rng = createRng(77);
+  const make = (ilvl, rarity) => generateItem({ ilvl, classId: 'fletcher', rng, rarity });
 
-  const found = [
-    generateItem({ ilvl: 2, classId: 'fletcher', rng, rarity: 0 }),
-    generateItem({ ilvl: 2, classId: 'fletcher', rng, rarity: 3 }),
-    generateItem({ ilvl: 2, classId: 'fletcher', rng, rarity: 1 }),
-    generateItem({ ilvl: 2, classId: 'fletcher', rng, rarity: 0 }),
-  ];
-  const chest = [generateItem({ ilvl: 2, classId: 'fletcher', rng, rarity: 2 })];
+  const found = [make(2, 0), make(2, 4), make(2, 1), make(1, 0)];
+  const chest = [make(2, 2)];
   const done = applyMissionResult(nearlyFull, missionResult({ gold: 100, xp: 0, items: found }), chest);
   assertValidSave(done.save, 'after overflow');
   assert.equal(unequippedCount(done.save), STASH_CAP, 'exactly full');
-  assert.equal(done.added.length, 2);
-  assert.deepEqual(done.added.map((item) => item.rarity).sort(), [2, 3], 'the two best are kept');
+  assert.deepEqual(done.added.map((item) => item.rarity), [0, 4, 1, 2], 'all that is better than what was there is taken in');
   assert.equal(done.autoSold.length, 3);
-  assert.deepEqual(done.autoSold.map((entry) => entry.item.rarity).sort(), [0, 0, 1]);
-  for (const entry of done.autoSold) assert.equal(entry.gold, sellValue(entry.item));
+  for (const { item, gold } of done.autoSold) {
+    assert.deepEqual([item.rarity, item.ilvl], [0, 1]);
+    assert.equal(gold, sellValue(item));
+  }
+  assert.equal(done.autoSold.filter(({ item }) => item === junk.find((old) => old === item)).length, 2, 'two that were there before');
+  assert.equal(done.autoSold.filter(({ item }) => item.uid === found[3].uid).length, 1, 'and one that is no better than they are, under the id it came with');
   const proceeds = done.autoSold.reduce((total, entry) => total + entry.gold, 0);
-  assert.ok(proceeds > 0);
   assert.equal(done.save.gold, nearlyFull.gold + 100 + proceeds, 'the gold from the overflow is paid');
-  for (const kept of junk) assert.ok(done.save.stash.some((item) => item.uid === kept.uid), 'nothing already owned is sold');
 
-  // Worn items do not count against the 80.
+  // Worn items do not count against the 80, and are never sold.
   assert.equal(done.save.stash.length, STASH_CAP + newSave().stash.length);
-  // Among equals, the more powerful item is kept.
-  const twins = [generateItem({ ilvl: 1, classId: 'fletcher', rng, rarity: 0 }), generateItem({ ilvl: 9, classId: 'fletcher', rng, rarity: 0 })];
-  const full = applyMissionResult({ ...nearlyFull, stash: [...nearlyFull.stash, { ...junk[0], uid: 'x0' }, { ...junk[1], uid: 'x1' }] }, missionResult({ items: twins }), []);
-  assert.equal(full.added.length, 0, 'no room at all: everything found is sold');
-  assert.equal(full.autoSold.length, 2);
-  assertValidSave(full.save, 'a full stash');
-  const one = applyMissionResult({ ...nearlyFull, stash: [...nearlyFull.stash, { ...junk[0], uid: 'x1' }] }, missionResult({ items: twins }), []);
-  assert.deepEqual([one.added.length, one.added[0].ilvl, one.autoSold[0].item.ilvl], [1, 9, 1]);
-  assert.ok(itemPower(one.added[0]) > itemPower(one.autoSold[0].item));
+  for (const worn of newSave().stash) assert.ok(done.save.stash.some((item) => item.uid === worn.uid));
+  // Rarity comes first, then power.
+  const mixed = applyMissionResult(filled(newSave()).save, missionResult({ items: [make(1, 1), make(30, 0)] }), []);
+  assert.deepEqual([mixed.added.length, mixed.autoSold.length], [2, 2]);
+});
+
+test('save: what is marked to be kept is not sold, by hand or to make room', () => {
+  const { save, items: [helm] } = withItems(newSave(), [{ base: 'kettlehelm' }]);
+  assert.deepEqual([setKeep(save, 'i999', true).ok, setKeep(save, 'i999', true).error], [false, 'no-item']);
+  const marked = setKeep(deepFreeze(save), helm.uid, true);
+  assert.equal(marked.ok, true);
+  assert.equal(marked.save.stash.find((item) => item.uid === helm.uid).keep, true);
+  assertValidSave(marked.save);
+  assert.deepEqual([sell(marked.save, helm.uid).ok, sell(marked.save, helm.uid).error], [false, 'kept']);
+  assert.deepEqual(setKeep(deepFreeze(marked.save), helm.uid, false).save, save, 'without the mark it is as it was');
+
+  // It is still there next time, here and on another device.
+  assert.deepEqual(sanitizeSave(marked.save), marked.save);
+  assert.deepEqual(importSave(exportSave(marked.save)).save, marked.save);
+  assert.equal(sanitizeSave({ ...save, stash: save.stash.map((item) => ({ ...item, keep: 'yes' })) }).stash.some((item) => 'keep' in item), false, 'any other mark is none');
+
+  // The helm is as weak as anything there, and stays while 79 others go.
+  const rng = createRng(5);
+  const loot = Array.from({ length: 200 }, () => generateItem({ ilvl: 9, classId: 'fletcher', rng, rarity: 2 }));
+  const after = applyMissionResult(filled(marked.save).save, missionResult({ items: loot }), []).save;
+  assert.equal(unequippedCount(after), STASH_CAP);
+  assert.ok(after.stash.some((item) => item.uid === helm.uid));
+  // With everything kept, whatever arrives is what goes.
+  const hoard = keepAll(filled(newSave()).save);
+  const turned = applyMissionResult(hoard, missionResult({ items: loot.slice(0, 3) }), []);
+  assert.deepEqual([turned.added.length, turned.autoSold.length, unequippedCount(turned.save)], [0, 3, STASH_CAP]);
+});
+
+test('save: what is outclassed is weaker than what is worn in its place', () => {
+  const uids = (save) => outclassed(save).map((item) => item.uid);
+  const dressed = (specs, worn) => {
+    const { save, items } = withItems(newSave(), specs);
+    return { items, save: worn.reduce((next, [at, options]) => equip(next, items[at].uid, options).save, save) };
+  };
+  // helms: 0 is on; 1 is weaker, 2 as strong, 3 stronger
+  const helms = dressed([{ slot: 'helm', ilvl: 3 }, { slot: 'helm', ilvl: 2 }, { slot: 'helm', ilvl: 3 }, { slot: 'helm', ilvl: 4 }, { slot: 'boots' }], [[0]]);
+  assert.deepEqual(uids(helms.save), [helms.items[1].uid], 'and nothing for a slot that is empty');
+  assert.deepEqual(uids(setKeep(helms.save, helms.items[1].uid, true).save), [], 'nor anything that is marked to be kept');
+  assert.deepEqual(uids(switchClass(helms.save, 'reaver').save), [], 'it goes by the hero being played: the Reaver has no helm');
+
+  // trinkets: weaker than both of them
+  const rings = [{ slot: 'trinket', ilvl: 3 }, { slot: 'trinket', ilvl: 1 }, { slot: 'trinket', ilvl: 2 }];
+  assert.deepEqual(uids(dressed(rings, [[0, { slot: 'trinket1' }]]).save), [], 'one slot is empty');
+  const both = dressed([...rings, { slot: 'trinket', ilvl: 1 }], [[0, { slot: 'trinket1' }], [2, { slot: 'trinket2' }]]);
+  assert.deepEqual(uids(both.save), [both.items[1].uid, both.items[3].uid]);
+
+  // a weapon of another class goes by whoever could use it
+  const axes = dressed([{ base: 'greataxe', ilvl: 3 }, { base: 'greataxe', ilvl: 2 }], []);
+  assert.deepEqual(uids(axes.save), [], 'the Reaver has nothing as good');
+  assert.deepEqual(uids(equip(axes.save, axes.items[0].uid, { classId: 'reaver' }).save).sort(), [axes.save.characters.reaver.equipped.primary, axes.items[1].uid].sort());
+
+  // never a legendary, whatever its level
+  const { save, items } = withItems(newSave(), [{ base: 'shortbow', ilvl: 3, rarity: 3 }, { base: 'shortbow', ilvl: 1, rarity: 4 }, { base: 'shortbow', ilvl: 1, rarity: 2 }]);
+  const armed = equip(save, items[0].uid).save;
+  assert.ok(uids(armed).includes(items[2].uid) && !uids(armed).includes(items[1].uid));
 });
 
 test('save: whatever the camp does, in any order, the save stays sound', () => {
@@ -601,7 +663,9 @@ test('save: whatever the camp does, in any order, the save stays sound', () => {
       done('buy', buy(save, `m${rng.int(1, 7)}`));
     } else if (roll < 0.93) {
       done('rank', rankUpTalent(save, rng.pick(Object.keys(TALENT_BY_ID)), rng.chance(0.1) ? { classId: rng.pick(CLASS_LIST) } : undefined));
-    } else if (roll < 0.96) {
+    } else if (roll < 0.95) {
+      done('keep', setKeep(save, rng.chance(0.7) ? rng.pick(save.stash).uid : 'i0', rng.chance(0.5)));
+    } else if (roll < 0.97) {
       done('respec', respecTalents(save));
     } else {
       done('switch', switchClass(save, rng.pick(CLASS_LIST)));
@@ -614,7 +678,7 @@ test('save: whatever the camp does, in any order, the save stays sound', () => {
     }
     assert.ok(unequippedCount(save) <= STASH_CAP, `step ${step}: never more than 80 loose items`);
   }
-  for (const name of ['mission', 'equip', 'unequip', 'sell', 'buy', 'rank', 'respec', 'switch']) {
+  for (const name of ['mission', 'equip', 'unequip', 'sell', 'buy', 'rank', 'keep', 'respec', 'switch']) {
     assert.ok(counts[name] && counts[name].ok > 0, `${name} happened`);
     if (!['mission', 'switch'].includes(name)) assert.ok(counts[name].refused > 0, `${name} was also refused at times`);
   }

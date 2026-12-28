@@ -168,7 +168,7 @@ A mission may have a **roof** (`MissionDef.roof`): so many px above the ground, 
 ### Tiers
 
 Every mission can be played at three tiers. Tier 1 is the mission as its file has it. What the others change is a table, `src/data/tiers.js`:
-how far above the hero the enemies are (which is also how much harder they hit), how often elites come and with how many modifiers, and the odds of each rarity.
+how far above the hero the enemies are (which is also how much harder they hit), how often elites come and with how many modifiers, the odds of each rarity, and the least rarity that is found there at all.
 
 - `src/game/tiers.js` makes the mission of a tier: `atTier(mission, tier, heroLevel)` is a copy with another `level`, other `stars` and a `tier`; for the first
   tier it is the mission itself. Everything that scales reads `mission.level` as before, and only what the level does not say asks `tierOf(mission.tier)`.

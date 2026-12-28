@@ -191,7 +191,7 @@ export const TUNING = Object.freeze({
   }),
 
   elite: Object.freeze({
-    chance: 1 / 80, // of spawns from `fromZone` on: about five a mission, each one a guaranteed piece of gear
+    chance: 1 / 80, // of spawns from `fromZone` on: about five a mission, each one a piece of gear, or a chance of a rare one at a harder tier
     fromZone: 1, // zone index (0-based) from which elites appear
     healthMult: 5,
     hasteMult: 1.5,

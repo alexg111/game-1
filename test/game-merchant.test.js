@@ -120,15 +120,22 @@ test('merchant: buying is refused without the gold, the item or the room', () =>
   assert.equal(first.ok, true);
   assert.equal(buy(first.save, wanted.uid).error, 'no-item', 'it can only be bought once');
 
-  // A full stash: 80 unequipped items.
+  // A full stash: 80 unequipped items. The weakest of them makes room, and never what has just been paid for.
   const rng = createRng(9);
   const junk = [];
-  for (let i = 0; i < STASH_CAP; i++) junk.push(generateItem({ ilvl: 1, classId: 'fletcher', rng, uid: `i${100 + i}` }));
+  for (let i = 0; i < STASH_CAP; i++) junk.push(generateItem({ ilvl: 9, classId: 'fletcher', rng, rarity: i === 40 ? 2 : 3, uid: `i${100 + i}` }));
   const full = rich({ ...newSave(), stash: [...newSave().stash, ...junk], nextUid: 500 });
   assert.equal(unequippedCount(full), STASH_CAP);
-  assert.deepEqual([buy(full, wanted.uid).ok, buy(full, wanted.uid).error], [false, 'stash-full']);
+  const weak = full.merchant.items.find((item) => item.rarity === 1);
+  const squeezed = buy(full, weak.uid);
+  assert.deepEqual([squeezed.ok, squeezed.autoSold.length, squeezed.autoSold[0].item.uid], [true, 1, 'i140']);
+  assert.equal(squeezed.save.gold, full.gold - priceOf(weak) + sellValue(junk[40]));
+  assert.equal(unequippedCount(squeezed.save), STASH_CAP);
+  assert.ok(squeezed.save.stash.some((item) => item.uid === squeezed.item.uid));
+  const hoard = { ...full, stash: full.stash.map((item) => ({ ...item, keep: true })) };
+  assert.deepEqual([buy(hoard, weak.uid).ok, buy(hoard, weak.uid).error], [false, 'stash-full'], 'unless every one of them is to be kept');
   const roomy = rich({ ...full, stash: full.stash.slice(0, -1) });
-  assert.equal(buy(roomy, wanted.uid).ok, true, 'one free place is enough');
+  assert.deepEqual(buy(roomy, wanted.uid).autoSold, [], 'one free place is enough');
 });
 
 test('merchant: an exact purse buys, and selling it back loses most of it', () => {

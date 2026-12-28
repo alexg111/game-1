@@ -6,7 +6,7 @@ import { whole } from '../format.js';
 import { icon } from '../icons.js';
 import { buyPlan, wearPlans } from '../model.js';
 import { itemMeta, itemTile } from '../widgets.js';
-import { className, refusal } from '../words.js';
+import { className, madeRoom, refusal } from '../words.js';
 import { itemDetail } from './detail.js';
 
 export function merchantTab(camp) {
@@ -103,7 +103,7 @@ export function merchantTab(camp) {
     const left = wares().filter((ware) => ware.uid !== item.uid);
     view.pick = null;
     camp.commit(result.save, {
-      say: `Bought ${item.name} for ${whole(result.price)} gold. It is in the stash.`,
+      say: `Bought ${item.name} for ${whole(result.price)} gold. It is in the stash.${madeRoom(result.autoSold)}`,
       focus: left.length > 0 ? `.bb-ware[data-uid="${CSS.escape(left[0].uid)}"]` : '[data-tab="merchant"]',
     });
   }

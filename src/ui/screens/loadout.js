@@ -8,17 +8,17 @@ import { SLOT } from '../../shared/contracts.js';
 import { CLASSES } from '../../data/classes.js';
 import { ITEM_SLOTS, SLOT_NAMES } from '../../data/items.js';
 import { RARITY_NAMES } from '../../game/items.js';
-import { activeCharacter, equip, sell, unequip } from '../../game/save.js';
+import { activeCharacter, equip, sell, setKeep, unequip } from '../../game/save.js';
 import { findItem } from '../../game/stash.js';
 import { computeHeroStats } from '../../game/stats.js';
 import { padMode } from '../../pad/pad.js';
 import { h, fill, focusFirst } from '../dom.js';
-import { count, whole } from '../format.js';
+import { count, sentenceList, whole } from '../format.js';
 import { icon, kindIcon } from '../icons.js';
-import { SORTS, looseOfRarity, sellMany, stashView, wearPlans, wearable } from '../model.js';
+import { SORTS, looseWeaker, sellMany, stashView, wearPlans, wearable } from '../model.js';
 import { portrait } from '../portrait.js';
 import { button, itemTile } from '../widgets.js';
-import { className, refusal } from '../words.js';
+import { className, madeRoom, refusal } from '../words.js';
 import { itemDetail, planRefusal } from './detail.js';
 import { characterSheet } from './sheet.js';
 
@@ -219,41 +219,42 @@ export function loadoutTab(camp) {
 
   function drawFoot() {
     const save = camp.save();
-    const common = looseOfRarity(save, 0);
-    const name = RARITY_NAMES[0];
-    const n = common.items.length;
+    const weaker = looseWeaker(save);
+    const n = weaker.items.length;
     fill(foot,
-      button(n > 0 ? `Sell every ${name}: ${count(n, 'item')}, ${whole(common.gold)} gold` : `No ${name} items to sell`, {
-        action: 'sell-commons', size: 'small', off: n === 0, onClick: (event) => sellCommons(event.currentTarget),
+      button(n > 0 ? `Sell everything weaker: ${count(n, 'item')}, ${whole(weaker.gold)} gold` : 'Nothing weaker to sell', {
+        action: 'sell-weaker', size: 'small', off: n === 0, onClick: (event) => sellWeaker(event.currentTarget),
       }),
       h('p', { class: 'bb-note', text: 'Double-click equips.' }));
   }
 
-  async function sellCommons(node) {
-    const name = RARITY_NAMES[0];
-    const before = looseOfRarity(camp.save(), 0);
+  async function sellWeaker(node) {
+    const save = camp.save();
+    const before = looseWeaker(save);
+    const nothing = () => camp.refuse(`Nothing in the stash is weaker than what the ${className(save.activeClass)} has on.`, node);
     if (before.items.length === 0) {
-      camp.refuse(`There is nothing ${name} loose in the stash.`, node);
+      nothing();
       return;
     }
+    const rarities = RARITY_NAMES.map((name, rarity) => ({ name: name.toLowerCase(), n: before.items.filter((item) => item.rarity === rarity).length })).filter((tier) => tier.n > 0);
     const yes = await ctx.confirm({
-      title: `Sell every ${name} item?`,
+      title: 'Sell everything weaker?',
       lines: [
-        `${count(before.items.length, 'loose item')} in the stash, ${whole(before.gold)} gold for the lot.`,
-        'Anything a character is wearing stays where it is. There is no buying them back.',
+        `${count(before.items.length, 'loose item')} weaker than what the ${className(save.activeClass)} has on: ${sentenceList(rarities.map((tier) => `${tier.n} ${tier.name}`))}. ${whole(before.gold)} gold for the lot.`,
+        'A weapon for another class is held against that class\'s own. Legendaries stay, and so does anything marked to be kept. There is no buying them back.',
       ],
       yes: `Sell for ${whole(before.gold)} gold`,
       no: 'Keep them',
     });
     if (!yes) return;
-    const now = looseOfRarity(camp.save(), 0);
+    const now = looseWeaker(camp.save());
     const result = sellMany(camp.save(), now.items.map((item) => item.uid));
     if (!result.ok) {
-      camp.refuse(`There is nothing ${name} loose in the stash.`, node);
+      nothing();
       return;
     }
     if (view.pick && now.items.some((item) => item.uid === view.pick)) view.pick = null;
-    camp.commit(result.save, { say: `Sold ${count(result.sold, 'item')} for ${whole(result.gold)} gold.`, focus: '[data-action="sell-commons"]' });
+    camp.commit(result.save, { say: `Sold ${count(result.sold, 'item')} for ${whole(result.gold)} gold.`, focus: '[data-action="sell-weaker"]' });
   }
 
   // ---- the right-hand panel
@@ -294,6 +295,7 @@ export function loadoutTab(camp) {
         equip: (plan, node) => doEquip(item, plan, node),
         unequip: (plan, node) => doUnequip(item, plan, node),
         sell: (node) => doSell(item, node),
+        keep: (node) => doKeep(item, node),
       },
     });
     fill(detailBody, detail.body);
@@ -341,7 +343,7 @@ export function loadoutTab(camp) {
     view.side = 'hero';
     popSlot = mine ? result.slot : '';
     camp.commit(result.save, {
-      say: mine ? `Equipped: ${item.name}.` : `${item.name} is with the ${className(plan.classId)} now.`,
+      say: `${mine ? `Equipped: ${item.name}.` : `${item.name} is with the ${className(plan.classId)} now.`}${madeRoom(result.autoSold)}`,
       focus: mine ? `[data-slot="${result.slot}"]` : '.bb-grid-wrap button.bb-tile[tabindex="0"]',
     });
   }
@@ -355,7 +357,7 @@ export function loadoutTab(camp) {
     view.pick = null;
     view.side = 'hero';
     popSlot = plan.slot;
-    camp.commit(result.save, { say: `${item.name} is back in the stash.`, focus: `[data-slot="${plan.slot}"]` });
+    camp.commit(result.save, { say: `${item.name} is back in the stash.${madeRoom(result.autoSold)}`, focus: `[data-slot="${plan.slot}"]` });
   }
 
   function doSell(item, node) {
@@ -376,6 +378,16 @@ export function loadoutTab(camp) {
     });
     const landed = gridWrap.querySelector('button.bb-tile:focus');
     if (landed) rove(landed);
+  }
+
+  /** The item stays picked: nothing has gone anywhere. */
+  function doKeep(item, node) {
+    const result = setKeep(camp.save(), item.uid, !item.keep);
+    if (!result.ok) {
+      camp.refuse(refusal(result.error), node);
+      return;
+    }
+    camp.commit(result.save, { say: item.keep ? `${item.name} can be sold again.` : `${item.name} is not for sale.`, focus: '[data-action="keep"]' });
   }
 
   function update() {
