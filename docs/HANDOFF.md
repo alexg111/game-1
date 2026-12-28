@@ -158,7 +158,7 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
   feels, or for how a kind of weapon works, never for what is drawn or written.
 - A new layout uses the pieces in `src/data/missions/terrain.js`; `test/sim-missions-ground.test.js` says what they may do. Look at it in the game before
   believing it.
-- Run `touch.mjs` with nothing beside it: on a machine with four cores its phones time out while a mission is being painted. So can the pages of `coop.mjs`: on a slow day its second part fails after its first and passes by itself (`--only people`, `tiers`, `bots`). The gallery's draw time depends on the day as well: before looking for what made it slower, measure an older commit beside it. `pad.mjs` can fail beside others too, where it presses
+- Run `touch.mjs` with nothing beside it: on a machine with four cores its phones time out while a mission is being painted. So can the pages of `coop.mjs`: its four bots play after the people and not beside them, or nobody else gets a mission painted in time. The gallery's draw time depends on the day as well: before looking for what made it slower, measure an older commit beside it. `pad.mjs` can fail beside others too, where it presses
   a button twice in quick succession.
 - `node tools/measure-campaign.mjs` also says what became of the shrines, keys, chests and thieves. To compare one mission before and
   after a change, give both the same character: over a campaign, whoever loses a mission more often comes to the next one stronger.

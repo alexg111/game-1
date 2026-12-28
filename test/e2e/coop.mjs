@@ -220,6 +220,14 @@ async function tiers() {
   const card = await young.locator('.bb-mission').textContent();
   check(/Tier 2/i.test(card) && /Join them/.test(card) && await young.locator('[data-tier]').count() === 0, 'on a card that says tier 2, and leaves nothing to choose');
   check((await seen(young)).same === a.same, 'though it is not open to them');
+
+  // The other goes home for good, and the beginner is left with what is open to them.
+  await old.keyboard.press('Escape');
+  await old.click('[data-action="leave"]');
+  await until(young, 'the other is home as well', (s) => s.out === null);
+  await young.waitForTimeout(300);
+  const own = await young.locator('.bb-mission').textContent();
+  check(!/Tier 2/i.test(own) && /Let's go!/.test(own), 'and the beginner has a mission of their own to go to');
 }
 
 async function bots() {
@@ -245,7 +253,9 @@ async function bots() {
 }
 
 try {
-  await Promise.all([[people, 'people'], [tiers, 'tiers'], [bots, 'bots']].map(([part, name]) => (only === '' || only === name) && part()));
+  const wanted = (name) => only === '' || only === name;
+  await Promise.all([wanted('people') && people(), wanted('tiers') && tiers()]);
+  if (wanted('bots')) await bots(); // by themselves: four pages at six times the pace leave nothing for others to paint a mission with
 } catch (error) {
   check(false, `it got to the end (${error.message.split('\n')[0]})`);
 }
