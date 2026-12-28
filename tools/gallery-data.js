@@ -44,10 +44,10 @@ const deepFreeze = (o) => {
 // ---- builders ---------------------------------------------------------------------------------------------------
 
 const LOOKS = {
-  [CLASS.FLETCHER]: { primary: 'shortbow', heavy: 'firepot', helm: 'poachershood', armor: 'quiltedcoat', boots: 'courierboots', cloak: null },
-  [CLASS.REAVER]: { primary: 'handaxe', heavy: 'powderkeg', helm: 'kettlehelm', armor: 'ringmail', boots: null, cloak: null },
+  [CLASS.FLETCHER]: { primary: 'shortbow', heavy: 'firepot', helm: 'poachershood', armor: 'quiltedcoat', boots: 'courierboots', cloak: 'grasshoppercape' },
+  [CLASS.REAVER]: { primary: 'handaxe', heavy: 'powderkeg', helm: 'kettlehelm', armor: 'ringmail', boots: 'hobnailboots', cloak: 'sweepscloak' },
   [CLASS.HEXER]: { primary: 'hazelwand', heavy: 'thunderhorn', helm: null, armor: null, boots: null, cloak: null },
-  [CLASS.WARDEN]: { primary: 'javelin', heavy: 'ballistabolt', helm: 'kettlehelm', armor: 'dentedplate', boots: null, cloak: null },
+  [CLASS.WARDEN]: { primary: 'javelin', heavy: 'ballistabolt', helm: 'kettlehelm', armor: 'dentedplate', boots: 'millstoneboots', cloak: 'goosedownmantle' },
 };
 
 export function hero(id, classId, x, y, more) {

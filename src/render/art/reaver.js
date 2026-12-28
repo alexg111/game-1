@@ -8,6 +8,7 @@ import { localDir, paint, strand, spline, poly, rrect, fold, ellipse } from './p
 import { RAD, ik, limb } from './parts.js';
 import { bone, clamp, layDown, legs, lerp, lerp2, turn, within } from './rig.js';
 import { axe, greatAxe, hammer } from '../weapon-art.js';
+import { cloakBehind, cloakFront, dressed } from './outfit.js';
 import { freeHand } from './poses.js';
 import { table } from '../util.js';
 import { clapper, flailHandle, flask, gong, gongStick, pump, torch } from './arsenal.js';
@@ -79,8 +80,8 @@ function tufts(ctx, K, pts, n, out, len, col, w, mid) {
 
 const thigh = (far) => (ctx, K) => limb(ctx, K, THIGH, 9.2, 7.6, K.pal.hose, MAT.wool, { far, bulge: 0.1, rimK: 0.5, detail: (c) => { fold(c, K, [[-3.8, 9.4], [0, 11], [3.8, 9.8]], 0.5, 0.5); fold(c, K, [[-3.6, 12], [0.4, 13.2], [3.6, 12.2]], 0.45, 0.45); } });
 
-/** Lower leg: breeches gathered at the knee, linen wound round the calf, the top of a boot. */
-const shin = (far) => (ctx, K) => {
+/** Lower leg: breeches gathered at the knee, linen wound round the calf. */
+const calf = (far) => (ctx, K) => {
   const C = K.pal;
   limb(ctx, K, SHIN, 7, 5, mix(C.linen, C.hose, 0.35), MAT.linen, {
     far, bulge: 0.14, rimK: 0.6,
@@ -92,6 +93,11 @@ const shin = (far) => (ctx, K) => {
   });
   const knee = spline([[-3.8, -1.6], [0, -3.4], [3.8, -1.6], [4, 1.2], [1.4, 2.4], [-1.6, 2], [-4, 1.5]], true, 0.6);
   paint(ctx, K, knee, { col: C.hose, box: [-4.3, -3.6, 4.3, 2.4], kind: 'cyl', axis: 'y', tex: MAT.wool, far, ao: 0.5, rimK: 0.15 });
+};
+/** ... and the top of a boot. */
+const shin = (far) => (ctx, K) => {
+  const C = K.pal;
+  calf(far)(ctx, K);
   ctx.translate(0, SHIN - 5.2);
   limb(ctx, K, 5.2, 6.4, 5.4, C.leatherDark, MAT.leather, { far, rimK: 0.5 });
   const f = far ? mix(FUR, K.light.farCol, 0.45) : FUR;
@@ -204,8 +210,8 @@ function fur(ctx, K) {
   }
 }
 
-/** The head in profile, centre at (0, 0): nose, brow, woolly hat, and the helm on top of it. `out`: dazed. */
-const head = (out) => (ctx, K) => {
+/** The head in profile, centre at (0, 0): nose, brow, woolly hat, and the helm on top of it unless he is `bare`. `out`: dazed. */
+const head = (out, bare) => (ctx, K) => {
   const C = K.pal;
   const Ls = K.light.shadowCol;
   const face = spline([[-4.8, -3.4, 0.4], [-5.9, -1.7], [-5.6, -0.6, 0.3], [-7.6, 1.2, 0.4], [-7.5, 2.3, 0.4], [-5.7, 2.7, 0.3], [-5.6, 4.6], [-3, 6], [1, 5], [2.4, 1], [1.6, -3]], true, 0.6);
@@ -235,10 +241,15 @@ const head = (out) => (ctx, K) => {
   });
   knit(spline([[0.6, -1.5, 0.3], [6.4, -1.8, 0.3], [6.2, 2.6], [4.4, 6.2], [2.4, 6.2], [0.8, 2.6]], true, 0.5), [0.5, -1.8, 6.5, 6.4]);
   knit(spline([[-6.4, -3.4, 0.4], [7, -3.6, 0.4], [7.3, -0.4, 0.4], [-0.4, -0.2], [-6.4, -0.8, 0.4]], true, 0.4), [-6.6, -3.7, 7.4, 0]);
+  const dome = spline([[-7.2, -2.6, 0.2], [-6.9, -6], [-3.6, -9.6], [0.4, -10.4], [4.4, -9.4], [7.4, -5.8], [7.7, -2.6, 0.2]], true, 0.6);
+  if (bare) { // the rest of the hat
+    knit(dome, [-7.3, -10.5, 7.8, -2.4]);
+    knit(spline([[-6.6, -3.6, 0.4], [7.2, -3.8, 0.4], [7.5, -0.6, 0.4], [-0.4, -0.4], [-6.6, -1, 0.4]], true, 0.4), [-6.7, -3.9, 7.5, 0]);
+  }
   // the helm: a plain iron cap that has stopped a great deal, and the bobble
   paint(ctx, K, ellipse(0.5, -11.5, 2.5, 2.3), { col: C.linen, box: [-2, -13.8, 3, -9.2], kind: 'ball', tex: MAT.wool, ao: 0.8, detail: (c) => { c.strokeStyle = rgba(WOOL, 0.75); c.lineWidth = 0.4; c.beginPath(); for (let i = 0; i < 9; i++) { const a = i * 0.7; c.moveTo(0.5, -11.5); c.lineTo(0.5 + Math.cos(a) * 2.6, -11.5 + Math.sin(a) * 2.4); } c.stroke(); } });
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; tufts(ctx, K, [[0.5 + Math.cos(a) * 1.6, -11.5 + Math.sin(a) * 1.5], [0.5 + Math.cos(a + 1) * 1.6, -11.5 + Math.sin(a + 1) * 1.5]], 5, [Math.cos(a + 0.5), Math.sin(a + 0.5)], 1.3, i % 2 ? C.linen : mix(C.linen, WOOL, 0.45), 0.4, [0.5, -11.5, 3]); }
-  const dome = spline([[-7.2, -2.6, 0.2], [-6.9, -6], [-3.6, -9.6], [0.4, -10.4], [4.4, -9.4], [7.4, -5.8], [7.7, -2.6, 0.2]], true, 0.6);
+  if (bare) return;
   paint(ctx, K, dome, {
     col: C.iron, box: [-7.3, -10.5, 7.8, -2.4], kind: 'ball', tex: MAT.iron, ao: 0.7, gloss: 0.7,
     detail: (c) => {
@@ -280,6 +291,13 @@ const pelt = (beat) => (ctx, K) => {
   tufts(ctx, K, [[44, -8], [36, -6], [31, -2], [24, -5], [17, -1], [8, 2]], 56, [0.4, 0.9], 4, darken(FUR, 0.1), 0.6, [20, -14, 26]);
 };
 
+/** How gear sits on him: see outfit.js. */
+const FIT = {
+  torso: TORSO, shoulder: SHOULDER, arm: [UPPER, 8.4, 7], leg: [SHIN, 6.6, 5.6], fore: 8, ankle: 3.6,
+  chest: 'trunk', skirted: true, skirt: [10.8, 11.6, 3, 6.2], helm: [0.5, -3.6, 1.12],
+  bare: { head: (out) => head(out, true), shin: calf },
+};
+
 // ---- putting him together --------------------------------------------------------------------------------------
 
 const HELD = table({ greataxe: ['greataxe', greatAxe, [-17, -29, 17, 24], 13], hammer: ['hammer', hammer, [-13, -22, 12, 16], 9], bellclapper: ['flail', flailHandle, [-4, -19, 4, 14], -4], dinnergong: ['gongstick', gongStick, [-6, -21, 6, 14], -8] });
@@ -298,8 +316,9 @@ function hold(pen, family, at, deg) {
  *                      an axe in it; raise 0..1: ready to throw; whirl: spinning, an axe in each hand; family; clock
  * @returns {number[]} where the axe leaves his hand
  */
-export function reaver(pen, p, act) {
+export function reaver(plain, p, act) {
   const { aim } = act;
+  const pen = dressed(plain, act.wear, FIT);
   const ready = act.raise * (1 - p.low);
   const lean = p.lean + (3 - Math.max(0, aim) * 0.16 + Math.max(0, -aim) * 0.22 + 5 * act.follow) * (1 - p.low);
   const hip = [-p.u, -p.h];
@@ -313,7 +332,8 @@ export function reaver(pen, p, act) {
   const av = [-Math.cos(aim * RAD), -Math.sin(aim * RAD)];
   layDown(pen, p, 11);
 
-  if (p.wide > 0.05) { const beat = Math.floor(act.clock * 10) % 4; pen.part(`pelt${beat}`, turn(neck, 0, 1, 1), -lean * 0.4 - 24 * (1 - p.wide), [-13, -32, 50, 10], pelt(beat), false, p.wide); }
+  cloakBehind(pen, act, p, neck);
+  if (p.wide > 0.05 && !act.wear.cloak) { const beat = Math.floor(act.clock * 10) % 4; pen.part(`pelt${beat}`, turn(neck, 0, 1, 1), -lean * 0.4 - 24 * (1 - p.wide), [-13, -32, 50, 10], pelt(beat), false, p.wide); }
   if (p.low < 0.5) pen.part('axe', back(6, -13), 128 - lean, HAND_AXE[2], axe); // the spare
   const [ka, kb] = legs(pen, p, lean, LEGS);
 
@@ -349,6 +369,7 @@ export function reaver(pen, p, act) {
   pen.part(`trunk${tq}`, hip, -lean, [-14, -31, 14, -3], trunk(tq));
   pen.part(`skirt${ka},${kb}`, hip, -lean, [-22, -10, 22, 18], skirt(ka, kb), true);
   pen.part('fur', neck, tilt, [-18, -8, 18, 12], fur, true);
+  cloakFront(pen, act, neck, tilt, FIT);
   pen.part(p.low > 0.5 ? 'headOut' : 'head', headC, nod, [-9, -15, 9.5, 15.5], head(p.low > 0.5), true);
   pen.part('beard', turn(headC, nod, -1, 6.4), nod * 0.6 + 4 + p.wind * -16 + p.lift * 24, [-9, -6, 6, 15], beard, true);
   if (act.whirl) hold(pen, act.family, handN, -90);

@@ -171,20 +171,19 @@ export function controlsList(signal) {
   return list;
 }
 
-/** Mute and volume. Moving the volume unmutes. @param {import('./ui.js').UiHost} host */
+/** Mute, the volume of everything and that of the music. Moving either unmutes. @param {import('./ui.js').UiHost} host */
 export function soundControl(host) {
   const mute = button('', { action: 'mute', size: 'round', onClick: () => change({ muted: !soundOf(host.getSave()).muted }) });
-  // (never down to nothing: that is what mute is for)
-  const slider = h('input', { type: 'range', min: 5, max: 100, step: 5, class: 'bb-volume', 'data-action': 'volume', 'aria-label': 'Volume', onInput: fillUp, onChange: () => change({ volume: slider.value / 100, muted: false }) });
-  const el = h('div', { class: 'bb-sound', role: 'group', 'aria-label': 'Sound' }, mute, slider);
-  function fillUp() { slider.style.setProperty('--at', (slider.value - 5) / 95); }
+  const slider = (what, label, min) => h('input', { type: 'range', min, max: 100, step: 5, class: 'bb-volume', 'data-action': what, 'aria-label': label, onInput: (event) => fillUp(event.target), onChange: (event) => change({ [what]: event.target.value / 100, muted: false }) });
+  const sliders = { volume: slider('volume', 'Volume', 5), music: slider('music', 'Music', 0) }; // (never all of it down to nothing: that is what mute is for)
+  const el = h('div', { class: 'bb-sound', role: 'group', 'aria-label': 'Sound' }, mute, sliders.volume, icon('music'), sliders.music);
+  function fillUp(one) { one.style.setProperty('--at', (one.value - one.min) / (one.max - one.min)); }
   function show() {
-    const { volume, muted } = soundOf(host.getSave());
+    const { muted, ...loud } = soundOf(host.getSave());
     mute.replaceChildren(icon(muted ? 'muted' : 'sound'));
     mute.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
-    slider.value = volume * 100;
+    for (const [what, one] of Object.entries(sliders)) { one.value = loud[what] * 100; fillUp(one); }
     el.classList.toggle('bb-is-muted', muted);
-    fillUp();
   }
   function change(what) {
     host.setSave(setSound(host.getSave(), what).save);

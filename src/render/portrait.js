@@ -19,6 +19,7 @@
 
 import { CLASS } from '../shared/contracts.js';
 import { rgba } from './art/color.js';
+import { wearOf } from './art/outfit.js';
 import { kitFor } from './art/style.js';
 import { paintHero } from './heroes.js';
 import { heldAs } from './names.js';
@@ -44,17 +45,17 @@ const HANDS = {
   [CLASS.WARDEN]: { aim: 4, guard: 0 },
 };
 
-/** Where the middle of a close portrait is, from the middle of the figure and the ground, and how much it shows (units). */
+/** Where the middle of a close portrait is, from where he stands, and how much it shows (units): no cloak or weapon moves it. */
 const CLOSE = table({
-  [CLASS.FLETCHER]: [-7, -61, 45], [CLASS.REAVER]: [3, -56, 45], [CLASS.HEXER]: [-9, -75, 56], [CLASS.WARDEN]: [2, -57, 45],
+  [CLASS.FLETCHER]: [-4, -61, 45], [CLASS.REAVER]: [1, -56, 45], [CLASS.HEXER]: [4.3, -75, 56], [CLASS.WARDEN]: [6, -57, 45],
 });
 
-const pictures = new Map(); // what is in it -> { img, mid: the middle of the figure, ground: the line it stands on, in its pixels }
+const pictures = new Map(); // what is in it -> { img, mid: the middle of the figure, foot: where it stands, ground: the line it stands on, in its pixels }
 const states = new WeakMap(); // canvas -> { w, h }
 
-/** The figure painted at `unit` pixels a unit, cut to what it covers. */
-function pictureOf(classId, held, pose, unit) {
-  const key = `${classId}|${held}|${pose}|${unit.toFixed(3)}`;
+/** The figure painted at `unit` pixels a unit, with `look` { primary, helm, armor, boots, cloak } on him, cut to what it covers. */
+function pictureOf(classId, look, pose, unit) {
+  const key = `${classId}|${Object.values(look).join()}|${pose}|${unit.toFixed(3)}`;
   let pic = pictures.get(key);
   if (pic) { pictures.delete(key); pictures.set(key, pic); return pic; } // the ones in use stay
   const kit = kitFor();
@@ -66,7 +67,7 @@ function pictureOf(classId, held, pose, unit) {
   const moving = pose === 'run' || pose === 'dodge' || pose === 'slide';
   const hero = {
     id: 0, classId, vx: moving ? 330 : 0, facing: 1, aim: 0, anim: pose, animT: pose === 'run' ? 0.1 : 1, // mid-stride; flat out when down
-    down: pose === 'down', firing: false, charge: 0, ability: null, look: { primary: held },
+    down: pose === 'down', firing: false, charge: 0, ability: null, look,
   };
   c.save();
   paintHero(c, kit, hero, HANDS[classId]);
@@ -93,7 +94,7 @@ function pictureOf(classId, held, pose, unit) {
     g.addColorStop(0, rgba(G.col, 0.42)); g.addColorStop(0.6, rgba(G.col, 0.24)); g.addColorStop(1, rgba(G.col, 0));
     c.fillStyle = g; c.fillRect(-r, -r, r * 2, r * 2);
   }
-  pic = { img: sheet, mid: (x0 + x1) / 2, ground: UP * unit };
+  pic = { img: sheet, mid: (x0 + x1) / 2, foot: (W / 2) * unit, ground: UP * unit };
   pictures.set(key, pic);
   if (pictures.size > KEEP) pictures.delete(pictures.keys().next().value);
   return pic;
@@ -139,8 +140,8 @@ export function drawPortrait(canvas, options) {
   const S = o.close ? Math.min(W, H) / span : Math.min((W * fit) / wide, (H * fit) / (bottom - top)); // canvas pixels a unit
   if (!(S > 0)) return;
   const over = Math.max(1, Math.ceil(FINE / S)); // painted this many times larger than shown
-  const pic = pictureOf(classId, heldAs(o.look && o.look.primary), pose, S * over);
-  const x = Math.round(W / 2 - pic.mid / over - (o.close ? S * closeX : 0));
+  const pic = pictureOf(classId, { primary: heldAs(o.look && o.look.primary), ...wearOf(o.look) }, pose, S * over);
+  const x = Math.round(W / 2 - (o.close ? pic.foot / over + S * closeX : pic.mid / over));
   const y = Math.round(H / 2 - S * (o.close ? closeY : (top + bottom) / 2) - pic.ground / over);
   ctx.imageSmoothingEnabled = over > 1;
   ctx.imageSmoothingQuality = 'high';

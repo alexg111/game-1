@@ -666,17 +666,20 @@ export function beam(ctx, K, x, y, h, w = 24, col = K.pal.gem) {
 
 /**
  * The Sturdy Kettle Helm: it was a kettle, and it is still mostly a kettle. Somebody took the bottom out and put
- * a chin strap on it. Centred on (0, 0), about 56 across, spout to the left.
+ * a chin strap on it. Centred on (0, 0), about 56 across, spout to the left. `worn`: somebody's head is in the way of the
+ * strap and the dark inside.
  */
-export function kettleHelm(ctx, K) {
+export function kettleHelm(ctx, K, worn) {
   const C = K.pal;
   const Ls = K.light.shadowCol;
-  // the chin strap, hanging from inside
-  for (const sx of [-1, 1]) { const S = new Path2D(); S.moveTo(sx * 13, 7); S.quadraticCurveTo(sx * 12, 19, sx * 2.5, 24.5); strand(ctx, K, S, C.leather, 2.3, { dark: mix(C.leatherDark, Ls, 0.4) }); }
-  const bk = rrect(-2.6, 22.2, 5.2, 4.6, 1);
-  paint(ctx, K, bk, { col: C.brass, box: [-2.6, 22.2, 2.6, 26.8], kind: 'ball', gloss: 1, ao: 0.6 });
-  // the dark of the opening underneath
-  ctx.save(); ctx.fillStyle = mix(Ls, '#000000', 0.55); ctx.beginPath(); ctx.ellipse(0, 9.4, 21.5, 4.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  if (!worn) {
+    // the chin strap, hanging from inside
+    for (const sx of [-1, 1]) { const S = new Path2D(); S.moveTo(sx * 13, 7); S.quadraticCurveTo(sx * 12, 19, sx * 2.5, 24.5); strand(ctx, K, S, C.leather, 2.3, { dark: mix(C.leatherDark, Ls, 0.4) }); }
+    const bk = rrect(-2.6, 22.2, 5.2, 4.6, 1);
+    paint(ctx, K, bk, { col: C.brass, box: [-2.6, 22.2, 2.6, 26.8], kind: 'ball', gloss: 1, ao: 0.6 });
+    // the dark of the opening underneath
+    ctx.save(); ctx.fillStyle = mix(Ls, '#000000', 0.55); ctx.beginPath(); ctx.ellipse(0, 9.4, 21.5, 4.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
   // the spout
   const spout = spline([[-15, 3.5], [-24.5, -1], [-30.5, -12.5, 0.3], [-27.6, -15.2, 0.3], [-22.6, -7.4], [-15.5, -6]], true, 0.55);
   paint(ctx, K, spout, { col: C.copper, box: [-30.5, -15.2, -15, 3.5], kind: 'cyl', axis: 'x', tex: MAT.iron, gloss: 0.7, ao: 0.7, detail: (c) => { c.globalAlpha = 0.6; c.fillStyle = pattern(c, 'lichen', 0.1, 2, 2); c.fillRect(-31, -16, 17, 20); c.globalAlpha = 1; c.fillStyle = rgba('#120d0b', 0.9); c.beginPath(); c.ellipse(-29.2, -13.9, 1.9, 1.0, 0.75, 0, Math.PI * 2); c.fill(); } });

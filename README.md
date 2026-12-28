@@ -75,8 +75,8 @@ faces the side you aim at; on a phone it turns to meet an arrow by itself.
 Keyboard and mouse come first: press a key or move the mouse and the touch controls or the controller step aside. The
 game follows whatever was used last.
 
-Mute and volume are in the camp, beside the tabs, and on the pause screen. An iPhone switched to silent may keep the game
-silent too.
+Mute, the volume and one for the music alone are in the camp, beside the tabs, and on the pause screen. An iPhone
+switched to silent may keep the game silent too.
 
 ### Together
 
@@ -97,15 +97,15 @@ node test/e2e/ui-camp.mjs  # every camp screen: layout and click-through checks
 node test/e2e/touch.mjs    # the touch controls, on two sizes of phone
 node test/e2e/pad.mjs      # a controller, from the title to a fight and back
 node test/e2e/coop.mjs     # playing together: three pages from the invitation on, and a mission with four bots
-node test/e2e/sound.mjs    # every sound and a whole mission, judged by numbers, and mute and volume
+node test/e2e/sound.mjs    # every sound, every tune and a whole mission, judged by numbers, and mute and volume
 node test/e2e/render-gallery.mjs  # every piece of art, as pictures, with a draw-time check
 ```
 
 - Plain JavaScript modules, no build step, no dependencies, Canvas 2D.
 - Every picture is painted by code when the game starts: there are no image files. `docs/art/README.md` has the look.
-- Every sound is made by code too, from the recipes in `src/audio/sounds.js`: there are no audio files.
+- Every sound and all the music is made by code too, from the recipes in `src/audio/sounds.js` and the notes in `src/audio/music.js`: there are no audio files.
 - `node tools/serve.js` has a relay beside the game, so two windows on one machine can play together. `relay/README.md` is about the real one.
 - `docs/ARCHITECTURE.md` explains the structure. `src/shared/contracts.js` defines the shapes the modules share.
 - `docs/DECISIONS.md` and the `docs/decisions-*.md` files list judgment calls made along the way.
 
-Everything in the game is original: names, characters, art, sounds, levels and text.
+Everything in the game is original: names, characters, art, sounds, music, levels and text.

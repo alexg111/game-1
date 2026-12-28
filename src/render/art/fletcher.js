@@ -8,6 +8,7 @@ import { paint, strand, spline, poly, rrect, fold } from './paint.js';
 import { RAD, along, frame, ik, limb } from './parts.js';
 import { bone, clamp, layDown, legs, lerp, lerp2, turn, within } from './rig.js';
 import { bow, bowTips, crossbow } from './bows.js';
+import { cloakBehind, cloakFront, dressed } from './outfit.js';
 import { freeHand } from './poses.js';
 import { table } from '../util.js';
 import { breadKnife, toastingFork } from '../weapon-art.js';
@@ -21,6 +22,7 @@ const TORSO = 22.9; // hips to neck
 const SHOULDER = 8.2; // neck to shoulder
 const UPPER = 12;
 const FORE = 13.6;
+const HAIR = '#6b4a2c'; // when it shows
 
 /** The arrow he shoots: nock at (0, 0), point toward -x. */
 export function arrow(ctx, K, len = 30, o = {}) {
@@ -57,13 +59,15 @@ function quiver(ctx, K) {
 
 const thigh = (far) => (ctx, K) => limb(ctx, K, THIGH, 7.0, 5.2, K.pal.hose, MAT.wool, { far, bulge: 0.06 });
 
-/** The lower leg: fitted hose, and a boot to mid calf with its top turned down. */
+/** The lower leg in fitted hose. */
+const calf = (far) => (ctx, K) => limb(ctx, K, SHIN, 5.3, 3.5, K.pal.hose, MAT.wool, {
+  far, bulge: 0.12, rimK: 0.4,
+  detail: (c) => { fold(c, K, [[-2.4, 1.2], [0, 2.0], [2.4, 1.0]], 0.4, 0.45); fold(c, K, [[-2.2, 2.9], [0.2, 3.5], [2.2, 2.7]], 0.3, 0.3); },
+});
+/** ... and in a boot to mid calf with its top turned down. */
 const shin = (far) => (ctx, K) => {
   const C = K.pal;
-  limb(ctx, K, SHIN, 5.3, 3.5, C.hose, MAT.wool, {
-    far, bulge: 0.12, rimK: 0.4,
-    detail: (c) => { fold(c, K, [[-2.4, 1.2], [0, 2.0], [2.4, 1.0]], 0.4, 0.45); fold(c, K, [[-2.2, 2.9], [0.2, 3.5], [2.2, 2.7]], 0.3, 0.3); },
-  });
+  calf(far)(ctx, K);
   ctx.translate(0, 7.6);
   limb(ctx, K, SHIN - 7.6, 5.5, 4.4, C.leatherDark, MAT.leather, {
     far, detail: (c) => { fold(c, K, [[-2.4, 5.6], [0, 6.5], [2.2, 5.6]], 0.4, 0.55); fold(c, K, [[-2.2, 7.6], [0.2, 8.3], [2.2, 7.5]], 0.35, 0.45); },
@@ -167,13 +171,15 @@ function belt(ctx, K) {
   paint(ctx, K, pouch, { col: C.leather, box: [1.3, -6.1, 6.8, 0.4], kind: 'ball', tex: MAT.leather, ao: 0.7, detail: (c) => { fold(c, K, [[1.6, -3.8], [4, -2.9], [6.5, -4]], 0.35, 0.5); } });
 }
 
+/** His neck, down to `y`. */
+const nape = (ctx, K, y) => paint(ctx, K, poly([[-3.6, -3.4], [1.6, -3.6], [1.8, y - 0.2], [-3.4, y + 0.2]]), { col: mix(K.pal.skin, K.light.shadowCol, 0.35), box: [-4, -4, 2.4, y + 0.4], kind: 'cyl', axis: 'y', tex: MAT.skin, ao: 0.6, shade: 1.2, cast: false });
+
 /** The cape of his hood over the shoulders, neck at (0, 0). `puff` -1..2: how far the air has got under it. */
 const mantle = (puff) => (ctx, K) => {
   const C = K.pal;
   const u = Math.max(0, puff) * 2.6;
   const d = Math.min(0, puff) * -1;
-  // the neck, and the collar of the jack, in the opening
-  paint(ctx, K, poly([[-3.6, -3.4], [1.6, -3.6], [1.8, 4.4], [-3.4, 4.8]]), { col: mix(C.skin, K.light.shadowCol, 0.35), box: [-4, -4, 2.4, 5], kind: 'cyl', axis: 'y', tex: MAT.skin, ao: 0.6, shade: 1.2, cast: false });
+  nape(ctx, K, 4.6); // and the collar of the jack, in the opening
   const P = spline([
     [-2.4, -3], [-7.8, -1.8 - u * 0.3], [-11.4 - u * 0.3, 1.6 - u * 0.7, 0.5], [-12 - u * 0.5 + d, 6.6 - u * 1.4 + d, 0.4], [-9.6 - u * 0.2, 8.6 - u + d, 0.4], [-6.4, 7.2 - u * 0.4 + d, 0.4], [-3.4, 4.6, 0.5], [-0.4, 3.4, 0.5],
     [3.2, 5.2, 0.5], [6.6 + u * 0.2, 7.6 - u * 0.5 + d, 0.4], [9.4 + u * 0.6, 7.4 - u * 1.2 + d, 0.4], [10.6 + u * 0.9, 4.6 - u * 1.4, 0.4], [10.2 + u * 0.5, 1 - u * 0.8, 0.5], [7.4, -2.1 - u * 0.3], [3, -3.1],
@@ -187,8 +193,8 @@ const mantle = (puff) => (ctx, K) => {
   });
 };
 
-/** His head in profile, centre at (0, 0): what shows of the face, and the hood round it. `out`: dazed. */
-const head = (out) => (ctx, K) => {
+/** His head in profile, centre at (0, 0): what shows of the face, and the hood round it, or (`bare`) his own hair. `out`: dazed. */
+const head = (out, bare) => (ctx, K) => {
   const C = K.pal;
   const Ls = K.light.shadowCol;
   const face = spline([[-3.6, -3.4, 0.4], [-4.85, -2.2], [-5.1, -1.2, 0.35], [-4.9, -0.45, 0.3], [-6.2, 1.2, 0.3], [-5.3, 1.75, 0.3], [-5.45, 2.4, 0.3], [-5.05, 2.85, 0.25], [-5.3, 3.35, 0.3], [-4.95, 4.7], [-3.7, 5.5], [-1.6, 4.9], [0.2, 3.6], [0.6, 1.2], [0.2, -2.6]], true, 0.6);
@@ -219,6 +225,11 @@ const head = (out) => (ctx, K) => {
       c.strokeStyle = rgba(mix(C.skin, Ls, 0.6), 0.7); c.lineWidth = 0.26; c.beginPath(); c.moveTo(-5.2, 1.6); c.quadraticCurveTo(-4.7, 1.9, -4.5, 1.4); c.stroke(); // the wing of the nose
     },
   });
+  if (bare) {
+    const hair = spline([[-4.9, -3.2, 0.3], [-4.4, -5.6], [-1, -7.2], [3, -6.4], [5.4, -3.4], [5.4, 0.6], [4, 4.2, 0.3], [1.6, 4.6, 0.3], [0.7, 1.4], [0.5, -0.8], [-1, -2.6, 0.3], [-3, -2.7]], true, 0.55);
+    paint(ctx, K, hair, { col: HAIR, box: [-5, -7.3, 5.6, 4.7], kind: 'ball', tex: [['fiber', 0.1, 'overlay', 0.8]], ao: 0.7, detail: (c) => { fold(c, K, [[-3.6, -5.6], [1.6, -4.4], [3.6, 2]], 0.4, 0.5); fold(c, K, [[-1.4, -6.6], [3.6, -4], [4.6, 1]], 0.35, 0.4); } });
+    return;
+  }
   const hood = spline([[-5.5, -3.6, 0.35], [-4.2, -5.7], [-0.6, -6.8], [3.4, -5.9], [6.6, -3.6, 0.35], [8.4, -1.2, 0.3], [6.0, -0.2, 0.4], [5.6, 2.2], [4.8, 5.8], [3.0, 8.2, 0.4], [0.6, 8.0, 0.4], [-0.6, 6.2, 0.4], [-0.9, 4.4], [-0.3, 2.4], [-0.2, -0.4], [-1.5, -2.7], [-4.1, -3.8, 0.35]], true, 0.6);
   paint(ctx, K, hood, {
     col: C.woolRed, box: [-5.6, -6.9, 6.6, 7.9], kind: 'ball', tex: MAT.wool, ao: 0.75,
@@ -273,19 +284,28 @@ const cape = (beat) => (ctx, K) => {
   });
 };
 
+/** How gear sits on him: see outfit.js. */
+const FIT = {
+  torso: TORSO, shoulder: SHOULDER, arm: [UPPER, 6.6, 5.6], leg: [SHIN, 5.7, 4.7], fore: 8.4, ankle: 3.2,
+  chest: 'jack', skirted: true, skirt: [7.1, 8.6, 2, 5.1], helm: [0.3, -2.7, 0.98],
+  bare: { head: (out) => head(out, true), shin: calf, neck: (ctx, K) => nape(ctx, K, 1.6) },
+};
+
 // ---- putting him together --------------------------------------------------------------------------------------
 
 /**
  * Draw him.
- * @param {object} pen   see rig.js
+ * @param {object} plain  the pen: see rig.js
  * @param {object} p     the pose, from poses.js
  * @param {object} act   aim: degrees above level; pull 0..1: how far the string is drawn; hand: where the string hand is,
  *                       0 at the bow, 1 at the jaw, more when it has just let go; loaded: an arrow on the string;
- *                       raise 0..1: the bow up and ready; kick 0..1: the moment after a shot; family of the weapon; clock
+ *                       raise 0..1: the bow up and ready; kick 0..1: the moment after a shot; family of the weapon; clock;
+ *                       wear: what he has on (outfit.js)
  * @returns {number[]} where the arrow leaves the bow
  */
-export function fletcher(pen, p, act) {
+export function fletcher(plain, p, act) {
   const { aim } = act;
+  const pen = dressed(plain, act.wear, FIT);
   const up = Math.max(0, aim);
   const dn = Math.max(0, -aim);
   const ready = act.raise * (1 - p.low);
@@ -304,7 +324,8 @@ export function fletcher(pen, p, act) {
 
   layDown(pen, p, 9);
 
-  if (p.wide > 0.05) pen.part(`cape${Math.floor(act.clock * 11) % 4}`, turn(neck, 0, 1, 1), -lean * 0.5 - 24 * (1 - p.wide), [-12, -32, 50, 8], cape(Math.floor(act.clock * 11) % 4), false, p.wide);
+  cloakBehind(pen, act, p, neck);
+  if (p.wide > 0.05 && !act.wear.cloak) pen.part(`cape${Math.floor(act.clock * 11) % 4}`, turn(neck, 0, 1, 1), -lean * 0.5 - 24 * (1 - p.wide), [-12, -32, 50, 8], cape(Math.floor(act.clock * 11) % 4), false, p.wide);
   const [ka, kb] = legs(pen, p, lean, LEGS);
 
   // the arms, from the arrow back to the shoulders
@@ -329,6 +350,7 @@ export function fletcher(pen, p, act) {
 
   const puff = clamp(Math.round(p.lift + Math.max(0, p.wind) * 0.35), -1, 1);
   pen.part(`mantle${puff}`, neck, tilt, [-15, -8, 16, 11], mantle(puff), true);
+  cloakFront(pen, act, neck, tilt, FIT);
   pen.part('plume', turn(headC, nod, 1.2, -5.2), nod + 34 + p.wind * 26 - p.lift * 20, [-2, -13, 2, 1.5], plume);
   pen.part(p.low > 0.5 ? 'headOut' : 'head', headC, nod, [-7.5, -8, 9.5, 9.5], head(p.low > 0.5), true);
 

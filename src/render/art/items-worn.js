@@ -1,5 +1,6 @@
 // What a hero puts on: helms, coats, boots and cloaks, laid out as if on a peg. The kettle helm is in props.js, and three
-// more of each kind in items-wardrobe.js, which borrows the parts from here.
+// more of each kind in items-wardrobe.js, which borrows the parts from here. outfit.js hangs the same paintings on the
+// heroes: their last argument, when there is one, says what of a thing to leave on the peg.
 
 import { rng } from './rand.js';
 import { rgba, mix, darken, lighten } from './color.js';
@@ -30,8 +31,8 @@ export function fray(c, K, pts, col, seed = 1) {
 
 // ---- helms -------------------------------------------------------------------------------------------------------
 
-/** It hides the face. The pheasant feathers are harder to account for. */
-export function poachershood(c, K) {
+/** It hides the face. The pheasant feathers are harder to account for. `within` paints whoever is in it. */
+export function poachershood(c, K, within) {
   const C = K.pal;
   const wool = mix(C.felt, '#4a4630', 0.42);
   // feathers down the back, more of them than one hat needs
@@ -70,6 +71,7 @@ export function poachershood(c, K) {
   c.save();
   c.fillStyle = '#17121a'; c.fill(dark); c.clip(dark);
   const g = c.createRadialGradient(9, 7, 1, 4, 0, 14); g.addColorStop(0, rgba(mix(wool, K.light.keyCol, 0.2), 0.6)); g.addColorStop(1, rgba(wool, 0)); c.fillStyle = g; c.fillRect(-8, -18, 24, 32);
+  if (within) within();
   c.restore();
   stitches(c, face, rgba('#d9c890', 0.7), 0.5, 1.3, 1.2);
   // the lace, done up tight
@@ -77,14 +79,14 @@ export function poachershood(c, K) {
   paint(c, K, ellipse(1.6, 12.4, 3.4, 2.2), { col: C.leather, box: [-1.8, 10.2, 5, 14.6], kind: 'ball', tex: MAT.leather, ao: 0.6 });
 }
 
-/** Gold, from a distance. Close up it is the top third of a tin can. */
-export function tincirclet(c, K) {
+/** Gold, from a distance. Close up it is the top third of a tin can. `worn`: there is a head in it. */
+export function tincirclet(c, K, worn) {
   const C = K.pal;
   const gilt = mix(C.gold, C.brass, 0.3);
   // the back of it, seen through the front: nobody painted the inside
   const back = poly([[-25, -1], [-22, -13], [-16, -5], [-9, -17], [-2, -6.6], [5, -17], [12, -5.6], [20, -13.6], [25, -1], [22, 4], [-22, 4]]);
-  paint(c, K, back, { col: darken(C.tin, 0.24), box: [-25, -17, 25, 4], kind: 'cyl', axis: 'y', tex: MAT.tin, ao: 0.5, shade: 1.3, detail: (g) => { for (let y = -4; y < 5; y += 2.6) { g.strokeStyle = rgba(K.light.shadowCol, 0.4); g.lineWidth = 0.8; g.beginPath(); g.moveTo(-26, y - 3); g.quadraticCurveTo(0, y - 9, 26, y - 3); g.stroke(); } rust(g, [-26, -18, 26, 6], 0.8, 0.17, 5); } });
-  c.fillStyle = 'rgba(20,14,20,0.45)'; c.beginPath(); c.ellipse(0, 3, 22, 5, 0, 0, TAU); c.fill();
+  if (!worn) paint(c, K, back, { col: darken(C.tin, 0.24), box: [-25, -17, 25, 4], kind: 'cyl', axis: 'y', tex: MAT.tin, ao: 0.5, shade: 1.3, detail: (g) => { for (let y = -4; y < 5; y += 2.6) { g.strokeStyle = rgba(K.light.shadowCol, 0.4); g.lineWidth = 0.8; g.beginPath(); g.moveTo(-26, y - 3); g.quadraticCurveTo(0, y - 9, 26, y - 3); g.stroke(); } rust(g, [-26, -18, 26, 6], 0.8, 0.17, 5); } });
+  if (!worn) { c.fillStyle = 'rgba(20,14,20,0.45)'; c.beginPath(); c.ellipse(0, 3, 22, 5, 0, 0, TAU); c.fill(); }
   // the front: snipped into points, one of them bent
   const pts = [[-26, -2], [-24, -20], [-15.6, -5], [-11.4, -25], [-3.4, -4.4], [1.4, -28.6], [6.4, -4.4], [12, -24], [17, -9.6], [21.6, -15], [24, -19.4], [23.6, -11], [26, -2]];
   const front = new Path2D();
@@ -118,27 +120,33 @@ const glowSpot = (g, x, y, r, col) => { const s = g.createRadialGradient(x, y, 0
 export const SLEEVE = [[-11, -22], [-18, -20], [-24, -8], [-28.4, 6.4], [-19, 9.6], [-13.4, -4]];
 export const right = (pts) => pts.map(([x, y, t]) => (t === undefined ? [-x, y] : [-x, y, t]));
 
-/** Three blankets, and they can all still be counted. */
-export function quiltedcoat(c, K) {
+/** The good blanket. */
+export const tartan = (g) => {
+  g.lineCap = 'butt';
+  for (let i = -8; i < 9; i++) { g.strokeStyle = rgba('#26402f', 0.55); g.lineWidth = 2.4; g.beginPath(); g.moveTo(i * 6.4, -30); g.lineTo(i * 6.4, 32); g.moveTo(-32, i * 6.4); g.lineTo(32, i * 6.4); g.stroke(); g.strokeStyle = rgba('#ecd9a0', 0.55); g.lineWidth = 0.6; g.beginPath(); g.moveTo(i * 6.4 + 3.2, -30); g.lineTo(i * 6.4 + 3.2, 32); g.moveTo(-32, i * 6.4 + 3.2); g.lineTo(32, i * 6.4 + 3.2); g.stroke(); }
+};
+/** The other one. */
+export const stripes = (g) => { for (let i = -9; i < 10; i++) { g.strokeStyle = rgba(i % 3 ? '#4f6d86' : '#a84a34', 0.75); g.lineWidth = i % 3 ? 1.6 : 2.2; g.beginPath(); g.moveTo(-32, i * 4.2 + 1); g.lineTo(32, i * 4.2 + 1); g.stroke(); } };
+/** Stitched in diamonds, and stuffed: every diamond is a small pillow. */
+export const quilt = (g, K, amt = 0.55) => {
+  for (let i = -14; i < 15; i++) for (const s of [-1, 1]) {
+    g.strokeStyle = rgba(K.light.shadowCol, amt); g.lineWidth = 0.9; g.beginPath(); g.moveTo(i * 6 - 32 * s, -32); g.lineTo(i * 6 + 32 * s, 32); g.stroke();
+    g.strokeStyle = rgba(K.light.keyCol, amt * 0.45); g.lineWidth = 0.7; g.beginPath(); g.moveTo(i * 6 - 32 * s + 0.9, -31.4); g.lineTo(i * 6 + 32 * s + 0.9, 32.6); g.stroke();
+  }
+};
+
+/** Three blankets, and they can all still be counted. `worn`: only the front of it, down to the belt. */
+export function quiltedcoat(c, K, worn) {
   const C = K.pal;
   const box = [-29, -26, 29, 30];
-  const tartan = (g) => { // the good blanket
-    g.lineCap = 'butt';
-    for (let i = -8; i < 9; i++) { g.strokeStyle = rgba('#26402f', 0.55); g.lineWidth = 2.4; g.beginPath(); g.moveTo(i * 6.4, -30); g.lineTo(i * 6.4, 32); g.moveTo(-32, i * 6.4); g.lineTo(32, i * 6.4); g.stroke(); g.strokeStyle = rgba('#ecd9a0', 0.55); g.lineWidth = 0.6; g.beginPath(); g.moveTo(i * 6.4 + 3.2, -30); g.lineTo(i * 6.4 + 3.2, 32); g.moveTo(-32, i * 6.4 + 3.2); g.lineTo(32, i * 6.4 + 3.2); g.stroke(); }
-  };
-  const stripes = (g) => { for (let i = -9; i < 10; i++) { g.strokeStyle = rgba(i % 3 ? '#4f6d86' : '#a84a34', 0.75); g.lineWidth = i % 3 ? 1.6 : 2.2; g.beginPath(); g.moveTo(-32, i * 4.2 + 1); g.lineTo(32, i * 4.2 + 1); g.stroke(); } };
-  const quilt = (g, amt = 0.55) => { // stitched in diamonds, and stuffed: every diamond is a small pillow
-    for (let i = -14; i < 15; i++) for (const s of [-1, 1]) {
-      g.strokeStyle = rgba(K.light.shadowCol, amt); g.lineWidth = 0.9; g.beginPath(); g.moveTo(i * 6 - 32 * s, -32); g.lineTo(i * 6 + 32 * s, 32); g.stroke();
-      g.strokeStyle = rgba(K.light.keyCol, amt * 0.45); g.lineWidth = 0.7; g.beginPath(); g.moveTo(i * 6 - 32 * s + 0.9, -31.4); g.lineTo(i * 6 + 32 * s + 0.9, 32.6); g.stroke();
-    }
-  };
-  const piece = (P, b, col, cloth, o = {}) => paint(c, K, P, { col, box: b, kind: o.kind || 'cyl', axis: 'y', tex: MAT.wool, ao: 0.5, detail: (g) => { if (cloth) cloth(g); quilt(g, o.quilt); grime(g, box, 0.55, 0.22, o.seed || 1); }, ...o });
+  const piece = (P, b, col, cloth, o = {}) => paint(c, K, P, { col, box: b, kind: o.kind || 'cyl', axis: 'y', tex: MAT.wool, ao: 0.5, detail: (g) => { if (cloth) cloth(g); quilt(g, K, o.quilt); grime(g, box, 0.55, 0.22, o.seed || 1); }, ...o });
   // sleeves behind, body in two halves, and a skirt let in from the third blanket
-  piece(spline(SLEEVE.map((p) => [...p, 0.35]), true, 0.4), [-28.4, -22, -11, 9.6], '#d9cba6', stripes, { seed: 3 });
-  piece(spline(right(SLEEVE).map((p) => [...p, 0.35]), true, 0.4), [11, -22, 28.4, 9.6], C.woolRed, tartan, { seed: 5 });
+  if (!worn) {
+    piece(spline(SLEEVE.map((p) => [...p, 0.35]), true, 0.4), [-28.4, -22, -11, 9.6], '#d9cba6', stripes, { seed: 3 });
+    piece(spline(right(SLEEVE).map((p) => [...p, 0.35]), true, 0.4), [11, -22, 28.4, 9.6], C.woolRed, tartan, { seed: 5 });
+  }
   const hem = [[17.4, 28], [10, 26.4], [4, 29.4], [-3, 27], [-10, 29.4], [-17.6, 27.4]];
-  piece(poly([[-14.6, 6], [14.6, 6], ...hem]), [-17.6, 6, 17.6, 29.4], '#7f7a5c', null, { seed: 7 });
+  if (!worn) piece(poly([[-14.6, 6], [14.6, 6], ...hem]), [-17.6, 6, 17.6, 29.4], '#7f7a5c', null, { seed: 7 });
   piece(poly([[-13, -23], [-4.6, -24.4], [1.4, -15], [1.4, 10.6], [-15.2, 9.4], [-14, -6]]), [-20, -24, 14, 11], C.woolRed, tartan, { seed: 9 });
   piece(poly([[13, -23], [4.6, -24.4], [0.4, -14.6], [0.4, 10.6], [15.2, 9.4], [14, -6]]), [-14, -24, 18, 11], '#d9cba6', stripes, { seed: 11 });
   // collar
@@ -149,26 +157,34 @@ export function quiltedcoat(c, K) {
     thread(c, K, [[-6.4, y], [0, y + 0.4], [6.4, y]], '#e2cf9c', 1.1, true);
     paint(c, K, rrect(-3.4, y - 1.4, 6.8, 2.9, 1.4), { col, box: [-3.4, y - 1.4, 3.4, y + 1.5], kind: 'cyl', axis: 'x', ao: 0.5, light: 1.2 });
   });
+  if (worn) return;
   // a rope belt, and the optimism coming out of the hem
   tube(c, K, [[-15.4, 9.8], [-6, 11.6], [6, 11.6], [15.4, 9.8]], () => 2.6, '#c8b07a', { tex: MAT.linen });
   tube(c, K, [[-4, 11.6], [-6, 17], [-5, 22]], () => 1.9, '#c8b07a', { tex: MAT.linen }); 
   fray(c, K, [...hem, [-24, 8.4], [24, 8.4]], '#e8dcb8', 9);
 }
 
-/** Four thousand rings, and the tag that says so. */
-export function ringmail(c, K) {
+/** An open brass buckle round (0, 0). */
+export const buckle = (c, K) => {
+  const P = rrect(-3.4, -3.2, 6.8, 6.4, 1.2);
+  c.strokeStyle = darken(K.pal.brass, 0.5); c.lineWidth = 1.9; c.stroke(P); c.strokeStyle = lighten(K.pal.brass, 0.15); c.lineWidth = 1; c.stroke(P); c.beginPath(); c.moveTo(-3, 0); c.lineTo(3.2, 0); c.stroke();
+};
+/** Rows of rings from (x0, y0) to (x1, y1), hanging `bow(x)` lower at x. */
+export const mail = (g, x0, y0, x1, y1, bow) => {
+  g.lineWidth = 0.62;
+  for (let row = 0, y = y0; y < y1; y += 2.35, row++) for (let x = x0 + (row % 2) * 1.35; x < x1; x += 2.7) {
+    const yy = y + bow(x);
+    g.strokeStyle = 'rgba(22,18,30,0.85)'; g.beginPath(); g.arc(x + 0.25, yy + 0.35, 1.3, 0, TAU); g.stroke();
+    g.strokeStyle = 'rgba(222,226,228,0.75)'; g.beginPath(); g.arc(x, yy, 1.3, Math.PI * 0.85, Math.PI * 1.9); g.stroke();
+  }
+};
+
+/** Four thousand rings, and the tag that says so. `worn`: only the front of it, down to the belt. */
+export function ringmail(c, K, worn) {
   const C = K.pal;
   const steel = mix(C.iron, C.ironDark, 0.3);
-  const mail = (g, x0, y0, x1, y1, bow) => {
-    g.lineWidth = 0.62;
-    for (let row = 0, y = y0; y < y1; y += 2.35, row++) for (let x = x0 + (row % 2) * 1.35; x < x1; x += 2.7) {
-      const yy = y + bow(x);
-      g.strokeStyle = 'rgba(22,18,30,0.85)'; g.beginPath(); g.arc(x + 0.25, yy + 0.35, 1.3, 0, TAU); g.stroke();
-      g.strokeStyle = 'rgba(222,226,228,0.75)'; g.beginPath(); g.arc(x, yy, 1.3, Math.PI * 0.85, Math.PI * 1.9); g.stroke();
-    }
-  };
   const part = (P, box, bow, seed) => paint(c, K, P, { col: steel, box, kind: 'cyl', axis: 'y', tex: MAT.iron, ao: 0.5, light: 1.1, detail: (g) => { mail(g, box[0], box[1], box[2] + 3, box[3] + 3, bow); rust(g, box, 0.85, 0.19, seed); } });
-  for (const s of [-1, 1]) {
+  if (!worn) for (const s of [-1, 1]) {
     const pts = s < 0 ? SLEEVE : right(SLEEVE);
     part(spline(pts.map((p) => [...p, 0.35]), true, 0.4), s < 0 ? [-28.4, -22, -11, 9.6] : [11, -22, 28.4, 9.6], (x) => Math.abs(x) * 0.35 - 5, s + 4);
     const cuff = s < 0 ? poly([[-29, 5.6], [-18.6, 9], [-19.4, 12], [-30, 8.6]]) : poly([[29, 5.6], [18.6, 9], [19.4, 12], [30, 8.6]]);
@@ -181,28 +197,25 @@ export function ringmail(c, K) {
   paint(c, K, spline([[-8, -25], [0, -20.6], [8, -25], [9, -21, 0.3], [0, -15.6], [-9, -21, 0.3]], true, 0.5), { col: C.leather, box: [-9, -25, 9, -15.6], kind: 'soft', tex: MAT.leather, ao: 0.5, detail: (g) => grime(g, [-9, -25, 9, -15], 0.6, 0.15, 3) });
   c.fillStyle = 'rgba(20,14,20,0.85)'; c.beginPath(); c.ellipse(0, -24, 5.4, 2, 0, 0, TAU); c.fill();
   const belt = new Path2D(); belt.moveTo(-15, 5.4); belt.quadraticCurveTo(0, 9, 15, 5.4); belt.lineTo(15.4, 9.8); belt.quadraticCurveTo(0, 13.6, -15.4, 9.8); belt.closePath();
-  paint(c, K, belt, { col: C.leather, box: [-15.4, 5.4, 15.4, 13], kind: 'cyl', axis: 'y', tex: MAT.leather, ao: 0.5, detail: (g) => grime(g, [-16, 5, 16, 14], 0.6, 0.15, 8) });
-  c.save(); c.translate(-2.4, 9.6);
-  const buckle = rrect(-3.4, -3.2, 6.8, 6.4, 1.2);
-  c.strokeStyle = darken(C.brass, 0.5); c.lineWidth = 1.9; c.stroke(buckle); c.strokeStyle = lighten(C.brass, 0.15); c.lineWidth = 1; c.stroke(buckle); c.beginPath(); c.moveTo(-3, 0); c.lineTo(3.2, 0); c.stroke();
-  c.restore();
+  if (!worn) paint(c, K, belt, { col: C.leather, box: [-15.4, 5.4, 15.4, 13], kind: 'cyl', axis: 'y', tex: MAT.leather, ao: 0.5, detail: (g) => grime(g, [-16, 5, 16, 14], 0.6, 0.15, 8) });
+  if (!worn) { c.save(); c.translate(-2.4, 9.6); buckle(c, K); c.restore(); }
   // one ring is off a curtain
   c.strokeStyle = darken(C.brass, 0.5); c.lineWidth = 1.7; c.beginPath(); c.arc(-6.4, -7, 2.7, 0, TAU); c.stroke(); c.strokeStyle = lighten(C.brass, 0.2); c.lineWidth = 0.9; c.beginPath(); c.arc(-6.6, -7.2, 2.7, 0, TAU); c.stroke();
-  paperTag(c, K, 8, 11.6, -0.09, 16, 9.4, '4000', 6);
+  if (!worn) paperTag(c, K, 8, 11.6, -0.09, 16, 9.4, '4000', 6);
 }
 
-/** Every dent is a story. One of them is a short story about a horse. */
-export function dentedplate(c, K) {
+/** Every dent is a story. One of them is a short story about a horse. `worn`: only the plate. */
+export function dentedplate(c, K, worn) {
   const C = K.pal;
   const steel = mix(C.iron, C.tin, 0.25);
   // the straps, still done up over nobody's shoulders
-  for (const s of [-1, 1]) {
+  if (!worn) for (const s of [-1, 1]) {
     tube(c, K, [[s * 9.4, -17], [s * 11.6, -25.6], [s * 16.6, -26.6], [s * 18.6, -17]], () => 4.4, C.leather, { tex: MAT.leather });
   }
   // the dark inside of the neck
-  c.fillStyle = '#1e1820'; c.beginPath(); c.ellipse(0, -18.4, 11.4, 4.4, 0, 0, TAU); c.fill();
+  if (!worn) { c.fillStyle = '#1e1820'; c.beginPath(); c.ellipse(0, -18.4, 11.4, 4.4, 0, 0, TAU); c.fill(); }
   // the lames at the waist, lowest first
-  for (let i = 2; i >= 0; i--) {
+  if (!worn) for (let i = 2; i >= 0; i--) {
     const y = 13.4 + i * 4.8; const w = 16 + i * 2.6;
     const L = new Path2D(); L.moveTo(-w, y); L.quadraticCurveTo(0, y + 5.4, w, y); L.lineTo(w + 1.6, y + 5.4); L.quadraticCurveTo(0, y + 11.6, -w - 1.6, y + 5.4); L.closePath();
     strap(c, K, L, [-w - 2, y, w + 2, y + 9], { col: darken(steel, 0.08), axis: 'y', rust: 1, gloss: 0.7, detail: (g) => { g.strokeStyle = rgba(K.light.keyCol, 0.35); g.lineWidth = 0.7; g.beginPath(); g.moveTo(-w - 1, y + 4.6); g.quadraticCurveTo(0, y + 10.6, w + 1, y + 4.6); g.stroke(); } });
@@ -266,21 +279,23 @@ export function boot(c, K, col, o = {}) {
   }
 }
 
+/** A wing at (x, y), spread to the left. Borrowed from a goose, and not returned. */
+export const wing = (c, K, x, y, k, far) => {
+  c.save(); c.translate(x, y); c.scale(k, k);
+  for (const [rot, l, w] of [[-2.35, 19, 3.6], [-2.62, 18, 3.4], [-2.9, 15.4, 3.1], [-3.2, 11.6, 2.8]]) {
+    c.save(); c.rotate(rot);
+    paint(c, K, spline([[0, -1], [l * 0.4, -w * 0.7], [l * 0.85, -w * 0.5], [l, 0.6], [l * 0.7, w * 0.6], [l * 0.3, w * 0.6], [0, 1]], true, 0.6), { col: '#eee6d2', box: [0, -w, l, w], kind: 'cyl', axis: 'x', tex: MAT.feather, ao: 0.4, far, detail: (g) => { g.strokeStyle = rgba('#7c7468', 0.5); g.lineWidth = 0.4; g.beginPath(); g.moveTo(0, 0); g.lineTo(l, 0.4); g.stroke(); grime(g, [0, -w, l, w], 0.4, 0.15, l); } });
+    c.restore();
+  }
+  paint(c, K, ellipse(0, 0, 2.4, 2.4), { col: K.pal.brass, box: [-2.4, -2.4, 2.4, 2.4], kind: 'ball', gloss: 0.8, ao: 0.5, far });
+  c.restore();
+};
+
 /** Fast in one direction. They came with somebody's post still in them. */
 export function courierboots(c, K) {
   const C = K.pal;
-  const wing = (x, y, k, far) => { // borrowed from a goose, and not returned
-    c.save(); c.translate(x, y); c.scale(k, k);
-    for (const [rot, l, w] of [[-2.35, 19, 3.6], [-2.62, 18, 3.4], [-2.9, 15.4, 3.1], [-3.2, 11.6, 2.8]]) {
-      c.save(); c.rotate(rot);
-      paint(c, K, spline([[0, -1], [l * 0.4, -w * 0.7], [l * 0.85, -w * 0.5], [l, 0.6], [l * 0.7, w * 0.6], [l * 0.3, w * 0.6], [0, 1]], true, 0.6), { col: '#eee6d2', box: [0, -w, l, w], kind: 'cyl', axis: 'x', tex: MAT.feather, ao: 0.4, far, detail: (g) => { g.strokeStyle = rgba('#7c7468', 0.5); g.lineWidth = 0.4; g.beginPath(); g.moveTo(0, 0); g.lineTo(l, 0.4); g.stroke(); grime(g, [0, -w, l, w], 0.4, 0.15, l); } });
-      c.restore();
-    }
-    paint(c, K, ellipse(0, 0, 2.4, 2.4), { col: C.brass, box: [-2.4, -2.4, 2.4, 2.4], kind: 'ball', gloss: 0.8, ao: 0.5, far });
-    c.restore();
-  };
   c.rotate(0.07);
-  c.save(); c.translate(-7.4, 20.6); c.scale(0.94, 0.94); boot(c, K, darken(C.leather, 0.12), { far: 0.6, seed: 4 }); wing(-3.4, -18, 0.95, 0.5); c.restore();
+  c.save(); c.translate(-7.4, 20.6); c.scale(0.94, 0.94); boot(c, K, darken(C.leather, 0.12), { far: 0.6, seed: 4 }); wing(c, K, -3.4, -18, 0.95, 0.5); c.restore();
   c.save(); c.translate(3.6, 26);
   // the letter
   c.save(); c.translate(-2.4, -36); c.rotate(-0.14);
@@ -291,39 +306,42 @@ export function courierboots(c, K) {
   // the cuff, turned down, and a strap
   paint(c, K, spline([[-9.8, -37, 0.2], [5.8, -38, 0.2], [6.8, -31, 0.3], [-1.6, -29.4], [-9.8, -30, 0.3]], true, 0.5), { col: lighten(C.leather, 0.12), box: [-9.8, -38, 6.8, -29], kind: 'cyl', axis: 'y', tex: MAT.leather, ao: 0.5 });
   paint(c, K, poly([[-9.6, -14.4], [6.6, -16.4], [7, -13], [-9.8, -10.8]]), { col: C.leatherDark, box: [-9.8, -16.4, 7, -10.8], kind: 'cyl', axis: 'y', tex: MAT.leather, ao: 0.4 });
-  wing(-3, -14, 1.12, 0);
+  wing(c, K, -3, -14, 1.12, 0);
   c.restore();
 }
+
+const GREASE = '#e9c94e';
+/** One clog from the side, toe to the right, its sole on y = 2. */
+export const clog = (c, K, x, y, k, far, seed) => {
+  const C = K.pal;
+  c.save(); c.translate(x, y); c.scale(k, k);
+  const P = spline([[-19, -14, 0.4], [-20.6, -4], [-18, 2, 0.3], [-9, 2, 0.2], [-8, 0, 0.2], [2, 0, 0.2], [4, 2, 0.2], [18, 1.6], [25.4, -4], [27.6, -14.6, 0.25], [21, -10.4], [12, -13.4], [3, -18.4], [-7, -19], [-15.6, -17.6]], true, 0.6);
+  paint(c, K, P, {
+    col: lighten(C.wood, 0.1), box: [-20.6, -19, 27.6, 2], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, gloss: 0.6, ao: 0.6, light: 1.25, far,
+    detail: (g) => {
+      g.strokeStyle = rgba(C.woodDark, 0.5); g.lineWidth = 0.6; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(-20, -2 - i * 2.6); g.bezierCurveTo(-4, -4 - i * 3, 8, -1 - i * 1.6, 27, -6 - i * 1.5); g.stroke(); }
+      grime(g, [-22, -20, 28, 3], 0.5, 0.2, seed);
+      g.strokeStyle = rgba(K.light.shadowCol, 0.7); g.lineWidth = 0.6; g.beginPath(); g.moveTo(15, 1); g.lineTo(18, -5); g.lineTo(17, -9); g.stroke();
+    },
+  });
+  // where the foot goes
+  const hole = ellipse(-9, -16.2, 8.6, 3.2, 0.03);
+  paint(c, K, ellipse(-9, -16.2, 10, 4.2, 0.03), { col: lighten(C.wood, 0.2), box: [-19, -20.4, 1, -12], kind: 'flat', face: [0, -1], tex: MAT.woodAcross, ao: 0.2, far });
+  c.fillStyle = '#231812'; c.fill(hole);
+  // butter along the sole, running
+  const B = spline([[-20.6, -4.6], [-10, -5.6], [0, -4.4], [12, -5.8], [24.6, -6.4], [24, -1], [20.6, 1, 0.3], [19, 6, 0.4], [16.6, 1.4, 0.3], [4, 2, 0.3], [0.4, 1], [-4, 1.6, 0.3], [-5.6, 5, 0.4], [-7.4, 1.6, 0.3], [-18, 3]], true, 0.6);
+  paint(c, K, B, { col: GREASE, box: [-20.6, -6.4, 24.6, 6], kind: 'cyl', axis: 'x', gloss: 1.1, ao: 0.6, light: 1.4, far, over: (g) => { g.fillStyle = 'rgba(255,254,236,0.95)'; for (const [a, b, w] of [[-14, -2.6, 4], [8, -3, 5.4], [-1, -2.2, 1.6]]) { g.beginPath(); g.ellipse(a, b, w, 0.8, -0.04, 0, TAU); g.fill(); } } });
+  c.restore();
+};
 
 /** Clogs, and the butter somebody has not owned up to. */
 export function greasedclogs(c, K) {
   const C = K.pal;
-  const grease = '#e9c94e';
   // the slick they stand on
   const slick = spline([[-29, 24], [-18, 20.6], [0, 22], [18, 20], [30, 23.4], [22, 28.6], [2, 27.4], [-16, 29.6]], true, 0.6);
-  paint(c, K, slick, { col: grease, box: [-29, 20, 30, 29.6], kind: 'flat', face: [-0.3, -1], ao: 0.5, gloss: 0.7, shade: 0.8, over: (g) => { g.strokeStyle = 'rgba(255,252,226,0.9)'; g.lineWidth = 0.9; g.lineCap = 'round'; g.beginPath(); g.moveTo(-23, 23.4); g.quadraticCurveTo(-12, 21.4, -2, 23); g.moveTo(12, 25.6); g.lineTo(20, 25); g.stroke(); } });
-  const clog = (x, y, k, far, seed) => {
-    c.save(); c.translate(x, y); c.scale(k, k);
-    const P = spline([[-19, -14, 0.4], [-20.6, -4], [-18, 2, 0.3], [-9, 2, 0.2], [-8, 0, 0.2], [2, 0, 0.2], [4, 2, 0.2], [18, 1.6], [25.4, -4], [27.6, -14.6, 0.25], [21, -10.4], [12, -13.4], [3, -18.4], [-7, -19], [-15.6, -17.6]], true, 0.6);
-    paint(c, K, P, {
-      col: lighten(C.wood, 0.1), box: [-20.6, -19, 27.6, 2], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, gloss: 0.6, ao: 0.6, light: 1.25, far,
-      detail: (g) => {
-        g.strokeStyle = rgba(C.woodDark, 0.5); g.lineWidth = 0.6; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(-20, -2 - i * 2.6); g.bezierCurveTo(-4, -4 - i * 3, 8, -1 - i * 1.6, 27, -6 - i * 1.5); g.stroke(); }
-        grime(g, [-22, -20, 28, 3], 0.5, 0.2, seed);
-        g.strokeStyle = rgba(K.light.shadowCol, 0.7); g.lineWidth = 0.6; g.beginPath(); g.moveTo(15, 1); g.lineTo(18, -5); g.lineTo(17, -9); g.stroke();
-      },
-    });
-    // where the foot goes
-    const hole = ellipse(-9, -16.2, 8.6, 3.2, 0.03);
-    paint(c, K, ellipse(-9, -16.2, 10, 4.2, 0.03), { col: lighten(C.wood, 0.2), box: [-19, -20.4, 1, -12], kind: 'flat', face: [0, -1], tex: MAT.woodAcross, ao: 0.2, far });
-    c.fillStyle = '#231812'; c.fill(hole);
-    // butter along the sole, running
-    const B = spline([[-20.6, -4.6], [-10, -5.6], [0, -4.4], [12, -5.8], [24.6, -6.4], [24, -1], [20.6, 1, 0.3], [19, 6, 0.4], [16.6, 1.4, 0.3], [4, 2, 0.3], [0.4, 1], [-4, 1.6, 0.3], [-5.6, 5, 0.4], [-7.4, 1.6, 0.3], [-18, 3]], true, 0.6);
-    paint(c, K, B, { col: grease, box: [-20.6, -6.4, 24.6, 6], kind: 'cyl', axis: 'x', gloss: 1.1, ao: 0.6, light: 1.4, far, over: (g) => { g.fillStyle = 'rgba(255,254,236,0.95)'; for (const [a, b, w] of [[-14, -2.6, 4], [8, -3, 5.4], [-1, -2.2, 1.6]]) { g.beginPath(); g.ellipse(a, b, w, 0.8, -0.04, 0, TAU); g.fill(); } } });
-    c.restore();
-  };
-  clog(-4, 7, 0.94, 0.55, 3);
-  clog(1.4, 21, 1.06, 0, 6);
+  paint(c, K, slick, { col: GREASE, box: [-29, 20, 30, 29.6], kind: 'flat', face: [-0.3, -1], ao: 0.5, gloss: 0.7, shade: 0.8, over: (g) => { g.strokeStyle = 'rgba(255,252,226,0.9)'; g.lineWidth = 0.9; g.lineCap = 'round'; g.beginPath(); g.moveTo(-23, 23.4); g.quadraticCurveTo(-12, 21.4, -2, 23); g.moveTo(12, 25.6); g.lineTo(20, 25); g.stroke(); } });
+  clog(c, K, -4, 7, 0.94, 0.55, 3);
+  clog(c, K, 1.4, 21, 1.06, 0, 6);
 }
 
 /** For settling arguments from above. */
@@ -348,7 +366,10 @@ export function millstoneboots(c, K) {
 
 // ---- cloaks ------------------------------------------------------------------------------------------------------
 
-/** A cloak hanging from its collar at (0, -24), hem points given, folds down it. */
+/**
+ * A cloak hanging from its collar at (0, -24), hem points given, folds down it. The painters of whole cloaks take a `part`:
+ * 'back' for what hangs behind whoever wears it, 'front' for what is over the shoulders; without one they paint it all.
+ */
 export function cloak(c, K, col, hem, o = {}) {
   const w = o.shoulder ?? 11;
   const pts = [[-7, -24.6], [0, -22.6], [7, -24.6], [w, -20], ...hem.map(([x, y, t]) => [x, y, t ?? 0.3]), [-w, -20]];
@@ -375,11 +396,11 @@ export function cloak(c, K, col, hem, o = {}) {
 }
 
 /** Cut like a wing case, veins and all, and clasped with the reason why. */
-export function grasshoppercape(c, K) {
+export function grasshoppercape(c, K, part) {
   const C = K.pal;
   const green = '#7d9c44';
   const hem = [[17, -4], [23.4, 12], [26.4, 25], [21, 22.4], [15, 30], [8, 25], [0, 31], [-8, 25], [-15, 30], [-21, 22.4], [-26.4, 25], [-23.4, 12], [-17, -4]];
-  cloak(c, K, green, hem, {
+  if (part !== 'front') cloak(c, K, green, hem, {
     folds: 4, seed: 4, mud: 0.5,
     detail: (g) => { // the veins of a wing, stitched in
       g.lineCap = 'round';
@@ -390,6 +411,7 @@ export function grasshoppercape(c, K) {
       }
     },
   });
+  if (part === 'back') return;
   // the collar, a leaf either side
   paint(c, K, spline([[-9, -25.4], [0, -21], [9, -25.4], [12.6, -20, 0.3], [0, -14.4], [-12.6, -20, 0.3]], true, 0.5), { col: darken(green, 0.25), box: [-12.6, -25.4, 12.6, -14.4], kind: 'soft', tex: MAT.wool, ao: 0.5 });
   leaf(c, K, -2, -18, Math.PI + 0.5, 12, '#90ab4c'); leaf(c, K, 2, -18, -0.5, 12, '#90ab4c');
@@ -403,22 +425,23 @@ export function grasshoppercape(c, K) {
 }
 
 /** Still on the line it was borrowed from. */
-export function bedsheetcloak(c, K) {
+export function bedsheetcloak(c, K, part) {
   const C = K.pal;
   const hem = [[15, -10], [20, 8], [24, 27], [17, 24.6], [10, 29.6], [2, 26], [-6, 30], [-14, 25.4], [-23.6, 28], [-20, 8], [-15, -10]];
-  tube(c, K, [[-34, -22.4], [-12, -19.4], [12, -19.4], [34, -22.4]], () => 1.7, '#cdbb8e', { tex: MAT.linen, castK: 0.3 });
-  cloak(c, K, '#f1ead8', hem, {
+  if (!part) tube(c, K, [[-34, -22.4], [-12, -19.4], [12, -19.4], [34, -22.4]], () => 1.7, '#cdbb8e', { tex: MAT.linen, castK: 0.3 });
+  if (part !== 'front') cloak(c, K, '#f1ead8', hem, {
     folds: 5, seed: 6, tex: MAT.linen, mud: 0.42, grime: 0.35, fray: '#efe7d2', shoulder: 13,
     under: (g) => { for (let i = -5; i < 6; i++) { g.strokeStyle = rgba(i % 2 ? '#6e95b4' : '#8fb0c6', 0.85); g.lineWidth = i % 2 ? 1.9 : 0.8; g.beginPath(); g.moveTo(i * 2.4, -26); g.quadraticCurveTo(i * 3, 2, i * 4.6, 32); g.stroke(); } },
   });
+  // darned
+  const patch = poly([[8.6, 6], [15.8, 4.8], [17, 12], [9.6, 13.4]]);
+  if (part !== 'front') { paint(c, K, patch, { col: '#c98a74', box: [8.6, 4.8, 17, 13.4], kind: 'soft', tex: MAT.wool, ao: 0.3, detail: (g) => { g.fillStyle = 'rgba(248,236,214,0.8)'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(9.6 + (i % 3) * 2.8, 6.4 + Math.floor(i / 3) * 2.6, 0.7, 0, TAU); g.fill(); } } });
+  stitches(c, patch, '#5a463a', 0.6, 1.1, 1); }
+  if (part === 'back') return;
   // the hem of the turned-down top
   const top = new Path2D(); top.moveTo(-13, -21); top.quadraticCurveTo(0, -17.4, 13, -21); top.lineTo(14.4, -14.6); top.quadraticCurveTo(0, -10.4, -14.4, -14.6); top.closePath();
   paint(c, K, top, { col: '#f6f0e0', box: [-14.4, -21, 14.4, -11], kind: 'cyl', axis: 'x', tex: MAT.linen, ao: 0.4, shade: 0.7 });
   const st = new Path2D(); st.moveTo(-14, -15.6); st.quadraticCurveTo(0, -11.6, 14, -15.6); stitches(c, st, '#a89a80', 0.5, 1.2, 1);
-  // darned
-  const patch = poly([[8.6, 6], [15.8, 4.8], [17, 12], [9.6, 13.4]]);
-  paint(c, K, patch, { col: '#c98a74', box: [8.6, 4.8, 17, 13.4], kind: 'soft', tex: MAT.wool, ao: 0.3, detail: (g) => { g.fillStyle = 'rgba(248,236,214,0.8)'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(9.6 + (i % 3) * 2.8, 6.4 + Math.floor(i / 3) * 2.6, 0.7, 0, TAU); g.fill(); } } });
-  stitches(c, patch, '#5a463a', 0.6, 1.1, 1);
   // two pegs
   for (const [x, rot] of [[-10.4, -0.05], [10.4, 0.07]]) {
     c.save(); c.translate(x, -21); c.rotate(rot);
@@ -430,19 +453,20 @@ export function bedsheetcloak(c, K) {
 }
 
 /** Cut like the bird: a rust-red throat, a blue-black back, and two long tails that turn before you do. */
-export function swallowtailcloak(c, K) {
+export function swallowtailcloak(c, K, part) {
   const C = K.pal;
   const blue = '#3c4f7c';
   const hem = [[16.6, -8], [20, 6], [25, 19], [29.4, 31, 0.1], [20, 25], [12, 16], [5.4, 9], [0, 12.6, 0.2], [-5.4, 9], [-12, 16], [-20, 25], [-29.4, 31, 0.1], [-25, 19], [-20, 6], [-16.6, -8]];
   // the pale lining, showing between the tails
-  paint(c, K, spline([[-13, 0], [13, 0], [18, 21, 0.3], [8, 16], [0, 21, 0.3], [-8, 16], [-18, 21, 0.3]], true, 0.5), { col: '#e6d9ba', box: [-18, 0, 18, 21], kind: 'soft', tex: MAT.linen, ao: 0.4, shade: 1.2, detail: (g) => grime(g, [-20, 0, 20, 22], 0.5, 0.2, 3) });
-  cloak(c, K, blue, hem, {
+  if (!part) paint(c, K, spline([[-13, 0], [13, 0], [18, 21, 0.3], [8, 16], [0, 21, 0.3], [-8, 16], [-18, 21, 0.3]], true, 0.5), { col: '#e6d9ba', box: [-18, 0, 18, 21], kind: 'soft', tex: MAT.linen, ao: 0.4, shade: 1.2, detail: (g) => grime(g, [-20, 0, 20, 22], 0.5, 0.2, 3) });
+  if (part !== 'front') cloak(c, K, blue, hem, {
     folds: 5, seed: 8, mud: 0.35, shoulder: 12,
     detail: (g) => { // a gloss, as on feathers, and rows of cut cloth laid like them
       g.lineWidth = 0.7;
       for (let row = 0; row < 8; row++) for (let i = -9; i <= 9; i++) { const y = -8 + row * 4.6; const x = (i + (row % 2) * 0.5) * 4.4; g.strokeStyle = rgba('#1c2544', 0.6); g.beginPath(); g.arc(x, y + Math.abs(x) * 0.16, 2.3, 0.25, Math.PI - 0.25); g.stroke(); g.strokeStyle = rgba('#93a8dc', 0.28); g.beginPath(); g.arc(x, y - 0.8 + Math.abs(x) * 0.16, 2.3, 0.5, Math.PI - 0.5); g.stroke(); }
     },
   });
+  if (part === 'back') return;
   // the throat
   paint(c, K, spline([[-10, -25.4], [0, -21.6], [10, -25.4], [15, -17.4, 0.3], [8, -10], [0, -7.4], [-8, -10], [-15, -17.4, 0.3]], true, 0.55), { col: '#a64a2c', box: [-15, -25.4, 15, -7.4], kind: 'ball', tex: MAT.wool, ao: 0.6, light: 1.2, detail: (g) => { fold(g, K, [[-10, -20], [-4, -14], [0, -10]], 0.7, 0.6); fold(g, K, [[10, -20], [5, -14], [1, -10]], 0.7, 0.6); grime(g, [-16, -26, 16, -7], 0.5, 0.2, 2); } });
   c.fillStyle = 'rgba(22,14,18,0.8)'; c.beginPath(); c.ellipse(0, -23.6, 6, 1.9, 0, 0, TAU); c.fill();

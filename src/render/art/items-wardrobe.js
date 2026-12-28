@@ -50,13 +50,13 @@ export function duellistshat(c, K) {
   c.restore();
 }
 
-/** Tissue paper, plum, one size. There has been gravy. */
-export function papercrown(c, K) {
+/** Tissue paper, plum, one size. There has been gravy. `worn`: there is a head in it. */
+export function papercrown(c, K, worn) {
   const col = '#a8486a';
   const pts = [[-26, 2], [-25, -15], [-17, -4], [-11, -23], [-3, -5.4], [2, -26], [8, -5.4], [14, -21.6], [18.4, -6.4], [22, -11.4], [25, -16], [26, 0]];
   // the inside of the back of it
   const back = pts.map(([x, y]) => [x * 0.94 + 3, y * 0.8 - 4]);
-  paint(c, K, poly([...back, [24, 8], [-22, 8]]), { col: darken(col, 0.3), box: [-22, -26, 28, 8], kind: 'cyl', axis: 'y', tex: MAT.linen, ao: 0.4 });
+  if (!worn) paint(c, K, poly([...back, [24, 8], [-22, 8]]), { col: darken(col, 0.3), box: [-22, -26, 28, 8], kind: 'cyl', axis: 'y', tex: MAT.linen, ao: 0.4 });
   const front = new Path2D(); pts.forEach(([x, y], i) => (i ? front.lineTo(x, y) : front.moveTo(x, y))); front.lineTo(24.4, 15); front.quadraticCurveTo(0, 26, -24.6, 15.4); front.closePath();
   const box = [-26, -26, 26, 21];
   paint(c, K, front, {
@@ -71,7 +71,7 @@ export function papercrown(c, K) {
   });
   // the join, and the corner that went
   paint(c, K, poly([[-23, -3], [-18.6, -1.4], [-18.4, 17.4], [-22.8, 16.2]]), { col: '#e7dcc0', box: [-23, -3, -18.4, 17.4], kind: 'flat', face: [-0.4, -0.4], tex: MAT.linen, ao: 0.2, castK: 0.4 });
-  c.save(); c.translate(17, 24); c.rotate(0.6); paint(c, K, poly([[-4, -1.6], [2.4, -3], [4, 2], [-1, 2.8]]), { col, box: [-4, -3, 4, 2.8], kind: 'flat', face: [0, -1], ao: 0.3, light: 1.3 }); c.restore();
+  if (!worn) { c.save(); c.translate(17, 24); c.rotate(0.6); paint(c, K, poly([[-4, -1.6], [2.4, -3], [4, 2], [-1, 2.8]]), { col, box: [-4, -3, 4, 2.8], kind: 'flat', face: [0, -1], ao: 0.3, light: 1.3 }); c.restore(); }
 }
 
 /** A straw hat, a yard of net, and the reason for both, on the wrong side of it. */
@@ -128,17 +128,17 @@ export function pincushionvest(c, K) {
   }
 }
 
-/** Black, with a daisy. The lining is nobody's business. */
-export function undertakerscoat(c, K) {
+/** Black, with a daisy. The lining is nobody's business. `worn`: without its sleeves. */
+export function undertakerscoat(c, K, worn) {
   const C = K.pal;
   const black = '#3a3644';
   const cloth = (P, box, seed, more) => paint(c, K, P, { col: black, box, kind: 'soft', tex: MAT.wool, ao: 0.55, light: 1.5, detail: (g) => { if (more) more(g); grime(g, box, 0.35, 0.2, seed); } });
   // the lining, which is cheerful
   paint(c, K, poly([[-10, 2], [10, 2], [13, 27], [-13, 27]]), { col: '#d9973c', box: [-13, 2, 13, 27], kind: 'cyl', axis: 'y', tex: MAT.linen, ao: 0.6, detail: (g) => { g.fillStyle = 'rgba(168,56,42,0.85)'; for (let i = 0; i < 40; i++) { g.beginPath(); g.arc(-12 + (i % 6) * 5 + (Math.floor(i / 6) % 2) * 2.4, 4 + Math.floor(i / 6) * 4, 1, 0, TAU); g.fill(); } } });
-  cloth(spline(SLEEVE.map((p) => [...p, 0.35]), true, 0.4), [-28.4, -22, -11, 9.6], 2, (g) => fold(g, K, [[-16, -16], [-22, -4], [-24, 6]], 0.9, 0.5));
-  cloth(spline(right(SLEEVE).map((p) => [...p, 0.35]), true, 0.4), [11, -22, 28.4, 9.6], 3, (g) => fold(g, K, [[16, -16], [22, -4], [24, 6]], 0.9, 0.5));
+  if (!worn) cloth(spline(SLEEVE.map((p) => [...p, 0.35]), true, 0.4), [-28.4, -22, -11, 9.6], 2, (g) => fold(g, K, [[-16, -16], [-22, -4], [-24, 6]], 0.9, 0.5));
+  if (!worn) cloth(spline(right(SLEEVE).map((p) => [...p, 0.35]), true, 0.4), [11, -22, 28.4, 9.6], 3, (g) => fold(g, K, [[16, -16], [22, -4], [24, 6]], 0.9, 0.5));
   for (const s of [-1, 1]) { // white cuffs, and a tail each side
-    paint(c, K, s < 0 ? poly([[-29, 6], [-18.6, 9.4], [-19.2, 12], [-29.6, 8.8]]) : poly([[29, 6], [18.6, 9.4], [19.2, 12], [29.6, 8.8]]), { col: '#efe7d2', box: s < 0 ? [-29.6, 6, -18.6, 12] : [18.6, 6, 29.6, 12], kind: 'flat', face: [0, -0.4], tex: MAT.linen, ao: 0.3 });
+    if (!worn) paint(c, K, s < 0 ? poly([[-29, 6], [-18.6, 9.4], [-19.2, 12], [-29.6, 8.8]]) : poly([[29, 6], [18.6, 9.4], [19.2, 12], [29.6, 8.8]]), { col: '#efe7d2', box: s < 0 ? [-29.6, 6, -18.6, 12] : [18.6, 6, 29.6, 12], kind: 'flat', face: [0, -0.4], tex: MAT.linen, ao: 0.3 });
     cloth(poly([[s * 13, -23], [s * 5, -25], [s * 1.4, -4], [s * 3, 10], [s * 9, 30], [s * 20, 28.6], [s * 15.4, 8], [s * 14, -6]]), s < 0 ? [-20, -25, -1.4, 30] : [1.4, -25, 20, 30], 5 + s, (g) => { fold(g, K, [[s * 13, 6], [s * 13, 18], [s * 16, 29]], 1, 0.6); fold(g, K, [[s * 8, 8], [s * 8, 18], [s * 11, 29]], 0.8, 0.5); });
   }
   paint(c, K, poly([[-5, -24], [5, -24], [2.4, -5], [-2.4, -5]]), { col: '#efe7d2', box: [-5, -24, 5, -5], kind: 'flat', face: [-0.2, -0.3], tex: MAT.linen, ao: 0.5 }); // a clean shirt front, all of six inches of it
@@ -153,8 +153,11 @@ export function undertakerscoat(c, K) {
   leaf(c, K, 12, -10, 0.9, 6, '#6f8f3e');
 }
 
-/** With braces. Not everybody has moved out. */
-export function herringbarrel(c, K) {
+/**
+ * With braces. Not everybody has moved out. `worn`: somebody has moved in, so the dark inside does not show; nor does the
+ * name, which would be back to front half the time.
+ */
+export function herringbarrel(c, K, worn) {
   const C = K.pal;
   // whoever has not
   c.save(); c.translate(7.4, -17); c.rotate(-1.15);
@@ -165,15 +168,15 @@ export function herringbarrel(c, K) {
   // the braces, crossing behind and coming over the top
   for (const s of [-1, 1]) tube(c, K, [[s * 11, -10], [s * 11.4, -22], [s * 7, -28.4], [s * -2, -24]], () => 4, '#8c3a30', { tex: MAT.linen });
   const wide = (y) => 15.6 + 4.6 * (1 - ((y - 5) / 21) ** 2);
-  c.fillStyle = '#1d1512'; c.beginPath(); c.ellipse(0, -15.6, 14.6, 4.6, 0, 0, TAU); c.fill();
-  c.strokeStyle = lighten(C.woodOld, 0.1); c.lineWidth = 1.6; c.beginPath(); c.ellipse(0, -15.6, 15, 4.8, 0, Math.PI, TAU); c.stroke();
+  if (!worn) { c.fillStyle = '#1d1512'; c.beginPath(); c.ellipse(0, -15.6, 14.6, 4.6, 0, 0, TAU); c.fill(); }
+  if (!worn) { c.strokeStyle = lighten(C.woodOld, 0.1); c.lineWidth = 1.6; c.beginPath(); c.ellipse(0, -15.6, 15, 4.8, 0, Math.PI, TAU); c.stroke(); }
   const body = new Path2D(); body.moveTo(-15.6, -16); body.quadraticCurveTo(-25, 5, -15.6, 27); body.quadraticCurveTo(0, 32, 15.6, 27); body.quadraticCurveTo(25, 5, 15.6, -16); body.quadraticCurveTo(0, -9.4, -15.6, -16); body.closePath();
   paint(c, K, body, {
     col: mix(C.woodOld, '#9a8a74', 0.4), box: [-20.2, -16, 20.2, 30], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.5,
     detail: (g) => {
       g.lineWidth = 0.7; for (let i = -3; i <= 3; i++) { const x = i * 5.6; g.strokeStyle = rgba(K.light.shadowCol, 0.75); g.beginPath(); g.moveTo(x * 0.78, -17); g.quadraticCurveTo(x * 1.24, 5, x * 0.78, 31); g.stroke(); }
       grime(g, [-21, -18, 21, 32], 0.8, 0.22, 6);
-      g.font = `900 7.4px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(38,44,56,0.85)'; g.fillText('HERRING', 0, 5.4);
+      g.font = `900 7.4px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(38,44,56,0.85)'; if (!worn) g.fillText('HERRING', 0, 5.4);
       g.lineWidth = 1; g.strokeStyle = 'rgba(38,44,56,0.8)'; g.beginPath(); g.moveTo(-7, 14.4); g.quadraticCurveTo(0, 10.4, 7, 14.4); g.quadraticCurveTo(0, 18.4, -7, 14.4); g.moveTo(-7, 14.4); g.lineTo(-10.4, 11.8); g.moveTo(-7, 14.4); g.lineTo(-10.4, 17); g.stroke();
       const s = g.createLinearGradient(0, 30, 0, 14); s.addColorStop(0, 'rgba(60,84,60,0.55)'); s.addColorStop(1, 'rgba(60,84,60,0)'); g.fillStyle = s; g.fillRect(-21, 14, 42, 18); // damp
     },
@@ -184,59 +187,65 @@ export function herringbarrel(c, K) {
 
 // ---- boots -------------------------------------------------------------------------------------------------------
 
+/** One buckled shoe from the side, toe to the right, its sole on y = 3. */
+export const shoe = (c, K, x, y, rot, k, far, seed) => {
+  const C = K.pal;
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(k, k);
+  const P = spline([[-19, -14, 0.3], [-19.4, -4], [-18, 1, 0.3], [21, 1, 0.3], [25.6, -2.6], [22, -8.4], [11, -11.4], [3, -17.4, 0.3], [-4, -14], [-12, -16.4, 0.3]], true, 0.6);
+  c.fillStyle = '#1b1412'; c.beginPath(); c.ellipse(-8, -14.6, 10.6, 3, 0.03, 0, TAU); c.fill();
+  paint(c, K, P, {
+    col: far ? '#4a3a3a' : '#5a4442', box: [-19.4, -17.4, 25.6, 1], kind: 'soft', tex: MAT.leather, gloss: 0.6, ao: 0.6, light: 1.35, far,
+    detail: (g) => {
+      fold(g, K, [[8, -11], [11, -6], [10, 0]], 0.8, 0.7); fold(g, K, [[12, -10.6], [15, -6], [14, 0]], 0.7, 0.5); grime(g, [-20, -18, 26, 2], 0.6, 0.2, seed);
+      const m = g.createLinearGradient(0, -6, 0, 1); m.addColorStop(0, rgba(C.soil, 0)); m.addColorStop(1, rgba(C.soil, 0.9)); g.fillStyle = m; g.fillRect(-20, -6, 46, 8);
+    },
+  });
+  paint(c, K, poly([[-19.4, 0], [24, 0], [22.4, 3], [-8, 2.6], [-8.6, 5.4], [-19, 5.4]]), { col: C.leatherDark, box: [-19.4, 0, 24, 5.4], kind: 'cyl', axis: 'x', tex: MAT.leather, ao: 0.4, far });
+  // a buckle that is not silver
+  paint(c, K, poly([[-3, -17.6], [6, -18.6], [9, -10], [0, -9.4]]), { col: darken('#5a4442', 0.2), box: [-3, -18.6, 9, -9.4], kind: 'soft', tex: MAT.leather, ao: 0.4, far });
+  paint(c, K, rrect(-0.6, -16.6, 7.4, 6.4, 1.2), { col: C.tin, box: [-0.6, -16.6, 6.8, -10.2], kind: 'ball', tex: MAT.tin, gloss: 1, ao: 0.6, light: 1.4, far, detail: (g) => rust(g, [-1, -17, 7, -10], 0.6, 0.14, seed) }); c.fillStyle = '#33272a'; c.beginPath(); c.roundRect(1.4, -14.8, 3.4, 2.9, 0.6); c.fill();
+  // a toe has got out
+  if (!far) { c.fillStyle = '#1b1412'; c.beginPath(); c.ellipse(20.4, -4.4, 3.5, 2.6, 0.4, 0, TAU); c.fill(); paint(c, K, ellipse(21, -4.2, 2.6, 2), { col: C.skin, box: [18.4, -6.2, 23.6, -2.2], kind: 'ball', tex: MAT.skin, ao: 0.5, light: 1.3 }); }
+  c.restore();
+};
+
 /** Bought on credit. Resoled on credit. Seldom in the same street for long. */
 export function debtorsshoes(c, K) {
   const C = K.pal;
-  const shoe = (x, y, rot, k, far, seed) => {
-    c.save(); c.translate(x, y); c.rotate(rot); c.scale(k, k);
-    const P = spline([[-19, -14, 0.3], [-19.4, -4], [-18, 1, 0.3], [21, 1, 0.3], [25.6, -2.6], [22, -8.4], [11, -11.4], [3, -17.4, 0.3], [-4, -14], [-12, -16.4, 0.3]], true, 0.6);
-    c.fillStyle = '#1b1412'; c.beginPath(); c.ellipse(-8, -14.6, 10.6, 3, 0.03, 0, TAU); c.fill();
-    paint(c, K, P, {
-      col: far ? '#4a3a3a' : '#5a4442', box: [-19.4, -17.4, 25.6, 1], kind: 'soft', tex: MAT.leather, gloss: 0.6, ao: 0.6, light: 1.35, far,
-      detail: (g) => {
-        fold(g, K, [[8, -11], [11, -6], [10, 0]], 0.8, 0.7); fold(g, K, [[12, -10.6], [15, -6], [14, 0]], 0.7, 0.5); grime(g, [-20, -18, 26, 2], 0.6, 0.2, seed);
-        const m = g.createLinearGradient(0, -6, 0, 1); m.addColorStop(0, rgba(C.soil, 0)); m.addColorStop(1, rgba(C.soil, 0.9)); g.fillStyle = m; g.fillRect(-20, -6, 46, 8);
-      },
-    });
-    paint(c, K, poly([[-19.4, 0], [24, 0], [22.4, 3], [-8, 2.6], [-8.6, 5.4], [-19, 5.4]]), { col: C.leatherDark, box: [-19.4, 0, 24, 5.4], kind: 'cyl', axis: 'x', tex: MAT.leather, ao: 0.4, far });
-    // a buckle that is not silver
-    paint(c, K, poly([[-3, -17.6], [6, -18.6], [9, -10], [0, -9.4]]), { col: darken('#5a4442', 0.2), box: [-3, -18.6, 9, -9.4], kind: 'soft', tex: MAT.leather, ao: 0.4, far });
-    paint(c, K, rrect(-0.6, -16.6, 7.4, 6.4, 1.2), { col: C.tin, box: [-0.6, -16.6, 6.8, -10.2], kind: 'ball', tex: MAT.tin, gloss: 1, ao: 0.6, light: 1.4, far, detail: (g) => rust(g, [-1, -17, 7, -10], 0.6, 0.14, seed) }); c.fillStyle = '#33272a'; c.beginPath(); c.roundRect(1.4, -14.8, 3.4, 2.9, 0.6); c.fill();
-    // a toe has got out
-    if (!far) { c.fillStyle = '#1b1412'; c.beginPath(); c.ellipse(20.4, -4.4, 3.5, 2.6, 0.4, 0, TAU); c.fill(); paint(c, K, ellipse(21, -4.2, 2.6, 2), { col: C.skin, box: [18.4, -6.2, 23.6, -2.2], kind: 'ball', tex: MAT.skin, ao: 0.5, light: 1.3 }); }
-    c.restore();
-  };
   // the street behind, going by
   c.strokeStyle = 'rgba(255,246,222,0.6)'; c.lineCap = 'round'; for (const [x, y, l, w] of [[-31, -13, 13, 1], [-33, -5, 9, 0.7], [-32, 8, 12, 1], [-34, 16, 15, 0.8], [-30, 22, 9, 0.6]]) { c.lineWidth = w; c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y); c.stroke(); }
-  shoe(3, -4, -0.36, 0.94, 0.5, 3);
-  shoe(3.4, 20, 0.05, 1.04, 0, 7);
+  shoe(c, K, 3, -4, -0.36, 0.94, 0.5, 3);
+  shoe(c, K, 3.4, 20, 0.05, 1.04, 0, 7);
   // what the hurry is about
   c.save(); c.translate(-18.6, 23); c.rotate(-0.24); paint(c, K, poly([[-7, -5.4], [6.4, -4.6], [7, 5], [-6.4, 5.4]]), { col: C.paper, box: [-7, -5.4, 7, 5.4], kind: 'flat', face: [-0.3, -0.7], tex: MAT.linen, ao: 0.2, detail: (g) => { g.fillStyle = 'rgba(152,40,30,0.95)'; g.font = `900 6.6px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DUE', 0, 0.6); } }); c.restore();
 }
 
+const plum = '#7d4a78';
+/** One slipper from the side, toe to the right, its sole on y = 4. */
+export const slipper = (c, K, seed) => {
+  const C = K.pal;
+  paint(c, K, poly([[-20, 1], [22, 1], [20, 4], [-18, 4]]), { col: C.leatherDark, box: [-20, 1, 22, 4], kind: 'cyl', axis: 'x', tex: MAT.leather, ao: 0.4 });
+  paint(c, K, spline([[-19, -8], [-8, -10.6], [4, -10], [6, 0, 0.3], [-19, 2, 0.3]], true, 0.6), { col: darken(plum, 0.25), box: [-19, -10.6, 6, 2], kind: 'soft', tex: MAT.wool, ao: 0.6 });
+  paint(c, K, spline([[-3, -10], [2, -18, 0.4], [10, -17], [20, -9], [24.6, -2], [22, 2, 0.3], [-2, 2, 0.3]], true, 0.6), {
+    col: plum, box: [-3, -18, 24.6, 2], kind: 'ball', tex: MAT.wool, ao: 0.6, light: 1.35, gloss: 0.2,
+    detail: (g) => { fold(g, K, [[4, -14], [9, -7], [8, 1]], 0.7, 0.4); grime(g, [-4, -19, 25, 3], 0.4, 0.2, seed); g.font = `900 9px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#e8c15a'; g.save(); g.rotate(0.35); g.fillText('L', 9.6, -8.4); g.restore(); },
+  });
+  // fleece round the opening
+  const r = rng(seed); for (let i = 0; i < 15; i++) { const t = i / 14; const x = -20 + t * 24; const y = -8.6 - Math.sin(t * Math.PI) * 2.6 - (t > 0.72 ? (t - 0.72) * 30 : 0); const q = 2.6 + r() * 0.9; paint(c, K, ellipse(x, y, q, q * 0.9), { col: '#efe6d0', box: [x - q, y - q, x + q, y + q], kind: 'ball', tex: MAT.wool, ao: 0.4, castK: 0.4 }); }
+};
+
 /** Two left slippers. One of them is over there. */
 export function absentslippers(c, K) {
   const C = K.pal;
-  const plum = '#7d4a78';
-  const slipper = (seed) => {
-    paint(c, K, poly([[-20, 1], [22, 1], [20, 4], [-18, 4]]), { col: C.leatherDark, box: [-20, 1, 22, 4], kind: 'cyl', axis: 'x', tex: MAT.leather, ao: 0.4 });
-    paint(c, K, spline([[-19, -8], [-8, -10.6], [4, -10], [6, 0, 0.3], [-19, 2, 0.3]], true, 0.6), { col: darken(plum, 0.25), box: [-19, -10.6, 6, 2], kind: 'soft', tex: MAT.wool, ao: 0.6 });
-    paint(c, K, spline([[-3, -10], [2, -18, 0.4], [10, -17], [20, -9], [24.6, -2], [22, 2, 0.3], [-2, 2, 0.3]], true, 0.6), {
-      col: plum, box: [-3, -18, 24.6, 2], kind: 'ball', tex: MAT.wool, ao: 0.6, light: 1.35, gloss: 0.2,
-      detail: (g) => { fold(g, K, [[4, -14], [9, -7], [8, 1]], 0.7, 0.4); grime(g, [-4, -19, 25, 3], 0.4, 0.2, seed); g.font = `900 9px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#e8c15a'; g.save(); g.rotate(0.35); g.fillText('L', 9.6, -8.4); g.restore(); },
-    });
-    // fleece round the opening
-    const r = rng(seed); for (let i = 0; i < 15; i++) { const t = i / 14; const x = -20 + t * 24; const y = -8.6 - Math.sin(t * Math.PI) * 2.6 - (t > 0.72 ? (t - 0.72) * 30 : 0); const q = 2.6 + r() * 0.9; paint(c, K, ellipse(x, y, q, q * 0.9), { col: '#efe6d0', box: [x - q, y - q, x + q, y + q], kind: 'ball', tex: MAT.wool, ao: 0.4, castK: 0.4 }); }
-  };
   // the one that has gone: what is left is the shape, and some of the sparkle
   c.save(); c.translate(7, -9); c.rotate(-0.1);
-  c.save(); c.globalAlpha = 0.34; slipper(3); c.restore();
+  c.save(); c.globalAlpha = 0.34; slipper(c, K, 3); c.restore();
   c.strokeStyle = 'rgba(255,248,226,0.85)'; c.lineWidth = 0.9; c.setLineDash([2.4, 2]); c.stroke(spline([[-22, -9], [-8, -13.4], [2, -20, 0.4], [12, -18], [22, -9.4], [26.4, -1], [22, 5, 0.3], [-20, 5, 0.3]], true, 0.6)); c.setLineDash([]);
   c.restore();
   c.fillStyle = '#fff8e0'; const star = (x, y, s) => { c.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU - Math.PI / 2; const q = i % 2 ? s * 0.22 : s; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fill(); };
   for (const [x, y, s] of [[31, -20, 4.4], [-14, -25, 3.4], [14, -32, 3], [33, -5, 2.4], [-20, -13, 2]]) star(x, y, s);
   glow(c, 9, -14, 24, '#e6c8ff', 0.28);
-  c.save(); c.translate(-5, 18); c.scale(1.06, 1.06); slipper(8); c.restore();
+  c.save(); c.translate(-5, 18); c.scale(1.06, 1.06); slipper(c, K, 8); c.restore();
 }
 
 /** Forty nails to a sole. One of them is showing you. */
@@ -263,45 +272,51 @@ export function hobnailboots(c, K) {
 // ---- cloaks ------------------------------------------------------------------------------------------------------
 
 /** Sixteen geese, in rows. It does not quite touch whatever it is put down on. */
-export function goosedownmantle(c, K) {
+export function goosedownmantle(c, K, part) {
   const C = K.pal;
-  c.fillStyle = 'rgba(30,26,44,0.28)'; c.beginPath(); c.ellipse(1, 31, 17, 2.6, 0, 0, TAU); c.fill(); // its shadow, some way below
+  if (!part) { c.fillStyle = 'rgba(30,26,44,0.28)'; c.beginPath(); c.ellipse(1, 31, 17, 2.6, 0, 0, TAU); c.fill(); } // its shadow, some way below
   const row = (y, half, n, l, w, tone) => { for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) : 0.5; const x = (t - 0.5) * 2 * half; plume(c, K, x, y - Math.abs(t - 0.5) * 3, Math.PI / 2 - (t - 0.5) * 0.75, l, w, i % 3 ? tone : darken(tone, 0.07), { castK: 0.7 }); } };
   const white = '#f3ecdb';
-  row(8, 21, 11, 18, 3.4, darken(white, 0.12)); row(0, 19, 10, 17, 3.5, darken(white, 0.06)); row(-8, 16, 9, 16, 3.5, white); row(-15, 12.4, 7, 14, 3.5, lighten(white, 0.15));
+  if (part !== 'front') { row(8, 21, 11, 18, 3.4, darken(white, 0.12)); row(0, 19, 10, 17, 3.5, darken(white, 0.06)); row(-8, 16, 9, 16, 3.5, white); row(-15, 12.4, 7, 14, 3.5, lighten(white, 0.15)); }
+  if (part === 'back') return;
   // down at the collar
   const r = rng(16); for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI; const x = -Math.cos(a) * 13.4; const y = -18 + Math.sin(a) * 5 + (r() - 0.5) * 2; const q = 2.7 + r() * 1.2; paint(c, K, ellipse(x, y, q, q), { col: '#fbf7ec', box: [x - q, y - q, x + q, y + q], kind: 'ball', tex: MAT.wool, ao: 0.35, castK: 0.4 }); }
   c.fillStyle = 'rgba(26,20,28,0.75)'; c.beginPath(); c.ellipse(0, -20.4, 7.6, 2.2, 0, 0, TAU); c.fill();
   // the clasp: two orange feet, crossed
   for (const s of [-1, 1]) { c.save(); c.translate(s * 2.4, -13); c.rotate(s * 0.5); paint(c, K, poly([[-1, -4], [1, -4], [1.4, 0], [5, 6], [1.6, 4.8], [0, 7.4], [-1.6, 4.8], [-5, 6], [-1.4, 0]]), { col: '#e08a34', box: [-5, -4, 5, 7.4], kind: 'soft', tex: MAT.leather, ao: 0.5, light: 1.3 }); c.restore(); }
+  if (part) return;
   // some that have not come down
   plume(c, K, 25, -20, -0.7, 9, 2, white); plume(c, K, -29, -8, 0.5, 8, 1.8, white); plume(c, K, 26, 16, 0.9, 7, 1.6, white);
 }
 
 /** Black since it was bought, though not when. The brush goes with it. */
-export function sweepscloak(c, K) {
+export function sweepscloak(c, K, part) {
   const C = K.pal;
-  // the brush, over one shoulder: cane, and a sunburst of bristle
-  tube(c, K, [[-24, 29], [-6, 0], [15, -22]], () => 2.2, '#b08a54', { tex: MAT.woodAcross });
-  c.save(); c.translate(18, -23.6);
-  const r = rng(23); for (let i = 0; i < 90; i++) { const a = (i / 90) * TAU; const l = 11 + r() * 3; c.strokeStyle = r() < 0.35 ? '#6b5a50' : '#2a2226'; c.lineWidth = 0.9; c.lineCap = 'round'; c.beginPath(); c.moveTo(Math.cos(a) * 2, Math.sin(a) * 2); c.lineTo(Math.cos(a + 0.12) * l, Math.sin(a + 0.12) * l); c.stroke(); }
-  rivet(c, K, 0, 0, 2.6, C.brass); c.restore();
-  // a hem that has started to go up like smoke
-  const soot = '#46414c';
-  for (const [x, y, q, a] of [[-24, 20, 8, 0.5], [23, 20, 9, 0.5], [-28, 10, 6, 0.4], [28, 9, 7, 0.4], [30, -1, 5, 0.3], [-31, 1, 4.6, 0.28]]) { const g = c.createRadialGradient(x, y, 0, x, y, q); g.addColorStop(0, `rgba(58,52,62,${a})`); g.addColorStop(0.6, `rgba(58,52,62,${a * 0.6})`); g.addColorStop(1, 'rgba(58,52,62,0)'); c.fillStyle = g; c.fillRect(x - q, y - q, q * 2, q * 2); }
-  const hem = [[16, -6], [22, 8], [29, 13, 0.2], [24, 17], [27, 25, 0.2], [17, 22], [12, 30], [6, 23.6], [0, 30.6], [-7, 24], [-13, 30], [-17, 22], [-27, 25, 0.2], [-24, 17], [-29, 13, 0.2], [-22, 8], [-16, -6]];
-  cloak(c, K, soot, hem, { folds: 6, seed: 9, mud: 0.2, grime: 0.9, fray: '#2e2a32', detail: (g) => { for (const [x, y, q] of [[-12, 4, 10], [10, 14, 12], [4, -10, 8]]) { const s = g.createRadialGradient(x, y, 0, x, y, q); s.addColorStop(0, 'rgba(16,14,20,0.6)'); s.addColorStop(1, 'rgba(16,14,20,0)'); g.fillStyle = s; g.fillRect(x - q, y - q, q * 2, q * 2); } } });
+  if (part !== 'front') {
+    // the brush, over one shoulder: cane, and a sunburst of bristle
+    tube(c, K, [[-24, 29], [-6, 0], [15, -22]], () => 2.2, '#b08a54', { tex: MAT.woodAcross });
+    c.save(); c.translate(18, -23.6);
+    const r = rng(23); for (let i = 0; i < 90; i++) { const a = (i / 90) * TAU; const l = 11 + r() * 3; c.strokeStyle = r() < 0.35 ? '#6b5a50' : '#2a2226'; c.lineWidth = 0.9; c.lineCap = 'round'; c.beginPath(); c.moveTo(Math.cos(a) * 2, Math.sin(a) * 2); c.lineTo(Math.cos(a + 0.12) * l, Math.sin(a + 0.12) * l); c.stroke(); }
+    rivet(c, K, 0, 0, 2.6, C.brass); c.restore();
+    // a hem that has started to go up like smoke
+    const soot = '#46414c';
+    if (!part) for (const [x, y, q, a] of [[-24, 20, 8, 0.5], [23, 20, 9, 0.5], [-28, 10, 6, 0.4], [28, 9, 7, 0.4], [30, -1, 5, 0.3], [-31, 1, 4.6, 0.28]]) { const g = c.createRadialGradient(x, y, 0, x, y, q); g.addColorStop(0, `rgba(58,52,62,${a})`); g.addColorStop(0.6, `rgba(58,52,62,${a * 0.6})`); g.addColorStop(1, 'rgba(58,52,62,0)'); c.fillStyle = g; c.fillRect(x - q, y - q, q * 2, q * 2); }
+    const hem = [[16, -6], [22, 8], [29, 13, 0.2], [24, 17], [27, 25, 0.2], [17, 22], [12, 30], [6, 23.6], [0, 30.6], [-7, 24], [-13, 30], [-17, 22], [-27, 25, 0.2], [-24, 17], [-29, 13, 0.2], [-22, 8], [-16, -6]];
+    cloak(c, K, soot, hem, { folds: 6, seed: 9, mud: 0.2, grime: 0.9, fray: '#2e2a32', detail: (g) => { for (const [x, y, q] of [[-12, 4, 10], [10, 14, 12], [4, -10, 8]]) { const s = g.createRadialGradient(x, y, 0, x, y, q); s.addColorStop(0, 'rgba(16,14,20,0.6)'); s.addColorStop(1, 'rgba(16,14,20,0)'); g.fillStyle = s; g.fillRect(x - q, y - q, q * 2, q * 2); } } });
+  }
+  if (part === 'back') return;
   paint(c, K, spline([[-9, -25.4], [0, -21], [9, -25.4], [13, -19, 0.3], [6, -13.4], [0, -11.6], [-6, -13.4], [-13, -19, 0.3]], true, 0.5), { col: '#8c3a30', box: [-13, -25.4, 13, -11.6], kind: 'ball', tex: MAT.wool, ao: 0.6, light: 1.2, detail: (g) => { fold(g, K, [[-9, -20], [-3, -15], [0, -13]], 0.7, 0.6); grime(g, [-14, -26, 14, -11], 0.8, 0.2, 5); g.fillStyle = 'rgba(240,226,196,0.8)'; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(-11 + (i % 7) * 3.7, -21 + Math.floor(i / 7) * 5, 0.7, 0, TAU); g.fill(); } } });
   tube(c, K, [[-2, -13], [-5, -6], [-3.4, -1]], (t) => 4.4 - t * 1.4, '#8c3a30', { tex: MAT.wool }); tube(c, K, [[2, -13], [4.4, -8], [3.4, -4]], (t) => 4 - t * 1.4, '#8c3a30', { tex: MAT.wool });
 }
 
 /** White, tipped with black, and the head points the way you are about to go. */
-export function gannetcape(c, K) {
+export function gannetcape(c, K, part) {
   const white = '#ece5d6';
   // wings folded back for the drop: long black-tipped quills, outermost first
-  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) plume(c, K, s * (13 - i * 2), -18 + i * 1.4, Math.PI / 2 - s * (0.52 - i * 0.08), 48 - i * 3.4, 3.4, i % 2 ? white : darken(white, 0.06), { tip: '#26232c', castK: 0.8 });
+  if (part !== 'front') for (const s of [-1, 1]) for (let i = 0; i < 6; i++) plume(c, K, s * (13 - i * 2), -18 + i * 1.4, Math.PI / 2 - s * (0.52 - i * 0.08), 48 - i * 3.4, 3.4, i % 2 ? white : darken(white, 0.06), { tip: '#26232c', castK: 0.8 });
   const hem = [[12, -4], [13.4, 8], [9, 17], [4, 23], [0, 30, 0.15], [-4, 23], [-9, 17], [-13.4, 8], [-12, -4]];
-  cloak(c, K, white, hem, { folds: 5, seed: 12, mud: 0.1, grime: 0.35, fray: '#d9d0bd', detail: (g) => { g.lineWidth = 0.6; for (let row = 0; row < 9; row++) for (let i = -4; i <= 4; i++) { const y = -6 + row * 4; const x = (i + (row % 2) * 0.5) * 3.6; g.strokeStyle = 'rgba(96,86,96,0.4)'; g.beginPath(); g.arc(x, y, 1.9, 0.3, Math.PI - 0.3); g.stroke(); } } });
+  if (part !== 'front') cloak(c, K, white, hem, { folds: 5, seed: 12, mud: 0.1, grime: 0.35, fray: '#d9d0bd', detail: (g) => { g.lineWidth = 0.6; for (let row = 0; row < 9; row++) for (let i = -4; i <= 4; i++) { const y = -6 + row * 4; const x = (i + (row % 2) * 0.5) * 3.6; g.strokeStyle = 'rgba(96,86,96,0.4)'; g.beginPath(); g.arc(x, y, 1.9, 0.3, Math.PI - 0.3); g.stroke(); } } });
+  if (part === 'back') return;
   // the hood: a head the colour of straw, with a beak for a clasp
   paint(c, K, spline([[-11, -25], [0, -28.4], [11, -25], [13.4, -18], [8, -9], [0, -4.4], [-8, -9], [-13.4, -18]], true, 0.6), { col: '#e2bf72', box: [-13.4, -28.4, 13.4, -4.4], kind: 'ball', tex: MAT.wool, ao: 0.6, light: 1.2, detail: (g) => { const s = g.createLinearGradient(0, -28, 0, -4); s.addColorStop(0, 'rgba(236,229,214,0)'); s.addColorStop(1, 'rgba(236,229,214,0.75)'); g.fillStyle = s; g.fillRect(-14, -29, 28, 26); grime(g, [-14, -29, 14, -4], 0.3, 0.2, 2); } });
   c.fillStyle = 'rgba(24,18,24,0.8)'; c.beginPath(); c.ellipse(0, -25, 6.4, 2, 0, 0, TAU); c.fill();

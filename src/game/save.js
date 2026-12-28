@@ -170,14 +170,15 @@ export function switchClass(save, classId) {
 
 /**
  * How loud the game is on this save.
- * @returns {{volume:number, muted:boolean}}  volume is 0..1 and is kept while muted
+ * @returns {{volume:number, music:number, muted:boolean}}  volume, of everything, and music, of that alone, are 0..1 and are kept while muted
  */
 export function soundOf(save) {
-  const { volume, muted } = save.settings.sound || {};
-  return { volume: Number.isFinite(volume) ? clamp(volume, 0, 1) : 0.7, muted: muted === true };
+  const { volume, music, muted } = save.settings.sound || {};
+  const loud = (x) => (Number.isFinite(x) ? clamp(x, 0, 1) : 0.7);
+  return { volume: loud(volume), music: loud(music), muted: muted === true };
 }
 
-/** Change the volume, mute or both. @param {{volume?:number, muted?:boolean}} change */
+/** Change any of them. @param {{volume?:number, music?:number, muted?:boolean}} change */
 export function setSound(save, change) {
   return { ok: true, save: { ...save, settings: { ...save.settings, sound: { ...soundOf(save), ...change } } }, error: null };
 }

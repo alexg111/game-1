@@ -25,7 +25,8 @@ A slice for one player, or for up to four together, playable from title to camp 
 - shrines that bless for 20 seconds, chests that want a key, and two more kinds of trouble: a parish clerk who has the others
   up and hurrying, and a grave robber who takes gold off the ground (`docs/DECISIONS.md`, 96 to 104);
 - keyboard and mouse, touch controls for a phone, and a controller (`src/pad`; `docs/DECISIONS.md`, 105 to 107);
-- sound effects made by code (`src/audio`), with mute and volume in the camp and on the pause screen;
+- sound effects, menu sounds and music made by code (`src/audio`; `docs/DECISIONS.md`, 135 to 138), with mute, a volume and one for the music alone in the camp and on the pause screen. Nobody has judged the tunes by ear yet;
+- helms, armor, boots and cloaks that show on whoever wears them (`docs/decisions-render.md`, 50 and 51);
 - four classes (Fletcher, Reaver, Hexer, Warden), each with a trait, an ability, three or four families of weapon and three
   branches of talents;
 - 44 primary weapons that each play their own way: swung, shot, thrown and come back, whirled, sprayed, held on a string, put down
@@ -74,6 +75,8 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
 12. More ways for a gate to open: "No gates. Keep it." So there are three, and that is settled (`docs/DECISIONS.md`, 134).
 13. "Can you add multiplayer to this without interfering too much with the other ongoing sessions". So it came ahead of the rest of v1. Asked how
    players should reach each other, the owner chose **a relay at Cloudflare**. Built, the relay is up, and all of it is on `main` at the owner's word (`docs/decisions-coop.md`).
+14. "Can you make it so gear you equip shows up on your character", "And there is no menu sounds / background music", then "Add slider and merge to main".
+   Done: `docs/decisions-render.md`, 50 and 51, and `docs/DECISIONS.md`, 135 to 138.
 
 ## Next steps, in order
 

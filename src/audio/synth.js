@@ -13,6 +13,7 @@ export const RATE = 44100; // samples a second
  * @property {number} [q]
  * @property {number} [at]       seconds after the start
  * @property {number} [attack]   seconds to swell to full, 0.002 unless given
+ * @property {number} [hold]     seconds it goes on at full before it starts to die away: something blown, not struck
  * @property {number} [strikes]  this many of it, scattered over `over` seconds, each off by up to `stray` in pitch
  * @property {number} [over]
  * @property {number} [stray]
@@ -20,7 +21,7 @@ export const RATE = 44100; // samples a second
 
 /** @param {{level:number, layers:Layer[]}} sound @returns {Float32Array} peaking at exactly `level` */
 export function render({ level, layers }) {
-  const end = Math.max(...layers.map((l) => (l.at || 0) + (l.over || 0) + l.decay));
+  const end = Math.max(...layers.map((l) => (l.at || 0) + (l.over || 0) + (l.hold || 0) + l.decay));
   const out = new Float32Array(Math.ceil(end * RATE));
   const rng = createRng(1);
   for (const layer of layers) {
@@ -35,9 +36,10 @@ export function render({ level, layers }) {
   return out.map((x) => (x * level) / peak);
 }
 
-function strike(out, { hz, decay, level = 1, q = 0, attack = 0.002 }, at, pitch, force, rng) {
+function strike(out, { hz, decay, level = 1, q = 0, attack = 0.002, hold = 0 }, at, pitch, force, rng) {
   const [from, to] = Array.isArray(hz) ? hz : [hz, hz];
   const start = Math.round(at * RATE);
+  const held = Math.round(hold * RATE);
   const length = Math.floor(decay * RATE);
   const fall = Math.exp(-6.9 / length); // to a thousandth by the end
   let f = from * pitch;
@@ -46,7 +48,7 @@ function strike(out, { hz, decay, level = 1, q = 0, attack = 0.002 }, at, pitch,
   let phase = 0;
   let band = 0; // the filter's two memories
   let low = 0;
-  for (let i = 0; i < length && start + i < out.length; i++) {
+  for (let i = 0; i < held + length && start + i < out.length; i++) {
     let s;
     if (q) { // a state-variable filter: hiss in, only what is near f out
       const g = Math.tan((Math.PI * f) / RATE);
@@ -59,8 +61,8 @@ function strike(out, { hz, decay, level = 1, q = 0, attack = 0.002 }, at, pitch,
       phase += (2 * Math.PI * f) / RATE;
       s = Math.sin(phase);
     }
-    out[start + i] += s * fade * Math.min(1, i / (attack * RATE)) * (1 - i / length);
+    out[start + i] += s * fade * Math.min(1, i / (attack * RATE)) * (1 - Math.max(0, i - held) / length);
     f *= slide;
-    fade *= fall;
+    if (i >= held) fade *= fall;
   }
 }
