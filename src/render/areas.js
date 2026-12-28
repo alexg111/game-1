@@ -8,7 +8,7 @@
 // singed turf; a hazard is tall and crimson, smoking, on ground burnt black and split by glowing cracks; a blast about
 // to happen is a sphere of red light with a burning rim and a "!" over it, filling from the middle as its time runs out.
 
-import { gravyPool } from './art/arsenal.js';
+import { gravyPool, stewPool } from './art/arsenal.js';
 import { BANNER_BOX, BANNER_FRAMES, banner } from './art/banner.js';
 import { rgb, rgba } from './art/color.js';
 import { bellShape } from './art/bellfounder.js';
@@ -174,10 +174,10 @@ function pool(g, a, id) {
   else if (el === 'frost') rising(g, x, y, r, 4, id, snow(g), k * 0.8);
 }
 
-/** What a pump leaves behind, gravy, or a pair of boots, mud. */
+/** What a pump leaves behind, gravy, or a pot, dinner, or a pair of boots, mud. */
 function puddle(g, a, id) {
   const k = clamp01(num(a.ttl, 9) / FADE);
-  const s = a.by === 'unwipedboots' ? g.sprite('area|mud', -48, -9, 48, 9, (c) => mudPool(c, g.kit.K)) : g.sprite('area|gravy', -48, -9, 48, 9, (c) => gravyPool(c, g.kit.K));
+  const s = a.by === 'unwipedboots' ? g.sprite('area|mud', -48, -9, 48, 9, (c) => mudPool(c, g.kit.K)) : a.by === 'stockpot' ? g.sprite('area|stew', -48, -9, 48, 9, (c) => stewPool(c, g.kit.K)) : g.sprite('area|gravy', -48, -9, 48, 9, (c) => gravyPool(c, g.kit.K));
   g.ctx.globalAlpha = k;
   g.blitXY(s, num(a.x), num(a.y) + 2 + (id % 3), ((id % 2 ? -1 : 1) * radius(a, 48)) / 48, 0.9);
   g.ctx.globalAlpha = 1;

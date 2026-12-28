@@ -12,14 +12,14 @@ const TICK = TUNING.heavy.poolTick;
  * @param {Object} ctx
  * @param {number} x
  * @param {number} y
- * @param {{duration:number, dps:number, radius:number, mud?:number}} pool  mud: seconds whoever walks into it is slowed for, and there is nothing else to it
+ * @param {{duration:number, dps:number, radius:number, mud?:number, feeds?:number}} pool  mud: seconds whoever walks into it is slowed for, and there is nothing else to it; feeds: the share of max health it gives a hero in it, a second (allies.js)
  * @param {string|null} element
  * @param {number} power
  * @param {string|null} by  base id of the weapon that left it, if it was one
  */
 export function addPool(ctx, x, y, pool, element, power, by = null) {
   const ground = surfaceBelow(ctx.level, x, y); // a pool lies on the ground under where the pot burst
-  ctx.pools.push({ id: ctx.nextId++, x, y: ground, r: pool.radius, ttl: pool.duration, dps: pool.dps, mud: pool.mud || 0, element: element || null, power: power || 0, tickT: TICK, by });
+  ctx.pools.push({ id: ctx.nextId++, x, y: ground, r: pool.radius, ttl: pool.duration, dps: pool.dps, mud: pool.mud || 0, feeds: pool.feeds || 0, element: element || null, power: power || 0, tickT: TICK, by });
 }
 
 /** Advance this hero's pools one tick. */

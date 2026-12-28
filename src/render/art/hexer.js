@@ -9,7 +9,7 @@ import { cloakBehind, cloakFront, dressed } from './outfit.js';
 import { bone, clamp, layDown, legs, lerp, lerp2, turn } from './rig.js';
 import { censer, staff, tome } from '../weapon-art.js';
 import { freeHand } from './poses.js';
-import { draught, lens, pane, wormJar } from './arsenal.js';
+import { ANYBODYS, draught, inHand, lens, pane, wormJar } from './arsenal.js';
 
 export const BUILD = Object.freeze({ leg: 33, ankle: 3.2, hip: 35.4, settle: -0.6, stance: [7, -7.6], tall: 100 });
 const TORSO = 22;
@@ -87,8 +87,10 @@ const wand = (bright) => (ctx, K) => {
 };
 
 /** What he casts with, in the hand at `at`. A staff leans back over his shoulder and is brought down; a censer hangs, and is swung out. */
-function hold(pen, family, at, { aim, push, clock, held, swing, raise }, ready) {
-  if (held === 'burningglass') pen.part('lens', at, lerp(44, aim, ready), [-36, -15, 9, 15], lens);
+function hold(pen, family, at, act, ready) {
+  const { aim, push, clock, held, swing, raise } = act;
+  if (family === 'anybody') inHand(pen, ANYBODYS[held], act, at, ready);
+  else if (held === 'burningglass') pen.part('lens', at, lerp(44, aim, ready), [-36, -15, 9, 15], lens);
   else if (held === 'stainedglass') pen.part('pane', at, lerp(10, aim * 0.5, ready), [-32, -36, 14, 20], pane);
   else if (held === 'glowwormjar') pen.part('jar', at, 3 * Math.sin(clock * 3), [-27, -36, 27, 27], (c, K) => { c.translate(-4, 6); wormJar(c, K); });
   else if (held === 'bottleddraught') pen.part('draught', at, lerp(60, aim, ready), [-42, -10, 13, 10], draught);

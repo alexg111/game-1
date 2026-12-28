@@ -96,10 +96,10 @@ test('heroes: no arm comes out of its socket', () => {
 });
 
 /** The names of everything drawn of a hero, by which the pictures of his parts are kept. */
-function names(classId, look, more = {}) {
+function names(classId, look, more = {}, info = {}) {
   const all = [];
   const pen = { K: { pal: { linen: '#cccccc' }, light: { shadowCol: '#222222', amb: 0 } }, lay() {}, line() {}, part(name) { all.push(name); } };
-  const s = stand({ id: 1, classId, x: 0, y: 0, vx: 0, facing: 1, aim: 0, anim: 'idle', animT: 1, look: { primary: WEAPONS[classId][0], ...look }, ...more }, {}, null, 0);
+  const s = stand({ id: 1, classId, x: 0, y: 0, vx: 0, facing: 1, aim: 0, anim: 'idle', animT: 1, look: { primary: WEAPONS[classId][0], ...look }, ...more }, info, null, 0);
   s.cls.draw(pen, s.pose, s.act);
   return all;
 }
@@ -120,6 +120,17 @@ test('heroes: every helm, coat, pair of boots and cloak shows on every class, an
       }
       assert.equal(seen.size, bases.length, `${classId}: two of ${slot} look alike`);
     }
+  }
+});
+
+test('heroes: what anybody can hold shows in the hands of every class, each as itself, and a ball that is out does not', () => {
+  const anybodys = BASES.filter((b) => b.slot === 'primary' && !b.classId).map((b) => b.id);
+  assert.equal(anybodys.length, 4);
+  for (const classId of CLASSES) {
+    const without = names(classId, { primary: 'pigsbladder' }, {}, { out: true });
+    const seen = anybodys.map((primary) => names(classId, { primary }).filter((n) => !without.includes(n)));
+    for (const [i, fresh] of seen.entries()) assert.equal(fresh.length, 1, `${classId} with ${anybodys[i]}: ${fresh}`);
+    assert.equal(new Set(seen.flat()).size, 4, `${classId}: two of them look alike`);
   }
 });
 

@@ -159,20 +159,20 @@ test('classes: a new character starts with a primary and a heavy, so every butto
 
 // ------------------------------------------------------------------------------------------------ bases
 
-test('bases: 120 of them, 44 to fight with', () => {
-  assert.equal(BASES.length, 120);
-  assert.equal(new Set(BASES.map((b) => b.id)).size, 120, 'ids are unique');
-  assert.equal(new Set(BASES.map((b) => b.name)).size, 120, 'names are unique');
+test('bases: 124 of them, 48 to fight with', () => {
+  assert.equal(BASES.length, 124);
+  assert.equal(new Set(BASES.map((b) => b.id)).size, 124, 'ids are unique');
+  assert.equal(new Set(BASES.map((b) => b.name)).size, 124, 'names are unique');
   assert.deepEqual([...ITEM_SLOTS], ['primary', 'heavy', 'helm', 'armor', 'boots', 'cloak', 'trinket']);
   const per = Object.fromEntries(ITEM_SLOTS.map((slot) => [slot, count(BASES, (b) => b.slot === slot)]));
-  assert.deepEqual(per, { primary: 44, heavy: 12, helm: 12, armor: 12, boots: 10, cloak: 10, trinket: 20 });
+  assert.deepEqual(per, { primary: 48, heavy: 12, helm: 12, armor: 12, boots: 10, cloak: 10, trinket: 20 });
   for (const base of BASES) {
     assert.equal(BASE_BY_ID[base.id], base);
     assert.ok(/^[a-z]+$/.test(base.id), `${base.id}: ids are plain lower-case words`);
     assert.ok(base.name.length > 2 && base.flavor.length > 10, `${base.id} has a name and a flavour line`);
     assert.ok(sentences(base.flavor) >= 1 && sentences(base.flavor) <= 2, `${base.id}: one or two short sentences`);
     assert.ok(base.flavor.length <= 90, `${base.id}: the flavour line is short`);
-    assert.equal(base.classId !== null, base.slot === 'primary', `${base.id}: only primaries are locked to a class`);
+    assert.ok(base.classId === null || base.slot === 'primary', `${base.id}: only primaries are locked to a class`);
     assertMods(base.mods, base.id);
     for (const mod of base.mods) {
       assert.ok(mod.value !== undefined, `${base.id}: a base modifier carries its level-1 value`);
@@ -182,6 +182,7 @@ test('bases: 120 of them, 44 to fight with', () => {
 });
 
 const PRIMARIES = BASES.filter((b) => b.slot === 'primary');
+const ANYBODYS = PRIMARIES.filter((b) => b.classId === null);
 const COMMON = 10; // health of a common enemy of level 1
 /** What carrying a base adds to one number, 0 when it does not touch it. */
 const adds = (base, stat) => base.mods.filter((mod) => mod.stat === stat).reduce((sum, mod) => sum + mod.value, 0);
@@ -195,23 +196,24 @@ test('bases: the basic shortbow is exactly the architecture\'s starting weapon',
   );
 });
 
-test('bases: every primary is a complete weapon of one of its class\'s families, two to a family', () => {
+test('bases: every primary is a complete weapon of one of its class\'s families, two to a family; and four are for anybody', () => {
   assert.deepEqual(CLASS_IDS.map((id) => CLASSES[id].families.length), [6, 5, 6, 5]);
   for (const classId of CLASS_IDS) {
     for (const family of CLASSES[classId].families) assert.equal(count(PRIMARIES, (b) => b.classId === classId && b.family === family), 2, `two bases of ${family}`);
   }
+  assert.deepEqual(ANYBODYS.map((b) => b.id), ['wheelofcheese', 'rakeinthegrass', 'stockpot', 'pigsbladder']);
   for (const base of PRIMARIES) {
     const w = base.weapon;
-    assert.ok(CLASSES[base.classId].families.includes(base.family));
+    assert.ok(base.classId === null ? base.family === 'anybody' : CLASSES[base.classId].families.includes(base.family));
     assert.deepEqual(Object.keys(w).sort(), [...WEAPON_FIELDS].sort(), `${base.id} fills every WeaponSpec field`);
     assert.equal(w.id, base.id);
     assert.equal(w.element !== null, base.classId === 'hexer' || base.id === 'fireeatersflask', `${base.id}: elements come from bonuses, but for the Hexer's, and what comes out of the flask is fire`);
     assert.equal(w.elementPower > 0, w.element !== null);
     for (const field of WEAPON_FIELDS) {
-      if (['id', 'mode', 'path', 'element', 'trail', 'homeward', 'carry', 'swats', 'sentry'].includes(field)) continue;
+      if (['id', 'mode', 'path', 'element', 'trail', 'homeward', 'carry', 'swats', 'sentry', 'boot'].includes(field)) continue;
       assert.ok(Number.isFinite(w[field]) && w[field] >= 0, `${base.id}.${field} is a number`);
     }
-    assert.equal(w.gravity > 0, ['arc', 'lob', 'plant'].includes(w.path), `${base.id}: only thrown weapons fall`);
+    assert.equal(w.gravity > 0, ['arc', 'lob', 'plant', 'strew', 'roll', 'ball'].includes(w.path), `${base.id}: only thrown weapons fall`);
     assert.equal(w.chargeMult > 1 && w.chargeTime > 0, w.mode === 'charge');
     assert.ok(base.style && base.style.length <= 60 && !base.style.endsWith('.'), `${base.id} says how it plays, in a few words`);
   }
@@ -266,13 +268,13 @@ test('primaries: what is in the hand changes whoever holds it: quick weapons mak
 
 test('primaries: no two of a class play alike', () => {
   const traits = ({ weapon: w, mods }) => [
-    w.path, w.path === 'swing' ? 'swung' : weaponReach(w) < 540 ? 'near' : 'far', w.homeward && 'returns', w.seek > 0 && 'seeks', w.again > 0 && 'stays', w.hops > 0 && 'hops', w.ramp > 0 && 'ramps', w.braces > 0 && 'braces', w.carry && 'carries', w.swats && 'swats', w.out > 0 && 'few', w.chill > 0 && 'slows',
+    w.path, w.path === 'swing' ? 'swung' : weaponReach(w) < 540 ? 'near' : 'far', w.homeward && 'returns', w.seek > 0 && 'seeks', w.again > 0 && 'stays', w.hops > 0 && 'hops', w.ramp > 0 && 'ramps', w.braces > 0 && 'braces', w.carry && 'carries', w.swats && 'swats', w.feeds > 0 && 'feeds', w.boot && 'goes on', w.out > 0 && 'few', w.chill > 0 && 'slows',
     w.mode, shotRate(w) >= 3.5 ? 'fast' : shotRate(w) <= 1.6 ? 'slow' : 'middling',
     w.count > 1 && 'several', w.pierce >= 3 && 'through', w.blastRadius >= 60 && 'bursts', w.barbs > 0 && 'barbed', w.trail && 'burns', w.pin > 0 && 'pins', w.pull > 0 && 'pulls', w.chop > 0 && 'chops',
     w.element, mods.some((m) => m.stat === 'healOnKill') && 'heals', mods.some((m) => m.stat === 'moveSpeed' && m.value < 0) && 'heavy',
   ].filter(Boolean);
   for (const id of CLASS_IDS) {
-    const mine = PRIMARIES.filter((b) => b.classId === id);
+    const mine = PRIMARIES.filter((b) => b.classId === id || b.classId === null); // and none of what anybody can hold is like what a class has already
     for (const a of mine) for (const b of mine) {
       if (a.id >= b.id) continue;
       const [x, y] = [traits(a), traits(b)];
@@ -282,14 +284,16 @@ test('primaries: no two of a class play alike', () => {
   }
 });
 
-test('primaries: every way there is of using a weapon belongs to one or more of them, and a class has at least five', () => {
-  const ways = (id) => new Set(PRIMARIES.filter((b) => !id || b.classId === id).map(({ weapon: w }) => (
+test('primaries: every way there is of using a weapon belongs to one or more of them, a class has at least five, and what anybody can hold is like nothing a class has', () => {
+  const ways = (id) => new Set(PRIMARIES.filter((b) => id === undefined || b.classId === id).map(({ weapon: w }) => (
     w.path === 'straight' || w.path === 'arc'
       ? w.hops > 0 ? 'bounces from one to the next' : w.homeward ? 'comes back' : w.seek > 0 && w.again > 0 ? 'fights by itself' : w.seek > 0 ? 'finds its own way' : shotRate(w) >= 7 && w.size >= 6 && w.pierce >= 3 ? 'sprays' : w.grow > 0 ? 'breathes' : w.mode === 'charge' ? 'drawn' : 'shot'
-      : w.braces > 0 ? 'shield' : w.carry ? 'carries' : w.path)));
+      : w.braces > 0 ? 'shield' : w.carry ? 'carries' : w.feeds > 0 ? 'feeds' : w.path)));
   assert.deepEqual([...ways()].sort(), [
-    'beam', 'bounces from one to the next', 'breathes', 'carries', 'comes back', 'drawn', 'fights by itself', 'finds its own way', 'flail', 'held', 'lance', 'lob', 'plant', 'ring', 'shield', 'shot', 'sprays', 'swing',
+    'ball', 'beam', 'bounces from one to the next', 'breathes', 'carries', 'comes back', 'drawn', 'feeds', 'fights by itself', 'finds its own way', 'flail', 'held', 'lance', 'lob', 'plant', 'ring', 'roll', 'shield', 'shot', 'sprays', 'strew', 'swing',
   ]);
+  const theirs = CLASS_IDS.flatMap((id) => [...ways(id)]);
+  assert.deepEqual([...ways(null)].filter((way) => !theirs.includes(way)).sort(), ['ball', 'feeds', 'roll', 'strew']);
   for (const id of CLASS_IDS) assert.ok(ways(id).size >= 5, `${id}: ${[...ways(id)]}`);
 });
 

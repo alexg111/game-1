@@ -25,7 +25,7 @@ export function priceOf(item) {
 
 /**
  * The six items a seed puts on the shelf: one each from six of the seven kinds of item, fine or better,
- * rolled for the given class (three in four primaries are theirs) at or just above the given level.
+ * rolled for the given class (five in eight primaries are theirs) at or just above the given level.
  * @param {Object} options
  * @param {number} options.seed
  * @param {number} options.level     the active character's level

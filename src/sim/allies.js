@@ -1,9 +1,10 @@
-// What heroes do for each other: the auras a hero carries, and the banner a Warden has planted, for whoever is near; and
+// What heroes do for each other: the auras a hero carries, the banner a Warden has planted and what is ladled out of a pot, for whoever is near; and
 // the food of the sharedFood power, for everybody. A hero is one of those near themselves, so all of it works alone.
 // Whatever comes from another hero is read off their published state, and each hero side works out what it means for its
 // own hero.
 
 import { BLESSING } from '../shared/contracts.js';
+import { circleHitsFeetBox } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { healHero } from './hero-body.js';
 import { createRollingReader } from './rolling.js';
@@ -28,6 +29,9 @@ export function banners(ctx) {
   return mine ? [mine, ...theirs] : theirs;
 }
 
+/** What this hero has ladled out that is still warm, as it is published; mend is as a banner's. */
+export const potsOf = (ctx) => ctx.pools.filter((pool) => pool.feeds > 0).map(({ x, y, r, feeds }) => ({ x, y, r, mend: feeds }));
+
 /** Is there another hero up who could do with something to eat? */
 export const othersHurt = (ctx) => ctx.seen.otherList.some(({ state }) => !state.down && state.hp < state.hpMost);
 
@@ -51,6 +55,9 @@ export function stepAllies(ctx) {
     if (Math.hypot(b.x - h.x, b.y - h.y) > T.bulwark.radius) continue;
     covered = true;
     mend = Math.max(mend, b.mend);
+  }
+  for (const p of [...potsOf(ctx), ...ctx.seen.otherList.flatMap((rec) => rec.state.pots)]) {
+    if (circleHitsFeetBox(p.x, p.y, p.r, h.x, h.y, h.w, h.h)) mend = Math.max(mend, p.mend);
   }
   help.damage = 1 + best.damage;
   const frenzied = (ctx.blessing && ctx.blessing.kind === BLESSING.FRENZY) || ctx.t < ctx.frenzyTill; // a shrine's, or the fervorFrenzy power's

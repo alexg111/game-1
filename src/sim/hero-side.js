@@ -13,7 +13,7 @@ import { createRollingList, createRollingReader } from './rolling.js';
 import { emit } from './fx.js';
 import { createHero, healHero, mostHealth, stepBody, stepDebts, stepMends } from './hero-body.js';
 import { createFervor, fervorKill, stepFervor } from './fervor.js';
-import { bannerOf, createHelp, stepAllies } from './allies.js';
+import { bannerOf, createHelp, potsOf, stepAllies } from './allies.js';
 import { stepCompany } from './company.js';
 import { createWeapon, diveAgain, fireRing, sendWave, slamPower, stepMoves, stepPrimary, stepShield, stepShove } from './hero-attacks.js';
 import { chargeAbility, countKill, createAbility, createHeavy, stepAbility, stepHeavy } from './hero-specials.js';
@@ -73,6 +73,7 @@ const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 
  * @property {string|null} ability
  * @property {boolean} shield    up
  * @property {{id:number, x:number, y:number, ttl:number, mend:number}|null} banner  the Bulwark this hero has standing; mend is the share of max health it gives back a second
+ * @property {{x:number, y:number, r:number, mend:number}[]} pots  what this hero has ladled out for whoever stands in it; mend as a banner's
  * @property {{id:number, x:number, y:number}|null} decoy  the card this hero has left for the enemies near it to go for (leavesCard)
  * @property {{damage:number, haste:number, guard:number}} aura  HeroStats.aura
  * @property {number} taunt      HeroStats.taunt
@@ -224,6 +225,7 @@ function publish(ctx) {
   pub.ability = ctx.ability.activeT > 0 ? ctx.stats.ability.id : null;
   pub.shield = ctx.shieldUp;
   pub.banner = bannerOf(ctx);
+  pub.pots = potsOf(ctx);
   pub.decoy = ctx.card && { id: ctx.card.id, x: ctx.card.x, y: ctx.card.y };
   pub.litter = litterOf(ctx);
   const projs = pub.projs;

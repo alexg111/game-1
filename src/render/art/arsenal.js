@@ -1,9 +1,10 @@
-// The weapons that are not quite weapons: what they look like in the hand and on their way. Painted as in weapon-art.js: facing
+// The weapons that are not quite weapons, class by class and then the four that are nobody's: what they look like in the hand and on their way. Painted as in weapon-art.js: facing
 // LEFT, long things along -x with their near end at (0, 0), things that tumble or hang centred on (0, 0) unless it says otherwise.
 
 import { darken, lighten, mix, rgba } from './color.js';
 import { MAT, pattern } from './tex.js';
 import { ellipse, fold, glow, paint, poly, rrect, spline, strand } from './paint.js';
+import { lerp, turn } from './rig.js';
 import { billow } from '../bits.js';
 
 const TAU = Math.PI * 2;
@@ -389,3 +390,103 @@ export const barrow = (turn) => (ctx, K) => {
   paint(ctx, K, ellipse(wheel[0], wheel[1], 2, 2), { col: C.iron, box: [wheel[0] - 2, wheel[1] - 2, wheel[0] + 2, wheel[1] + 2], kind: 'ball', tex: MAT.iron, gloss: 0.8 });
   strand(ctx, K, line([[1, -32], [-4.6, -27]]), C.leather, 3.6, { dark: C.leatherDark });
 };
+
+// ---- anybody's -----------------------------------------------------------------------------------------------------
+
+const RIND = '#d79a3a';
+/** A whole cheese, 20 in radius, seen flat on: waxed, tied up with string, and somebody has had a go at the edge. */
+export function cheese(ctx, K) {
+  const P = spline([[-20, 0], [-17.4, -10], [-10, -17.4], [0, -20], [10, -17.4], [15.4, -12.8, 0.2], [13.2, -9.6, 0.4], [15, -6.4, 0.3], [18.6, -6.6, 0.2], [20, 0], [17.4, 10], [10, 17.4], [0, 20], [-10, 17.4], [-17.4, 10]], true, 0.62);
+  paint(ctx, K, P, { col: darken(RIND, 0.22), box: [-20, -20, 20, 20], kind: 'soft', tex: MAT.leather, ao: 0.8, gloss: 0.5 });
+  paint(ctx, K, spline([[-17, 0], [-14.8, -8.6], [-8.6, -14.8], [0, -17], [7.6, -15.2], [12.2, -11.8, 0.2], [10.6, -8.8, 0.4], [13, -4.4, 0.3], [16.4, -4.2, 0.2], [17, 0], [14.8, 8.6], [8.6, 14.8], [0, 17], [-8.6, 14.8], [-14.8, 8.6]], true, 0.62), {
+    col: RIND, box: [-17, -17, 17, 17], kind: 'soft', tex: MAT.leather, ao: 0.4, gloss: 0.6, light: 1.25, cast: false,
+    detail: (c) => {
+      worn(c, K, [-18, -18, 18, 18], 0.4, 3, 6, 'lichen');
+      c.strokeStyle = rgba(darken(RIND, 0.5), 0.6); c.lineWidth = 0.9; // the maker's mark: a cow, or a table
+      c.stroke(ellipse(0, 1, 7.6, 7.6)); c.fillStyle = rgba(darken(RIND, 0.5), 0.6); c.fill(rrect(-4.4, -2, 8.4, 4.4, 1.4)); for (const x of [-4, -1.6, 1, 3]) c.fillRect(x, 1.6, 1, 4); c.fillRect(-6.4, -3.6, 3, 3);
+      for (const [x, y, r] of [[-11, 6, 1.7], [10.4, 7.4, 1.3], [-8, -9.4, 1.2], [2, 13, 1.5]]) { c.fillStyle = rgba('#7a4a18', 0.55); c.beginPath(); c.ellipse(x, y, r, r * 0.8, 0.4, 0, TAU); c.fill(); }
+    },
+  });
+  ctx.fillStyle = '#f3dc96'; ctx.fill(spline([[15.4, -12.8, 0.2], [11.8, -11.4, 0.2], [10.6, -8.8, 0.4], [13, -4.8, 0.2], [18.6, -6.6, 0.2], [15, -6.4, 0.3], [13.2, -9.6, 0.4]], true, 0.4)); // what it is like inside
+  for (const a of [0.5, 2.1]) strand(ctx, K, line([[Math.cos(a) * -19.6, Math.sin(a) * -19.6], [Math.cos(a) * 19.6, Math.sin(a) * 19.6]]), K.pal.linen, 0.9, { dark: mix(K.pal.linen, K.light.shadowCol, 0.5) });
+}
+
+/** A garden rake lying along the ground from its butt at (0, 0) toward -x, its teeth up. */
+export function rake(ctx, K) {
+  const C = K.pal;
+  paint(ctx, K, spline([[0.6, -1.3, 0.3], [0.6, 1.3, 0.3], [-24, 1.1], [-46, 1.2, 0.2], [-46, -1.1, 0.2], [-24, -1.4]], true, 0.4), { col: mix(C.wood, C.yew, 0.5), box: [-46, -1.4, 0.6, 1.3], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, ao: 0.4, light: 1.2 });
+  strand(ctx, K, line([[-40, 0], [-49, -0.4]]), C.iron, 3, { dark: C.ironDark }); // the socket
+  strand(ctx, K, line([[-45, 3.6], [-53, -3.4]]), C.iron, 2.7, { dark: C.ironDark }); // the head, going away from us
+  for (let i = 0; i < 5; i++) { const x = -45.2 - i * 1.9; const y = 3 - i * 1.66; strand(ctx, K, spline([[x, y], [x - 0.5, y - 5], [x + 1.4, y - 9.6]], false, 0.6), i % 2 ? C.iron : C.rust, 1.25, { dark: C.ironDark }); }
+  strand(ctx, K, line([[-7, -1.2], [-7, 1.2]]), C.woolRed, 1.8); // so that somebody can find it
+}
+/** The same as it is when it has been trodden on: upright on its teeth, the handle where a face would be, its middle at (0, 0). */
+export function rakeUp(ctx, K) { ctx.translate(-2, -24); ctx.rotate(-Math.PI / 2); rake(ctx, K); }
+
+const STEW = '#a5602c';
+/** A stockpot hanging by its handle from (0, 0): black outside, full, and not to be hurried. */
+export function pot(ctx, K) {
+  const C = K.pal;
+  strand(ctx, K, line([[4, 12], [12.4, -1.6]]), C.wood, 1.9, { dark: C.woodDark }); // the spoon
+  paint(ctx, K, ellipse(0, 11.6, 11, 3), { col: STEW, box: [-11, 8.6, 11, 14.6], kind: 'soft', gloss: 1, ao: 0.4, light: 1.3 });
+  for (const [x, y, col] of [[-5, 11, '#df8428'], [1, 12.6, '#86a13c'], [-1.4, 10.4, '#e6cf96'], [6, 11.8, '#df8428']]) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, 1.7, 1, 0, 0, TAU); ctx.fill(); }
+  paint(ctx, K, spline([[-12, 11.4, 0.2], [-6, 14], [0, 14.6], [6, 14], [12, 11.4, 0.2], [13, 19], [10.4, 27], [6, 30, 0.4], [-6, 30, 0.4], [-10.4, 27], [-13, 19]], true, 0.55), {
+    col: C.ironDark, box: [-13, 11.4, 13, 30], kind: 'ball', tex: MAT.iron, gloss: 0.6, ao: 0.7, light: 1.3,
+    detail: (c) => { worn(c, K, [-14, 10, 14, 31], 0.4, 5, 2); c.strokeStyle = rgba('#120f14', 0.6); c.lineWidth = 0.8; c.beginPath(); c.moveTo(-13, 18.4); c.quadraticCurveTo(0, 22, 13, 18.4); c.stroke(); c.fillStyle = STEW; c.beginPath(); c.ellipse(-7, 15.6, 1.3, 3.2, 0.1, 0, TAU); c.fill(); }, // it has boiled over
+  });
+  strand(ctx, K, spline([[-11.6, 13], [-10.4, 4], [-4, -0.6], [4, -0.6], [10.4, 4], [11.6, 13]], false, 0.6), C.iron, 1.5, { dark: C.ironDark });
+  for (const s of [-1, 1]) { ctx.fillStyle = C.iron; ctx.beginPath(); ctx.arc(s * 11.6, 13.4, 1.6, 0, TAU); ctx.fill(); }
+  ctx.save(); ctx.translate(-2, 2); ctx.scale(0.34, 0.5); billow(ctx, K, '#f3ead8', 2, 0.34, true); ctx.restore(); // it is hot
+}
+/** A helping of it on its way: about 11 in radius, and nothing anybody can pick out is the same as anything else. */
+export function helping(ctx, K) {
+  paint(ctx, { ...K, wear: 0 }, spline([[-9, 1], [-7.4, -5.4], [-1, -7.6], [6, -6], [8.4, -1], [14, -2.6, 0.2], [8.6, 3], [11, 7, 0.2], [4, 6.6], [-2.6, 8], [-7.6, 5.4]], true, 0.6), {
+    col: STEW, box: [-9, -7.6, 14, 8], kind: 'ball', gloss: 1, ao: 0.4, light: 1.5, cast: false, tex: [['mottle', 0.2, 'overlay', 0.4]],
+    over: (c) => { c.fillStyle = 'rgba(255,232,190,0.75)'; c.beginPath(); c.ellipse(-3.6, -4, 2.6, 1, -0.4, 0, TAU); c.fill(); },
+  });
+  bits(ctx, K, [[-4.6, 2.4, 0], [2, -2.8, 1], [4.6, 3, 2], [-1, 5, 1]]);
+  ctx.fillStyle = STEW; for (const [x, y, r] of [[16, 1.6, 1.4], [14.6, 9, 1], [-11.4, -6, 1.2]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+}
+/** What is in it: carrot, a pea, a dumpling. */
+function bits(ctx, K, list) {
+  for (const [x, y, what] of list) paint(ctx, K, ellipse(x, y, [2.4, 1.5, 3.2][what], [1.7, 1.5, 2.4][what], 0.4), { col: ['#e0842a', '#8aa63e', '#ead9ae'][what], box: [x - 3.2, y - 2.4, x + 3.2, y + 2.4], kind: 'ball', gloss: 0.6, ao: 0.4, light: 1.3, cast: false });
+}
+/** And where it lands, about 48 to each side of (0, 0): still steaming. */
+export function stewPool(ctx, K) {
+  const P = spline([[-46, 0.6], [-36, -3.8], [-22, -2.6], [-10, -5.4], [6, -4.6], [20, -5.8], [34, -3], [46, 0.8], [36, 4.6], [21, 3.6], [6, 6.2], [-9, 4.8], [-25, 6.2], [-39, 3.8]], true, 0.6);
+  paint(ctx, { ...K, wear: 0 }, P, { col: STEW, box: [-46, -5.8, 46, 6.2], kind: 'soft', gloss: 1, ao: 0.6, light: 1.3, cast: false, tex: [['mottle', 0.3, 'overlay', 0.4]], over: (c) => { c.strokeStyle = 'rgba(255,234,196,0.6)'; c.lineWidth = 1; c.lineCap = 'round'; for (const [x, y, w] of [[-24, -0.4, 11], [6, -1.8, 14], [30, 0, 8]]) { c.beginPath(); c.ellipse(x, y, w, 1.7, 0, Math.PI * 1.05, Math.PI * 1.8); c.stroke(); } } });
+  bits(ctx, K, [[-30, 0.6, 0], [-14, -1.6, 2], [-3, 2, 1], [9, -1.4, 0], [19, 1.6, 2], [31, -0.6, 1], [-22, 3, 1]]);
+}
+
+/** A pig's bladder, blown up, laced into most of an old boot and good for a while yet: 14 in radius. */
+export function bladder(ctx, K) {
+  const C = K.pal;
+  const hide = mix(C.leather, C.linen, 0.42);
+  paint(ctx, K, spline([[-13.6, 1], [-11.6, -7.4], [-4.4, -13], [4.8, -12.6], [12, -6.8], [13.8, 1.4], [10, 9.6], [2, 13.4], [-7, 11.6], [-12.2, 6.6]], true, 0.62), {
+    col: hide, box: [-13.6, -13, 13.8, 13.4], kind: 'ball', tex: MAT.leather, ao: 0.6, gloss: 0.5, light: 1.3,
+    detail: (c) => {
+      c.fillStyle = rgba(C.leather, 0.75); c.fill(spline([[-14, -4], [-4, -6.4], [2, -14], [-8, -15]], true, 0.4)); c.fill(spline([[4, 14], [6, 5], [14, 1], [15, 12]], true, 0.4)); // two panels off the boot
+      worn(c, K, [-15, -14, 15, 14], 0.5, 7, 3, 'grime');
+      c.strokeStyle = rgba(C.leatherDark, 0.85); c.lineWidth = 0.8; for (const pts of [[[-14, -4], [-4, -6.4], [2, -14]], [[4, 14], [6, 5], [14, 1]], [[-4, -6.4], [6, 5]]]) c.stroke(line(pts));
+    },
+  });
+  ctx.lineCap = 'round'; ctx.strokeStyle = C.linen; ctx.lineWidth = 1.1; // the lacing
+  for (let i = 0; i < 5; i++) { const x = -3 + i * 2; const y = -5.2 + i * 2.3; ctx.beginPath(); ctx.moveTo(x - 1.9, y + 1.5); ctx.lineTo(x + 1.9, y - 1.5); ctx.stroke(); }
+  strand(ctx, K, spline([[-9, 8.6], [-12.4, 11], [-12, 14.4]], false, 0.6), C.linen, 1.5, { dark: C.leatherDark }); // where it was tied off
+}
+
+/**
+ * The four of them as they are held: the name of the part, its painter, what it covers, how it is turned at rest and when it is about to
+ * go, where its (0, 0) is from the fist, and whether it points the way of the aim.
+ */
+export const ANYBODYS = {
+  wheelofcheese: ['cheese', (c, K) => { c.scale(0.8, 0.8); cheese(c, K); }, [-17, -17, 17, 17], 20, -10, [-3, 9]], // smaller until it is on its way: there is somebody behind it
+  rakeinthegrass: ['rake', rake, [-56, -14, 3, 7], 66, 24, [19, 0], true],
+  stockpot: ['pot', pot, [-15, -12, 17, 32], 0, 0, [0, 0]],
+  pigsbladder: ['bladder', bladder, [-15, -15, 16, 16], 0, 0, [-4, 6]],
+};
+/** One of those, or anything else described that way, in the fist at `at`. */
+export function inHand(pen, [name, draw, box, slack, taut, [x, y], aims], { aim, loaded }, at, ready) {
+  const deg = lerp(slack, taut + (aims ? aim : 0), ready);
+  if (loaded) pen.part(name, turn(at, deg, x, y), deg, box, draw);
+}

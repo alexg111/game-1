@@ -1,5 +1,5 @@
 // The item generator, and what the camp screens need to show, sort and sell an item.
-// An item is a base (data/items.js), a rarity and rolled bonuses (data/affixes.js), and a legendary is one of the forty
+// An item is a base (data/items.js), a rarity and rolled bonuses (data/affixes.js), and a legendary is one of the forty-two
 // in data/legendaries.js besides. All rolls come from the seeded generator passed in, so every drop can be reproduced.
 
 import { itemScale, rewardScale } from '../shared/scaling.js';
@@ -21,8 +21,8 @@ const EPIC = 3;
 const LEGENDARY = 4;
 /** How often each slot comes up among mixed drops. */
 export const SLOT_WEIGHTS = Object.freeze({ primary: 24, heavy: 10, helm: 13, armor: 13, boots: 11, cloak: 11, trinket: 18 });
-/** Three in four primaries that drop are for the class being played. */
-export const OWN_CLASS_SHARE = 0.75;
+/** Of eight primaries that drop, so many are for the class being played, for anybody, and for another class. */
+export const PRIMARY_SHARES = Object.freeze({ own: 5, anybody: 1, others: 2 });
 
 /** How much more each rarity is worth than a common item. */
 export const RARITY_VALUE = Object.freeze([1, 3, 8, 20, 50]);
@@ -57,10 +57,9 @@ export function rollRarity(rng, floor = 0, odds = RARITY_ODDS) {
 function pickBase(rng, slot, classId) {
   const pool = BASES_BY_SLOT[slot];
   if (slot !== 'primary') return rng.pick(pool);
-  const own = pool.filter((base) => base.classId === classId);
-  const others = pool.filter((base) => base.classId !== classId);
-  if (own.length === 0 || others.length === 0) return rng.pick(pool);
-  return rng.pick(rng.chance(OWN_CLASS_SHARE) ? own : others);
+  const whose = { own: [], anybody: [], others: [] };
+  for (const base of pool) whose[base.classId === null ? 'anybody' : base.classId === classId ? 'own' : 'others'].push(base);
+  return rng.pick(whose.own.length > 0 ? whose[rng.weighted(PRIMARY_SHARES)] : whose.others); // (nobody has heard of that class)
 }
 
 /** `count` different bonuses allowed on `base`, never two of the element group. */
@@ -93,7 +92,7 @@ export function itemName(base, affixes, prefixFirst = true) {
  * Generate one item.
  * @param {Object} options
  * @param {number} options.ilvl          item level, 1 to 30
- * @param {string} options.classId       class the drop is for: three in four primaries are this class's
+ * @param {string} options.classId       class the drop is for: five in eight primaries are this class's
  * @param {ReturnType<import('../shared/rng.js').createRng>} options.rng  seeded generator; advanced by the rolls
  * @param {string} [options.slot]        force a slot: one of ITEM_SLOTS ('trinket1' and 'trinket2' count as 'trinket')
  * @param {number} [options.rarity]      force a rarity index
@@ -179,6 +178,21 @@ const ODD = {
     `Stands ${plainNumber(w.sentry.life)} s where it lands, and shoots whoever comes within ${px(w.sentry.range)}`,
     `Up to ${w.out + w.count - 1} at once`,
   ],
+  strew: (w, damage) => [
+    `${damage} damage to whoever treads on it, shield or no shield`,
+    `Lies ${plainNumber(w.sentry.life)} s where it lands. ${plainNumber(1 / w.interval)} throws a second`,
+    `Up to ${w.out * w.count} at once`,
+  ],
+  roll: (w, damage) => [
+    `${w.count > 1 ? `${w.count} x ` : ''}${damage} damage to everybody it rolls through`,
+    `Rolls ${px(weaponReach(w))} on level ground, further downhill. Stops at a wall`,
+    `${plainNumber(1 / w.interval)} throws a second`,
+  ],
+  ball: (w, damage) => [
+    `${w.count > 1 ? `${w.count} x ` : ''}${damage} damage, and bounces off whoever it hits`,
+    'Hold, and get to it, to boot it on again',
+    `${percent(w.boot.more)} harder each time, up to ${percent(w.boot.more * w.boot.most)}`,
+  ],
   lance: (w, damage) => [
     `${damage} damage at a run, ${plainNumber(w.damage * TUNING.lance.least)} at a stand, up to ${plainNumber(w.damage * TUNING.lance.most)} in a dodge`,
     `Hold it out and go: reaches ${px(weaponReach(w))}`,
@@ -220,12 +234,13 @@ function weaponLines(w, replaced) {
   if (w.blastRadius > 0 && w.path !== 'ring') lines.push(`Splashes ${w.blastRadius} px around`);
   if (w.barbs > 0) lines.push(`Stays in: ${percent(w.barbs)} of the damage again every second for ${TUNING.barbs.time} s, up to ${TUNING.barbs.max} at once`);
   if (w.trail) lines.push(`Leaves the ground ${w.element === 'fire' ? 'burning' : w.element ? 'alight' : 'covered'} for ${plainNumber(w.trail.duration)} s: ${percent(w.trail.share)} of the damage a second`);
+  if (w.feeds > 0) lines.push(`Any hero standing in it gets ${percent(w.feeds)} of max health back a second`);
   if (w.chill > 0) lines.push('Slows whoever it hits, and stops them in the end');
   if (w.pin > 0) lines.push(`Holds what it hits for ${plainNumber(w.pin)} s, once every ${TUNING.pin.rest} s`);
   if (w.pull > 0) lines.push('Pulls in what it does not kill');
   if (w.grow > 0) lines.push(`Hits everything in front, as far as ${px((w.speed + w.grow) * w.life + w.size)}`);
   else if (swings || w.path === 'lance') lines.push(w.pierce >= 12 ? 'Strikes everybody in reach' : w.pierce > 0 ? `Strikes up to ${w.pierce + 1} at once` : 'Strikes one at a time');
-  else if (w.pierce > 0) lines.push(`Pierces ${w.pierce} ${w.pierce === 1 ? 'enemy' : 'enemies'}`);
+  else if (w.pierce > 0 && w.path !== 'roll') lines.push(`Pierces ${w.pierce} ${w.pierce === 1 ? 'enemy' : 'enemies'}`);
   return lines;
 }
 

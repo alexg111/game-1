@@ -2,9 +2,9 @@
 // enemies this hero currently sees (shooter-side hits).
 
 import { ELEMENT, ENEMY, FX } from '../shared/contracts.js';
-import { circleHitsFeetBox, clamp, weaponReach } from '../shared/math.js';
+import { approach, circleHitsFeetBox, clamp, weaponReach } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
-import { solidAt, oneWayLanding, segmentBoxEntry } from './level.js';
+import { solidAt, oneWayLanding, segmentBoxEntry, surfaceBelow } from './level.js';
 import { blastAt, blowOf, dealDamage, eachTargetInCircle, shieldBlocks } from './hero-damage.js';
 import { addPool } from './pools.js';
 import { emit } from './fx.js';
@@ -19,6 +19,10 @@ const SKIP = { vx: 260, vy: 430 }; // px/s: how a hammer that skips leaves the g
 const HANG_REACH = 14; // px past its own edge that something hanging in the air still touches
 const ORBIT = { speed: 5, flat: 0.75, size: 9, every: 0.5 }; // radians a second round the hero, a little flattened; one enemy is hit at most this often by each coin
 const POST_SHOT = { speed: 640, size: 7 }; // what a planted thing shoots
+const ROLL = { step: 16, pull: 1500, settle: 400, least: 0.5, most: 2 }; // px it gets over; px/s2 down a slope, and back to its own speed on the level; how slow and how fast it can get, as a share of that
+const HANDLE = 110; // px: how high the handle of a rake comes up, for whoever flies over it
+const BOUND = { off: 0.7, hop: 420, up: 0.82, least: 300 }; // how a ball comes off a wall or a body (a share of its speed, and px/s up), and off the ground
+const NOBODY = [];
 let hitT = 0; // where along its step the last firstHit() struck
 
 /**
@@ -55,6 +59,11 @@ export function addProjectile(ctx, p) {
     held: false, slot: 0, // on a string, and which of several
     whirls: false, // a flail being wound up
     sentry: null, posted: false, // something to be planted, and whether it has been
+    strewn: false, // planted, and it waits for a foot (snaps: how often it has had one)
+    rolls: 0, rolling: false, // it rolls, this way (-1, 1), and whether it is down on the ground
+    bounds: false, kicks: 0, // a ball, and how often it has been booted on
+    feeds: 0, // what its trail gives a hero who stands in it
+    snowballs: null, grown: 0, // the snowballs power, and how often it has been at work
     ...p,
   };
   full.pierceMax = full.pierce;
@@ -66,6 +75,7 @@ export function addProjectile(ctx, p) {
   return full;
 }
 
+/** What it meets first on its way. A rake goes over everybody's head, and strikes only what will never tread on it: a bell, a grave. */
 function firstHit(ctx, p, x0, y0) {
   const x1 = p.x;
   const y1 = p.y;
@@ -74,7 +84,7 @@ function firstHit(ctx, p, x0, y0) {
   const hi = Math.max(x0, x1) + r;
   let best = null;
   let bestT = 2;
-  const enemies = ctx.seen.enemies;
+  const enemies = p.sentry ? NOBODY : ctx.seen.enemies;
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
     const half = e.w / 2;
@@ -181,7 +191,7 @@ function burst(ctx, p, x, y, target) {
 /** The end of a projectile's flight: it leaves its trail, if it has one; and it hangs there (power lingers), turns back (perk returning), or is done. Returns whether there is more of it. */
 function flightOver(ctx, p, afterHit) {
   if (p.trail) {
-    addPool(ctx, p.x, p.y, { duration: p.trail.duration, radius: p.trail.radius, dps: p.damage * p.trail.share }, p.element, p.power, p.kind);
+    addPool(ctx, p.x, p.y, { duration: p.trail.duration, radius: p.trail.radius, dps: p.damage * p.trail.share, feeds: p.feeds }, p.element, p.power, p.kind);
     p.trail = null;
   }
   if (p.lingers && !p.returning && p.hangT === 0) {
@@ -412,11 +422,118 @@ function stepPost(ctx, p) {
   return true;
 }
 
+/** strew: it lies there until somebody treads on it, and whoever is on it has the handle in the face, shield or no shield. Then it is used up; with the staysPut power it is not. */
+function stepStrewn(ctx, p) {
+  p.life -= ctx.dt;
+  p.tickT -= ctx.dt * ctx.weapon.pace;
+  if (p.life <= 0) return false;
+  if (p.tickT > 0) return true;
+  const on = [];
+  eachTargetInCircle(ctx, p.x, p.y, p.sentry.range, (e) => { if (e.type !== ENEMY.PILE) on.push(e); });
+  for (const e of ctx.seen.enemies) if (e.def.flies && !on.includes(e) && e.y > p.y - HANDLE && e.y <= p.y && Math.abs(e.x - p.x) <= e.w / 2 + p.sentry.range) on.push(e);
+  if (on.length === 0) return true;
+  const { staysPut } = ctx.stats.perks;
+  const dir = p.x < ctx.hero.x ? -1 : 1;
+  const y = p.y - p.size;
+  let damage = p.damage * (staysPut ? 1 + staysPut.more * Math.min(p.snaps, staysPut.most) : 1);
+  p.hits = [];
+  for (const e of on.slice(0, 1 + p.pierce)) {
+    p.hits.push(e.id);
+    dealDamage(ctx, e, damage, {
+      element: p.element, power: p.power, pin: p.pin, chill: p.chill, barbs: p.barbs, crit: p.crit, cause: 'shove', knockX: pushOf(ctx, { ...p, vx: dir }, e), fromX: p.x,
+    });
+    damage *= 1 + p.worsens;
+  }
+  emit(ctx, FX.EXPLODE, p.x, y, { r: p.sentry.range, element: p.element, kind: p.kind, hero: ctx.heroId });
+  if (p.blastRadius > 0) explode(ctx, p, p.x, y);
+  setOff(ctx, p, p.x, y, on[0]);
+  if (p.split > 0) splitOff(ctx, { ...p, vx: dir, vy: 0, gravity: 0 }, on[0], p.x, on[0].y - on[0].h / 2);
+  if (!staysPut) {
+    p.posted = false;
+    p.sentry = null;
+    return flightOver(ctx, p, true);
+  }
+  p.split = 0;
+  p.snaps += 1;
+  p.tickT = p.sentry.every;
+  nextRound(ctx, p);
+  return true;
+}
+
+/** roll: along the ground, quicker down a slope than up one, off whatever it is on and on below. Returns false when there is a wall in the way. */
+function trundle(ctx, p, dt) {
+  const { level } = ctx;
+  const foot = p.y + p.size;
+  const x = p.x + p.vx * dt;
+  const wall = solidAt(level, x + (p.vx < 0 ? -0.7 : 0.7) * p.size, foot - ROLL.step - 1);
+  if (wall && wall.slope === undefined) return false;
+  p.x = x;
+  if (!p.rolling) {
+    p.vy += p.gravity * dt;
+    const floor = surfaceBelow(level, x, foot);
+    p.y = Math.min(p.y + p.vy * dt, floor - p.size);
+    if (p.vy < 0 || p.y < floor - p.size) return true;
+    p.rolling = true;
+    p.vx = p.rolls * Math.max(Math.abs(p.vx), p.speed);
+    p.vy = 0;
+    return true;
+  }
+  const floor = surfaceBelow(level, x, foot - ROLL.step);
+  if (floor < foot - ROLL.step - 2) return false; // the steep side of a bank
+  if (floor > foot + ROLL.step) { // over the edge
+    p.rolling = false;
+    p.vy = 0;
+    return true;
+  }
+  const v = Math.abs(p.vx);
+  const falls = (floor - foot) / (v * dt);
+  p.vx = p.rolls * clamp(Math.abs(falls) < 0.02 ? approach(v, p.speed, ROLL.settle * dt) : v + falls * ROLL.pull * dt, ROLL.least * p.speed, ROLL.most * p.speed);
+  p.y = floor - p.size;
+  return true;
+}
+
+/** Power snowballs: larger and harder, by a share of what it was at first, and still on the ground. */
+function grow(p) {
+  const { more, wider } = p.snowballs;
+  const was = p.size;
+  p.damage *= (1 + more * (p.grown + 1)) / (1 + more * p.grown);
+  p.size *= (1 + wider * (p.grown + 1)) / (1 + wider * p.grown);
+  p.y -= p.size - was;
+  p.grown += 1;
+}
+
+/** Off something solid, met from (x0, y0): the way it faces. Returns false if it was inside it all along. */
+function glance(p, solid, x0, y0) {
+  if (solid.slope !== undefined) { // off a slope: the way it faces
+    const into = (2 * (p.vx * solid.slope - p.vy)) / (1 + solid.slope * solid.slope);
+    p.vx -= into * solid.slope;
+    p.vy += into;
+  } else if (y0 <= solid.y0) p.vy = -Math.abs(p.vy);
+  else if (y0 >= solid.y1) p.vy = Math.abs(p.vy);
+  else if (x0 <= solid.x0) p.vx = -Math.abs(p.vx);
+  else if (x0 >= solid.x1) p.vx = Math.abs(p.vx);
+  else return false;
+  return true;
+}
+
+/** ball: off whoever it has just hit at (x, y), with a hop, to come down by whoever booted it if they are near enough. */
+function bounceOff(ctx, p, target, x, y) {
+  const most = Math.abs(p.vx) * BOUND.off;
+  p.x = x;
+  p.y = y;
+  p.vx = clamp(((ctx.hero.x - x) * p.gravity) / (2 * BOUND.hop), -most, most);
+  p.vy = -BOUND.hop;
+  p.hits = [target.id]; // not again, before it has been somewhere else
+  p.pierce = p.pierceMax;
+  p.blastRadius = 0;
+  return p.life > 0;
+}
+
 function stepOne(ctx, p) {
   if (p.fuse >= 0) return stepPlaced(ctx, p);
   if (p.orbit !== null) return stepOrbit(ctx, p);
   if (p.hangT > 0) return stepHanging(ctx, p);
-  if (p.posted) return stepPost(ctx, p);
+  if (p.posted) return p.strewn ? stepStrewn(ctx, p) : stepPost(ctx, p);
   if (p.again > 0) {
     p.againT -= ctx.dt * ctx.weapon.pace;
     if (p.againT <= 0) {
@@ -428,6 +545,7 @@ function stepOne(ctx, p) {
   const dt = ctx.dt * (p.counts && !p.held ? ctx.weapon.pace : 1); // the next has to wait for it, so it flies as fast as its owner attacks
   const x0 = p.x;
   const y0 = p.y;
+  let stopped = false;
   if (p.returning) { // home on the hero's chest
     const h = ctx.hero;
     const dx = h.x - p.x;
@@ -438,25 +556,30 @@ function stepOne(ctx, p) {
     p.vy = (dy / d) * p.speed;
   } else if (p.held) {
     follow(ctx, p);
+  } else if (p.rolls) {
+    stopped = !trundle(ctx, p, dt);
   } else {
     if (p.seek > 0) steer(ctx, p, dt);
     p.vy += p.gravity * dt;
   }
-  p.x += p.vx * dt;
-  p.y += p.vy * dt;
+  if (!p.rolls || p.returning) {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+  }
   p.life -= dt;
   p.size += p.grow * dt;
 
   // enemies, spawners and traps, nearest first
-  for (let guard = 0; guard < 16 && !p.sentry; guard++) {
+  for (let guard = 0; guard < 16 && (!p.sentry || p.strewn); guard++) {
     const target = firstHit(ctx, p, x0, y0);
     if (!target) break;
     const hx = x0 + (p.x - x0) * hitT;
     const hy = y0 + (p.y - y0) * hitT;
+    p.sentry = null;
     if (p.blastRadius > 0) {
       burst(ctx, p, hx, hy, target);
       p.hits = [target.id];
-      return flightOver(ctx, p, true);
+      return p.bounds ? bounceOff(ctx, p, target, hx, hy) : flightOver(ctx, p, true);
     }
     const blocked = shieldBlocks(target, x0, p.cause);
     dealDamage(ctx, target, p.damage, {
@@ -469,14 +592,16 @@ function stepOne(ctx, p) {
     if (p.split > 0 && !blocked) splitOff(ctx, p, target, hx, hy);
     if (p.hops > 0 && !p.returning && hopOn(ctx, p, hx, hy)) return true;
     if (p.again > 0) continue;
-    if (p.pierce <= 0 || blocked) return flightOver(ctx, p, true);
+    if (p.pierce <= 0 || blocked) return p.bounds && !p.returning ? bounceOff(ctx, p, target, hx, hy) : flightOver(ctx, p, true);
     p.pierce -= 1;
     p.damage *= 1 + p.worsens;
+    if (p.snowballs && p.grown < p.snowballs.most) grow(p);
   }
 
   // the level: solid ground and platforms; lobbed things also come down on one-way platforms
   const level = ctx.level;
-  if (!p.returning) {
+  if (stopped) return flightOver(ctx, p, false);
+  if (!p.returning && !p.rolls) {
     let solid = solidAt(level, p.x, p.y);
     if (!solid && Math.abs(p.x - x0) + Math.abs(p.y - y0) > 14) solid = solidAt(level, (x0 + p.x) / 2, (y0 + p.y) / 2);
     if (!solid && p.lands) solid = oneWayLanding(level, x0, y0, p.x, p.y);
@@ -508,24 +633,23 @@ function stepOne(ctx, p) {
         else burst(ctx, p, x0, y0, null);
       }
       setOff(ctx, p, x0, y0, null);
-      if (p.blastRadius > 0 || (p.ricochet <= 0 && !fends(p))) {
+      if (p.bounds) p.blastRadius = 0; // it bursts once, and goes on
+      else if (p.blastRadius > 0 || (p.ricochet <= 0 && !fends(p))) {
         p.x = x0;
         p.y = y0;
         return flightOver(ctx, p, false);
       }
-      if (solid.slope !== undefined) { // off a slope: the way it faces
-        const into = (2 * (p.vx * solid.slope - p.vy)) / (1 + solid.slope * solid.slope);
-        p.vx -= into * solid.slope;
-        p.vy += into;
-      } else if (fromAbove) p.vy = -Math.abs(p.vy);
-      else if (y0 >= solid.y1) p.vy = Math.abs(p.vy);
-      else if (x0 <= solid.x0) p.vx = -Math.abs(p.vx);
-      else if (x0 >= solid.x1) p.vx = Math.abs(p.vx);
-      else return false;
-      if (!fends(p)) p.ricochet -= 1;
+      if (!glance(p, solid, x0, y0)) return false;
       p.x = x0;
       p.y = y0;
-      seekFrom(ctx, p);
+      if (p.bounds) {
+        if (fromAbove) p.vy = Math.min(p.vy * BOUND.up, -BOUND.least);
+        else p.vx *= BOUND.off;
+        p.hits = null;
+      } else {
+        if (!fends(p)) p.ricochet -= 1;
+        seekFrom(ctx, p);
+      }
     }
   }
 

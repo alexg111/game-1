@@ -12,7 +12,7 @@ import { cloakBehind, cloakFront, dressed } from './outfit.js';
 import { freeHand } from './poses.js';
 import { table } from '../util.js';
 import { breadKnife, toastingFork } from '../weapon-art.js';
-import { conkerHeld, goose, hanger, pigeon } from './arsenal.js';
+import { ANYBODYS, conkerHeld, goose, hanger, inHand, pigeon } from './arsenal.js';
 
 /** His proportions, for the poses. */
 export const BUILD = Object.freeze({ leg: 34.4, ankle: 3.2, hip: 36.5, settle: -1.2, stance: [10.8, -11.4], tall: 80 });
@@ -367,13 +367,13 @@ export function fletcher(plain, p, act) {
   return A.nockTo;
 }
 
-// What is held in one hand and let go of: the name of the part, its painter, what it covers, how it is turned at rest and
-// when it is about to go, and where it is held, in its own frame.
+// What is held in one hand and let go of, told as ANYBODYS are.
 const SINGLE = table({
   champconker: ['conker', conkerHeld, [-9, -1, 9, 30], 0, 0, [0, 0]],
-  coathanger: ['hanger', hanger, [-22, -18, 22, 10], 80, 60, [4, 14]],
+  coathanger: ['hanger', hanger, [-22, -18, 22, 10], 80, 60, [4, 14], true],
   homingpigeons: ['pigeon', pigeon(4), [-15, -9, 18, 8], 0, -10, [0, -5]],
   loosegoose: ['goose', goose(4), [-28, -26, 25, 16], 4, -8, [0, -2]],
+  ...ANYBODYS,
 });
 
 /**
@@ -386,12 +386,10 @@ function knifeArms(act, { neck, tilt, shBow, shDraw, headC, nod, ready, p }) {
   const nothing = () => {};
   const joints = (fistC, hand) => ({ turn: aim, nockTo: fistC, fist: fistC, grip: null, string: hand, hand, elbowBow: ik(shBow, fistC, UPPER, FORE, -1), elbowDraw: ik(shDraw, hand, UPPER, FORE, -1) });
   if (SINGLE[act.held]) { // the near hand has it; the other is out for balance
-    const [name, draw, box, slack, taut, [gx, gy]] = SINGLE[act.held];
     const out = lerp(14, 23, Math.max(0, act.push));
     const fore = within(shBow, lerp2([shBow[0] - 10, shBow[1] + 13 - 12 * p.arms], [shBow[0] + av[0] * out, shBow[1] + av[1] * out - 7 * Math.max(0, -act.push)], ready), UPPER + FORE - 1);
     const rear = freeHand(act, lerp2([shDraw[0] + 6, shDraw[1] + 17 - 13 * p.arms], [shDraw[0] + 9, shDraw[1] + 8], ready), shDraw, turn(headC, nod, -7, 3), 23);
-    const deg = lerp(slack, taut + (act.held === 'coathanger' ? aim : 0), ready);
-    return { ...joints(fore, rear), near: (pen) => { if (act.loaded) pen.part(name, turn(fore, deg, gx, gy), deg, box, draw); pen.part('fist', fore, lerp(-40, aim, ready), [-3, -2, 3, 6], fist); }, far: nothing };
+    return { ...joints(fore, rear), near: (pen) => { inHand(pen, SINGLE[act.held], act, fore, ready); pen.part('fist', fore, lerp(-40, aim, ready), [-3, -2, 3, 6], fist); }, far: nothing };
   }
   if (act.held === 'toastingfork') {
     const point = lerp(52, aim, ready);

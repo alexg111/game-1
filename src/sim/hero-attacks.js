@@ -14,7 +14,8 @@ import { addProjectile, pushOf, setOff, splitOff } from './projectiles.js';
 const T = TUNING;
 const EPS = 1e-9;
 const SCATTER = 0.04; // random scatter of a fanned shot, as a share of its spread
-const FALLS = new Set(['arc', 'lob', 'plant']);
+const FALLS = new Set(['arc', 'lob', 'plant', 'strew', 'roll', 'ball']);
+const COMES_DOWN = new Set(['lob', 'plant', 'strew', 'ball']); // on planks and ledges too
 const BY_THE_DOZEN = new Set(['straight', 'arc', 'lob']); // what a dodge burst can throw a ring of
 const SPLINTER = { speed: 1000, size: 4 }; // what the splitOnHit perk throws off the first thing a swing strikes
 const COLD = 0.8; // a boss is never frozen: chilled this far, it counts as frozen for the finishesFrozen power
@@ -56,10 +57,14 @@ export function spawnPrimary(ctx, x, y, angle, { charge = 0, blast = null, calls
     chill,
     barbs: spec.barbs || 0,
     trail: spec.trail || null,
+    feeds: spec.feeds || 0,
+    rolls: spec.path === 'roll' ? ctx.hero.facing : 0,
+    bounds: spec.path === 'ball',
+    snowballs: perks.snowballs,
     worsens: perks.pierceGrowth,
     element: spec.element,
     power,
-    lands: spec.path === 'lob' || spec.path === 'plant',
+    lands: COMES_DOWN.has(spec.path),
     seek: spec.seek || 0,
     again: spec.again || 0,
     hops: spec.hops || 0,
@@ -296,7 +301,16 @@ function stomp(ctx) {
   dealDamage(ctx, under, blowOf(stats) * T.stomp.damageMult * slamPower(stats) * more, { cause: 'shove', pin: T.stomp.pin, fromX: h.x });
 }
 
-function shoot(ctx, charge) {
+/** ball: with the attack held, whatever is in reach of a boot is taken, and goes off again. Returns what was. */
+function meetBall(ctx) {
+  const from = chest(ctx.hero);
+  const met = outThere(ctx).filter((p) => Math.hypot(p.x - from.x, p.y - from.y) <= T.ball.reach);
+  for (const p of met) ctx.projectiles.splice(ctx.projectiles.indexOf(p), 1);
+  return met;
+}
+
+/** @param {Object[]} [met]  a ball: those that are being booted on, and there are no others */
+function shoot(ctx, charge, met = []) {
   const h = ctx.hero;
   const spec = ctx.stats.primary;
   const w = ctx.weapon;
@@ -323,7 +337,7 @@ function shoot(ctx, charge) {
     beam(ctx, blast);
     return;
   }
-  if (spec.path === 'flail' || spec.path === 'held' || spec.path === 'plant') {
+  if (spec.path === 'flail' || spec.path === 'held' || spec.path === 'plant' || spec.path === 'strew') {
     letFly(ctx, spawnPrimary, { charge, blast, calls });
     return;
   }
@@ -333,13 +347,15 @@ function shoot(ctx, charge) {
     const v = lobVelocity(from.x, from.y, ctx.aimX, ctx.aimY, spec.speed, spec.gravity);
     aim = Math.atan2(v.vy, v.vx);
   }
-  const count = Math.max(1, spec.count) + (fan ? fan.more : 0);
+  const kicks = met.length > 0 ? Math.min(spec.boot.most, 1 + Math.max(...met.map((p) => p.kicks))) : 0;
+  const mult = kicks > 0 ? 1 + spec.boot.more * kicks : 1;
+  const count = met.length || Math.max(1, spec.count) + (fan ? fan.more : 0);
   const spread = fan ? Math.max(spec.spread, fan.spread) : spec.spread;
   for (let i = 0; i < count; i++) {
     const offset = count > 1
       ? (i / (count - 1) - 0.5) * spread + ctx.rng.range(-1, 1) * spread * SCATTER
       : ctx.rng.range(-0.5, 0.5) * spread;
-    spawnPrimary(ctx, from.x, from.y, aim + offset * DEG, { charge, blast, calls: i === 0 ? calls : null });
+    spawnPrimary(ctx, from.x, from.y, aim + offset * DEG, { charge, blast, calls: i === 0 ? calls : null, mult }, { kicks });
   }
   const flash = muzzle(h);
   emit(ctx, FX.SHOT, flash.x, flash.y, { kind: spec.id, element: spec.element, hero: ctx.heroId });
@@ -376,7 +392,8 @@ export function stepPrimary(ctx, input) {
     if (ctx.stats.perks.tipsOut) tip(ctx, fire);
     return;
   }
-  const free = !(spec.out > 0) || (spec.path === 'plant' ? w.fresh || outThere(ctx).length < plantRoom(spec) : outThere(ctx).length <= (spec.out - 1) * Math.max(1, spec.count)); // is one to be had, or are they all out? One more of what stands about takes the place of the oldest, but only when it is asked for
+  const met = spec.path === 'ball' && fire && w.cd <= EPS ? meetBall(ctx) : [];
+  const free = !(spec.out > 0) || met.length > 0 || (spec.path === 'plant' || spec.path === 'strew' ? w.fresh || outThere(ctx).length < plantRoom(spec) : outThere(ctx).length <= (spec.out - 1) * Math.max(1, spec.count)); // is one to be had, or are they all out? One more of what stands about takes the place of the oldest, but only when it is asked for
   if (!free) {
     w.firing = fire && spec.path === 'held';
     if (w.cd < 0) w.cd = 0;
@@ -416,7 +433,7 @@ export function stepPrimary(ctx, input) {
   } else if (fire) {
     w.firing = true;
     if (w.cd <= EPS) {
-      shoot(ctx, 0);
+      shoot(ctx, 0, met);
       w.cd += spec.interval;
     }
   }

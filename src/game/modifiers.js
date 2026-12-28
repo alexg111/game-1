@@ -14,6 +14,7 @@
 
 import { MAX_LEVEL, itemScale } from '../shared/scaling.js';
 import { TUNING } from '../data/tuning.js';
+import { weaponReach } from '../shared/math.js';
 
 /** Percentages on gear grow by this share of their level-1 size per item level: x1.58 at level 30. */
 export const PCT_GROWTH = 0.02;
@@ -70,7 +71,7 @@ export function rollAffixValue(affix, ilvl, t) {
  */
 export function weaponAt(base, ilvl) {
   const { weapon } = base;
-  return { ...weapon, damage: weapon.damage * itemScale(clampLevel(ilvl)), trail: weapon.trail && { ...weapon.trail }, sentry: weapon.sentry && { ...weapon.sentry } };
+  return { ...weapon, damage: weapon.damage * itemScale(clampLevel(ilvl)), trail: weapon.trail && { ...weapon.trail }, sentry: weapon.sentry && { ...weapon.sentry }, boot: weapon.boot && { ...weapon.boot } };
 }
 
 /**
@@ -179,7 +180,8 @@ export function shotRate(weapon) {
   if (weapon.mode === 'burst') return weapon.burstCount / ((weapon.burstCount - 1) * weapon.burstGap + weapon.interval);
   if (weapon.path === 'plant') return 1 / weapon.sentry.every;
   if (weapon.again > 0 && weapon.path !== 'flail') return 1 / weapon.again; // it stays on them
-  const flight = weapon.out > 0 ? (weapon.homeward ? 2 : 1) * weapon.life : 0; // there and back
+  if (weapon.path === 'ball') return 1 / Math.max(weapon.interval, weaponReach(weapon) / weapon.speed); // off somebody half way there, and booted again
+  const flight = weapon.out > 0 && weapon.path !== 'strew' ? (weapon.homeward ? 2 : 1) * weapon.life : 0; // there and back
   return 1 / (Math.max(weapon.interval, flight) + (weapon.mode === 'charge' ? weapon.chargeTime : 0));
 }
 
@@ -382,6 +384,8 @@ const WORDING = {
   'perks.keepsHeat|perk': () => 'The beam keeps its heat when it moves to a new target',
   'perks.tipsOut|perk': (v) => `What it does on the way is tipped out in front when you let go, or at ${percent(v.most)} damage`,
   'perks.dartBurst|perk': (v) => `Every ${ORDINALS[v.n]} dart in the same enemy bursts for ${percent(v.mult)} damage`,
+  'perks.snowballs|perk': (v) => `Everybody it goes through makes it ${percent(v.more)} harder and ${percent(v.wider)} larger, up to ${times(v.most)}`,
+  'perks.staysPut|perk': (v) => `Stays where it is when trodden on, and hits ${percent(v.more)} harder each time, up to ${times(v.most)}`,
   'perks.fervorFrenzy|perk': (v) => `Every new step of Fervor doubles your attack speed for ${plainNumber(v.time)} s`,
 };
 

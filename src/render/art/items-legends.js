@@ -1,4 +1,4 @@
-// The legendaries. Thirty-eight of them are their ordinary base's picture with whatever makes them themselves painted on, in
+// The legendaries. Forty of them are their ordinary base's picture with whatever makes them themselves painted on, in
 // the frame that picture was painted in (`upright` goes back to the box's); the loaf and the knuckle are pictures of their
 // own.
 
@@ -630,5 +630,43 @@ export function bettermousetrap(c, K, upright) {
     glints(c, [[-27, 9, 3], [27, -8, 2.8]]);
     // the queue
     for (const [x, y, k] of [[8, 26, 1], [17, 24.6, 0.86], [25, 22.6, 0.74]]) { c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = '#4a3f44'; c.beginPath(); c.ellipse(0, 0, 4.6, 2.8, 0, 0, TAU); c.fill(); c.beginPath(); c.arc(-4, -1.4, 2, 0, TAU); c.fill(); c.fillStyle = '#d99a92'; c.beginPath(); c.arc(-3.4, -3.4, 1.2, 0, TAU); c.arc(-5.9, -1, 0.5, 0, TAU); c.fill(); c.strokeStyle = '#d99a92'; c.lineWidth = 0.8; c.lineCap = 'round'; c.beginPath(); c.moveTo(4.4, 0.6); c.quadraticCurveTo(8, 2.4, 9.6, -0.6); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(-4.6, -1.8, 0.4, 0, TAU); c.fill(); c.restore(); }
+  });
+}
+
+/** With everybody it has been promoted over. */
+export function agrowingconcern(c, K) {
+  const C = K.pal;
+  // how it has been doing
+  light(c, [[-28, 12], [-20, 5], [-14, 8], [-4, -6], [4, -2], [19, -24]], '#ffcf5a', '#fffbe0', 1);
+  c.fillStyle = '#fff3cc'; c.beginPath(); c.moveTo(24, -30); c.lineTo(22.6, -20.6); c.lineTo(14.4, -26.4); c.closePath(); c.fill();
+  // a hand, a boot and a hat, a good deal flatter than they were
+  c.save(); c.translate(-6, 29);
+  paint(c, K, spline([[-20, 1], [-14, -2.4], [-6, -1.6], [2, -3], [10, -1.8], [18, -2.4], [23, 0.6], [12, 3], [-6, 3], [-17, 2.8]], true, 0.6), { col: C.woolGreen, box: [-20, -3, 23, 3], kind: 'cyl', axis: 'x', tex: MAT.wool, ao: 0.6 });
+  paint(c, K, spline([[23, 2], [22, -4, 0.3], [25, -5.4], [28.4, -2, 0.3], [28, 2.4]], true, 0.5), { col: C.leatherDark, box: [22, -5.4, 28.4, 2.4], kind: 'ball', tex: MAT.leather, ao: 0.5, gloss: 0.4 });
+  paint(c, K, ellipse(-23, 0, 4, 2.6), { col: C.bone, box: [-27, -2.6, -19, 2.6], kind: 'ball', tex: MAT.bone, ao: 0.4 });
+  c.restore();
+  c.save(); c.translate(-20, -21); // its latest
+  for (const s of [-1, 1]) paint(c, K, poly([[0, 3], [s * 4, 2], [s * 6, 12], [s * 3, 10], [s * 0.6, 12.4]]), { col: C.woolRed, box: [Math.min(0, s * 6), 2, Math.max(0, s * 6), 12.4], kind: 'cyl', axis: 'y', tex: MAT.linen, ao: 0.4 });
+  paint(c, K, ellipse(0, 0, 6, 6), { col: C.gold, box: [-6, -6, 6, 6], kind: 'ball', tex: MAT.tin, gloss: 1, ao: 0.5, light: 1.4 });
+  c.restore();
+  glints(c, [[-24, -26, 3], [27, 5, 2.6]]);
+}
+
+/** With the score. */
+export function everysingletime(c, K, upright) {
+  upright(() => {
+    c.save(); c.translate(-10, -13); c.rotate(-0.1);
+    paint(c, K, rrect(-15, -10, 30, 20, 1.2), {
+      col: K.pal.paper, box: [-15, -10, 15, 10], kind: 'flat', face: [-0.2, -0.6], tex: MAT.linen, ao: 0.3, shade: 0.7,
+      detail: (g) => {
+        grime(g, [-15, -10, 15, 10], 0.35, 0.2, 2); g.strokeStyle = K.pal.ink; g.lineWidth = 1.2; g.lineCap = 'round';
+        for (const [x, y] of [[-11, -7], [1, -7], [-11, 1.4]]) { g.beginPath(); for (let i = 0; i < 4; i++) { g.moveTo(x + i * 2.4, y); g.lineTo(x + i * 2.4 - 0.4, y + 5.6); } g.moveTo(x - 1.8, y + 4.6); g.lineTo(x + 8.6, y + 0.8); g.stroke(); }
+        g.beginPath(); for (let i = 0; i < 2; i++) { g.moveTo(1 + i * 2.4, 1.4); g.lineTo(0.6 + i * 2.4, 7); } g.stroke();
+      },
+    });
+    rivet(c, K, 0, -8.6, 1.3, K.pal.iron);
+    c.restore();
+    glow(c, 21, -12, 13, '#ffd76a', 0.55); // what they see
+    glints(c, [[13, -14, 4], [21, -20, 3], [28, -13, 4], [21, -7, 2.6]]);
   });
 }

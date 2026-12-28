@@ -37,6 +37,7 @@ test('held down, a weapon does what it does: a fast one keeps going, a slow one 
     const held = shots(id, [5], [], 200).length;
     if (weapon.mode === 'charge' || weapon.path === 'lance') assert.equal(held, 0, id);
     else if (weapon.path === 'held') assert.equal(held, 1, `${id} goes out once, and stays out`);
+    else if (weapon.path === 'ball') assert.equal(held, 2, `${id}: nobody goes after it, so in the end there is another`);
     else if (weapon.out > 0 && !weapon.homeward) assert.equal(held, weapon.out, `${id}: as many as there may be, and then they are left to it`);
     else if (weapon.homeward) assert.ok(held >= 3 && held <= 12, `${id}: ${held} in three seconds, each as soon as the last is back`);
     else assert.ok(held >= Math.floor(3 / weapon.interval / 1.4) && held >= 2, `${id}: ${held} in three seconds`);

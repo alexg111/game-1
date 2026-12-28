@@ -43,6 +43,16 @@ function shotBlocked(mission, x0, y0, x1, y1) {
   return false;
 }
 
+/** Can something thrown at `speed` get to what is (dx, dy) away? */
+const inThrow = (dx, dy, speed, gravity) => speed ** 4 >= gravity * (gravity * dx * dx - 2 * dy * speed * speed);
+
+/** Is somebody where nothing that rolls from here will get to: up on a ledge, or in the air? */
+function outOfWay(mission, me, at, flies) {
+  if (at.y > me.y - (flies ? 90 : 40)) return false;
+  return flies || !((mission.ramps || []).some((r) => at.x >= r.x && at.x <= r.x + r.w && Math.abs(heightOn(r, at.x) - at.y) < 3)
+    || mission.platforms.some((p) => !p.oneWay && Math.abs(p.y - at.y) < 3 && at.x >= p.x && at.x <= p.x + p.w));
+}
+
 /** The ramp the hero is standing on, or null. */
 const rampUnder = (mission, me) => (mission.ramps || []).find((r) => me.x >= r.x && me.x <= r.x + r.w && Math.abs(heightOn(r, me.x) - me.y) < 2) || null;
 
@@ -164,10 +174,12 @@ export function botInput(view, stats) {
   const mission = view.mission;
   const weapon = stats ? stats.primary : null;
   const shotSpeed = weapon ? weapon.speed : SHOT_SPEED;
-  const shotDrop = weapon && weapon.path === 'arc' ? weapon.gravity : 0; // a lobbed weapon is aimed by the simulation itself
+  const shotDrop = weapon && (weapon.path === 'arc' || weapon.path === 'ball') ? weapon.gravity : 0; // a lobbed weapon is aimed by the simulation itself
   const brawler = Boolean(weapon) && upClose(weapon); // it has to be close to do anything, so it goes and gets close
   const tilts = Boolean(weapon) && weapon.path === 'lance';
-  const standing = weapon && weapon.path === 'plant' ? view.projectiles.filter((p) => p.kind === weapon.id && Math.abs(p.x - me.x) < 450).length : 0; // of what it has put down, near enough to matter
+  const laid = Boolean(weapon) && (weapon.path === 'plant' || weapon.path === 'strew');
+  const rolls = Boolean(weapon) && weapon.path === 'roll';
+  const standing = laid ? view.projectiles.filter((p) => p.kind === weapon.id && Math.abs(p.x - me.x) < 450).length : 0; // of what it has put down, near enough to matter
   const range = brawler ? weaponReach(weapon) + 20 : weapon ? Math.min(RANGE, weaponReach(weapon) * (shotDrop > 0 ? 0.75 : 0.92)) : RANGE;
   const standOff = Math.min(STAND_OFF, range * 0.6);
   const falls = weapon && weapon.path !== 'straight' ? weapon.gravity : 0;
@@ -180,6 +192,7 @@ export function botInput(view, stats) {
   const health = me.hp / Math.min(me.maxHp, hud.hpMost);
   const floor = zone.floor === undefined ? mission.groundY : zone.floor;
   const tooHigh = brawler ? (zone.floor === undefined ? JUMP_REACH + range * 0.5 - 12 : 40) // struck from below in open country; in a tower there is always a way up
+    : rolls ? (objective.lock === 'bell' ? 100 : 40) // it has to be sent off along the same ledge; a bell it is thrown at, from the one beside it
     : falls > 0 ? Math.min(TOO_HIGH, 0.35 * shotSpeed * shotSpeed / falls) : Math.min(TOO_HIGH, range * 0.7);
   const onGround = me.anim !== 'jump' && me.anim !== 'fall' && me.anim !== 'glide' && me.anim !== 'slam';
   const gate = view.gates.find((g) => !g.open) || null;
@@ -279,12 +292,13 @@ export function botInput(view, stats) {
     else if (e.type === ENEMY.BRUTE) score += d < 460 ? 650 : 150; // do not let brutes pile up
     else if (pile) score -= 700;
     if (e.champion) score += 500;
-    if (d > range) score -= 3000;
+    const over = rolls && outOfWay(mission, me, e, def.flies); // it has to be thrown at those, and does not go far
+    if (over ? !inThrow(dx, cy - eyeY, shotSpeed, weapon.gravity) : d > range) score -= 3000;
     else if (shotBlocked(mission, me.x, eyeY, e.x, cy)) score -= 5000;
     if (score > bestScore) {
       bestScore = score;
       const lead = Math.min(0.5, d / shotSpeed);
-      best = { x: e.x + e.vx * lead, y: cy, d, feet: e.y, spawner: false, type: e.type };
+      best = { x: e.x + e.vx * lead, y: cy, d, feet: e.y, spawner: false, type: e.type, over };
     }
   }
 
@@ -296,11 +310,12 @@ export function botInput(view, stats) {
     const way = (g) => Math.abs(g.x - me.x) + (brawler ? 2 * Math.abs(g.y - me.y) : 0); // a brawler has to climb to each of them
     if (s.zone === objective.zone && (!goalSpawner || way(s) < way(goalSpawner))) goalSpawner = s;
     let score = 900 - d * 0.5; // closing a grave slows the flood, whether or not it is the goal
-    if (d > range) score -= 3000;
+    const over = rolls && outOfWay(mission, me, s, false);
+    if (over ? !inThrow(s.x - me.x, cy - eyeY, shotSpeed, weapon.gravity) : d > range) score -= 3000;
     else if (shotBlocked(mission, me.x, eyeY, s.x, cy)) score -= 5000;
     if (score > bestScore) {
       bestScore = score;
-      best = { x: s.x, y: cy, d, feet: s.y, spawner: true, type: 'spawner' };
+      best = { x: s.x, y: cy, d, feet: s.y, spawner: true, type: 'spawner', over };
     }
   }
   for (const p of view.traps) { // something to set off, with a crowd about it
@@ -368,18 +383,23 @@ export function botInput(view, stats) {
     const wobble = (hash32('aim', Math.floor(view.t / AIM_HOLD), view.me) / 4294967296 - 0.5) * 2 * AIM_ERROR * (Math.PI / 180);
     let dx = target.x - me.x;
     let dy = target.y - eyeY;
-    if (shotDrop > 0 && Math.abs(dx) > 1) {
+    const falling = target.over ? weapon.gravity : shotDrop;
+    if (falling > 0 && Math.abs(dx) > 1) {
       // a thrown weapon drops on the way: aim up by the low arc that lands on the target
       const v2 = shotSpeed * shotSpeed;
-      const disc = v2 * v2 - shotDrop * (shotDrop * dx * dx - 2 * dy * v2);
-      const rise = disc > 0 ? Math.atan2(v2 - Math.sqrt(disc), shotDrop * Math.abs(dx)) : Math.PI / 4;
+      const disc = v2 * v2 - falling * (falling * dx * dx - 2 * dy * v2);
+      const rise = disc > 0 ? Math.atan2(v2 - Math.sqrt(disc), falling * Math.abs(dx)) : Math.PI / 4;
       dy = -Math.tan(rise) * Math.abs(dx);
     }
     const cos = Math.cos(wobble);
     const sin = Math.sin(wobble);
     input.aimX = me.x + dx * cos - dy * sin;
     input.aimY = eyeY + dx * sin + dy * cos;
-    input.fire = weapon && weapon.path === 'plant' ? press && standing < weapon.out : me.charge < 1; // charge weapons: let go at full charge
+    if (weapon && weapon.path === 'strew' && target.type === ENEMY.FLYER) { // it has to come down here for that
+      input.aimX = me.x + me.facing * 40;
+      input.aimY = me.y;
+    }
+    input.fire = laid ? press && (weapon.path === 'strew' || standing < weapon.out) : me.charge < 1; // charge weapons: let go at full charge
   } else if (prey) { // on the way there, winding up already if the weapon wants it
     input.aimX = prey.x;
     input.aimY = prey.y;
@@ -430,7 +450,8 @@ export function botInput(view, stats) {
     wish = tilts ? Math.sign(past ? me.vx : prey.x - me.x) || 1 : band(prey.x, 0, range * 0.6); // with something to run at people with, it runs on past them
     if (prey.flies && Math.abs(prey.x - me.x) < 60 && prey.d > range) leap = true;
   } else if ((objective.lock === 'graves' || objective.lock === 'bell') && goalSpawner) {
-    wish = brawler ? band(goalSpawner.x, 0, range * (goalSpawner.y < me.y - 40 ? 0.3 : 0.7)) : band(goalSpawner.x, standOff - 90, standOff + 90);
+    wish = brawler ? band(goalSpawner.x, 0, range * (goalSpawner.y < me.y - 40 ? 0.3 : 0.7)) : rolls && objective.lock === 'bell' ? band(goalSpawner.x, 0, (0.7 * shotSpeed * shotSpeed) / weapon.gravity)
+      : band(goalSpawner.x, standOff - 90, standOff + 90);
     if (brawler && wish === 0 && goalSpawner.y < me.y - 40) leap = true; // up on a ledge: jump, and strike it from below
   } else if (objective.lock === 'holdout' && !objective.gateOpen) {
     const post = zone.x0 + Math.min(1100, (zone.x1 - zone.x0) / 2); // hold a spot well inside the zone
@@ -476,9 +497,16 @@ export function botInput(view, stats) {
     move = sway;
   }
 
+  // a ball is only any use to whoever gets to it
+  const ball = weapon && weapon.path === 'ball' && away === 0 && !climb ? view.projectiles.find((p) => p.kind === weapon.id && Math.abs(p.x - me.x) < 600) : null;
+  if (ball) {
+    const to = ball.x + ball.vx * 0.25 - me.x;
+    move = Math.abs(to) < 30 ? 0 : Math.sign(to);
+  }
+
   // gold is the score: pick it up when nothing is pressing
   let seek = food;
-  if (away === 0 && !food && !climb && !errand && nearest > 220) {
+  if (away === 0 && !food && !climb && !errand && !ball && nearest > 220) {
     for (const p of view.pickups) {
       if (p.kind === PICKUP.FOOD || p.kind === PICKUP.MOTE || (p.kind === PICKUP.CHARGE && hud.heavyCharges >= hud.heavyMax)) continue;
       const d = Math.abs(p.x - me.x);
@@ -494,7 +522,7 @@ export function botInput(view, stats) {
     else if (under) move = me.x - under.x < under.x + under.w - me.x ? -1 : 1;
   }
 
-  if (brawler && !prey && onGround && goalSpawner && goalSpawner.y > me.y + 30 && Math.abs(goalSpawner.x - me.x) <= 60 && (objective.lock === 'graves' || objective.lock === 'bell')) {
+  if ((brawler || rolls) && !prey && onGround && goalSpawner && goalSpawner.y > me.y + 30 && Math.abs(goalSpawner.x - me.x) <= (rolls ? standOff + 90 : 60) && (objective.lock === 'graves' || objective.lock === 'bell')) {
     const under = standingOn(mission, me);
     if (under && under.oneWay) drop = true;
   }

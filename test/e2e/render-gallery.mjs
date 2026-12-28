@@ -76,6 +76,7 @@ const SHOTS = [
   ['closeups-18-two-modifiers', 'scene=closeups&page=17&frame=20'],
   ['closeups-19-moves-and-heavies', 'scene=closeups&page=18&frame=20'],
   ['closeups-20-two-of-each', 'scene=closeups&page=19&frame=20'],
+  ['closeups-21-anybodys', 'scene=closeups&page=20&frame=20'],
   ['belfry-1', 'scene=belfry&page=0&frame=30'],
   ['belfry-2-sexton', 'scene=belfry&page=1&frame=30'],
   ['belfry-3-bell', 'scene=belfry&page=2&frame=30'],

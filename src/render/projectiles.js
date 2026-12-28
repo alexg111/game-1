@@ -65,6 +65,10 @@ const LOOKS = {
   gust: { box: [-36, -36, 36, 36], spin: 6, grow: 44, least: 0.3, thins: true, draw: (c, K, col) => W.noisy(c, `gust${col && col[0]}`, 40, (n) => A.gust(n, K, col)) },
   worms: { box: [-28, -30, 28, 20], spin: 7, stands: true, draw: (c, K) => { c.translate(0, 9); A.wormJar(c, K); } },
   lid: { box: [-16, -15, 16, 15], spin: 17, sweep: 15, draw: (c, K) => A.lid(c, K) },
+  cheese: { box: [-21, -21, 21, 21], spin: 16, grow: 20, draw: (c, K) => A.cheese(c, K) },
+  rake: { box: [-32, -14, 28, 16], spin: 8, stands: true, draw: (c, K) => { c.translate(24, 7); A.rake(c, K); } },
+  helping: { box: [-13, -9, 18, 11], spin: 4, draw: (c, K) => A.helping(c, K) },
+  bladder: { box: [-15, -15, 16, 16], spin: 11, grow: 14, draw: (c, K) => A.bladder(c, K) },
   strike: { box: [-26, -26, 152, 26], turn: true, tip: 0, draw: (c, K, col, element) => W.strike(c, K, col, element) },
   coin: { box: [-9, -9, 10, 11], spin: 3, draw: (c, K) => coin(c, K, 1) },
   clod: { box: [-12, -11, 12, 11], spin: 7, draw: (c, K) => W.clod(c, K) },
@@ -90,6 +94,7 @@ const FAMILY_LOOK = new Map(Object.entries({
   jarofjanuary: 'jar', beehive: 'hive', chamberpot: 'potty', largemousetrap: 'trap', slate: 'slate', orbitgold: 'coin',
   champconker: 'conker', coathanger: 'hanger', homingpigeons: 'pigeon', loosegoose: 'goose', bellclapper: 'clapper', fireeatersflask: 'flame', gravypump: 'gravy',
   glowwormjar: 'worms', glowworm: 'orb', bottleddraught: 'gust', dustbinlid: 'lid',
+  wheelofcheese: 'cheese', rakeinthegrass: 'rake', stockpot: 'helping', pigsbladder: 'bladder',
 }));
 const THEIRS = new Map([['bolt', 'quarrel']]); // a kind that is one of ours as well, and looks nothing like it
 const lookByKind = new Map();

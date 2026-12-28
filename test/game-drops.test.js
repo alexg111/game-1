@@ -288,7 +288,7 @@ test('drops: dropped gear is of the death\'s level, mostly for the hero\'s class
   assert.equal(new Set(items.map(({ item }) => item.uid)).size, items.length, 'every drop has its own id');
   const primaries = items.filter(({ item }) => item.slot === 'primary');
   const own = primaries.filter(({ item, classId }) => item.classId === classId).length / primaries.length;
-  assert.ok(Math.abs(own - 0.75) < 0.04, `${(own * 100).toFixed(1)}% of dropped primaries suit the class in the context`);
+  assert.ok(Math.abs(own - 5 / 8) < 0.04, `${(own * 100).toFixed(1)}% of dropped primaries suit the class in the context`);
   // Out-of-range levels are clamped, and a context without a class uses the roller's.
   const reaverRoll = createDropRoller({ missionLevel: 4, classId: 'reaver' });
   assert.equal(reaverRoll(death('rusher', { elite: 'molten', level: 77 }), ctx(1)).items[0].ilvl, 30);
@@ -298,7 +298,7 @@ test('drops: dropped gear is of the death\'s level, mostly for the hero\'s class
     const [item] = reaverRoll(death('rusher', { elite: 'molten' }), ctx(i, { classId: undefined })).items;
     if (item.slot === 'primary') { total += 1; if (item.classId === 'reaver') reaverPrimaries += 1; }
   }
-  assert.ok(Math.abs(reaverPrimaries / total - 0.75) < 0.06);
+  assert.ok(Math.abs(reaverPrimaries / total - 5 / 8) < 0.06);
 });
 
 test('drops: 10,000 pieces of gear from spawners match the rarity table without its commons within 1.5 percentage points', () => {

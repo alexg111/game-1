@@ -49,7 +49,7 @@ test('merchant: the same seed always gives the same stock', () => {
   for (const slot of ['primary', 'heavy', 'helm', 'armor', 'boots', 'cloak', 'trinket']) assert.ok(all.some((item) => item.slot === slot), slot);
   for (const rarity of [1, 2, 3]) assert.ok(all.some((item) => item.rarity === rarity));
   const primaries = all.filter((item) => item.slot === 'primary');
-  assert.ok(Math.abs(primaries.filter((item) => item.classId === 'fletcher').length / primaries.length - 0.75) < 0.07);
+  assert.ok(Math.abs(primaries.filter((item) => item.classId === 'fletcher').length / primaries.length - 5 / 8) < 0.07);
 });
 
 test('merchant: restocking moves the seed on and rolls for the active hero', () => {

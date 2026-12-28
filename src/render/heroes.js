@@ -61,8 +61,12 @@ function jab(a) {
   return 1 - (1 + 0.4 * a.raise) * easeOut(clamp01((s - 0.12) / 0.14));
 }
 
+/** One of the four that anybody can hold: out along the aim, and then the next one is in hand. The pot stays there, and a ball has to be got back first. */
+const anyArm = (a) => ({ push: jab(a), loaded: a.held === 'stockpot' || (a.held === 'pigsbladder' ? !a.out : a.since > 0.16) });
+
 /** The bow between two shots: loosed, a new arrow on the string, drawn again. `s`: seconds since the last one left. */
 function bowArm(a) {
+  if (a.family === 'anybody') { const any = anyArm(a); return { ...any, follow: 0.4 * Math.max(0, any.push), pull: 0, hand: 0, kick: 0 }; }
   if (a.family === 'string' || a.family === 'bird') { // thrown from the hand, or kept on a string: the arm stays out for as long as that is
     const push = a.held === 'champconker' && a.out ? 1 : jab(a);
     return { push, follow: 0.4 * Math.max(0, push), pull: 0, hand: 0, loaded: a.family === 'bird' ? a.since > 0.16 : !a.out, kick: 0 };
@@ -85,6 +89,8 @@ function bowArm(a) {
 /** An axe between two throws: over the top, down past his knee, round behind for the next one, and up by his ear. Held, it goes further back. */
 function axeArm(a) {
   if (a.whirl) return { whirl: true, loaded: true, swing: 0, reach: 1, follow: 0 };
+  if (a.held === 'pigsbladder' && a.out) return { ...axeArm({ ...a, out: false }), loaded: false };
+  if (a.held === 'stockpot') { const { push } = anyArm(a); return { swing: 0, reach: 0.6 + 0.4 * push, loaded: true, follow: 0.5 * Math.max(0, push) }; } // not over his head: it is full
   if (a.held === 'bellclapper') return a.charge > 0 ? { swing: 96 + 16 * Math.sin(a.clock * 11), reach: 1, loaded: true, follow: 0 } : { ...swingArm(a, 1.3), loaded: true };
   if (a.held === 'dinnergong') return swingArm(a, 1.1);
   if (a.family === 'spray') return { swing: 0, reach: 0.6, loaded: false, follow: 0.12 * Math.sin(a.clock * 23) * (a.firing ? 1 : 0) };
@@ -102,6 +108,7 @@ function axeArm(a) {
 
 /** A wand is thrust out, and drawn back for the next one; a staff and a censer are swung, and take longer to come back. */
 function wandArm(a) {
+  if (a.family === 'anybody') return anyArm(a);
   if (a.family === 'tome') return { push: 0, ...swingArm(a, a.held === 'overduebook' ? 1 : 1.5) };
   if (a.family === 'glass' || a.held === 'bottleddraught') return { push: a.firing ? 0.55 + 0.05 * Math.sin(a.clock * 27) : 0 }; // held out, and held steady
   if (a.family === 'jar') return { push: jab(a) };
@@ -112,6 +119,7 @@ function wandArm(a) {
 
 /** A javelin drawn back, thrown, and the next one brought up. */
 function javelinArm(a) {
+  if (a.family === 'anybody') return anyArm(a);
   if (a.held === 'boathook') { const s = sinceShot(a, 0.5); return { push: jab(a), loaded: true, sweep: a.firing || a.since < 0.3 ? 30 - 60 * easeOut(clamp01(s / 0.12)) * (1 - clamp01((s - 0.16) / 0.2)) : 0 }; }
   if (a.held === 'barndoor') { // she is behind it; then it is on top of them
     const s = a.since < 0.4 && a.charge === 0 ? a.since : 9;
