@@ -103,7 +103,7 @@ export function splitOff(ctx, p, target, x, y) {
     addProjectile(ctx, {
       kind: p.kind, x, y, vx: Math.cos(angle) * p.speed, vy: Math.sin(angle) * p.speed, gravity: p.gravity,
       life: SPLIT_LIFE, size: p.size, damage: p.damage, crit: p.crit, knockback: p.knockback,
-      element: p.element, power: p.power, chill: p.chill, cause: p.cause, hits: [target.id],
+      element: p.element, power: p.power, chill: p.chill, barbs: p.barbs, cause: p.cause, hits: [target.id],
     });
   }
 }
@@ -138,7 +138,7 @@ export function setOff(ctx, p, x, y, target) {
 /** Another of the same after a burst, worth `mult` of it. */
 const again = (ctx, p, x, y, vx, vy, mult, more) => addProjectile(ctx, {
   kind: p.kind, x, y, vx, vy, gravity: p.gravity, life: p.lifeMax, size: p.size, damage: p.damage * mult, crit: p.crit, knockback: p.knockback,
-  blastRadius: p.blastRadius, element: p.element, power: p.power, chill: p.chill, cause: p.cause, lands: p.lands, ...more,
+  blastRadius: p.blastRadius, element: p.element, power: p.power, chill: p.chill, barbs: p.barbs, cause: p.cause, lands: p.lands, ...more,
 });
 
 /** A primary has burst at (x, y), on `target` or on the ground: powers skips and hearsay carry it on from there. */
@@ -190,7 +190,7 @@ function stepHanging(ctx, p) {
   if (p.tickT <= 1e-9) {
     p.tickT += p.lingers.every;
     eachTargetInCircle(ctx, p.x, p.y, p.size + HANG_REACH, (e) => {
-      dealDamage(ctx, e, p.damage * p.lingers.mult, { element: p.element, power: p.power, chill: p.chill, crit: p.crit, cause: 'blast', fromX: p.x });
+      dealDamage(ctx, e, p.damage * p.lingers.mult, { element: p.element, power: p.power, chill: p.chill, barbs: p.barbs, crit: p.crit, cause: 'blast', fromX: p.x });
     });
   }
   if (p.hangT > 1e-9) return true;
@@ -233,7 +233,7 @@ function stepOrbit(ctx, p) {
   eachTargetInCircle(ctx, p.x, p.y, p.size, (e) => {
     if (p.hits && p.hits.includes(e.id)) return;
     (p.hits ||= []).push(e.id);
-    dealDamage(ctx, e, p.damage, { element: p.element, power: p.power, crit: p.crit, cause: 'hit', fromX: h.x, x: p.x, y: p.y });
+    dealDamage(ctx, e, p.damage, { element: p.element, power: p.power, barbs: p.barbs, crit: p.crit, cause: 'hit', fromX: h.x, x: p.x, y: p.y });
   });
   if (p.whirls) { // nothing gets past it
     for (const s of ctx.shots) {
@@ -264,7 +264,7 @@ export function pushOf(ctx, p, target) {
 }
 
 function explode(ctx, p, x, y) {
-  blastAt(ctx, x, y, p.blastRadius, p.damage, { element: p.element, power: p.power, knockback: p.knockback, stun: p.stun, pin: p.pin, chill: p.chill, crit: p.crit, kind: p.kind });
+  blastAt(ctx, x, y, p.blastRadius, p.damage, { element: p.element, power: p.power, knockback: p.knockback, stun: p.stun, pin: p.pin, chill: p.chill, barbs: p.barbs, crit: p.crit, kind: p.kind });
   if (p.pool) addPool(ctx, x, y, p.pool, p.element, p.power);
 }
 
@@ -367,7 +367,7 @@ function stepPost(ctx, p) {
   const a = Math.atan2(to.y - to.h / 2 - y, to.x + (to.vx || 0) * lead - p.x);
   addProjectile(ctx, {
     kind: 'glowworm', x: p.x, y, vx: Math.cos(a) * POST_SHOT.speed, vy: Math.sin(a) * POST_SHOT.speed, life: p.sentry.range / POST_SHOT.speed + 0.2, size: POST_SHOT.size,
-    damage, crit, chill, pierce: spec.pierce, knockback: spec.knockback, blastRadius: spec.blastRadius, element: p.element, power,
+    damage, crit, chill, barbs: spec.barbs, pierce: spec.pierce, knockback: spec.knockback, blastRadius: spec.blastRadius, element: p.element, power,
   });
   return true;
 }

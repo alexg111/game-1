@@ -1,9 +1,12 @@
 // What the legendary items do in a fight: one test for each power, with the numbers of its own where they matter.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ENEMY, FX, NO_PERKS, PICKUP } from '../src/shared/contracts.js';
+import { BLESSING, ENEMY, FX, NO_PERKS, PICKUP } from '../src/shared/contracts.js';
 import { TUNING } from '../src/data/tuning.js';
-import { createRig, flatMission, makeInput } from '../src/sim/testkit.js';
+import { arenaMission, createRig, flatMission, makeInput } from '../src/sim/testkit.js';
+import { attackHaste } from '../src/sim/hero-attacks.js';
+import { healHero, hurtHero } from '../src/sim/hero-body.js';
+import { dealDamage } from '../src/sim/hero-damage.js';
 import { spawnPickup } from '../src/sim/pickups.js';
 import { testHeroStats } from '../src/sim/session.js';
 
@@ -373,6 +376,149 @@ test('orbitGold: gold goes round the hero for a while and hits what it touches',
   rig.run(5);
   assert.equal(coins().length, 0);
   assert.equal(rig.ctx.totals.gold, 35, 'and it is all still in the purse');
+});
+
+// ---------------------------------------------------------------- the second lot: helms, armor and trinkets
+
+/** A blow of `amount`, however lately there was another. */
+const hurt = (rig, amount) => { rig.h.invulnT = 0; assert.equal(hurtHero(rig.ctx, amount, rig.h.x + 50, 0), true); };
+
+test('fromBehind: a hit from behind is always a critical one, and twice as hard; from in front it is what it was', () => {
+  const rig = createRig({ stats: stats({ fromBehind: { mult: 2 } }) });
+  const [front, back] = [post(rig, 200), post(rig, -200)];
+  rig.run(0.1);
+  rig.enemy(front).facing = -1;
+  rig.enemy(back).facing = -1; // looking away
+  rig.run(0.1);
+  shoot(rig, 1, 200);
+  shoot(rig, 1, -200);
+  assert.deepEqual([lost(rig, front), lost(rig, back)], [10, 40]);
+  assert.equal(rig.fx(FX.CRIT).length, 1);
+  const lucky = createRig({ stats: stats({ fromBehind: { mult: 2 } }, { critChance: 1 }) });
+  const id = post(lucky, -200);
+  lucky.run(0.1);
+  lucky.enemy(id).facing = -1;
+  lucky.run(0.1);
+  shoot(lucky, 1, -200);
+  assert.equal(lost(lucky, id), 40, 'one critical hit is as good as another');
+});
+
+test('fromBehind: a grave has no back, and nor has a fire', () => {
+  const rig = createRig({ mission: arenaMission(), stats: stats({ fromBehind: { mult: 2 } }) });
+  rig.run(0.1);
+  const [grave] = rig.ctx.seen.spawners;
+  const hits = [];
+  for (const fromX of [grave.x - 50, grave.x + 50]) hits.push(dealDamage(rig.ctx, grave, 10, { fromX }));
+  assert.deepEqual(hits, [10, 10]);
+  const id = post(rig, 200);
+  rig.run(0.1);
+  const seen = rig.ctx.seen.enemyById.get(id);
+  assert.equal(dealDamage(rig.ctx, seen, 10, { fromX: seen.x - 50 * seen.facing, cause: 'fire' }), 10);
+  assert.equal(dealDamage(rig.ctx, seen, 10, { fromX: seen.x - 50 * seen.facing }), 40);
+});
+
+test('halfCharge: the ability can be had at half charge, for less long; and at a full one, for all of it', () => {
+  const rig = createRig({ stats: stats({ halfCharge: { lasts: 0.75 } }, { ability: { id: 'volley', power: 1, duration: 2, chargeNeeded: 100 } }) });
+  const press = (points) => {
+    rig.ctx.ability.activeT = 0;
+    rig.ctx.ability.points = points;
+    rig.run(0.1);
+    const ready = rig.view.hud.abilityReady;
+    rig.step(rig.aim({ ability: true }), 1);
+    return [ready, rig.ctx.ability.activeT];
+  };
+  assert.deepEqual([press(49), press(50), press(100)], [[false, 0], [true, 1.5], [true, 2]]);
+  assert.equal(rig.ctx.ability.points, 0);
+  const plain = createRig({ stats: stats({}, { ability: { id: 'volley', power: 1, duration: 2, chargeNeeded: 100 } }) });
+  plain.ctx.ability.points = 99;
+  plain.step(plain.aim({ ability: true }), 1);
+  assert.deepEqual([plain.view.hud.abilityReady, plain.ctx.ability.activeT], [false, 0]);
+});
+
+test('sharesBlow: whoever is nearest, within arm\'s reach, has a share of it', () => {
+  const rig = createRig({ stats: stats({ sharesBlow: { share: 0.5 } }, { maxHealth: 100 }) });
+  const [close, beside, far] = [post(rig, 60), post(rig, -100), post(rig, 200)];
+  post(rig, 20, ENEMY.PILE);
+  rig.run(0.1);
+  hurt(rig, 20);
+  rig.run(0.1);
+  assert.equal(rig.h.hp, 90);
+  assert.deepEqual([lost(rig, close), lost(rig, beside), lost(rig, far)], [10, 0, 0]);
+  hurt(rig, 1000);
+  assert.equal(rig.h.hp, 90 - 22.5, 'half of what one blow can take');
+  const alone = createRig({ stats: stats({ sharesBlow: { share: 0.5 } }, { maxHealth: 100 }) });
+  post(alone, 200);
+  alone.run(0.1);
+  hurt(alone, 20);
+  assert.equal(alone.h.hp, 80, 'and nobody is nobody');
+});
+
+test('thornsAll: thorns strike everybody near, and harder', () => {
+  const rig = createRig({ stats: stats({ thornsAll: { radius: 150, mult: 2 } }, { thorns: 6 }) });
+  const [who, beside, far] = [post(rig, 60), post(rig, -120), post(rig, 260)];
+  rig.run(0.1);
+  rig.horde.spawnShot({ x: rig.h.x + 60, y: GROUND - 30, vx: -380, vy: 0, damage: 10, ownerId: who });
+  rig.run(0.6);
+  assert.deepEqual([lost(rig, who), lost(rig, beside), lost(rig, far)], [12, 12, 0]);
+  const none = createRig({ stats: stats({ thornsAll: { radius: 150, mult: 2 } }) });
+  const id = post(none, 60);
+  none.run(0.1);
+  none.horde.spawnShot({ x: none.h.x + 60, y: GROUND - 30, vx: -380, vy: 0, damage: 10, ownerId: id });
+  none.run(0.6);
+  assert.equal(lost(none, id), 0, 'no thorns, nothing');
+});
+
+test('onTheEdge: never above a share of the bar, and for that less taken and more dealt', () => {
+  const perk = { onTheEdge: { cap: 0.4, guard: 0.35, more: 0.35 } };
+  const rig = createRig({ stats: stats(perk, { maxHealth: 200 }) });
+  const id = post(rig, 200);
+  rig.run(0.1);
+  assert.deepEqual([rig.h.hp, rig.h.maxHp, rig.view.hud.hpMost], [80, 200, 80]);
+  shoot(rig, 1, 200);
+  assert.equal(lost(rig, id), 13.5);
+  hurt(rig, 20);
+  assert.equal(rig.h.hp, 80 - 13);
+  assert.equal(healHero(rig.ctx, 100), 13);
+  hurt(rig, 1e6);
+  assert.ok(Math.abs(rig.h.hp - (80 - 200 * 0.45 * 0.65)) < 1e-9, 'one blow goes by the whole bar, and then a third comes off it: nobody goes down in one');
+  hurt(rig, 1e6);
+  assert.equal(rig.h.down, true);
+  rig.run(TUNING.secondWind.delay + 0.1);
+  assert.equal(rig.h.hp, 80, 'a second wind gets no further either');
+});
+
+test('onTheEdge: everything that waits for low health is always on', () => {
+  const frenzy = { below: 0.35, haste: 0.35, healPct: 0.01 };
+  const rig = createRig({ stats: stats({ onTheEdge: { cap: 0.4, guard: 0.35, more: 0 }, lowHealthFrenzy: frenzy }, { maxHealth: 200, dmgLowHealth: 1.5 }) });
+  const id = post(rig, 200);
+  rig.run(0.1);
+  assert.equal(rig.h.hp, 80);
+  assert.equal(attackHaste(rig.ctx), 1.35);
+  shoot(rig, 1, 200);
+  assert.equal(lost(rig, id), 15);
+  rig.h.hp = 78;
+  rig.horde.hurt(post(rig, 900), 1e9, { by: 'h1' });
+  rig.run(0.1);
+  assert.equal(rig.h.hp, 80, 'kills heal, as far as there is room');
+});
+
+test('fervorFrenzy: a new step of Fervor doubles attack speed for a while, and a shrine\'s adds nothing to it', () => {
+  const rig = createRig({ mission: flatMission({ shrines: [{ x: 400, y: GROUND, gives: BLESSING.FRENZY }] }), stats: stats({ fervorFrenzy: { time: 3 } }) });
+  const kill = (n) => { for (let i = 0; i < n; i++) rig.horde.hurt(rig.spawn(ENEMY.SHOOTER, 3000 + i, GROUND, { inert: true }), 1e9, { by: 'h1' }); rig.run(0.1); };
+  rig.run(0.1);
+  kill(7);
+  assert.equal(attackHaste(rig.ctx), 1);
+  kill(1);
+  assert.equal(attackHaste(rig.ctx), TUNING.shrine.frenzy);
+  rig.run(3);
+  assert.equal(attackHaste(rig.ctx), 1);
+  rig.run(20);
+  assert.ok(rig.view.hud.fervorStep === 0 && attackHaste(rig.ctx) === 1, 'on the way up, not on the way down');
+  rig.step(rig.aim({ interact: true }), 1);
+  rig.run(0.2);
+  kill(8);
+  assert.equal(rig.view.hud.fervorStep, 1, 'the same step again is a step again');
+  assert.equal(attackHaste(rig.ctx), TUNING.shrine.frenzy);
 });
 
 // ---------------------------------------------------------------- finding one

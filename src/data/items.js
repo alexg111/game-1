@@ -1,4 +1,4 @@
-// The 88 item bases. Every item is one of these plus a rarity plus rolled bonuses (data/affixes.js).
+// The 108 item bases. Every item is one of these plus a rarity plus rolled bonuses (data/affixes.js).
 // Numbers are for item level 1. game/modifiers.js scales them: weapon damage, heavy damage and pool damage by
 // itemScale(ilvl); a modifier marked scale 'item' the same way; scale 'pct' gently (2% of itself a level); the rest not at all.
 // Names and flavour lines are in the narrator's voice: dry, understated, one or two short sentences.
@@ -284,6 +284,25 @@ export const BASES = deepFreeze([
   worn('beekeepersveil', 'helm', 'Beekeeper\'s Veil',
     'Keeps bees out. Also keeps them in.',
     [{ stat: 'abilityGain', op: 'add', value: 0.1, scale: 'pct' }]),
+  // and those that ask for a way of fighting
+  worn('nightwatchmanscap', 'helm', 'Nightwatchman\'s Cap',
+    'Issued for standing in one place all night. It disapproves of walking.',
+    [{ stat: 'perks.standFast', op: 'perk', value: { after: 1, more: 0.25 } }]),
+  worn('fairgroundmask', 'helm', 'Fairground Mask',
+    'Nobody knows who is under it. Whoever it is has started to enjoy this.',
+    [{ stat: 'perks.fervorPace', op: 'perk', value: { haste: 0.03, speed: 0.02 } }]),
+  worn('candlesnuffer', 'helm', 'Candle Snuffer',
+    'Pointed, and proud of it. Has never once ducked.',
+    [{ stat: 'primary.damage', op: 'pct', value: 0.15 }, { stat: 'maxHealth', op: 'pct', value: -0.2 }]),
+  worn('tallymanscap', 'helm', 'Tallyman\'s Cap',
+    'It counts them as they fall. Every score, it hands you something to throw.',
+    [{ stat: 'perks.killCharge', op: 'perk', value: { n: 20 } }]),
+  worn('bandmastershat', 'helm', 'Bandmaster\'s Hat',
+    'Everybody near it keeps time. Nobody remembers agreeing to.',
+    [{ stat: 'aura.haste', op: 'add', value: 0.06, scale: 'pct' }]),
+  worn('steeplejackscap', 'helm', 'Steeplejack\'s Cap',
+    'No fear of heights. It is the ground it does not trust.',
+    [{ stat: 'dmgAirborne', op: 'add', value: 0.2, scale: 'pct' }]),
 
   // ------------------------------------------------------------------ armor: health, damage reduction, and what a hit or a kill does
   worn('quiltedcoat', 'armor', 'Quilted Coat',
@@ -306,6 +325,25 @@ export const BASES = deepFreeze([
     'Comes with braces. The herring have moved out, mostly.',
     [{ stat: 'maxHealth', op: 'add', value: 22, scale: 'item' }, { stat: 'damageReduction', op: 'add', value: 0.04, scale: 'pct' },
       { stat: 'shoveKnockback', op: 'pct', value: 0.2, scale: 'pct' }]),
+  // and those that decide how a hero takes a hit, each with less health than a plain coat for it
+  worn('dressinggown', 'armor', 'Dressing Gown',
+    'For convalescing in. It insists.',
+    [{ stat: 'maxHealth', op: 'add', value: 12, scale: 'item' }, { stat: 'perks.mends', op: 'perk', value: { after: 5, healPct: 0.02 } }]),
+  worn('feastdaydoublet', 'armor', 'Feast-Day Doublet',
+    'Let out twice at the seams. There is room for more.',
+    [{ stat: 'maxHealth', op: 'add', value: 14, scale: 'item' }, { stat: 'perks.overfill', op: 'perk', value: 0.25 }]),
+  worn('marketdaycoat', 'armor', 'Market-Day Coat',
+    'Made for crowds. The more they press, the less it minds.',
+    [{ stat: 'maxHealth', op: 'add', value: 14, scale: 'item' }, { stat: 'perks.crowdGuard', op: 'perk', value: { each: 0.04, most: 0.3 } }]),
+  worn('freetraderscoat', 'armor', 'Free Trader\'s Coat',
+    'More pockets than the tailor was told about.',
+    [{ stat: 'maxHealth', op: 'add', value: 14, scale: 'item' }, { stat: 'heavy.charges', op: 'add', value: 1 }]),
+  worn('nightshirt', 'armor', 'Nightshirt',
+    'Not what anybody planned to be wearing.',
+    [{ stat: 'maxHealth', op: 'add', value: 4, scale: 'item' }, { stat: 'moveSpeed', op: 'pct', value: 0.1 }, { stat: 'dodgeCooldown', op: 'rate', value: 0.25 }]),
+  worn('horsehairvest', 'armor', 'Horsehair Vest',
+    'It itches. You take it out on other people.',
+    [{ stat: 'maxHealth', op: 'add', value: 14, scale: 'item' }, { stat: 'perks.hurtHaste', op: 'perk', value: { more: 0.2, time: 4 } }]),
 
   // ------------------------------------------------------------------ boots: each pair carries a ground move
   worn('courierboots', 'boots', 'Courier\'s Boots',
@@ -384,6 +422,30 @@ export const BASES = deepFreeze([
   worn('shortruler', 'trinket', 'Short Ruler',
     'Measures an arm\'s length. Anything inside it is your business.',
     [{ stat: 'closeRangeBonus', op: 'add', value: 0.15, scale: 'pct' }]),
+  worn('boxofsplinters', 'trinket', 'Box of Splinters',
+    'Easy to put in. The other direction is the difficulty.',
+    [{ stat: 'primary.barbs', op: 'add', value: 0.07 }]),
+  worn('brassknocker', 'trinket', 'Brass Knocker',
+    'For getting attention. It gets it.',
+    [{ stat: 'perks.critDaze', op: 'perk', value: { time: 0.5, elite: 0.15 } }]),
+  worn('collectionplate', 'trinket', 'Collection Plate',
+    'Goes round empty. Comes back full, and in more of a hurry.',
+    [{ stat: 'perks.coinHaste', op: 'perk', value: { each: 0.04, time: 3, max: 5 } }]),
+  worn('sparefuse', 'trinket', 'Spare Fuse',
+    'For when the first one has gone. It usually has.',
+    [{ stat: 'perks.abilityReload', op: 'perk', value: true }]),
+  worn('borrowedhandkerchief', 'trinket', 'Borrowed Handkerchief',
+    'Used once. It has been passed round ever since.',
+    [{ stat: 'perks.passesOn', op: 'perk', value: { radius: 260, mult: 0.5 } }]),
+  worn('sundaygloves', 'trinket', 'Sunday Gloves',
+    'Spotless. The longer they stay that way, the harder they hit.',
+    [{ stat: 'perks.spotless', op: 'perk', value: { each: 0.02, most: 0.2 } }]),
+  worn('longspoon', 'trinket', 'Long Spoon',
+    'For supping with whoever you would rather not sit next to.',
+    [{ stat: 'dmgFar', op: 'add', value: 0.15, scale: 'pct' }]),
+  worn('cobblestoneinasock', 'trinket', 'Cobblestone in a Sock',
+    'Not a weapon, as its owner has explained to several magistrates.',
+    [{ stat: 'shoveDamage', op: 'pct', value: 1.5 }]),
 ]);
 
 /**

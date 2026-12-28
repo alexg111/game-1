@@ -10,7 +10,7 @@ const BASE = () => ({
   primary: null, heavy: null, ability: null,
   shoveDamage: 4, shoveKnockback: 420, slamPower: 1, fervorGain: 1, abilityGain: 1, pickupRadius: 110,
   goldFind: 1, xpGain: 1, foodFind: 1, healOnKill: 0, thorns: 0,
-  dmgVsSpawner: 1, dmgVsElite: 1, dmgAirborne: 1, dmgFullHealth: 1, dmgHighFervor: 1, dmgLowHealth: 1, closeRangeBonus: 1,
+  dmgVsSpawner: 1, dmgVsElite: 1, dmgAirborne: 1, dmgFullHealth: 1, dmgHighFervor: 1, dmgLowHealth: 1, dmgFar: 1, closeRangeBonus: 1,
   attackWhileDodging: false, elementLast: 1, dmgVsAiling: 1, shield: null, taunt: 0, aura: { damage: 0, haste: 0, guard: 0 },
   perks: { ...NO_PERKS },
   look: null,

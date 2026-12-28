@@ -51,6 +51,7 @@ export const HERO_BASE = deepFreeze({
   dmgHighFervor: 1,
   dmgLowHealth: 1,
   dmgVsAiling: 1,
+  dmgFar: 1,
 });
 
 /**

@@ -344,17 +344,17 @@ test('items: every modifier in the data tables can be put into plain words', () 
 
 // -------------------------------------------------------------------------------------------- legendaries
 
-test('legendaries: twenty of them, two of every kind and two primaries a class, each with a power and a name of its own', () => {
-  assert.equal(LEGENDARIES.length, 20);
+test('legendaries: twenty-six of them, two of every kind but four helms, coats and trinkets, two primaries a class, each with a power and a name of its own', () => {
+  assert.equal(LEGENDARIES.length, 26);
   const count = (list, key) => list.reduce((n, x) => ({ ...n, [key(x)]: (n[key(x)] || 0) + 1 }), {});
   const bases = LEGENDARIES.map((l) => BASE_BY_ID[l.base]);
   assert.ok(bases.every(Boolean));
-  assert.deepEqual(count(bases, (b) => b.slot), { primary: 8, heavy: 2, helm: 2, armor: 2, boots: 2, cloak: 2, trinket: 2 });
+  assert.deepEqual(count(bases, (b) => b.slot), { primary: 8, heavy: 2, helm: 4, armor: 4, boots: 2, cloak: 2, trinket: 4 });
   assert.deepEqual(count(bases.filter((b) => b.classId), (b) => b.classId), { fletcher: 2, reaver: 2, hexer: 2, warden: 2 });
-  assert.equal(new Set(bases).size, 20, 'no base has two');
+  assert.equal(new Set(bases).size, 26, 'no base has two');
   const powers = LEGENDARIES.map((l) => describeMod(l.mods[0]));
-  assert.equal(new Set(powers).size, 20, 'no two do the same');
-  assert.equal(new Set([...LEGENDARIES, ...BASES].map((x) => x.name)).size, 20 + BASES.length);
+  assert.equal(new Set(powers).size, 26, 'no two do the same');
+  assert.equal(new Set([...LEGENDARIES, ...BASES].map((x) => x.name)).size, 26 + BASES.length);
   for (const [i, l] of LEGENDARIES.entries()) {
     assert.equal(LEGENDARY_BY_ID[l.id], l);
     assert.ok(/^[a-z]+$/.test(l.id) && !BASE_BY_ID[l.id], `${l.id}: a plain word, and not a base's`);
@@ -370,7 +370,7 @@ test('legendaries: twenty of them, two of every kind and two primaries a class, 
 test('legendaries: every one turns up, three in four primaries for the class being played', () => {
   const rng = createRng(404);
   const items = Array.from({ length: 6000 }, () => generateItem({ ilvl: 6, classId: 'hexer', rng, rarity: 4 }));
-  assert.equal(new Set(items.map((i) => i.legendary)).size, 20);
+  assert.equal(new Set(items.map((i) => i.legendary)).size, 26);
   const primaries = items.filter((i) => i.slot === 'primary');
   assert.ok(Math.abs(share(primaries, (i) => i.classId === 'hexer') - 0.75) < 0.04);
   for (const item of items) {

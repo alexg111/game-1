@@ -5,7 +5,7 @@ import { TUNING } from '../data/tuning.js';
 import { emit } from './fx.js';
 import { clamp, weaponReach } from '../shared/math.js';
 import { bounce } from './hero-body.js';
-import { blastAt, blowOf, dealDamage, eachTargetInCircle } from './hero-damage.js';
+import { blastAt, blowOf, dealDamage, eachTargetInCircle, isLow } from './hero-damage.js';
 import { beam, letFly, outThere, plantRoom, ring, stepLance, whirl } from './arsenal.js';
 import { DEG, PIERCE_ALL, chest, harder, inFront, lobVelocity, muzzle, roll } from './blows.js';
 import { addPool } from './pools.js';
@@ -87,12 +87,12 @@ function swing(ctx, reach, arc, { charge = 0, blast = null, mult = 1, back = fal
   const h = ctx.hero;
   const { primary: spec, perks } = ctx.stats;
   const hit = roll(ctx, { charge, blast, mult: mult * harder(spec) });
-  const shared = { kind: spec.id, element: spec.element, power: hit.power, chill: hit.chill, crit: hit.crit, cause: 'hit', knockback: spec.knockback };
+  const shared = { kind: spec.id, element: spec.element, power: hit.power, chill: hit.chill, barbs: spec.barbs, crit: hit.crit, cause: 'hit', knockback: spec.knockback };
   const struck = inFront(ctx, reach, arc).slice(0, all ? undefined : 1 + hit.pierce).map(([, e]) => e);
   let { damage } = hit;
   for (const e of struck) {
     dealDamage(ctx, e, damage, {
-      ...shared, pin: spec.pin, barbs: spec.barbs, fromX: h.x, knockX: pushOf(ctx, { vx: e.x - h.x, pull: spec.pull, knockback: spec.knockback }, e),
+      ...shared, pin: spec.pin, fromX: h.x, knockX: pushOf(ctx, { vx: e.x - h.x, pull: spec.pull, knockback: spec.knockback }, e),
     });
     damage *= 1 + perks.pierceGrowth;
   }
@@ -126,11 +126,16 @@ function swing(ctx, reach, arc, { charge = 0, blast = null, mult = 1, back = fal
   emit(ctx, FX.SHOT, flash.x, flash.y, { kind: spec.id, element: spec.element, r: reach, arc, hero: ctx.heroId });
 }
 
-/** How much faster the hero attacks right now: whoever is near to help, the lowHealthFrenzy perk under its health threshold, and the floatHaste power. */
+/** How much faster the hero attacks right now: whoever is near to help, and every perk that is attack speed for as long as something lasts. */
 export function attackHaste(ctx) {
-  const frenzy = ctx.stats.perks.lowHealthFrenzy;
-  const h = ctx.hero;
-  return ctx.help.haste * (frenzy && h.hp < h.maxHp * frenzy.below ? 1 + frenzy.haste : 1) * (h.gliding ? 1 + ctx.stats.perks.floatHaste : 1);
+  const { lowHealthFrenzy: frenzy, floatHaste, fervorPace, hurtHaste, coinHaste } = ctx.stats.perks;
+  let haste = ctx.help.haste;
+  if (frenzy && isLow(ctx, frenzy.below)) haste *= 1 + frenzy.haste;
+  if (ctx.hero.gliding) haste *= 1 + floatHaste;
+  if (fervorPace) haste *= 1 + fervorPace.haste * ctx.fervor.step;
+  if (hurtHaste && ctx.t - ctx.hurtAt < hurtHaste.time) haste *= 1 + hurtHaste.more;
+  if (coinHaste && ctx.t < ctx.coins.till) haste *= 1 + coinHaste.each * ctx.coins.n;
+  return haste;
 }
 
 /** Perk dodgeBurst: a ring of primary projectiles around the hero, or one swing all the way round. */

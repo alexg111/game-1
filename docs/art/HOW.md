@@ -46,7 +46,7 @@ with Canvas 2D, once, into sprites; the game then only copies sprites.
 | The Clockwork Host | `clockwork-art.js` (poses), `enemies.js` (drawing, and what shows that one is wound), `art/footman.js` (the tin man most of them are, and what he carries), `clockwork.js` (the cuckoo clock and the alarm clock), `waiter.js`, `escapement.js`; its weights: `areas.js` |
 | The Standing Army | `army-art.js` (poses), `enemies.js` (drawing, and the door one in five carries), `art/soldier.js` (the man most of them are, his hats and his kit), `pigeon.js`, `horse.js`, `bellfounder.js`; his falling bells: `areas.js`; his small ones: `traps.js` |
 | Heroes and what they hold | `heroes.js`, `portrait.js`, `art/rig.js`, `art/poses.js` and a file per class |
-| What heroes wear | `art/outfit.js`, with the painters of `art/items-worn.js` and `art/items-wardrobe.js`; `FIT` in each class's file |
+| What heroes wear | `art/outfit.js`, with the painters of `art/items-worn.js`, `art/items-wardrobe.js` and `art/items-costume.js`; `FIT` in each class's file |
 | Shots | `projectiles.js`, `weapon-art.js` |
 | Pickups, burning ground, effects | `pickups.js`, `areas.js`, `fx.js`, `particles.js`, `bits.js` |
 | The interface in play | `hud.js` with `art/ui.js` |

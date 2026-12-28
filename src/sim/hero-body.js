@@ -6,11 +6,16 @@ import { approach, clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { moveBody, standY } from './level.js';
 import { emit } from './fx.js';
-import { blastAt, blowOf } from './hero-damage.js';
+import { blastAt, blowOf, dealDamage, withinReach } from './hero-damage.js';
 import { fervorHit } from './fervor.js';
 import { inCompany, raised } from './company.js';
 
 const T = TUNING;
+
+/** As far as healing goes: full health, but for the powers that put it higher or lower. */
+export function mostHealth({ maxHealth, perks }) {
+  return maxHealth * (perks.onTheEdge ? perks.onTheEdge.cap : 1) * (1 + perks.overfill);
+}
 
 /**
  * A hero standing at the mission start.
@@ -23,11 +28,11 @@ export function createHero(stats, mission, level) {
     x: mission.start.x, y: standY(level, mission.start.x), vx: 0, vy: 0, w: T.hero.w, h: T.hero.h,
     onGround: true, onOneWay: false, hitWall: 0, dropT: 0,
     facing: 1, aim: 0,
-    hp: stats.maxHealth, maxHp: stats.maxHealth,
+    hp: Math.min(stats.maxHealth, mostHealth(stats)), maxHp: stats.maxHealth,
     coyoteT: 0, jumpBufT: 0, airJumpsLeft: stats.airJumps, cutOk: false, airT: 0,
     move: null, // a dash, slide, air dash or dive in progress: { kind, t, time, dir, speed }
     dodgeCd: 0, airDashUsed: false, slamming: false, gliding: false,
-    sprintT: 0, hoverT: 0, updraftAt: 0, fromY: 0, stomps: 0,
+    sprintT: 0, hoverT: 0, updraftAt: 0, fromY: 0, stomps: 0, stillT: 0,
     invulnT: 0, down: false, downT: 0, raiseT: 0, out: false, secondWinds: T.secondWind.count,
     anim: 'idle', animT: 0,
   };
@@ -145,7 +150,7 @@ function stepDown(ctx) {
   if (!company) h.secondWinds -= 1;
   h.down = false;
   h.out = false;
-  h.hp = h.maxHp * T.secondWind.healthPct;
+  h.hp = Math.min(h.maxHp * T.secondWind.healthPct, mostHealth(ctx.stats));
   h.invulnT = T.secondWind.immune;
   emit(ctx, FX.REVIVE, h.x, h.y, { hero: ctx.heroId, value: h.hp });
 }
@@ -170,6 +175,7 @@ export function stepBody(ctx, input) {
   h.dodgeCd = Math.max(0, h.dodgeCd - dt);
   h.dropT = Math.max(0, h.dropT - dt);
   h.sprintT = Math.max(0, h.sprintT - dt);
+  const { x: x0, y: y0 } = h;
 
   if (h.down) {
     stepDown(ctx);
@@ -208,7 +214,7 @@ export function stepBody(ctx, input) {
   } else if (h.slamming) {
     h.vx = approach(h.vx, 0, T.hero.accelAir * dt);
   } else {
-    const want = clamp(input.moveX, -1, 1) * stats.moveSpeed * (h.sprintT > 0 ? T.sprint.speed : 1) * (ctx.bracing ? T.brace.pace : 1);
+    const want = clamp(input.moveX, -1, 1) * stats.moveSpeed * (h.sprintT > 0 ? T.sprint.speed : 1) * (ctx.bracing ? T.brace.pace : 1) * (stats.perks.fervorPace ? 1 + stats.perks.fervorPace.speed * ctx.fervor.step : 1);
     h.vx = approach(h.vx, want, (h.onGround ? T.hero.accelGround : T.hero.accelAir) * dt);
   }
 
@@ -280,18 +286,29 @@ export function stepBody(ctx, input) {
   } else {
     h.airT += dt;
   }
+  h.stillT = h.onGround && h.x === x0 && h.y === y0 ? h.stillT + dt : 0;
   setAnim(h, dt);
 }
 
-/** Give health back, up to the maximum. Returns the amount actually healed. */
+/** Give health back, as far as it goes. Returns the amount actually healed. */
 export function healHero(ctx, amount) {
   const h = ctx.hero;
   if (h.down || amount <= 0) return 0;
-  const healed = Math.min(amount, h.maxHp - h.hp);
+  const healed = Math.min(amount, mostHealth(ctx.stats) - h.hp);
   if (healed <= 0) return 0;
   h.hp += healed;
   emit(ctx, FX.HEAL, h.x, h.y - h.h, { value: healed, hero: ctx.heroId });
   return healed;
+}
+
+/** Perk mends: once nobody has hit the hero for a while they get better by themselves, once a second, so that it can be seen to happen. */
+export function stepMends(ctx) {
+  const { mends } = ctx.stats.perks;
+  if (!mends) return;
+  ctx.mendT = ctx.t - ctx.hurtAt >= mends.after ? ctx.mendT + ctx.dt : 0;
+  if (ctx.mendT < 1 - 1e-9) return;
+  ctx.mendT -= 1;
+  healHero(ctx, ctx.hero.maxHp * mends.healPct);
 }
 
 /** Power ward: a hit that comes to nothing, and goes off in the face of whoever is near. Returns whether there was one to spend. */
@@ -324,6 +341,20 @@ export function windUp(ctx) {
 }
 
 /**
+ * What is left of a blow for the hero, once it is known how hard it is, after the perks that take something off it: crowdGuard for
+ * whoever is near, onTheEdge for next to no health, and sharesBlow, which has the nearest enemy take a share of it.
+ */
+function spared(ctx, damage) {
+  const { crowdGuard, onTheEdge, sharesBlow } = ctx.stats.perks;
+  if (onTheEdge) damage *= 1 - onTheEdge.guard;
+  if (crowdGuard) damage *= 1 - Math.min(crowdGuard.most, crowdGuard.each * withinReach(ctx).length);
+  const [nearest] = sharesBlow ? withinReach(ctx) : [];
+  if (!nearest) return damage;
+  dealDamage(ctx, nearest, damage * sharesBlow.share, { cause: 'other' });
+  return damage * (1 - sharesBlow.share);
+}
+
+/**
  * Try to hurt the hero. Nothing happens while down, immune (dodging, just hit, or blessed with stoneskin) or after the mission ended.
  * @param {Object} ctx
  * @param {number} amount   damage before the hero's damage reduction
@@ -335,8 +366,9 @@ export function hurtHero(ctx, amount, fromX, knock = T.hero.hurtKnockX) {
   const h = ctx.hero;
   if (h.down || h.invulnT > 0 || ctx.over || (ctx.blessing && ctx.blessing.kind === BLESSING.STONESKIN) || warded(ctx)) return false;
   const braced = ctx.bracing && (fromX - h.x) * h.facing > 0;
-  const damage = Math.min(amount * (1 - ctx.stats.damageReduction), h.maxHp * T.hero.hurtMost) * ctx.help.taken * (braced ? 1 - ctx.stats.primary.braces : 1);
+  const damage = spared(ctx, Math.min(amount * (1 - ctx.stats.damageReduction), h.maxHp * T.hero.hurtMost) * ctx.help.taken * (braced ? 1 - ctx.stats.primary.braces : 1));
   h.hp -= damage;
+  ctx.hurtAt = ctx.t;
   h.invulnT = T.hero.hurtImmune;
   h.vx = (h.x >= fromX ? 1 : -1) * knock * (braced ? T.brace.knock : 1);
   if (braced) {

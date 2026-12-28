@@ -32,7 +32,7 @@ export function ring(ctx, { charge = 0, blast = null, mult = 1, back = false } =
   const radius = spec.blastRadius * (1 + T.chargeWiden * charge) * (blast ? 1.25 : 1);
   sound(ctx);
   blastAt(ctx, at.x, at.y, radius, hit.damage, {
-    element: spec.element, power: hit.power, chill: hit.chill, crit: hit.crit, pin: spec.pin, knockback: spec.pull > 0 ? -spec.pull : spec.knockback, kind: spec.id,
+    element: spec.element, power: hit.power, chill: hit.chill, barbs: spec.barbs, crit: hit.crit, pin: spec.pin, knockback: spec.pull > 0 ? -spec.pull : spec.knockback, kind: spec.id,
   });
   if (perks.returning && !back) ctx.weapon.back = { t: T.swing.backAfter, strike: () => ring(ctx, { charge, mult: T.swing.back, back: true }) };
 }
@@ -77,7 +77,7 @@ export function beam(ctx, blast) {
       });
     }
     emit(ctx, FX.SHOT, from.x, from.y, { kind: spec.id, element: spec.element, hero: ctx.heroId, r: end * long, arc: 0, value: a });
-    if (blast && i === 0) blastAt(ctx, from.x + (x1 - from.x) * end, from.y + (y1 - from.y) * end, blast.radius, hit.damage * blast.mult, { element: spec.element, power: hit.power, crit: hit.crit, knockback: spec.knockback, kind: spec.id });
+    if (blast && i === 0) blastAt(ctx, from.x + (x1 - from.x) * end, from.y + (y1 - from.y) * end, blast.radius, hit.damage * blast.mult, { element: spec.element, power: hit.power, barbs: spec.barbs, crit: hit.crit, knockback: spec.knockback, kind: spec.id });
   }
 }
 
@@ -119,7 +119,7 @@ export function whirl(ctx) {
   const { crit, damage } = roll(ctx, rolled);
   addProjectile(ctx, {
     kind: spec.id, x: h.x, y: h.y, orbit: 0, reach: spec.orbit, turn: T.flail.turn, flat: T.flail.flat, whirls: true, life: 0.05, size: spec.size,
-    damage, crit, rolled, tickT: spec.again, every: spec.again / ctx.weapon.pace, element: spec.element, power: spec.elementPower,
+    damage, crit, rolled, tickT: spec.again, every: spec.again / ctx.weapon.pace, barbs: spec.barbs, element: spec.element, power: spec.elementPower,
   });
 }
 

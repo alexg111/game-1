@@ -2,7 +2,7 @@
 // hit checks, pickups, drops, XP and gold, and it builds the ViewState. Everything it knows about the horde
 // and the other heroes comes from the link, and everything it tells them goes out through the link.
 
-import { ELEMENT, FX, MISSION_STATE, PICKUP } from '../shared/contracts.js';
+import { ELEMENT, ENEMY, FX, MISSION_STATE, PICKUP } from '../shared/contracts.js';
 import { createRng, hash32 } from '../shared/rng.js';
 import { enemyDamageScale, enemyHealthScale } from '../shared/scaling.js';
 import { TUNING } from '../data/tuning.js';
@@ -11,19 +11,19 @@ import { roofOver } from '../shared/view.js';
 import { createLevel } from './level.js';
 import { createRollingList, createRollingReader } from './rolling.js';
 import { emit } from './fx.js';
-import { createHero, healHero, stepBody } from './hero-body.js';
+import { createHero, healHero, mostHealth, stepBody, stepMends } from './hero-body.js';
 import { createFervor, fervorKill, stepFervor } from './fervor.js';
 import { bannerOf, createHelp, stepAllies } from './allies.js';
 import { stepCompany } from './company.js';
 import { createWeapon, fireRing, sendWave, slamPower, stepMoves, stepPrimary, stepShield, stepShove } from './hero-attacks.js';
-import { chargeAbility, createAbility, createHeavy, stepAbility, stepHeavy } from './hero-specials.js';
+import { chargeAbility, countKill, createAbility, createHeavy, stepAbility, stepHeavy } from './hero-specials.js';
 import { stepProjectiles } from './projectiles.js';
 import { stepPools } from './pools.js';
 import { addShot, onExplosion, stepHazards, stepMarked, stepShots, stepSwings } from './hostiles.js';
 import { litterOf, payBack, rollDrops, spawnPickup, stepPickups, stepThieves } from './pickups.js';
 import { createChests, stepBlessing, stepUse } from './use.js';
 import { blendSeen, createSeen, receiveHeroes, receiveHorde } from './seen.js';
-import { blastAt, blowOf } from './hero-damage.js';
+import { blastAt, blowOf, dealDamage, isLow } from './hero-damage.js';
 import { buildView, ownAreas } from './hero-view.js';
 
 const T = TUNING;
@@ -42,6 +42,8 @@ function wallsOf(mission, shut) {
   }
   return walls;
 }
+/** What the horde says is wrong with an enemy -> the element that would have done it. */
+const AILS = { burn: ELEMENT.FIRE, frost: ELEMENT.FROST, shock: ELEMENT.STORM, blight: ELEMENT.BLIGHT };
 const SHARED_PROJECTILES = T.link.maxSharedProjectiles;
 const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 0, fire: false, heavy: false, dodge: false, shove: false, ability: false, interact: false });
 
@@ -60,6 +62,7 @@ const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 
  * @property {number} animT
  * @property {number} hp
  * @property {number} maxHp
+ * @property {number} hpMost     as far as healing goes
  * @property {boolean} down
  * @property {boolean} out       down with no second winds left
  * @property {boolean} invuln
@@ -86,7 +89,23 @@ const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 
 /** Readers of everything in the horde's state that has to be taken in once. */
 const createReaders = () => Object.fromEntries(['deaths', 'shots', 'explosions', 'boons', 'marks', 'cheers', 'escapes'].map((name) => [name, createRollingReader()]));
 
-function onDeath(ctx, death) {
+/** Perk passesOn: what ailed a kill of this hero's, or the element that did it, goes to the nearest enemy. `was`: how it was last seen, if it was. */
+function passOn(ctx, death, was) {
+  const { radius, mult } = ctx.stats.perks.passesOn;
+  const ails = new Set(was ? Object.keys(AILS).filter((field) => was[field] > 0).map((field) => AILS[field]) : []);
+  if (death.power > 0 && Object.values(AILS).includes(death.element)) ails.add(death.element);
+  if (ails.size === 0) return;
+  let next = null;
+  let best = radius;
+  for (const e of ctx.seen.enemies) {
+    const d = Math.hypot(e.x - death.x, e.y - e.h / 2 - death.y);
+    if (d < best && e.type !== ENEMY.PILE && e.id !== death.enemyId) { best = d; next = e; }
+  }
+  if (next) for (const element of ails) dealDamage(ctx, next, blowOf(ctx.stats) * mult, { element, power: 1, cause: 'status' });
+}
+
+/** @param {Object} [was]  the horde's state before this one */
+function onDeath(ctx, death, was) {
   const totals = ctx.totals;
   totals.deathsSeen += 1;
   const body = death.type === 'spawner' ? SPAWNER : ENEMIES[death.type];
@@ -102,14 +121,16 @@ function onDeath(ctx, death) {
   const stats = ctx.stats;
   const points = (body ? body.killPoints : 1) * (1 + T.fervor.abilityPerStep * ctx.fervor.step) * stats.abilityGain;
   chargeAbility(ctx, points);
+  countKill(ctx);
   // kills that heal: the healOnKill stat, and the lowHealthFrenzy perk while under its threshold
   const h = ctx.hero;
   const frenzy = stats.perks.lowHealthFrenzy;
   let heal = stats.healOnKill;
-  if (frenzy && h.hp < h.maxHp * frenzy.below) heal += h.maxHp * frenzy.healPct;
+  if (frenzy && isLow(ctx, frenzy.below)) heal += h.maxHp * frenzy.healPct;
   if (heal > 0) healHero(ctx, heal);
   const pyre = stats.perks.killBlast;
   if (pyre) blastAt(ctx, death.x, death.y, pyre.radius, blowOf(stats) * pyre.mult, { element: ELEMENT.FIRE, power: 1, knockback: 0, kind: 'pyre' });
+  if (stats.perks.passesOn) passOn(ctx, death, was && was.enemies.find((e) => e.id === death.enemyId));
   // a radiant kill can leave a small healing mote; the roll is seeded per death and hero
   if (death.element === ELEMENT.RADIANT && death.power > 0) {
     const roll = hash32(ctx.seed, 'mote', death.seq, ctx.heroId) / 4294967296;
@@ -123,7 +144,7 @@ function onHordeState(ctx, state, was) {
     if (!ctx.readersOf.has(state.by)) ctx.readersOf.set(state.by, createReaders());
     ctx.readers = ctx.readersOf.get(state.by);
   } else if (!was) ctx.readersOf.set(state.by, ctx.readers);
-  ctx.readers.deaths.read(state.deaths, (d) => onDeath(ctx, d));
+  ctx.readers.deaths.read(state.deaths, (d) => onDeath(ctx, d, was));
   ctx.readers.shots.read(state.shots, (s) => addShot(ctx, s));
   ctx.readers.explosions.read(state.explosions, (e) => onExplosion(ctx, e));
   ctx.readers.marks.read(state.marks, (m) => ctx.marks.push({ ...m, ttl: m.after }));
@@ -185,6 +206,7 @@ function publish(ctx) {
   pub.animT = h.animT;
   pub.hp = h.hp;
   pub.maxHp = h.maxHp;
+  pub.hpMost = mostHealth(ctx.stats);
   pub.down = h.down;
   pub.out = h.out || ctx.left; // a hero who has left counts as out of the fight
   pub.invuln = h.invulnT > 0;
@@ -283,6 +305,10 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     ability: createAbility(),
     help: createHelp(),
     attackedAt: -99,
+    hurtAt: -99, // the last blow that was one
+    mendT: 0, // perk mends: since it last did
+    frenzyTill: 0, // the fervorFrenzy power
+    coins: { n: 0, till: 0 }, // the coinHaste perk: how many count, and until when
     shieldUp: false,
     bracing: false, // behind a weapon held back that is a shield as well
     fervor: createFervor(),
@@ -335,6 +361,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     stepCompany(ctx);
     stepBody(ctx, inp);
     stepUse(ctx, inp);
+    stepMends(ctx);
     if (ctx.slamLanded) slamLanding(ctx);
     stepMoves(ctx);
     if (ctx.dodged) {

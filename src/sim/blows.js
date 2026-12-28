@@ -30,10 +30,12 @@ export function roll(ctx, { charge = 0, blast = null, mult = 1 }) {
   const { primary: spec, perks } = stats;
   const crit = ctx.rng.next() < stats.critChance;
   const plain = spec.damage * (1 + (spec.chargeMult - 1) * charge) * (blast ? blast.mult : 1) * mult;
+  const { standFast } = perks;
+  const steady = standFast && ctx.hero.stillT >= standFast.after ? 1 + standFast.more : 1;
   const weight = clamp(plain / blowOf(stats), ...T.chillWeight);
   return {
     crit,
-    damage: plain * (crit ? stats.critMult : 1),
+    damage: plain * steady * (crit ? stats.critMult : 1),
     pierce: crit && perks.critPierce ? PIERCE_ALL : spec.pierce + (charge >= 1 ? 3 : 0),
     chill: spec.chill * weight,
     power: spec.elementPower * (spec.element === ELEMENT.FROST ? weight : 1),

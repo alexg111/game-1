@@ -7,7 +7,7 @@ import { TUNING } from '../data/tuning.js';
 import { SPAWNER } from '../data/enemies.js';
 import { moveBody } from './level.js';
 import { emit } from './fx.js';
-import { healHero } from './hero-body.js';
+import { healHero, mostHealth } from './hero-body.js';
 import { plainReport } from './hero-damage.js';
 import { othersHurt } from './allies.js';
 import { orbitCoin } from './projectiles.js';
@@ -56,17 +56,18 @@ function wanted(ctx, p) {
   const h = ctx.hero;
   if (h.down || ctx.over) return false; // nothing more is collected once the mission is over for this hero
   if (p.kind === PICKUP.FOOD && ctx.stats.perks.sharedFood && othersHurt(ctx)) return true;
-  if (p.kind === PICKUP.FOOD || p.kind === PICKUP.MOTE) return h.hp < h.maxHp;
+  if (p.kind === PICKUP.FOOD || p.kind === PICKUP.MOTE) return h.hp < mostHealth(ctx.stats);
   if (p.kind === PICKUP.CHARGE) return ctx.stats.heavy !== null && ctx.heavy.charges < ctx.stats.heavy.charges;
   return true;
 }
 
 function collect(ctx, p) {
   const h = ctx.hero;
-  const { orbitGold, sharedFood } = ctx.stats.perks;
+  const { orbitGold, sharedFood, coinHaste } = ctx.stats.perks;
   if (p.kind === PICKUP.GOLD) {
     ctx.totals.gold += p.amount;
     if (orbitGold) orbitCoin(ctx, orbitGold);
+    if (coinHaste) ctx.coins = { n: ctx.t < ctx.coins.till ? Math.min(coinHaste.max, ctx.coins.n + 1) : 1, till: ctx.t + coinHaste.time };
   } else if (p.kind === PICKUP.FOOD) {
     healHero(ctx, h.maxHp * T.food.healPct * (sharedFood ? 1 + sharedFood.more : 1));
     if (sharedFood) ctx.gifts.push({ share: T.food.healPct }, ctx.t);

@@ -32,7 +32,7 @@ A slice for one player, or for up to four together, playable from title to camp 
 - 44 primary weapons that each play their own way: swung, shot, thrown and come back, whirled, sprayed, held on a string, put down
   to shoot by themselves, hidden behind, or run at people with
   (`docs/DECISIONS.md`, 80 to 88);
-- loot (72 item bases, each with its own painting, 40 bonuses and 20 legendaries), a merchant, a camp with loadout, talents,
+- loot (108 item bases, each with its own painting, 40 bonuses and 26 legendaries), a merchant, a camp with loadout, talents,
   merchant and save tabs;
 - saves in the browser, with export and import codes;
 - playing together online, each on their own device, from a link or a five-letter code (`docs/ARCHITECTURE.md`, "Playing together";
@@ -102,6 +102,8 @@ plan doc's Build briefs tab.
 4. The balance pass is built (`docs/decisions-balance.md`): by end game any primary weapon should be a fair choice, and by measurement it is. With it everything
    Brief 4 asks for is there. The owner found the game too easy with it, and enemies hit harder since (`docs/DECISIONS.md`, 144).
 5. Online co-op (Brief 5) wants one more thing: a mission finished by two people on different networks.
+6. More items, and weapons for anybody (Brief 6), comes in four batches. The first, what you wear (`docs/DECISIONS.md`, 146 to 154), is built, measured and looked at, and nobody but a bot has played it. Next is batch B, then C, which also gives the first twenty
+   legendaries new numbers, then D.
 
 ## Balance, as it stands
 

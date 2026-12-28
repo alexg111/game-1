@@ -1,4 +1,4 @@
-// What the heroes have on. The helms, coats, boots and cloaks are the paintings of items-worn.js and items-wardrobe.js,
+// What the heroes have on. The helms, coats, boots and cloaks are the paintings of items-worn.js, items-wardrobe.js and items-costume.js,
 // cut to each hero's size and hung on the parts he is made of, so that what is in the stash is what is on his back.
 //
 // A class draws itself as it always does, through a pen that knows what is worn (`dressed`): when the part a thing goes on
@@ -26,6 +26,7 @@ import { clamp } from './rig.js';
 import { kettleHelm } from './props.js';
 import { bedsheetcloak, buckle, clog, dentedplate, grasshoppercape, mail, poachershood, quilt, quiltedcoat, ringmail, stripes, swallowtailcloak, tartan, tincirclet, wing } from './items-worn.js';
 import { beekeepersveil, duellistshat, gannetcape, goosedownmantle, herringbarrel, papercrown, pincushionvest, shoe, slipper, sweepscloak, undertakerscoat } from './items-wardrobe.js';
+import { DRAB, GOWN, SHEET, TIDE, WINE, bandmastershat, candlesnuffer, dressinggown, fairgroundmask, feastdaydoublet, freetraderscoat, horsehairvest, marketdaycoat, nightshirt, nightwatchmanscap, pinstripe, slashed, steeplejackscap, tallymanscap, tassels, ticking } from './items-costume.js';
 import { table } from '../util.js';
 
 // ---- helms -------------------------------------------------------------------------------------------------------
@@ -39,6 +40,12 @@ const HELMS = table({
   duellistshat: { draw: duellistshat, at: [2, 8, 0.44], box: [-15, -15, 19, 7], back: true },
   papercrown: { draw: papercrown, at: [0, 12, 0.3], box: [-9, -13, 9, 4] },
   beekeepersveil: { draw: beekeepersveil, at: [0, -5, 0.44], box: [-16, -12, 16, 18], hides: true },
+  nightwatchmanscap: { draw: nightwatchmanscap, at: [2, 12, 0.36], box: [-13, -14, 13, 6], back: true },
+  fairgroundmask: { draw: fairgroundmask, at: [-2, -9, 0.36], box: [-13, -11, 14, 15], back: true },
+  candlesnuffer: { draw: candlesnuffer, at: [1, 17, 0.38], box: [-13, -20, 14, 7], back: true },
+  tallymanscap: { draw: tallymanscap, at: [2, 10, 0.37], box: [-13, -14, 14, 6], back: true },
+  bandmastershat: { draw: bandmastershat, at: [1, 19, 0.38], box: [-12, -22, 13, 6], back: true },
+  steeplejackscap: { draw: steeplejackscap, at: [0, 11, 0.36], box: [-10, -17, 10, 9] },
 });
 
 /** His head in a helm; `out`: dazed. */
@@ -66,6 +73,7 @@ const leatherBelt = (c, K, w) => {
   paint(c, K, poly([[-w, -6.4], [w, -7], [w + 0.2, -3.8], [-w - 0.2, -3.2]]), { col: K.pal.leather, box: [-w - 0.2, -7, w + 0.2, -3.2], kind: 'cyl', axis: 'x', tex: MAT.leather, ao: 0.6 });
   c.save(); c.translate(-w * 0.36, -4.9); c.scale(0.62, 0.62); buckle(c, K); c.restore();
 };
+const cordBelt = (c, K, w) => { tube(c, K, [[-w, -4.6], [-w * 0.4, -3.2], [w * 0.4, -3.2], [w, -5]], () => 2, K.pal.gold, { tex: MAT.linen, light: 1.3 }); tassels(c, K, -w * 0.3, -3.2, 0.62); };
 const BLACK = '#3a3644';
 /** The waist of a tailcoat: a seam, and two buttons to sit on. */
 const seam = (c, K, w) => {
@@ -84,6 +92,12 @@ const COATS = table({
   pincushionvest: { draw: pincushionvest, cut: [18.4, -24, 27, 1] },
   undertakerscoat: { draw: undertakerscoat, cut: [13.4, -24, 9, -3], skirt: { col: BLACK, tex: MAT.wool, len: 13, tails: true, belt: seam }, sleeve: () => ({ col: BLACK, tex: MAT.wool, cuff: '#efe7d2' }) },
   herringbarrel: { draw: herringbarrel, cut: [14.4, -21, 27, 10], whole: true },
+  dressinggown: { draw: dressinggown, cut: [13.4, -24, 9, -3], skirt: { col: GOWN, tex: MAT.wool, len: 14, cloth: small(ticking), belt: cordBelt }, sleeve: () => ({ col: GOWN, tex: MAT.wool, cloth: small(ticking), cuff: '#9a4650' }) },
+  feastdaydoublet: { draw: feastdaydoublet, cut: [13, -24, 17, -1], skirt: { col: WINE, tex: MAT.wool, len: 7 }, sleeve: () => ({ col: WINE, tex: MAT.wool, cloth: small(slashed), cuff: '#efe6d2' }) },
+  marketdaycoat: { draw: marketdaycoat, cut: [13.4, -24, 12, -3], skirt: { col: DRAB, tex: MAT.wool, len: 12.4, belt: leatherBelt }, sleeve: () => ({ col: DRAB, tex: MAT.wool, cuff: '#8a6a42' }) },
+  freetraderscoat: { draw: freetraderscoat, cut: [13.4, -24, 9, -3], skirt: { col: TIDE, tex: MAT.wool, len: 14, belt: leatherBelt }, sleeve: () => ({ col: TIDE, tex: MAT.wool, cuff: '#25404b' }) },
+  nightshirt: { draw: nightshirt, cut: [13.4, -24, 9, -3], skirt: { col: SHEET, tex: MAT.linen, len: 16, cloth: small(pinstripe) }, sleeve: () => ({ col: SHEET, tex: MAT.linen, cloth: small(pinstripe), cuff: '#f8f4ea' }) },
+  horsehairvest: { draw: horsehairvest, cut: [18.4, -24, 27, 1] },
 });
 
 /** The front of a coat, hips at (0, 0), its shoulders tipped by `tilt`. */

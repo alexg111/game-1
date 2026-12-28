@@ -16,7 +16,7 @@ const GOLDEN = 0.6180339887498949;
 
 /** Fresh heavy-weapon state: a full set of charges. */
 export function createHeavy(stats) {
-  return { charges: stats.heavy ? stats.heavy.charges : 0, cd: 0, regrowT: 0, echoT: 0 };
+  return { charges: stats.heavy ? stats.heavy.charges : 0, cd: 0, regrowT: 0, echoT: 0, kills: 0 };
 }
 
 function eachTarget(ctx, fn) {
@@ -53,16 +53,33 @@ function fireCone(ctx, spec) {
   });
 }
 
-/** Power heavyRegrow: a charge comes back by itself. */
-function regrow(ctx) {
+/** A charge comes back by itself. */
+function giveCharge(ctx) {
   const { heavy, hero: h } = ctx;
+  heavy.charges += 1;
+  emit(ctx, FX.PICKUP, h.x, h.y, { kind: PICKUP.CHARGE, hero: ctx.heroId });
+}
+
+/** Perk killCharge: one more kill of the hero's own, and every nth is worth a charge, as soon as there is room for it. */
+export function countKill(ctx) {
+  const { heavy, stats } = ctx;
+  const { killCharge } = stats.perks;
+  if (!killCharge || !stats.heavy) return;
+  heavy.kills += 1;
+  if (heavy.kills < killCharge.n || heavy.charges >= stats.heavy.charges) return;
+  heavy.kills = 0;
+  giveCharge(ctx);
+}
+
+/** Power heavyRegrow: a charge every so many seconds. */
+function regrow(ctx) {
+  const { heavy } = ctx;
   const { heavyRegrow } = ctx.stats.perks;
   if (!heavyRegrow || heavy.charges >= ctx.stats.heavy.charges) return;
   heavy.regrowT += ctx.dt;
   if (heavy.regrowT < heavyRegrow.every) return;
   heavy.regrowT = 0;
-  heavy.charges += 1;
-  emit(ctx, FX.PICKUP, h.x, h.y, { kind: PICKUP.CHARGE, hero: ctx.heroId });
+  giveCharge(ctx);
 }
 
 /** Use the heavy weapon on a fresh press, if a charge and the cooldown allow; and, with the heavyEcho power, once more by itself. */
@@ -238,6 +255,9 @@ function stepBanner(ctx) {
   blastAt(ctx, a.x0, a.y0 - 30, T.bulwark.radius, blowOf(ctx.stats) * rally.mult, { element: primary.element, power: primary.elementPower, knockback: 0, kind: 'rally' });
 }
 
+/** Is there enough in the meter? With the halfCharge power half of it will do. */
+export const abilityReady = ({ ability, stats }) => ability.points >= stats.ability.chargeNeeded * (stats.perks.halfCharge ? 0.5 : 1);
+
 /** Run the class ability: start it on a press when the meter is full, and drive it while it lasts. */
 export function stepAbility(ctx, input) {
   const spec = ctx.stats.ability;
@@ -254,9 +274,9 @@ export function stepAbility(ctx, input) {
     if (a.activeT <= 1e-9) a.activeT = 0;
     return;
   }
-  if (!input.ability || ctx.prevInput.ability || a.points < spec.chargeNeeded || h.down || ctx.over) return;
+  if (!input.ability || ctx.prevInput.ability || !abilityReady(ctx) || h.down || ctx.over) return;
+  a.activeT = spec.duration * (a.points < spec.chargeNeeded ? ctx.stats.perks.halfCharge.lasts : 1);
   a.points = 0;
-  a.activeT = spec.duration;
   a.x0 = h.x;
   a.y0 = h.y;
   a.dir = h.facing;
@@ -265,6 +285,7 @@ export function stepAbility(ctx, input) {
   a.tickT = 0;
   a.areaId = ctx.nextId++;
   if (spec.id === 'bulwark') plantBanner(ctx, spec);
+  if (ctx.stats.perks.abilityReload && ctx.stats.heavy) while (ctx.heavy.charges < ctx.stats.heavy.charges) giveCharge(ctx);
   emit(ctx, FX.ABILITY, h.x, h.y - h.h / 2, { kind: spec.id, hero: ctx.heroId });
 }
 

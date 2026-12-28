@@ -1,13 +1,14 @@
 // Shooter-side hits: every bit of damage a hero deals becomes a damage report for the horde side.
 // The hero side shows the hit at once; the horde side applies it and decides deaths.
 
-import { ELITE_MOD, FX } from '../shared/contracts.js';
+import { ELITE_MOD, ENEMY, FX } from '../shared/contracts.js';
 import { circleHitsFeetBox, clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { hasMod } from './elites.js';
 import { emit } from './fx.js';
 
 const CLOSE2 = TUNING.closeRange * TUNING.closeRange;
+const FAR2 = TUNING.farRange * TUNING.farRange;
 const HIGH_FERVOR = TUNING.fervor.highStep;
 
 /** HeroStats.blow: what abilities, moves and most perks go by. Older fixtures leave it out: that means the primary's damage. */
@@ -34,7 +35,7 @@ export const blowOf = (stats) => (stats.blow === undefined ? stats.primary.damag
 /**
  * The hero's conditional damage multipliers against one target, multiplied together: whoever is near to help,
  * against spawners or elites, against whoever is burning, chilled, shocked or blighted, while airborne, at full health or
- * at low health, at high Fervor, and at close range.
+ * at low health, at high Fervor, at close range and from a long way off, and for not having been hit lately.
  */
 export function damageMultiplier(ctx, target) {
   const stats = ctx.stats;
@@ -45,15 +46,30 @@ export function damageMultiplier(ctx, target) {
   if (target.burn > 0 || target.frost > 0 || target.shock > 0 || target.blight > 0) m *= stats.dmgVsAiling;
   if (!h.onGround) m *= stats.dmgAirborne;
   if (h.hp >= h.maxHp) m *= stats.dmgFullHealth;
-  if (h.hp < h.maxHp * TUNING.lowHealth) m *= stats.dmgLowHealth;
+  if (isLow(ctx, TUNING.lowHealth)) m *= stats.dmgLowHealth;
   if (ctx.fervor.step >= HIGH_FERVOR) m *= stats.dmgHighFervor;
-  if (stats.closeRangeBonus !== 1) {
-    const dx = target.x - h.x;
-    const dy = target.y - target.h / 2 - (h.y - h.h / 2);
-    if (dx * dx + dy * dy <= CLOSE2) m *= stats.closeRangeBonus;
-  }
+  const { onTheEdge, spotless } = stats.perks;
+  if (onTheEdge) m *= 1 + onTheEdge.more;
+  if (spotless) m *= 1 + Math.min(spotless.most, spotless.each * (ctx.t - ctx.hurtAt));
+  const d2 = apart2(h, target);
+  if (d2 <= CLOSE2) m *= stats.closeRangeBonus;
+  else if (d2 > FAR2) m *= stats.dmgFar;
   return m;
 }
+
+/** Is the hero's health below this share of full? With the onTheEdge power it always counts as low. */
+export const isLow = (ctx, below) => Boolean(ctx.stats.perks.onTheEdge) || ctx.hero.hp < ctx.hero.maxHp * below;
+
+/** How far the middle of the hero is from the middle of a target, squared. */
+function apart2(h, target) {
+  const dx = target.x - h.x;
+  const dy = target.y - target.h / 2 - (h.y - h.h / 2);
+  return dx * dx + dy * dy;
+}
+
+/** The enemies within arm's reach of the hero, the nearest first. Bones on the ground are not among them. */
+export const withinReach = (ctx) => ctx.seen.enemies.filter((e) => e.type !== ENEMY.PILE && apart2(ctx.hero, e) <= CLOSE2)
+  .sort((a, b) => apart2(ctx.hero, a) - apart2(ctx.hero, b));
 
 /**
  * True if this hero can see that a hit from `fromX` will glance off the target's shield (a shielded elite
@@ -72,9 +88,12 @@ export function shieldBlocks(target, fromX, cause) {
  * @returns {number} the damage reported
  */
 export function dealDamage(ctx, target, amount, o) {
-  const damage = amount * damageMultiplier(ctx, target);
+  const { critDaze, fromBehind } = ctx.stats.perks;
   const cause = o.cause || 'hit';
   const fromX = o.fromX === undefined ? ctx.hero.x : o.fromX;
+  const behind = fromBehind && target.facing !== undefined && cause !== 'fire' && cause !== 'status' && (fromX - target.x) * target.facing < 0; // its back, that is
+  const crit = Boolean(behind) || o.crit === true;
+  const damage = amount * damageMultiplier(ctx, target) * (behind ? fromBehind.mult * (o.crit ? 1 : ctx.stats.critMult) : 1);
   ctx.reports.push({
     enemyId: target.id,
     damage,
@@ -82,12 +101,12 @@ export function dealDamage(ctx, target, amount, o) {
     elementPower: o.power || 0,
     knockX: o.knockX || 0,
     cause,
-    crit: o.crit === true,
+    crit,
     fromX,
     stun: o.stun || 0,
     last: ctx.stats.elementLast,
     chill: o.chill || 0,
-    pin: o.pin || 0,
+    pin: Math.max(o.pin || 0, crit && critDaze ? critDaze[target.elite ? 'elite' : 'time'] : 0),
     barbs: damage * (o.barbs || 0),
   }, ctx.t);
   const x = o.x === undefined ? target.x : o.x;
@@ -97,7 +116,7 @@ export function dealDamage(ctx, target, amount, o) {
     return damage;
   }
   target.hurtAt = ctx.t;
-  emit(ctx, o.crit ? FX.CRIT : FX.HIT, x, y, { value: damage, kind: target.type, element: o.element || null, hero: ctx.heroId });
+  emit(ctx, crit ? FX.CRIT : FX.HIT, x, y, { value: damage, kind: target.type, element: o.element || null, hero: ctx.heroId });
   return damage;
 }
 
@@ -105,17 +124,24 @@ export function dealDamage(ctx, target, amount, o) {
 export const plainReport = (ctx, enemyId) => ({ enemyId, damage: 0, element: null, elementPower: 0, knockX: 0, cause: 'other', crit: false, fromX: ctx.hero.x, stun: 0, last: 1, chill: 0, pin: 0, barbs: 0 });
 
 /**
- * Tell the horde side that an enemy landed a hit on this hero: thorns damage goes back to it, and a
- * leeching elite heals its neighbours.
+ * Tell the horde side that an enemy landed a hit on this hero: thorns damage goes back to it, with the thornsAll power to
+ * everybody near as well, and a leeching elite heals its neighbours.
  */
 export function reportStruck(ctx, enemyId) {
-  const thorns = ctx.stats.thorns;
+  const { thornsAll } = ctx.stats.perks;
+  const thorns = ctx.stats.thorns * (thornsAll ? thornsAll.mult : 1);
   const enemy = ctx.seen.enemyById.get(enemyId);
   if (!enemy || (thorns <= 0 && !hasMod(enemy, 'leeching'))) return;
-  ctx.reports.push({ ...plainReport(ctx, enemyId), damage: thorns, cause: 'struck' }, ctx.t);
-  if (thorns > 0) {
-    enemy.hurtAt = ctx.t;
-    emit(ctx, FX.HIT, enemy.x, enemy.y - enemy.h / 2, { value: thorns, kind: enemy.type, element: null, hero: ctx.heroId });
+  const prick = (e, cause) => {
+    ctx.reports.push({ ...plainReport(ctx, e.id), damage: thorns, cause }, ctx.t);
+    if (thorns <= 0) return;
+    e.hurtAt = ctx.t;
+    emit(ctx, FX.HIT, e.x, e.y - e.h / 2, { value: thorns, kind: e.type, element: null, hero: ctx.heroId });
+  };
+  prick(enemy, 'struck');
+  if (thornsAll && thorns > 0) {
+    const h = ctx.hero;
+    for (const e of ctx.seen.enemies) if (e !== enemy && circleHitsFeetBox(h.x, h.y - h.h / 2, thornsAll.radius, e.x, e.y, e.w, e.h)) prick(e, 'other');
   }
 }
 
@@ -160,7 +186,7 @@ export function eachTargetInCone(ctx, x, y, aim, half, reach, near, fn) {
  * @param {number} y
  * @param {number} r
  * @param {number} amount
- * @param {Object} o  { element, power, knockback (below zero it pulls), stun, pin, chill, crit, kind, spared (ids of those it leaves alone) }
+ * @param {Object} o  { element, power, knockback (below zero it pulls), stun, pin, chill, barbs, crit, kind, spared (ids of those it leaves alone) }
  */
 export function blastAt(ctx, x, y, r, amount, o) {
   const knock = o.knockback || 0;
@@ -168,7 +194,7 @@ export function blastAt(ctx, x, y, r, amount, o) {
     if (o.spared && o.spared.includes(target.id)) return;
     const push = knock < 0 ? Math.max(knock, -Math.abs(target.x - x) * TUNING.pull.perPx) : knock; // a pull never drags anybody past the middle
     dealDamage(ctx, target, amount, {
-      element: o.element, power: o.power, stun: o.stun, pin: o.pin, chill: o.chill, crit: o.crit,
+      element: o.element, power: o.power, stun: o.stun, pin: o.pin, chill: o.chill, barbs: o.barbs, crit: o.crit,
       knockX: (target.x >= x ? 1 : -1) * push,
       cause: 'blast', fromX: x,
     });

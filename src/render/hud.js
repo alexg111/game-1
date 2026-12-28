@@ -333,8 +333,8 @@ export function createHud() {
     }
 
     const maxHp = Math.max(1, num(hud.maxHp, 1));
-    const hp = clamp(num(hud.hp), 0, maxHp);
-    const f = hp / maxHp;
+    const hp = Math.max(0, num(hud.hp));
+    const f = Math.min(1, hp / maxHp);
     if (shownHp < 0 || f >= shownHp) shownHp = f;
     else {
       if (f < shownHp - 0.001 && hpHold <= 0 && hurtJolt <= 0) { hpHold = 0.3; hurtJolt = 0.25; }
@@ -351,7 +351,7 @@ export function createHud() {
       ctx.globalAlpha = 1;
     }
     g.blitK(heartOf(g, 12.5, f > 0 ? undefined : null), LEFT + 13, 59.5 + jolt, 1 + beat + hurtJolt);
-    liveBar(g, 64, 49, 220, 20, f, shownHp, low && beat > 0.08 ? '#e5573d' : BLOOD);
+    liveBar(g, 64, 49, 220, 20, f, shownHp, hp > maxHp ? GILT : low && beat > 0.08 ? '#e5573d' : BLOOD); // gilt: fed past full
     live(g, `${Math.ceil(hp)} / ${Math.round(maxHp)}`, 294, 64, 14);
 
     const step = Math.max(0, Math.min(5, num(hud.fervorStep) | 0));
@@ -527,7 +527,7 @@ export function createHud() {
     if (banner) drawBanner(g, banner, champion ? BANNER_LOW_Y : BANNER_Y);
     if (touchMode.on) return; // on a phone these two are on the buttons themselves
     const charge = clamp01(num(hud.ability));
-    const ready = charge >= 0.999;
+    const ready = Boolean(hud.abilityReady);
     const def = me && CLASSES[me.classId] && CLASSES[me.classId].ability;
     if (ready) { ctx.globalAlpha = 0.55 + 0.3 * Math.sin(t * 7); g.blit(halo(g, '#ffd873', 44), 52, 678); ctx.globalAlpha = 1; }
     const pulse = ready ? 1 + 0.05 * Math.sin(t * 7) : 1;

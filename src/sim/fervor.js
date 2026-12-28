@@ -33,6 +33,8 @@ function restep(ctx) {
   if (step === f.step) return;
   const up = step > f.step;
   f.step = step;
+  const { fervorFrenzy } = ctx.stats.perks;
+  if (up && fervorFrenzy) ctx.frenzyTill = ctx.t + fervorFrenzy.time; // read in allies.js, with a shrine's
   if (step > f.peak) f.peak = step;
   const h = ctx.hero;
   emit(ctx, up ? FX.FERVOR_UP : FX.FERVOR_DOWN, h.x, h.y - h.h, { value: step, hero: ctx.heroId });

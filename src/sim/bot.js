@@ -175,7 +175,7 @@ export function botInput(view, stats) {
   const eyeY = me.y - MUZZLE_Y;
   const objective = hud.objective;
   const zone = mission.zones[objective.zone];
-  const health = me.hp / me.maxHp;
+  const health = me.hp / Math.min(me.maxHp, hud.hpMost);
   const floor = zone.floor === undefined ? mission.groundY : zone.floor;
   const tooHigh = brawler ? (zone.floor === undefined ? JUMP_REACH + range * 0.5 - 12 : 40) // struck from below in open country; in a tower there is always a way up
     : falls > 0 ? Math.min(TOO_HIGH, 0.35 * shotSpeed * shotSpeed / falls) : Math.min(TOO_HIGH, range * 0.7);
@@ -531,7 +531,7 @@ export function botInput(view, stats) {
     input.dodge = press;
   }
   if (hud.use && hud.use.ready && (hud.use.kind === 'chest' || champion || crowdLeft + crowdRight >= 3)) input.interact = press; // a blessing is not for an empty field
-  if (hud.ability >= 1) {
+  if (hud.abilityReady) {
     const side = crowdRight >= crowdLeft ? 1 : -1;
     const crowd = Math.max(crowdLeft, crowdRight);
     const planted = stats && stats.ability.id === 'bulwark' && champion && Math.abs(champion.x - me.x) < 450; // a banner is as good against one large thing

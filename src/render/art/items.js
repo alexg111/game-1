@@ -5,9 +5,11 @@ import { LEGENDARIES } from '../../data/legendaries.js';
 import { kettleHelm } from './props.js';
 import * as arms from './items-arms.js';
 import * as arsenal from './items-arsenal.js';
+import * as costume from './items-costume.js';
 import * as hexers from './items-hexer.js';
 import * as legends from './items-legends.js';
 import * as melee from './items-melee.js';
+import * as oddments from './items-oddments.js';
 import * as wardens from './items-warden.js';
 import * as wardrobe from './items-wardrobe.js';
 import * as weapons from './items-weapons.js';
@@ -43,6 +45,10 @@ const PLACED = {
   goosedownmantle: [1.6, 3.4, 0.96], sweepscloak: [0.3, -1.3, 0.82], gannetcape: [-0.3, 1.9, 0.79],
   jewellersloupe: [2.5, -1.4, 0.9], bagofnails: [2.3, -3.1, 0.88], froginabox: [1.4, -3.1, 0.84],
   eggtimer: [-1.1, -0.2, 1.05], laststraw: [1.4, 0.2, 0.93], shortruler: [-0.8, -0.9, 0.91],
+  nightwatchmanscap: [0, 0, 0.92], fairgroundmask: [0, 0, 0.9], candlesnuffer: [0, 0, 0.9], tallymanscap: [0, 0, 0.92], bandmastershat: [0, 0, 0.9], steeplejackscap: [0, 0, 0.92],
+  dressinggown: [0, 2, 0.95], feastdaydoublet: [0, 0, 1], marketdaycoat: [0, 2, 0.95], freetraderscoat: [0, 2, 0.95], nightshirt: [0, 2, 0.95], horsehairvest: [0, 1, 0.98],
+  boxofsplinters: [0, 0, 0.92], brassknocker: [0, 0.8, 0.94], collectionplate: [0, 0, 0.94], sparefuse: [0, -1, 0.94], borrowedhandkerchief: [0, 0, 0.94], sundaygloves: [0, 0, 1],
+  longspoon: [-1, 0.6, 0.92], cobblestoneinasock: [0, 0, 0.94],
   sixthbutton: [0, -0.4, 1.12], marrowcharm: [-1.8, -0.6, 1], bramblebrooch: [-0.9, 0.6, 1.08],
   magpiering: [0.2, 5.8, 0.98], drummersthimble: [0.4, -0.2, 1.04], larderkey: [1.8, 3.7, 1],
 };
@@ -59,7 +65,7 @@ const WHOLE = new Set(['lastloaf', 'misersknuckle']);
 
 /** Painters of (ctx, kit) by item base id, and by legendary id. The kit is a figure's (KF): the parts of a thing shadow each other. */
 export const ITEM_ART = Object.fromEntries(
-  Object.entries({ ...weapons, ...arms, ...melee, ...arsenal, ...hexers, ...wardens, ...worn, ...wardrobe, ...trinkets, kettlehelm: kettleHelm })
+  Object.entries({ ...weapons, ...arms, ...melee, ...arsenal, ...hexers, ...wardens, ...worn, ...wardrobe, ...costume, ...trinkets, ...oddments, kettlehelm: kettleHelm })
     .filter(([id]) => PLACED[id]) // the rest are parts these files share
     .map(([id, painter]) => [id, place(id, painter)]),
 );

@@ -159,13 +159,13 @@ test('classes: a new character starts with a primary and a heavy, so every butto
 
 // ------------------------------------------------------------------------------------------------ bases
 
-test('bases: 88 of them, 44 to fight with', () => {
-  assert.equal(BASES.length, 88);
-  assert.equal(new Set(BASES.map((b) => b.id)).size, 88, 'ids are unique');
-  assert.equal(new Set(BASES.map((b) => b.name)).size, 88, 'names are unique');
+test('bases: 108 of them, 44 to fight with', () => {
+  assert.equal(BASES.length, 108);
+  assert.equal(new Set(BASES.map((b) => b.id)).size, 108, 'ids are unique');
+  assert.equal(new Set(BASES.map((b) => b.name)).size, 108, 'names are unique');
   assert.deepEqual([...ITEM_SLOTS], ['primary', 'heavy', 'helm', 'armor', 'boots', 'cloak', 'trinket']);
   const per = Object.fromEntries(ITEM_SLOTS.map((slot) => [slot, count(BASES, (b) => b.slot === slot)]));
-  assert.deepEqual(per, { primary: 44, heavy: 8, helm: 6, armor: 6, boots: 6, cloak: 6, trinket: 12 });
+  assert.deepEqual(per, { primary: 44, heavy: 8, helm: 12, armor: 12, boots: 6, cloak: 6, trinket: 20 });
   for (const base of BASES) {
     assert.equal(BASE_BY_ID[base.id], base);
     assert.ok(/^[a-z]+$/.test(base.id), `${base.id}: ids are plain lower-case words`);
@@ -357,7 +357,7 @@ test('bases: each trinket has exactly one passive', () => {
   const trinkets = BASES.filter((b) => b.slot === 'trinket');
   for (const base of trinkets) assert.equal(base.mods.length, 1, `${base.id} has one passive`);
   const stats = trinkets.map((b) => b.mods[0].stat);
-  assert.equal(new Set(stats).size, 12, 'twelve different passives');
+  assert.equal(new Set(stats).size, 20, 'twenty different passives');
   for (const wanted of ['perks.nthShotBlast', 'healOnKill', 'thorns', 'goldFind']) {
     assert.ok(stats.includes(wanted), `a trinket gives ${wanted}`);
   }

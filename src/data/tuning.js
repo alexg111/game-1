@@ -102,6 +102,7 @@ export const TUNING = Object.freeze({
   }),
 
   closeRange: 120, // closeRangeBonus applies inside this distance
+  farRange: 400, // and dmgFar beyond this one
   lowHealth: 0.4, // dmgLowHealth applies below this share of health
   ricochet: 420, // a shot that bounces makes for the nearest enemy within this distance
   food: Object.freeze({ healPct: 0.25, dropChance: 0.045 }),

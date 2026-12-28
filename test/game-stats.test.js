@@ -79,11 +79,11 @@ function deepFreeze(value) {
 
 // Sane bounds, written here independently of the code's own caps. [min, max], both inclusive.
 const HERO_BOUNDS = {
-  level: [1, 30], blow: [10, 1e5], maxHealth: [90, 5000], damageReduction: [0, 0.6], moveSpeed: [250, 600], jumpSpeed: [800, 1200],
+  level: [1, 30], blow: [10, 1e5], maxHealth: [80, 5000], damageReduction: [0, 0.6], moveSpeed: [250, 600], jumpSpeed: [800, 1200],
   airJumps: [0, 3], dodgeCooldown: [0.45, 0.9], critChance: [0.05, 0.8], critMult: [1.5, 6],
   shoveDamage: [4, 1e5], shoveKnockback: [420, 2000], slamPower: [1, 3], fervorGain: [1, 3], abilityGain: [1, 3], pickupRadius: [60, 500],
   goldFind: [1, 5], xpGain: [1, 3], foodFind: [1, 5], healOnKill: [0, 100], thorns: [0, 1e4],
-  dmgVsSpawner: [1, 3], dmgVsElite: [1, 3], dmgAirborne: [1, 3], dmgFullHealth: [1, 3], dmgHighFervor: [1, 3], dmgLowHealth: [1, 3], dmgVsAiling: [1, 3], closeRangeBonus: [1, 2],
+  dmgVsSpawner: [1, 3], dmgVsElite: [1, 3], dmgAirborne: [1, 3], dmgFullHealth: [1, 3], dmgHighFervor: [1, 3], dmgLowHealth: [1, 3], dmgVsAiling: [1, 3], dmgFar: [1, 3], closeRangeBonus: [1, 2],
   elementLast: [1, 3], taunt: [0, 1000],
 };
 const WEAPON_BOUNDS = {

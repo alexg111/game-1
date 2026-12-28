@@ -29,7 +29,7 @@ export function banners(ctx) {
 }
 
 /** Is there another hero up who could do with something to eat? */
-export const othersHurt = (ctx) => ctx.seen.otherList.some(({ state }) => !state.down && state.hp < state.maxHp);
+export const othersHurt = (ctx) => ctx.seen.otherList.some(({ state }) => !state.down && state.hp < state.hpMost);
 
 /** Work out, once a tick, what stands near this hero: ctx.help is read wherever damage is dealt or taken and by the weapon. */
 export function stepAllies(ctx) {
@@ -53,7 +53,8 @@ export function stepAllies(ctx) {
     mend = Math.max(mend, b.mend);
   }
   help.damage = 1 + best.damage;
-  help.haste = (1 + best.haste) * (ctx.blessing && ctx.blessing.kind === BLESSING.FRENZY ? T.shrine.frenzy : 1);
+  const frenzied = (ctx.blessing && ctx.blessing.kind === BLESSING.FRENZY) || ctx.t < ctx.frenzyTill; // a shrine's, or the fervorFrenzy power's
+  help.haste = (1 + best.haste) * (frenzied ? T.shrine.frenzy : 1);
   help.taken = (1 - best.guard) * (covered ? T.bulwark.cover : 1);
   help.mendT = mend > 0 ? help.mendT + ctx.dt : 0;
   if (help.mendT >= 1 - 1e-9) { // once a second, so that it can be seen to happen

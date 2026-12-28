@@ -122,7 +122,7 @@ export function createTouch(before, pause) {
       if (!playing) return;
       const { hud } = view;
       const me = view.heroes.find((h) => h.id === view.me);
-      const ready = hud.ability >= 1;
+      const ready = hud.abilityReady;
       const text = (cls, s) => { const el = $(cls); if (el.textContent !== s) el.textContent = s; };
       text('ability', ready ? abilityName(me.classId) : `${Math.floor(hud.ability * 100)}%`);
       $('ability').classList.toggle('ready', ready);

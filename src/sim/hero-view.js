@@ -6,7 +6,8 @@ import { floorBelow } from '../shared/view.js';
 import { banners } from './allies.js';
 import { inCompany } from './company.js';
 import { fervorFill } from './fervor.js';
-import { abilityArea } from './hero-specials.js';
+import { mostHealth } from './hero-body.js';
+import { abilityArea, abilityReady } from './hero-specials.js';
 
 const NEVER = 99; // "flash" for something that has never been hurt
 
@@ -73,9 +74,11 @@ function hudView(ctx) {
     level: ctx.stats.level,
     hp: h.hp,
     maxHp: h.maxHp,
+    hpMost: mostHealth(ctx.stats),
     fervorStep: ctx.fervor.step,
     fervorFill: fervorFill(ctx.fervor),
     ability: need > 0 ? Math.min(1, ctx.ability.points / need) : 1,
+    abilityReady: abilityReady(ctx),
     gold: ctx.totals.gold,
     xp: ctx.totals.xp,
     kills: ctx.totals.kills,

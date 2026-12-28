@@ -1,8 +1,8 @@
-// The twenty legendaries. Each is one of the ordinary bases (data/items.js) with a name and a line of its own, three
+// The twenty-six legendaries. Each is one of the ordinary bases (data/items.js) with a name and a line of its own, three
 // rolled bonuses like an epic, and a power nothing else has. The power is written like everything else an item does, as
 // modifiers (game/modifiers.js), nearly always one HeroPerks behaviour; its plain wording comes from there too.
 //
-// Two of every kind of item, and two primaries for each class. No base has two.
+// Two of every kind of item, but four helms, coats and trinkets, and two primaries for each class. No base has two.
 
 const deepFreeze = (value) => {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -66,12 +66,24 @@ export const LEGENDARIES = deepFreeze([
   legendary('sharpremark', 'duellistshat', 'Sharp Remark',
     'Made in passing. Felt by everybody in the room.',
     'critBlast', { radius: 75, mult: 0.5 }),
+  legendary('outofseason', 'poachershood', 'Out of Season',
+    'There is a season for it. Nobody has ever checked.',
+    'fromBehind', { mult: 2 }),
+  legendary('halfmeasures', 'beekeepersveil', 'Half Measures',
+    'Nobody recommends them. They are, however, ready sooner.',
+    'halfCharge', { lasts: 0.75 }),
   legendary('donotdisturb', 'dentedplate', 'Do Not Disturb',
     'There is a sign on it. The plate sees that it is read.',
     'ward', { every: 15, radius: 150, mult: 2 }),
   legendary('unfinishedbusiness', 'undertakerscoat', 'Unfinished Business',
     'You were in the middle of something.',
     'lastStand', { healPct: 0.25 }),
+  legendary('chainletter', 'ringmail', 'Chain Letter',
+    'Pass it on within the day, or something dreadful happens to you instead.',
+    'sharesBlow', { share: 0.4 }),
+  legendary('titfortat', 'pincushionvest', 'Tit for Tat',
+    'Fair is fair. It has never been asked what fair means.',
+    'thornsAll', { radius: 180, mult: 4 }),
   legendary('quarrymansboots', 'millstoneboots', 'Quarryman\'s Boots',
     'He only ever stamped the once. The quarry is a lake now.',
     'slamWave', { mult: 2 }),
@@ -92,6 +104,12 @@ export const LEGENDARIES = deepFreeze([
   legendary('misersknuckle', 'magpiering', 'Miser\'s Knuckle',
     'He was buried with his money. It would like to stay in touch.',
     'orbitGold', { time: 5, max: 8, radius: 72, mult: 0.6 }),
+  legendary('camelsback', 'laststraw', 'Camel\'s Back',
+    'It can carry anything. It has asked not to be told about straws.',
+    'onTheEdge', { cap: 0.4, guard: 0.25, more: 0.3 }),
+  legendary('drumroll', 'drummersthimble', 'Drum Roll',
+    'Something is about to happen. It is usually you.',
+    'fervorFrenzy', { time: 3 }),
 ]);
 
 /**

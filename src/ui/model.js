@@ -130,6 +130,7 @@ const ROWS = [
   row('aura.haste', 'Attack speed, for all near you', (s) => 1 + s.aura.haste, 'bonus', 1, { rest: 1 }),
   row('aura.guard', 'Damage kept off all near you', (s) => s.aura.guard, 'pct', 1, { rest: 0 }),
   row('elementLast', 'Elemental effects last', (s) => s.elementLast, 'bonus', 1, { rest: 1 }),
+  row('dmgFar', 'Damage a long way off', (s) => s.dmgFar, 'bonus', 1, { rest: 1 }),
   row('closeRangeBonus', 'Damage within arm\'s reach', (s) => s.closeRangeBonus, 'bonus', 1, { rest: 1 }),
   row('attackWhileDodging', 'Attack while dodging', (s) => (s.attackWhileDodging ? 'Yes' : 'No'), 'text', 0, { rest: 'No' }),
 ];
@@ -139,7 +140,7 @@ const SPOKEN_FOR = new Set([
   'classId', 'level', 'blow', 'maxHealth', 'damageReduction', 'moveSpeed', 'jumpSpeed', 'airJumps', 'groundMove', 'airMove', 'dodgeCooldown',
   'critChance', 'critMult', 'shoveDamage', 'shoveKnockback', 'slamPower', 'fervorGain', 'abilityGain', 'pickupRadius', 'goldFind',
   'xpGain', 'foodFind', 'healOnKill', 'thorns', 'dmgVsSpawner', 'dmgVsElite', 'dmgAirborne', 'dmgFullHealth', 'dmgHighFervor', 'dmgLowHealth',
-  'closeRangeBonus', 'attackWhileDodging', 'dmgVsAiling', 'elementLast', 'shield', 'shield.arc', 'taunt', 'aura', 'aura.damage', 'aura.haste', 'aura.guard',
+  'dmgFar', 'closeRangeBonus', 'attackWhileDodging', 'dmgVsAiling', 'elementLast', 'shield', 'shield.arc', 'taunt', 'aura', 'aura.damage', 'aura.haste', 'aura.guard',
   'primary.id', 'primary.mode', 'primary.path', 'primary.damage', 'primary.interval', 'primary.count', 'primary.spread',
   'primary.speed', 'primary.gravity', 'primary.life', 'primary.pierce', 'primary.ricochet', 'primary.size', 'primary.knockback',
   'primary.burstCount', 'primary.burstGap', 'primary.chargeTime', 'primary.chargeMult', 'primary.blastRadius', 'primary.element',

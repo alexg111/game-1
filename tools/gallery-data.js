@@ -70,7 +70,7 @@ const objectiveOf = (more) => ({
 
 export function hudOf(more, objective) {
   return {
-    level: 6, hp: 100, maxHp: 100, fervorStep: 0, fervorFill: 0, ability: 0, gold: 0, xp: 0, kills: 0, heavyCharges: 2, heavyMax: 2,
+    level: 6, hp: 100, maxHp: 100, fervorStep: 0, fervorFill: 0, ability: 0, abilityReady: false, gold: 0, xp: 0, kills: 0, heavyCharges: 2, heavyMax: 2,
     secondWinds: 2, keys: 0, blessing: null, use: null, objective: objectiveOf(objective), beat: 'build', tollIn: 20, state: MISSION_STATE.PLAYING, time: 0, ...more,
   };
 }
@@ -529,7 +529,7 @@ function hudScene(frame) {
       me.x = ROAD.zones[1].x1 - 250 + s * 30;
       if (f === 2) events.push({ type: FX.GATE_OPEN, x: ROAD.zones[1].x1, y: GROUND });
       hud = hudOf(
-        { ...base, hp: 90, fervorStep: 4, fervorFill: 0.5, ability: 1, heavyCharges: 1, heavyMax: 1, tollIn: 9 - s, use: { kind: 'chest', id: 1, x: ROAD.zones[1].x1 - 200, y: GROUND, ready: false, gives: null } },
+        { ...base, hp: 90, fervorStep: 4, fervorFill: 0.5, ability: 1, abilityReady: true, heavyCharges: 1, heavyMax: 1, tollIn: 9 - s, use: { kind: 'chest', id: 1, x: ROAD.zones[1].x1 - 200, y: GROUND, ready: false, gives: null } },
         { ...one, zone: 1, lock: 'holdout', timeLeft: 0, gateOpen: open },
       );
       break;

@@ -174,6 +174,7 @@ export const FX = Object.freeze({
  * @property {number} dmgFullHealth    multiplier while the hero is at full health
  * @property {number} dmgHighFervor    multiplier while Fervor is at step 4 or 5
  * @property {number} dmgLowHealth     multiplier while the hero is below 40% health
+ * @property {number} dmgFar           multiplier against targets further off than 400 px
  * @property {number} closeRangeBonus  multiplier against targets within 120 px (Reaver trait)
  * @property {boolean} attackWhileDodging  (Fletcher trait)
  * @property {number} elementLast      multiplier on how long the hero's elemental effects last (Hexer trait)
@@ -202,6 +203,20 @@ export const FX = Object.freeze({
  * @property {null|{every:number, mult:number, healPct:number}} rally  every `every` seconds a Bulwark's banner strikes whoever is near it for `mult` x the hero's blow, and gives the heroes near it healPct of max health
  * @property {boolean} seeking         every strike of Cataclysm falls on an enemy, and its kills charge the next one
  *
+ * These come from ordinary helms, coats and trinkets (data/items.js).
+ * @property {null|{after:number, more:number}} standFast  the primary deals this share more once the hero has stood still for `after` seconds
+ * @property {null|{haste:number, speed:number}} fervorPace  each step of Fervor adds these shares of attack speed and of move speed
+ * @property {null|{n:number}} killCharge  every nth kill gives back a heavy charge, as soon as there is room for one
+ * @property {null|{after:number, healPct:number}} mends  once nobody has hit the hero for `after` seconds, they mend by this share of max health a second
+ * @property {number} overfill         healing goes on past full health, up to this share of it more
+ * @property {null|{each:number, most:number}} crowdGuard  a blow is this share less for each enemy within TUNING.closeRange, up to `most`
+ * @property {null|{more:number, time:number}} hurtHaste  attack speed added for `time` seconds after a blow
+ * @property {null|{time:number, elite:number}} critDaze  a critical hit holds its target for `time` seconds, an elite for `elite`, as a pin does (TUNING.pin)
+ * @property {null|{each:number, time:number, max:number}} coinHaste  attack speed added by each coin collected, for `time` seconds after the last of them, up to `max` coins' worth
+ * @property {boolean} abilityReload   the class ability gives back every heavy charge
+ * @property {null|{radius:number, mult:number}} passesOn  whatever ails an enemy this hero kills goes to the nearest one within `radius`, for `mult` x the hero's blow each
+ * @property {null|{each:number, most:number}} spotless  this share more damage for every second since the hero was last hit, up to `most`
+ *
  * The rest come from legendary items (data/legendaries.js). `mult` is a share of what the shot deals where a shot sets it off, and of the hero's blow everywhere else.
  * @property {null|{n:number, radius:number, mult:number}} callDown  every nth primary shot brings lightning down on the first thing it meets
  * @property {null|{n:number, mult:number}} skips  a lobbed primary bounces on from where it burst, n more times, each for `mult` of the damage of the last
@@ -222,6 +237,12 @@ export const FX = Object.freeze({
  * @property {number} floatHaste       attack speed added while gliding or hovering
  * @property {null|{more:number}} sharedFood  food this hero eats heals every hero, and this one by this share more
  * @property {null|{time:number, max:number, radius:number, mult:number}} orbitGold  gold collected goes round the hero for `time`, at most `max` pieces, hitting what it touches
+ * @property {null|{mult:number}} fromBehind  a hit from behind is always a critical hit, and does `mult` times the damage
+ * @property {null|{lasts:number}} halfCharge  the class ability can be used at half charge, for this share of its time
+ * @property {null|{share:number}} sharesBlow  the nearest enemy within TUNING.closeRange takes this share of every blow instead of the hero
+ * @property {null|{radius:number, mult:number}} thornsAll  thorns strike everybody within `radius`, `mult` times as hard
+ * @property {null|{cap:number, guard:number, more:number}} onTheEdge  health cannot rise above `cap` of its maximum, and counts as low; blows are `guard` less and everything deals `more`
+ * @property {null|{time:number}} fervorFrenzy  each step of Fervor gained gives a shrine's Frenzy for `time` seconds
  */
 
 /** HeroPerks with nothing switched on. */
@@ -231,6 +252,9 @@ export const NO_PERKS = Object.freeze({
   callDown: null, skips: null, lingers: null, hearsay: null, drawsIn: null, riposte: null, nthShotFan: null,
   heavyRegrow: null, heavyEcho: null, steadyFervor: false, critBlast: null, ward: null, lastStand: null, slamWave: null, stompChain: null,
   jumpFire: null, floatHaste: 0, sharedFood: null, orbitGold: null,
+  standFast: null, fervorPace: null, killCharge: null, mends: null, overfill: 0, crowdGuard: null, hurtHaste: null,
+  critDaze: null, coinHaste: null, abilityReload: false, passesOn: null, spotless: null,
+  fromBehind: null, halfCharge: null, sharesBlow: null, thornsAll: null, onTheEdge: null, fervorFrenzy: null,
 });
 
 /**
@@ -480,9 +504,11 @@ export const NO_PERKS = Object.freeze({
  * @property {number} level       the hero's level
  * @property {number} hp
  * @property {number} maxHp
+ * @property {number} hpMost       as far as healing goes: maxHp, but for a power that says otherwise
  * @property {number} fervorStep   0..5
  * @property {number} fervorFill   0..1 progress to the next step
  * @property {number} ability      0..1 charge
+ * @property {boolean} abilityReady  there is enough of it to use
  * @property {number} gold         collected this mission
  * @property {number} xp           earned this mission
  * @property {number} kills

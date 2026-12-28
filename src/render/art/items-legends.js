@@ -1,4 +1,4 @@
-// The legendaries. Eighteen of them are their ordinary base's picture with whatever makes them themselves painted on, in
+// The legendaries. Twenty-four of them are their ordinary base's picture with whatever makes them themselves painted on, in
 // the frame that picture was painted in (`upright` goes back to the box's); the loaf and the knuckle are pictures of their
 // own.
 
@@ -244,6 +244,89 @@ export function longweekend(c, K) {
   c.save(); c.translate(0, -7); c.scale(1.2, 1.2); paperTag(c, K, 0, 0, -0.08, 28, 10, 'BACK TUES', 4); c.restore();
 }
 
+/** The time of year, and what it thinks of it. */
+export function outofseason(c, K) {
+  // somebody is in after all
+  for (const [x, y] of [[1.6, -3], [7.4, -2.2]]) { glow(c, x, y, 6, '#ffd23a', 0.9); c.fillStyle = '#fff6c8'; c.beginPath(); c.moveTo(x - 2.3, y - 1.2); c.quadraticCurveTo(x, y - 1.6, x + 2.2, y + (x < 4 ? 0.6 : -1.4)); c.quadraticCurveTo(x, y + 2, x - 2.3, y - 1.2); c.fill(); c.fillStyle = '#3a2408'; c.beginPath(); c.ellipse(x + 0.2, y - 0.1, 0.45, 1.05, 0, 0, TAU); c.fill(); }
+  // the calendar, answered
+  c.save(); c.translate(-13, 17); c.rotate(-0.14);
+  paint(c, K, poly([[-9, -8.4], [9, -8.4], [9.4, 7], [5, 10], [-9.2, 9.6]]), {
+    col: K.pal.paper, box: [-9.2, -8.4, 9.4, 10], kind: 'flat', face: [-0.3, -0.6], tex: MAT.linen, ao: 0.3, shade: 0.7,
+    detail: (g) => { g.fillStyle = '#a8372a'; g.fillRect(-10, -9, 20, 5); g.fillStyle = '#fbf0d6'; g.font = `900 4px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CLOSED', 0, -6.2); g.fillStyle = 'rgba(42,30,34,0.8)'; for (let r = 0; r < 4; r++) for (let q = 0; q < 6; q++) g.fillRect(-7.2 + q * 2.6, -1.8 + r * 2.8, 1.3, 1.3); },
+  });
+  c.restore();
+  c.save(); c.translate(-14, 18); c.rotate(-0.52); arrow(c, K, -13, 17, 0, { head: 3.4, vane: 3, vaneLen: 8, w: 1.9, feather: '#b9793a' }); c.restore();
+  // whatever the calendar says, it is autumn
+  for (const [x, y, a, l, col] of [[21, -20, 0.6, 9, '#d9752c'], [25, -4, 2, 8, '#c84a2c'], [19, 17, -0.4, 8, '#e0a63a']]) leaf(c, K, x, y, a, l, col);
+}
+
+/** Half of what was asked for, twice as often. */
+export function halfmeasures(c, K) {
+  const C = K.pal;
+  const brass = mix(C.brass, C.gold, 0.35);
+  c.save(); c.translate(14, 15); c.rotate(0.12);
+  glow(c, 0, -3, 22, '#ffc84a', 0.75);
+  const cup = (P, box, o = {}) => paint(c, K, P, { col: brass, box, kind: 'cyl', axis: 'y', tex: MAT.tin, gloss: 1.1, ao: 0.55, light: 1.45, ...o });
+  cup(poly([[-2.4, -1], [2.4, -1], [7.4, 13], [-7.4, 13]]), [-7.4, -1, 7.4, 13]);
+  const top = new Path2D(); top.moveTo(-10, -15); top.quadraticCurveTo(0, -10.4, 10, -15); top.lineTo(2.6, 0); top.lineTo(-2.6, 0); top.closePath();
+  cup(top, [-10, -15, 10, 0], { detail: (g) => { g.strokeStyle = 'rgba(70,42,16,0.8)'; g.lineWidth = 0.7; for (const [y, w] of [[-9.6, 4], [-6.4, 2.4]]) { g.beginPath(); g.moveTo(-w, y); g.lineTo(w, y); g.stroke(); } } });
+  cup(rrect(-3.2, -1.6, 6.4, 3, 1.2), [-3.2, -1.6, 3.2, 1.4]);
+  // honey, to the line
+  paint(c, K, ellipse(0, -15, 10, 3.2), { col: darken(brass, 0.4), box: [-10, -18.2, 10, -11.8], kind: 'flat', face: [0, 0.3], ao: 0.4 });
+  paint(c, K, ellipse(0, -14.3, 8, 2.1), { col: '#f2a62a', box: [-8, -16.4, 8, -12.2], kind: 'soft', gloss: 1.4, ao: 0.4, light: 1.7 });
+  paint(c, K, spline([[-9.6, -14.6, 0.3], [-6.4, -13, 0.3], [-5.8, -7], [-6.8, -3.4], [-8.2, -7]], true, 0.6), { col: '#f2a62a', box: [-9.6, -14.6, -5.8, -3.4], kind: 'cyl', axis: 'y', gloss: 1.4, ao: 0.4, light: 1.6 });
+  c.fillStyle = 'rgba(56,32,12,0.9)'; c.font = `900 8px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('\u00bd', 0, 7.6);
+  c.restore();
+  glints(c, [[25, -3, 4], [5, 28, 3]]);
+}
+
+/** Forward to seven people, or else. */
+export function chainletter(c, K) {
+  const C = K.pal;
+  const link = (x, y, rot, flat) => {
+    c.save(); c.translate(x, y); c.rotate(rot);
+    const P = flat ? rrect(-3.4, -0.9, 6.8, 1.8, 0.9) : rrect(-3.6, -2.2, 7.2, 4.4, 2.2);
+    c.lineJoin = 'round'; c.strokeStyle = 'rgba(58,30,10,0.85)'; c.lineWidth = 2.7; c.stroke(P); c.strokeStyle = C.gold; c.lineWidth = 1.6; c.stroke(P); c.strokeStyle = 'rgba(255,250,214,0.9)'; c.lineWidth = 0.5; c.stroke(P);
+    c.restore();
+  };
+  const at = (t) => [-26 + t * 52, -8 + Math.sin(t * Math.PI) * 13 + t * 2];
+  glow(c, 0, 4, 30, '#ffd05a', 0.45, 'screen', 0.6);
+  for (let i = 0; i <= 13; i++) { const [x, y] = at(i / 13); const [x2, y2] = at(i / 13 + 0.02); link(x, y, Math.atan2(y2 - y, x2 - x), i % 2 === 1); }
+  const letter = (x, y, rot, s) => {
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
+    paint(c, K, rrect(-9, -6, 18, 12, 0.7), { col: C.paper, box: [-9, -6, 9, 6], kind: 'flat', face: [-0.3, -0.6], tex: MAT.linen, ao: 0.3, shade: 0.7, detail: (g) => { grime(g, [-9, -6, 9, 6], 0.4, 0.2, x + 30); g.strokeStyle = rgba(C.soil, 0.8); g.lineWidth = 0.8; g.beginPath(); g.moveTo(-9, -6); g.lineTo(0, 1.6); g.lineTo(9, -6); g.stroke(); } });
+    paint(c, K, spline([[0, -1.6], [2.4, -0.6], [2.6, 2], [0.4, 3.6], [-2.2, 2.6], [-2.6, 0]], true, 0.7), { col: '#b02a1e', box: [-2.6, -1.6, 2.6, 3.6], kind: 'ball', gloss: 0.9, ao: 0.6, light: 1.5 });
+    c.restore();
+  };
+  letter(-19.6, -1, -0.24, 0.86); letter(0.6, 6.4, 0.08, 1); letter(20, 0.4, 0.3, 0.86);
+  glints(c, [[-27, -11, 3.2], [28, -8, 3.6]]);
+}
+
+/** One of theirs, and nine of yours. It balances, if you are not particular. */
+export function titfortat(c, K) {
+  const C = K.pal;
+  const brass = mix(C.brass, C.gold, 0.35);
+  const metal = (P, box, o = {}) => paint(c, K, P, { col: brass, box, kind: 'cyl', axis: 'y', tex: MAT.tin, gloss: 1, ao: 0.5, light: 1.45, ...o });
+  glow(c, 0, 4, 26, '#ffd77a', 0.5);
+  metal(rrect(-1.3, -8, 2.6, 25, 1), [-1.3, -8, 1.3, 17]);
+  metal(spline([[-8, 20, 0.3], [-5, 16.4], [5, 16.4], [8, 20, 0.3]], true, 0.4), [-8, 16.4, 8, 20]);
+  c.save(); c.translate(0, -7); c.rotate(0.24);
+  metal(poly([[-16, -0.9], [0, -2], [16, -0.9], [16, 0.9], [0, 2], [-16, 0.9]]), [-16, -2, 16, 2], { axis: 'x' });
+  c.restore();
+  metal(ellipse(0, -8, 2.8, 2.8), [-2.8, -10.8, 2.8, -5.2], { kind: 'ball' });
+  const pin = (x, y, a, l, col) => { const [x2, y2] = [x + Math.cos(a) * l, y + Math.sin(a) * l]; thread(c, K, [[x, y], [x2, y2]], '#e9edf0', 0.9); paint(c, K, ellipse(x2, y2, 1.5, 1.5), { col, box: [x2 - 1.5, y2 - 1.5, x2 + 1.5, y2 + 1.5], kind: 'ball', gloss: 1, ao: 0.5, light: 1.5 }); };
+  const pan = (x, y, fill) => {
+    const [bx, by] = [x, x < 0 ? -10.8 : -3.2];
+    for (const s of [-1, 1]) thread(c, K, [[bx, by], [x + s * 7, y]], '#e2c46a', 0.7);
+    fill();
+    const P = new Path2D(); P.moveTo(x - 7.6, y); P.quadraticCurveTo(x, y + 8, x + 7.6, y); P.quadraticCurveTo(x, y + 2, x - 7.6, y); P.closePath();
+    metal(P, [x - 7.6, y, x + 7.6, y + 4.4]);
+  };
+  pan(-15.4, 3, () => pin(-18, 3, -0.5, 7, '#3f7a86'));
+  pan(15.4, 11, () => { for (const [i, col] of ['#e9e2cf', '#a8382c', '#e6b84c', '#3f7a86', '#7a3a5a', '#e9e2cf', '#2c2430', '#e6b84c', '#a8382c'].entries()) pin(11 + i * 1.1, 11, -2.7 + i * 0.29, 9 + (i % 3) * 1.4, col); });
+  glints(c, [[-29, -13, 3], [30, -14, 3], [-31, 13, 2.6], [31, 17, 3]]);
+}
+
 // ---- trinkets ----------------------------------------------------------------------------------------------------
 
 /** It has been the last one for some time. */
@@ -294,4 +377,42 @@ export function misersknuckle(c, K) {
   paint(c, K, poly([[-6.4, 3.6], [2, 3], [4, 7.4], [-2, 11], [-7.6, 7.8]]), { col: '#a8283a', box: [-7.6, 3, 4, 11], kind: 'ball', gloss: 1, ao: 0.5, light: 1.6, over: (g) => { g.fillStyle = 'rgba(255,232,232,0.8)'; g.beginPath(); g.moveTo(-6, 4.4); g.lineTo(-1, 4); g.lineTo(-3, 6.6); g.fill(); } });
   c.strokeStyle = 'rgba(255,222,130,0.55)'; c.lineWidth = 1.6; c.setLineDash([5, 3.4]); c.beginPath(); c.ellipse(0, 1, 27, 11.6, -0.22, 0, Math.PI); c.stroke(); c.setLineDash([]);
   orbit(true);
+}
+
+/** A drum with something to say, and lit. */
+export function drumroll(c, K) {
+  // where the sticks have just been
+  for (const s of [-1, 1]) for (const [turn, a] of [[0.42, 0.16], [0.26, 0.26], [0.13, 0.4]]) {
+    c.save(); c.translate(s * 8.4, -10); c.rotate(s * (0.62 - turn)); c.globalAlpha = a;
+    c.fillStyle = '#f3dca6'; c.fill(rrect(-1.5, -18, 3, 27, 0.6)); c.fillStyle = '#ffb347'; c.fill(ellipse(0, -21, 3, 4));
+    c.restore();
+  }
+  for (const [x, l] of [[-20.6, -1.4], [21.6, 1.4]]) flame(c, x, -22.4, 8.4, l);
+  for (const [w, a] of [[15, 0.95], [21, 0.6], [27, 0.35]]) { c.strokeStyle = `rgba(255,226,140,${a})`; c.lineWidth = 1.7; c.lineCap = 'round'; for (const s of [-1, 1]) { c.beginPath(); c.arc(0, -8, w + 4, s < 0 ? Math.PI - 0.3 : -0.3, s < 0 ? Math.PI + 0.3 : 0.3); c.stroke(); } }
+  glow(c, 0, -20, 15, '#ffd23a', 0.7);
+  c.strokeStyle = '#fff6d0'; for (let i = 0; i < 9; i++) { const a = -Math.PI + (i / 8) * Math.PI; c.lineWidth = i % 2 ? 0.9 : 1.6; c.beginPath(); c.moveTo(Math.cos(a) * 5, -23 + Math.sin(a) * 3); c.lineTo(Math.cos(a) * (i % 2 ? 9 : 12.6), -23 + Math.sin(a) * (i % 2 ? 6 : 8.6)); c.stroke(); }
+}
+
+/** It has been standing there, thinking about it, for some time. */
+export function camelsback(c, K) {
+  const C = K.pal;
+  const brass = mix(C.brass, C.gold, 0.3);
+  const cast = (P, box, o = {}) => paint(c, K, P, { col: brass, box, kind: 'ball', tex: MAT.tin, gloss: 1, ao: 0.6, light: 1.4, ...o });
+  glow(c, 0, 4, 34, '#ffdf96', 0.5);
+  c.save(); c.translate(-1, 1);
+  for (const [x, far] of [[-9.4, 0.5], [9, 0.5], [-6, 0], [11.6, 0]]) cast(spline([[x - 2.2, 8, 0.3], [x - 1.4, 17], [x - 1.8, 24], [x - 3, 26.4, 0.3], [x + 2, 26.4, 0.3], [x + 1.2, 17], [x + 2.4, 8, 0.3]], true, 0.5), [x - 3, 8, x + 2.4, 26.4], { kind: 'cyl', axis: 'y', far });
+  tube(c, K, [[14, 4], [18.4, 9], [17.4, 16]], () => 1.8, brass, { tex: MAT.tin, gloss: 0.8 });
+  cast(spline([[-13, 5], [-9, -2], [-2, -3.6], [1, -9], [6, -8.6], [9, -2], [15, 3], [14, 11], [4, 13.4], [-9, 13]], true, 0.6), [-13, -9, 15, 13.4]);
+  // the neck, and a face that is past surprise
+  cast(spline([[-9, 4, 0.3], [-14, 9], [-20, 5], [-21, -4], [-19, -9.4], [-15.4, -8.4], [-16.4, -1], [-14.4, 3], [-9.4, -1, 0.3]], true, 0.6), [-21, -9.4, -9, 9]);
+  cast(spline([[-15, -11.4], [-20, -13.6], [-27.6, -9.6], [-29, -6.4], [-25, -4.8], [-18, -5.4], [-15, -7]], true, 0.6), [-29, -13.6, -15, -4.8]);
+  cast(ellipse(-15.6, -12.6, 1.2, 2.2, 0.4), [-17, -15, -14, -10]);
+  c.strokeStyle = 'rgba(56,34,14,0.9)'; c.lineWidth = 0.9; c.lineCap = 'round'; c.beginPath(); c.moveTo(-23.4, -9.6); c.lineTo(-20.6, -9.4); c.moveTo(-28, -6.4); c.quadraticCurveTo(-26, -5.6, -24, -6.4); c.stroke();
+  // everything it has been told not to worry about
+  const r = rng(31);
+  paint(c, K, spline([[-10, -4], [-13, -11], [-7, -20], [3, -25], [13, -20], [18, -10], [14, -2], [6, -8], [0, -8]], true, 0.6), { col: '#d3a63e', box: [-13, -25, 18, -2], kind: 'ball', tex: MAT.linen, ao: 0.7, light: 1.4 });
+  for (let i = 0; i < 60; i++) { const a = r() * TAU; const q = Math.sqrt(r()); const [x, y] = [2.5 + Math.cos(a) * 14 * q, -13 + Math.sin(a) * 9.6 * q]; const t = -0.2 + (r() - 0.5) * 1.5; const l = 4 + r() * 5; thread(c, K, [[x - Math.cos(t) * l, y - Math.sin(t) * l], [x + Math.cos(t) * l, y + Math.sin(t) * l]], ['#f0cf6a', '#e6c057', '#c89a34', '#fae6a0'][Math.floor(r() * 4)], 0.9 + r() * 0.4); }
+  tube(c, K, [[-6, -2], [-7.4, -12], [2.6, -24.4], [12.6, -14], [11, 3]], () => 1.7, '#a8372a', { tex: MAT.linen });
+  c.restore();
+  glints(c, [[15, -25, 4], [-28, -15, 2.6]]);
 }
