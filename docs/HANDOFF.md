@@ -82,7 +82,7 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
    Done: `docs/decisions-render.md`, 50 and 51, and `docs/DECISIONS.md`, 135 to 138.
 15. "Levels are too similar. Add more variety. Same with enemies. Each new biome appears as a reskin of the last, enemies included. Add a lot more variety including biome
    specific enemies and biome mechanics". Done: two enemies, a ground, a kind of Toll and a shape of layout that belong to each realm, and all twenty missions laid out again
-   (`docs/decisions-variety.md`). It replaces the plan's "seven behaviours, re-skinned". Measured and looked at; nobody but a bot has played it, and it is on its branch, not on `main`.
+   (`docs/decisions-variety.md`). It replaces the plan's "seven behaviours, re-skinned". Measured and looked at; it is on `main` at the owner's word, and only bots have played it.
 
 ## Next steps, in order
 
