@@ -127,7 +127,9 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
 - **Hardest, for the weaker stand-in:** the bell towers; at tier 3 whatever works close up without much to stand behind (the Overdue Book, the Bread Knives, the Dinner Gong and the Toasting Fork: one first attempt in two, where all 44 together
   finish nearly four in five); and the Barrowfields' Belfry at tier 2 and 3 for a hero who goes straight on: one first attempt in four, and about five before it is done. A person's stand-in gets through it two times in five.
 - **The numbers in `docs/decisions-balance.md` are from before the missions were laid out again** and before the stand-in learnt hills (it used to turn round for ever at the foot of one).
-  All four realms were played through again since (`docs/decisions-variety.md`, 9); the 44 weapons one by one were not.
+  All four realms, and the 44 weapons at tier 3, were played through again since (`docs/decisions-variety.md`, 9).
+- **The stand-in in a party has a fault left:** it goes to a friend who is down but does not climb to one on a ledge above it (`src/sim/party-bot.js`), so now and then a party stands under somebody
+  until the time runs out ("Dinner Was at Eight", `measure-party.mjs 4 1 weak`). The mission can be finished; the stand-in cannot jump to it.
 
 ## Known rough edges in the art
 

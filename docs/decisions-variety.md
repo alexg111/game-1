@@ -30,6 +30,8 @@ included. Add a lot more variety including biome specific enemies and biome mech
    Alternative: new missions beside the old ones, which leaves the old ones as they were complained of.
 9. **It is as hard as it was, by measurement.** Four campaigns a class through all twenty, the stand-in for a person, first attempts finished of 320: 305 before and 308 after, going down 0.30 and 0.31 times a run. One at a time:
    "Down Tools" 13 of 16 (14 before), "High Time" 12 (13), "The Bellfounder Is In" 16 (14), and nothing else by more than one. The first mission is held where it was by `test/sim-danger.test.js`.
+   The 44 primary weapons at tier 3, one attempt each at all twenty: 816 of 880 finished, 794 on the old layouts, and none more than 14% slower against the rest of its class than it was. The champion conker and
+   the hand axe looked worse and were tried a hundred times each: 91 and 87, for 77 and 85 before. Four clumsy ones in plain gear, in the five missions they had just lost, four times each: 8 of 20, for 7 before.
    Only bots have played any of it. Alternative: harder, or easier: that is still one line, `enemyDamageScale`.
 10. **Two rules for layouts were loosened** (`test/sim-missions.test.js`): rock that hangs from a roof may hang over anything, and a solid block may be as high as it likes if there is a way up it.
     Two tests that depended on the luck of a seed have another seed (`test/sim-coop-foundry.test.js`, `test/sim-onscreen.test.js`). What they check is the same.
