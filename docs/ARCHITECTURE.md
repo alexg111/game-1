@@ -229,7 +229,7 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | What is left lying about | a trap waits 60 s for a foot and holds whoever it is for 4 s, an elite for 1.6; mud lies 4 s and halves the pace of whoever walks in; a card draws everybody within 320 px for 3 s, and goes off |
 | Heavies that are not thrown | a drink mends 30% of full health over 3 s and hurries its drinker by a quarter for 5; a rush goes 500 px in half a second, through everybody |
 | Shove | reach 70 px, 4 damage, knockback 420 px/s, 0.6 s cooldown, turns hostile shots around |
-| Primary weapons (level 1) | `src/data/items.js`: 48 of them, eleven for each class and four that anybody can hold, from 4 damage 14 times a second to 132 in one blow, 95 px to right across the screen; a common enemy has 10 health. Every weapon also changes its owner's health, damage reduction or speed |
+| Primary weapons (level 1) | `src/data/items.js`: 48 of them, ten or twelve for each class and four that anybody can hold, from 4 damage 14 times a second to 132 in one blow, 95 px to right across the screen; a common enemy has 10 health. Every weapon also changes its owner's health, damage reduction or speed |
 | A hero's blow | 10, 10, 12 and 13 for the Fletcher, Reaver, Hexer and Warden: what abilities, moves and most perks go by, whatever is in the hand (`HeroStats.blow`) |
 | A swing | lands at once on whoever is in reach (speed x life + size) and inside its arc (`spread`), 1 + pierce of them; knocks hostile shots down; one that comes back is worth half |
 | An extra projectile | from gear or talents: 30% more damage in all. A shot shares it out among them, a swing is that much harder, and of what is planted one more may stand. A shrine's two more are whole ones |
@@ -244,7 +244,7 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Something strewn | the same, but it lies in wait: whoever treads on it is hit whatever they hold up, dazed, and has used it up |
 | Something that rolls | is thrown short, and from where it comes down goes along the ground the way its owner faced: quicker down a slope than up, off a ledge and on, until a wall |
 | A ball | bounces, off people too, and then back towards its owner; whoever has fire held within 90 px of it boots it on, a quarter harder each time, up to six times |
-| A pool that feeds | mends any hero in it by `feeds` of their bar a tenth of a second or so at a time, as a banner does; the best one counts |
+| A pool that feeds | mends any hero in it by `feeds` of their bar once a second, as a banner does; the best one counts |
 | A lance | held out in front: 15% of its damage standing, all of it at 330 px/s, up to 2.6 times that in a dodge; with `carry` it takes along whoever it meets |
 | Behind something that `braces` | that share of a blow from in front is stopped, and arrows; the hero goes at half speed, and every blow winds the charge up by a quarter |
 | Bulwark | a banner for 8 s: half damage to heroes within 200 px, enemies within 620 px go for it, and a thump of 6 x primary damage over 220 px as it lands |

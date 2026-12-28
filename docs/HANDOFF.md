@@ -32,7 +32,7 @@ A slice for one player, or for up to four together, playable from title to camp 
 - four classes (Fletcher, Reaver, Hexer, Warden), each with a trait, an ability, three or four families of weapon and three
   branches of talents;
 - 48 primary weapons that each play their own way: swung, shot, thrown and come back, whirled, sprayed, held on a string, put down
-  to shoot by themselves, hidden behind, or run at people with (`docs/DECISIONS.md`, 80 to 88). Eleven are for each class, and four are for anybody:
+  to shoot by themselves, hidden behind, or run at people with (`docs/DECISIONS.md`, 80 to 88). Ten or twelve are for each class, and four are for anybody:
   one rolls, one lies in wait, one feeds whoever stands in it, and one is a ball to be kept in play (180 to 196);
 - loot (124 item bases, each with its own painting, 40 bonuses and 42 legendaries), a merchant, a camp with loadout, talents,
   merchant and save tabs;
