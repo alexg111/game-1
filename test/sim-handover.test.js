@@ -53,7 +53,8 @@ function assertCarriesOn({ before, after, events }, what) {
   assert.deepEqual(after.gates, before.gates.map((gate) => (cleared && gate.zone === before.zone ? { ...gate, open: true } : gate)), `${what}: the gates`);
   assert.deepEqual(ids(after.spawners), ids(before.spawners), `${what}: the graves, in order`);
   after.spawners.forEach((s, i) => { assert.ok(s.dead || !before.spawners[i].dead, `${what}: no grave opens again`); assert.ok(s.hp <= before.spawners[i].hp + 0.06); });
-  assert.deepEqual(ids(after.traps).filter((id) => !ids(before.traps).includes(id)), [], `${what}: no barrel comes back`);
+  const popped = after.deaths.some((d) => d.type === ENEMY.BALLOON); // in this very tick: then its basket is on its way down
+  assert.deepEqual(ids(after.traps.filter((p) => !popped || p.kind !== 'basket')).filter((id) => !ids(before.traps).includes(id)), [], `${what}: no barrel comes back`);
   assert.deepEqual(after.shrines.map((s) => [s.id, s.gives]), before.shrines.map((s) => [s.id, s.gives]), `${what}: the shrines`);
   after.shrines.forEach((s, i) => assert.ok(s.left !== null || before.shrines[i].left === null, `${what}: no shrine blesses twice`)); // one may be touched in this very tick
   assert.equal(after.zone, before.zone + (cleared ? 1 : 0), `${what}: zone`);

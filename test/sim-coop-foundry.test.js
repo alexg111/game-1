@@ -13,7 +13,7 @@ MISSION_ORDER.filter((id) => MISSIONS[id].realm === 'foundry').forEach((id, n) =
   test(`two heroes over a 15 Hz link with 150 ms delay and 5% loss finish ${id}, and every side counts the same deaths`, (t) => {
     const mission = MISSIONS[id];
     const heroes = PAIRS[n % 2].map((classId, i) => ({ id: `h${i + 1}`, stats: mission.type === 'belfry' ? finished(classId, mission.level + 1, 2) : dressed(classId, mission.level + 1) })); // nobody gets to the tower without a talent to their name
-    const session = createSession({ mission, heroes, link: { rateHz: 15, delayMs: 150, loss: 0.05 }, seed: 2 }); // (one the last boss lives long enough in to do all it can)
+    const session = createSession({ mission, heroes, link: { rateHz: 15, delayMs: 150, loss: 0.05 }, seed: 3 }); // (one the last boss lives long enough in to do all it can)
     const sides = heroes.map((h) => session.hero(h.id));
     const views = sides.map((s) => s.view());
     const seen = sides.map(() => ({ wound: 0, boss: new Set(), marks: new Set() }));

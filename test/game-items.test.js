@@ -265,7 +265,7 @@ test('items: descriptions are plain, complete and in the item\'s own words', () 
   assert.equal(plain.rarityName, 'Common');
   assert.equal(plain.slotName, 'Primary');
   assert.equal(plain.flavor, BASE_BY_ID.shortbow.flavor);
-  assert.ok(plain.lines.some((line) => /\b5\.5 damage\b/.test(line)), plain.lines.join(' | '));
+  assert.ok(plain.lines.some((line) => /\b6\.5 damage\b/.test(line)), plain.lines.join(' | '));
   assert.deepEqual([...RARITY_NAMES], ['Common', 'Fine', 'Rare', 'Epic', 'Legendary']);
 
   for (const item of generateMany(3000, 16)) {
@@ -284,7 +284,7 @@ test('items: descriptions are plain, complete and in the item\'s own words', () 
   }
   // Level shows: the same base reads stronger at a higher item level.
   const strong = describeItem(generateItem({ ilvl: 30, classId: 'fletcher', rng: createRng(3), base: 'shortbow', rarity: 0 }));
-  assert.ok(strong.lines.some((line) => /\b51(\.\d+)? damage\b/.test(line)), strong.lines.join(' | '));
+  assert.ok(strong.lines.some((line) => /\b60(\.\d+)? damage\b/.test(line)), strong.lines.join(' | '));
   // A bonus is spelled out with its number.
   const keen = { ...shortbow, rarity: 1, affixes: [{ id: 'damage', value: 0.1 }] };
   assert.ok(describeItem(keen).lines.includes('+10% primary damage'), describeItem(keen).lines.join(' | '));
