@@ -605,8 +605,15 @@ export const FX_SPOTS_9 = [
 export const FX_SPOTS_10 = [
   ['hit', 12960], ['kill', 13050], ['crit', 13140], ['kill: orderly', 13230], ['kill: pigeon', 13320], ['kill: cavalry', 13440], ['kill: drummer', 13570], ['drummed up', 13680], ['tent stage', 13800], ['closed', 13940], ['a loaf, a bell', 14060],
 ];
+/** What the newest of them leave behind and what their ground does, a page to each faction: [label, world x, event, kind, r]. */
+const OWN_FX = [
+  ['risen', [['kill: hound', 200, FX.KILL, ENEMY.HOUND], ['kill: ghost', 400, FX.KILL, ENEMY.GHOST]]],
+  ['warren', [['kill: mole', 200, FX.KILL, ENEMY.MOLE], ['kill: coat', 380, FX.KILL, ENEMY.COAT], ['a mole comes up', 580, FX.EXPLODE, ENEMY.MOLE, 66], ['a cart sets off', 780, FX.MACHINE, 'cart']]],
+  ['clockwork', [['kill: trolley', 200, FX.KILL, ENEMY.TROLLEY], ['kill: musical box', 420, FX.KILL, ENEMY.MUSICBOX], ['a press', 640, FX.MACHINE, 'press']]],
+  ['army', [['kill: balloon', 160, FX.KILL, ENEMY.BALLOON], ['kill: ballista', 340, FX.KILL, ENEMY.BALLISTA], ['a boulder', 540, FX.EXPLODE, 'boulder', 64], ['a sandbag', 690, FX.EXPLODE, 'sandbag', 40], ['the basket', 830, FX.EXPLODE, 'basket', 90], ['a sling', 990, FX.JUMP, 'sling']]],
+];
 /** The labels of each page of the fx scene; the camera shows one screen of the stage per page. */
-export const FX_PAGES = [FX_SPOTS, FX_SPOTS_2, FX_SPOTS_3, FX_SPOTS_4, FX_SPOTS_5, FX_SPOTS_6, FX_SPOTS_7, FX_SPOTS_8, FX_SPOTS_9, FX_SPOTS_10];
+export const FX_PAGES = [FX_SPOTS, FX_SPOTS_2, FX_SPOTS_3, FX_SPOTS_4, FX_SPOTS_5, FX_SPOTS_6, FX_SPOTS_7, FX_SPOTS_8, FX_SPOTS_9, FX_SPOTS_10, ...OWN_FX.map(([, does]) => does)];
 const FX_HERO_X = [300, 1800, 3500, 4450, 5720, 6900, 8500, 10060, 11760, 13460]; // where the view's own hero hovers on each page: the camera follows it
 
 const FX_STAGE = deepFreeze({
@@ -625,6 +632,14 @@ const FX_FIELD = deepFreeze({ ...FX_STAGE, faction: 'army', realm: 'siege', id: 
 /** Each page shows one screen of the stage: page 0 the first, page 1 the second, and so on. */
 function fxScene(frame, page = 0) {
   const f = frame % FX_PERIOD;
+  const own = OWN_FX[page - (FX_PAGES.length - OWN_FX.length)];
+  if (own) {
+    const [faction, does] = own;
+    return viewOf(frame, { ...[FX_STAGE, FX_DEN, FX_HALL, FX_FIELD][OWN_FX.indexOf(own)], id: `gallery-fx-own-${faction}`, width: 1400, zones: [{ x0: 0, x1: 1400, spawners: [], mix: {}, tollSize: 0 }] }, {
+      heroes: [hero('h1', CLASS.FLETCHER, 60, 400, { anim: 'glide', aim: 0 })],
+      events: f === 1 ? does.map(([, x, type, kind, r]) => ({ type, x, y: type === FX.EXPLODE ? GROUND - 10 : kind === ENEMY.BALLOON ? GROUND - 120 : GROUND, kind, r, element: null })) : [],
+    });
+  }
   const round = Math.floor(frame / FX_PERIOD);
   const s = f * DT;
   const events = [];

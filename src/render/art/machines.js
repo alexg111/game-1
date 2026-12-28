@@ -94,7 +94,7 @@ export function hangingRock(ctx, K, w, h) {
   paint(ctx, K, P, {
     col: ROCK, box: [-46, -h - 60, w + 48, 6], kind: 'flat', face: [0, 0.5], tex: MAT.stone, texUnit: 1.6, tx: w, ao: 0.4, shade: 1, rimK: 0.5, bounce: false,
     detail: (c) => {
-      for (let i = 0; i < (w * h) / 2600; i++) { const x = r() * w; const y = -r() * h; const s = 12 + r() * 34; c.fillStyle = rgba(r() < 0.5 ? Ls : K.light.keyCol, 0.1 + r() * 0.14); c.beginPath(); c.moveTo(x - s, y); c.lineTo(x - s * 0.3, y - s * 0.6); c.lineTo(x + s, y - s * 0.4); c.lineTo(x + s * 0.7, y + s * 0.3); c.closePath(); c.fill(); }
+      for (let i = 0; i < (w * h) / 2600; i++) { const x = r() * w; const y = -r() * h; const s = 12 + r() * 34; c.fillStyle = rgba(r() < 0.5 ? Ls : K.light.keyCol, 0.07 + r() * 0.08); c.beginPath(); c.moveTo(x - s, y); c.lineTo(x - s * 0.3, y - s * 0.6); c.lineTo(x + s, y - s * 0.4); c.lineTo(x + s * 0.7, y + s * 0.3); c.closePath(); c.fill(); }
       c.strokeStyle = rgba(Ls, 0.6); c.lineWidth = 1.3; c.lineJoin = 'round';
       for (let i = 0; i < w / 80; i++) { let x = r() * w; let y = -r() * h; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (r() - 0.5) * 34; y += (r() - 0.3) * 22; c.lineTo(x, y); } c.stroke(); }
       c.globalAlpha = 0.5; c.fillStyle = pattern(c, 'lichen', 0.7, w * 0.3, 9); c.fillRect(-46, -60, w + 94, 70); c.globalAlpha = 1;

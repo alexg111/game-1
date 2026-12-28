@@ -179,6 +179,30 @@ export const SOUNDS = {
     { hz: [170, 74], decay: 0.34, level: 0.9 }, { hz: 366, decay: 0.2, level: 0.8 }, { hz: [900, 260], q: 0.6, decay: 0.18, attack: 0.003, level: 0.9 },
     { hz: 587, decay: 0.9, at: 0.01, level: 0.35 }, { hz: 1244, decay: 0.7, at: 0.01, level: 0.22 }, { hz: 2090, decay: 0.05, strikes: 7, over: 0.3, at: 0.12, stray: 0.06, level: 0.25 },
   ] },
+  stamp: { level: 0.42, max: 1, placed: true, layers: [ // half a ton of inspected iron, and the steam that had been holding it up
+    { hz: [190, 80], decay: 0.24, level: 0.9 }, { hz: 412, decay: 0.16, level: 0.8 }, { hz: 1130, decay: 0.09, level: 0.5 }, { hz: [900, 260], q: 0.6, decay: 0.14, attack: 0.003, level: 0.9 },
+    { hz: [3400, 1500], q: 0.7, decay: 0.45, attack: 0.05, at: 0.08, level: 0.45 },
+  ] },
+  boulder: { level: 0.44, max: 1, placed: true, layers: [ // most of a wall, and what it lands on
+    { hz: [150, 60], decay: 0.34, level: 1 }, { hz: [1100, 240], q: 0.5, decay: 0.32, attack: 0.004, level: 0.9 }, { hz: 520, decay: 0.08, level: 0.5 },
+    { hz: 1250, q: 3, decay: 0.05, strikes: 8, over: 0.42, at: 0.12, stray: 0.5, level: 0.45 },
+  ] },
+  slung: { level: 0.24, max: 1, layers: [ // a rope, a beam, and somebody going the way of the turnips
+    { hz: [260, 170], decay: 0.12, level: 0.9 }, { hz: 640, decay: 0.07, level: 0.6 }, { hz: [380, 1150], q: 0.9, decay: 0.42, attack: 0.05, at: 0.03, level: 0.9 }, { hz: [330, 420], q: 6, decay: 0.2, attack: 0.03, at: 0.1, level: 0.4 },
+  ] },
+  tinkle: { level: 0.11, max: 1, placed: true, layers: [ // three notes off a comb, of which one is wrong
+    { hz: 1568, decay: 0.3, level: 0.7 }, { hz: 1976, decay: 0.28, at: 0.07, level: 0.7 }, { hz: 2217, decay: 0.34, at: 0.14, level: 0.7 }, { hz: 4700, decay: 0.05, strikes: 3, over: 0.16, level: 0.25 },
+  ] },
+  ballista: { level: 0.26, max: 1, placed: true, layers: [ // a string as thick as an arm
+    { hz: [210, 130], decay: 0.24, level: 0.9 }, { hz: [430, 260], decay: 0.18, level: 0.8 }, { hz: 1500, q: 0.8, decay: 0.05, level: 0.8 }, { hz: [1700, 500], q: 0.9, decay: 0.24, attack: 0.02, at: 0.02, level: 0.6 },
+  ] },
+  yelp: { level: 0.18, max: 1, layers: [ // a remark, and then all of him on the ground
+    { hz: [760, 1240], decay: 0.07, attack: 0.012, level: 0.6 }, { hz: [1240, 620], decay: 0.12, attack: 0.01, at: 0.07, level: 0.6 },
+    { hz: 1350, decay: 0.05, strikes: 7, over: 0.3, at: 0.08, stray: 0.35, level: 0.7 }, { hz: 2100, q: 2, decay: 0.04, strikes: 6, over: 0.28, at: 0.1, stray: 0.4, level: 0.5 },
+  ] },
+  puncture: { level: 0.23, max: 1, placed: true, layers: [ // a stitch, and then the rest of them
+    { hz: 1900, q: 0.6, decay: 0.05, level: 1 }, { hz: [2600, 900], q: 1.4, decay: 0.6, attack: 0.03, at: 0.02, level: 0.7 }, { hz: [520, 240], decay: 0.5, attack: 0.04, at: 0.06, level: 0.4 },
+  ] },
   heave: { level: 0.2, max: 1, placed: true, layers: [ // a loaf, leaving
     { hz: [260, 150], decay: 0.12, attack: 0.02, level: 0.7 }, { hz: [380, 900], q: 0.9, decay: 0.26, attack: 0.05, level: 0.8 },
   ] },
@@ -330,11 +354,22 @@ const HEARD = {
   [`${FX.EXPLODE}:bellfounder`]: 'dong',
   [`${FX.EXPLODE}:muster`]: 'dong',
   [`${FX.EXPLODE}:loaf`]: 'crust',
+  [`${FX.EXPLODE}:boulder`]: 'boulder',
+  [`${FX.EXPLODE}:mole`]: 'shove',
+  [`${FX.EXPLODE}:basket`]: 'shove',
+  [`${FX.EXPLODE}:sandbag`]: 'thud',
+  [`${FX.MACHINE}:cart`]: 'cart',
+  [`${FX.MACHINE}:press`]: 'stamp',
+  [`${FX.SHOT}:note`]: 'tinkle',
+  [`${FX.SHOT}:bolt`]: 'ballista',
   [`${FX.SHOT}:charge`]: null, // whoever it meets is heard
   [FX.HIT]: 'hit',
   [FX.CRIT]: 'crit',
   [FX.KILL]: 'kill',
   [`${FX.KILL}:spawner`]: 'boom', // a grave falling in
+  [`${FX.KILL}:hound`]: 'yelp',
+  [`${FX.KILL}:ghost`]: 'whooo',
+  [`${FX.KILL}:balloon`]: 'puncture',
   [FX.EXPLODE]: 'boom',
   [`${FX.EXPLODE}:wand`]: null, // a splash is heard by whom it hits
   [`${FX.EXPLODE}:staff`]: null,
@@ -356,6 +391,7 @@ const HEARD = {
   [`${FX.HEAVY}:rush`]: 'sweep',
   [FX.JUMP]: 'jump',
   [`${FX.JUMP}:bed`]: 'springs',
+  [`${FX.JUMP}:sling`]: 'slung',
   [`${FX.EXPLODE}:load`]: 'shove',
   [FX.DODGE]: 'dodge',
   [`${FX.DODGE}:barge`]: 'sweep',

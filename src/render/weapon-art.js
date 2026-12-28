@@ -502,14 +502,6 @@ export function doorknob(ctx, K) {
   paint(ctx, K, ellipse(-2, 0, 6, 6.2), { col: C.brass, box: [-8, -6.2, 4, 6.2], kind: 'ball', tex: MAT.tin, gloss: 1.2, ao: 0.6, light: 1.5, over: (c) => { c.strokeStyle = rgba(K.light.shadowCol, 0.45); c.lineWidth = 0.7; c.beginPath(); c.ellipse(-3, 0, 2.6, 3.2, 0, 0, 7); c.stroke(); } });
 }
 
-/** Two notes on one stem, in brass: slow, and sharp. The middle of it at (0, 0). */
-export function note(ctx, K) {
-  const { brass } = K.pal;
-  for (const [x, y] of [[-6, 7], [5, 5.4]]) paint(ctx, K, ellipse(x, y, 4.6, 3.4, -0.4), { col: brass, box: [x - 5, y - 4, x + 5, y + 4], kind: 'ball', gloss: 1.1, tex: MAT.tin, ao: 0.4, light: 1.3 });
-  for (const [x, y] of [[-2.2, 6], [8.8, 4.4]]) paint(ctx, K, rrect(x - 0.9, y - 17, 1.8, 17, 0.6), { col: brass, box: [x - 0.9, y - 17, x + 0.9, y], kind: 'cyl', axis: 'y', gloss: 1, ao: 0.3, light: 1.3 });
-  paint(ctx, K, poly([[-3.2, -11.4], [9.8, -13], [9.8, -8.4], [-3.2, -6.8]]), { col: brass, box: [-3.2, -13, 9.8, -6.8], kind: 'cyl', axis: 'x', gloss: 1.1, tex: MAT.tin, ao: 0.4, light: 1.3 });
-}
-
 /** A bolt, of the hardware kind, head first with its nut coming along behind. Nobody will say what it was holding up. */
 export function hexBolt(ctx, K) {
   const C = K.pal;

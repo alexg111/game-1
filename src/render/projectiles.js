@@ -20,6 +20,7 @@ import { chamberpot, trap } from './art/items-household.js';
 import { slate } from './art/items-outdoors.js';
 import { coin } from './art/props.js';
 import { bolt as quarrel, sandbag } from './art/engines.js';
+import { note } from './art/musicbox.js';
 import { loaf } from './art/soldier.js';
 import * as A from './art/arsenal.js';
 import * as W from './weapon-art.js';
@@ -72,7 +73,7 @@ const LOOKS = {
   cart: { box: [-36, -40, 36, 24], flip: true, draw: (c, K) => W.mineCart(c, K) },
   hexbolt: { box: [-9, -7, 22, 7], turn: true, tip: 4, streak: [44, 5], draw: (c, K) => W.hexBolt(c, K) },
   loaf: { box: [-17, -11, 17, 11], spin: 7, draw: (c, K) => loaf(c, K, 1.7) },
-  note: { box: [-13, -16, 13, 13], flaps: 5, draw: (c, K, col, element, beat) => { c.rotate([-0.2, 0, 0.2, 0][beat]); W.note(c, K); } },
+  note: { box: [-13, -16, 13, 13], flaps: 5, draw: (c, K, col, element, beat) => { c.rotate([-0.2, 0, 0.2, 0][beat]); note(c, K); } },
   sandbag: { box: [-11, -14, 11, 9], spin: 2.4, draw: (c, K) => { c.scale(1.35, 1.35); sandbag(c, K); } },
   quarrel: { box: [-66, -8, 28, 8], turn: true, tip: 58, streak: [120, 6], draw: (c, K) => { c.scale(1.3, 1.3); quarrel(c, K); } },
   wave: { box: [-30, -30, 40, 28], flip: true, grow: 22, draw: (c, K) => W.crest(c, K) },

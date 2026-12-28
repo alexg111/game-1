@@ -6,7 +6,7 @@
 // Everything is drawn in view coordinates (0..VIEW_W, 0..VIEW_H), over a sky that may be bright or dark: words are
 // either ink on cream paper or cream with a dark edge.
 
-import { BLESSING, FX, MISSION_STATE, PICKUP, VIEW_W } from '../shared/contracts.js';
+import { BLESSING, ENEMY, FX, MISSION_STATE, PICKUP, VIEW_H, VIEW_W } from '../shared/contracts.js';
 import { CLASSES } from '../data/classes.js';
 import { FACTIONS } from '../data/enemies.js';
 import { glow } from './art/paint.js';
@@ -107,6 +107,11 @@ const FIRSTS = table({
   thief: ['Stop, thief!', 'He has your gold. Catch him and it comes back double.'],
   key: ['A key.', 'It fits a chest somewhere about here.'],
   chest: ['Finders keepers.', 'The owner is past minding.'],
+  hands: ['Somebody has you by the ankles.', 'They only want company. Jump: it takes them a moment to get hold again.'],
+  ghost: ['She is not here to be hit.', 'Not until she has something to say. Wait for it, and then answer back.'],
+  cart: ['A lamp is lit.', 'That means a cart, and carts do not stop for anybody. Be up, or over, or elsewhere.'],
+  press: ['It has been inspected.', 'It comes down where the floor goes red, on whoever is there. It does not take sides.'],
+  barrage: ['Something is coming over the wall.', 'Nobody has told them who is standing where. Mind the marks, or lend one to somebody.'],
   wound: ['That one is wound right up.', 'The longer they are about, the faster they go. Do not leave any for later.'],
 });
 /** The first good word of a mission, by faction: who it is that looks after the others, and that he should not be let. */
@@ -323,7 +328,15 @@ export function createHud() {
       else if (state === MISSION_STATE.FAILED) show('failed', FAILED_LINES, Infinity);
       lastState = state;
     }
-    if (!over && !said.has('wound') && list(view.enemies).some((e) => e && e.wound >= 1 && e.x > camX + 60 && e.x < camX + SEEN_W - 60)) first('wound', FIRSTS.wound);
+    if (!over) {
+      const here = (o) => o && o.x > camX + 60 && o.x < camX + SEEN_W - 60 && o.y > camY && o.y < camY + VIEW_H / ZOOM;
+      if (!said.has('wound') && list(view.enemies).some((e) => here(e) && e.wound >= 1)) first('wound', FIRSTS.wound);
+      if (!said.has('ghost') && list(view.enemies).some((e) => here(e) && e.type === ENEMY.GHOST)) first('ghost', FIRSTS.ghost);
+      if (me && num(me.held) > 0.3) first('hands', FIRSTS.hands);
+      if (me && list(view.carts).some((c) => { const rail = list(mission.rails)[c.id]; return rail && me.x > rail.x0 - 100 && me.x < rail.x1 + 100 && Math.abs(rail.y - me.y) < 200; })) first('cart', FIRSTS.cart);
+      if (!said.has('press') && list(view.presses).some((p) => here(p) && p.warn > 0)) first('press', FIRSTS.press);
+      if (!said.has('barrage') && list(view.areas).some((a) => here(a) && a.by === 'boulder')) first('barrage', FIRSTS.barrage);
+    }
 
     // ---- top left: who you are, health, Fervor, second winds --------------------------------------------------
     if (me) {
