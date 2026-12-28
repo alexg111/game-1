@@ -36,8 +36,14 @@ const MAX_PIPS = 12; // encounters shown as studs beside the objective; no missi
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // The narrator. Dry, unimpressed, specific.
+/** The first Toll of a mission, by how that faction turns up for one (FACTIONS.toll). */
+const FIRST_TOLL = table({
+  risen: ['BONG! Here they come!', 'From both sides, and from underneath. Rude.'],
+  warren: ['BONG! Here they come!', 'Look up. Hardly any of them use the door.'],
+  clockwork: ['BONG! Here they come!', 'One after another, all from the one side. There is an order to things.'],
+  army: ['BONG! Here they come!', 'In ranks, with the doors in front. Somebody has drilled them.'],
+});
 const TOLL_LINES = [
-  ['BONG! Here they come!', 'From both sides. Rude.'],
   ['BONG! More of them.', 'They do not seem to be getting tired.'],
   ['BONG! That bell again.', 'Somebody ought to break it. Possibly you.'],
   ['BONG! Company.', 'Nobody remembers inviting them.'],
@@ -236,7 +242,7 @@ export function createHud() {
   /** React to one FxEvent. */
   function on(ev, view) {
     if (!ev) return;
-    if (ev.type === FX.TOLL) show('toll', TOLL_LINES[tolls++ % TOLL_LINES.length]);
+    if (ev.type === FX.TOLL) { show('toll', (tolls === 0 && FIRST_TOLL[view.mission && view.mission.faction]) || TOLL_LINES[(tolls + TOLL_LINES.length - 1) % TOLL_LINES.length]); tolls += 1; }
     else if (ev.type === FX.GATE_OPEN) {
       const zone = view.mission && list(view.mission.zones)[ev.zone];
       const lock = lockOf(ev, view);
@@ -576,7 +582,7 @@ export function createHud() {
       () => { for (const id of ['volley', 'whirl', 'cataclysm', 'bulwark']) markOf(g, id); pointerOf(g, -1); pointerOf(g, 1); },
       () => { for (let w = 120; w <= 184; w += 8) blankTag(g, w, 29); },
       () => { keyOf(g); for (const gives in BLESSING_WORDS) giftOf(g, gives); },
-      () => ribbonOf(g, TOLL_LINES[0][0]),
+      () => ribbonOf(g, FIRST_TOLL.risen[0]),
       ...warmCompany(g),
     ];
     for (let n = 0; n <= 5; n++) jobs.push(() => sign(g, n ? `Fervor +${n * 25}%` : 'Fervor', 14));
