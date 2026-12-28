@@ -54,7 +54,7 @@ export default {
       lock: { type: 'graves' },
       spawners: [{ x: 270, y: FLOOR[0] }, { x: 620, y: FLOOR[0] - 240 }, { x: 980, y: FLOOR[0] - 240 }, { x: 1330, y: FLOOR[0] }],
       mix: { rusher: 62, shooter: 13, flyer: 10, burster: 8, brute: 4, thief: 3 },
-      tollSize: 9,
+      tollSize: 13,
     },
     {
       x0: 0,
@@ -64,7 +64,7 @@ export default {
       lock: { type: 'slay', enemy: 'brute', elite: 'hasted', healthMult: 11, name: 'the Head Waiter' },
       spawners: [{ x: 240, y: FLOOR[1] }, { x: 1230, y: FLOOR[1] - 240 }],
       mix: { rusher: 61, shooter: 12, flyer: 12, burster: 8, brute: 2, support: 3, thief: 2 },
-      tollSize: 9,
+      tollSize: 13,
     },
     {
       x0: 0,
@@ -74,7 +74,7 @@ export default {
       lock: { type: 'holdout', seconds: 100 },
       spawners: [{ x: 500, y: FLOOR[2] }, { x: 1100, y: FLOOR[2] }],
       mix: { rusher: 58, shooter: 12, flyer: 13, burster: 7, brute: 5, support: 3, thief: 2 },
-      tollSize: 10,
+      tollSize: 14,
     },
     {
       x0: 0,
@@ -84,7 +84,7 @@ export default {
       lock: { type: 'graves' },
       spawners: [{ x: 400, y: FLOOR[3] }, { x: 1200, y: FLOOR[3] }, { x: 530, y: FLOOR[3] - 240 }, { x: 1070, y: FLOOR[3] - 240 }, { x: 800, y: FLOOR[3] - 360 }],
       mix: { rusher: 57, shooter: 13, flyer: 10, burster: 9, brute: 6, support: 3, thief: 2 },
-      tollSize: 10,
+      tollSize: 14,
     },
     {
       x0: 0,
@@ -96,7 +96,7 @@ export default {
         { x: 575, y: FLOOR[4] - 120, phase: 2 }, { x: 1025, y: FLOOR[4] - 120, phase: 2 },
       ],
       mix: { rusher: 74, shooter: 8, flyer: 10, burster: 8 },
-      tollSize: 6,
+      tollSize: 8,
       phases: [{ below: 2 / 3 }, { below: 1 / 3 }],
     },
     {
@@ -106,7 +106,7 @@ export default {
       lock: { type: 'bell' },
       spawners: [{ x: 800, y: FLOOR[4] - 200, bell: true, phase: 1 }],
       mix: { rusher: 80, flyer: 20 },
-      tollSize: 6,
+      tollSize: 8,
     },
   ],
   shrines: [{ x: 250, y: FLOOR[2] - 240 }, { x: 235, y: FLOOR[4] - 120 }],

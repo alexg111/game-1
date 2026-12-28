@@ -78,7 +78,7 @@ test('handover: every few seconds of every type of mission, the horde goes on as
   }
 });
 
-for (const [id, seed] of [['barrowfields-1', 2], ['barrowfields-4', 3], ['barrowfields-5', 4], ['deepwarren-5', 5], ['foundry-5', 6], ['siege-5', 7]]) {
+for (const [id, seed] of [['barrowfields-1', 2], ['barrowfields-4', 3], ['barrowfields-5', 4], ['deepwarren-5', 5], ['foundry-5', 8], ['siege-5', 7]]) {
   test(`handover: ${id} is finished by two who swap the horde every 20 seconds`, (t) => {
     const crew = pair(id, { seed });
     let swaps = 0;

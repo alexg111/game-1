@@ -11,7 +11,7 @@
 import { BEAT } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMIES } from '../data/enemies.js';
-import { arrivalY, crowdCap, resetDirector, startToll } from './director.js';
+import { arrivalY, crowdCap, crowdOf, resetDirector, startToll } from './director.js';
 
 const T = TUNING;
 
@@ -68,7 +68,7 @@ function spawnChampion(H, index) {
   z.champion = champion;
   if (!H.spawning) return; // the director is stopped (tests): the champion comes alone
   const cap = crowdCap(H);
-  for (let i = 0; i < T.slay.escort && H.enemies.length < cap + 1; i++) {
+  for (let i = 0; i < Math.round(T.slay.escort * crowdOf(H)) && H.enemies.length < cap + 1; i++) {
     const ex = Math.min(zone.x1 - 20, Math.max(zone.x0 + 20, x + H.rng.range(-T.slay.escortSpread, T.slay.escortSpread)));
     const type = H.rng.weighted(zone.mix);
     const eg = arrivalY(H, zone, ex);

@@ -7,7 +7,7 @@ import { TUNING } from '../src/data/tuning.js';
 import { SPAWNER } from '../src/data/enemies.js';
 import { createRig, arenaMission, flatMission } from '../src/sim/testkit.js';
 import { testHeroStats } from '../src/sim/session.js';
-import { buildLength } from '../src/sim/director.js';
+import { buildLength, crowdCap } from '../src/sim/director.js';
 
 const GROUND = 600;
 const D = TUNING.director;
@@ -52,7 +52,7 @@ test('director: Build, Toll, Breather, and a shorter Build after it', () => {
 });
 
 test('director: the Toll ends early once its wave is cleared, and the Breather brings food and no new enemies', () => {
-  // two heroes, so that the crowd cap (30 for two) stays out of the way: about 22 are alive when the bell rings,
+  // two heroes, so that the crowd cap (42 for two) stays out of the way: about 30 are alive when the bell rings,
   // and their Toll is half as big again, 6
   const rig = createRig({ mission: arenaMission({ tollSize: 4 }), heroes: [{ id: 'h1', stats: tank() }, { id: 'h2', stats: tank() }], quiet: false });
   rig.run(D.build + 0.2);
@@ -78,7 +78,7 @@ test('director: the Toll ends early once its wave is cleared, and the Breather b
 });
 
 test('director: the trickle and the Toll wave appear just outside the view, from both sides', () => {
-  // two heroes, so that the crowd cap (30 for two) stays out of the way; their Toll is half as big again: 6
+  // two heroes, so that the crowd cap (42 for two) stays out of the way; their Toll is half as big again: 6
   const rig = createRig({ mission: arenaMission({ tollSize: 4 }), heroes: [{ id: 'h1', stats: tank() }, { id: 'h2', stats: tank() }], quiet: false });
   const other = rig.session.hero('h2').debug.hero;
   const hold = () => { // the horde shoves idle heroes about: keep them put
@@ -128,8 +128,9 @@ test('director: an arrival clamped into view climbs out of the ground for 0.6 s'
   for (const e of rig.H.enemies) if (e.checked && e.stateT > 1 && e.bornState === 'spawn') assert.notEqual(e.state, 'spawn');
 });
 
-test('director: the crowd cap is 20 alive for one hero and 10 more for each extra hero', () => {
-  assert.deepEqual({ ...TUNING.crowd }, { base: 20, perExtraHero: 10 });
+test('director: the crowd cap is 28 alive for one hero and 14 more for each extra hero', () => {
+  assert.equal(TUNING.crowd.base, 28);
+  assert.equal(TUNING.crowd.perExtraHero, 14);
   const mission = arenaMission({ spawners: [{ x: 2300, y: GROUND }, { x: 2600, y: GROUND }, { x: 700, y: GROUND }], tollSize: 30 });
   const peak = (heroes) => {
     const rig = createRig({ mission, heroes, quiet: false });
@@ -140,8 +141,26 @@ test('director: the crowd cap is 20 alive for one hero and 10 more for each extr
     });
     return most;
   };
-  assert.equal(peak([{ id: 'h1', stats: tank() }]), 20);
-  assert.equal(peak([{ id: 'h1', stats: tank() }, { id: 'h2', stats: tank() }]), 30);
+  assert.equal(peak([{ id: 'h1', stats: tank() }]), 28);
+  assert.equal(peak([{ id: 'h1', stats: tank() }, { id: 'h2', stats: tank() }]), 42);
+});
+
+test('director: a mission can ask for a smaller crowd than usual: fewer at once, smaller Tolls and guards, and slower graves', () => {
+  const quiet = { spawners: [{ x: 2600, y: GROUND }], tollSize: 10 };
+  const count = (crowd) => {
+    const rig = createRig({ mission: arenaMission({ ...quiet, crowd }), heroes: [{ id: 'h1', stats: tank() }, { id: 'h2', stats: tank() }], quiet: false });
+    rig.run(D.build - 0.5, () => { rig.place(1500); return null; });
+    const build = { grave: rig.H.counters.fromSpawners, trickle: bornFrom(rig, 'trickle').length, guard: bornFrom(rig, 'garrison').length };
+    rig.run(0.6, () => { rig.place(1500); return null; });
+    return { ...build, toll: rig.H.director.waveSize, cap: crowdCap(rig.H) };
+  };
+  const usual = count(undefined);
+  const half = count(0.5);
+  assert.deepEqual(count(1), usual, 'one is the usual');
+  assert.equal(half.cap, usual.cap / 2);
+  assert.equal(half.toll, Math.round(usual.toll / 2));
+  assert.equal(half.guard, Math.round(usual.guard / 2));
+  for (const from of ['grave', 'trickle']) assert.ok(Math.abs(half[from] - usual[from] / 2) <= 1, `${from}: ${half[from]}, where it is ${usual[from]}`);
 });
 
 test('spawner: three stages by thirds of its health, each slower than the last', () => {
@@ -153,18 +172,18 @@ test('spawner: three stages by thirds of its health, each slower than the last',
     rig.run(20);
     return { made: rig.H.counters.fromSpawners, stage: rig.view.spawners[0].stage, rig };
   };
-  assert.deepEqual([...SPAWNER.intervals], [3, 4.5, 6.5]);
+  assert.deepEqual([...SPAWNER.intervals], [2.1, 3.2, 4.6]);
   const about = (made, every) => Math.abs(made - 20 / every) <= 1;
   const full = count(1);
   assert.equal(full.stage, 0);
-  assert.ok(about(full.made, 3), `one every 3 s: ${full.made} in 20 s`);
+  assert.ok(about(full.made, 2.1), `one every 2.1 s: ${full.made} in 20 s`);
   const mid = count(0.5);
   assert.equal(mid.stage, 1);
-  assert.ok(about(mid.made, 4.5), `one every 4.5 s: ${mid.made} in 20 s`);
+  assert.ok(about(mid.made, 3.2), `one every 3.2 s: ${mid.made} in 20 s`);
   assert.equal(mid.rig.fx(FX.SPAWNER_STAGE).length, 1);
   const low = count(0.2);
   assert.equal(low.stage, 2);
-  assert.ok(about(low.made, 6.5), `one every 6.5 s: ${low.made} in 20 s`);
+  assert.ok(about(low.made, 4.6), `one every 4.6 s: ${low.made} in 20 s`);
   assert.ok(Math.abs(low.rig.view.spawners[0].hp - 0.2) < 1e-9);
   for (const e of full.rig.H.enemies.filter((x) => x.from === 'spawner')) {
     assert.ok(Math.abs(e.bornX - 2400) < 60, 'born at the spawner');
@@ -172,9 +191,9 @@ test('spawner: three stages by thirds of its health, each slower than the last',
   }
 });
 
-test('spawner: never more than 12 of its own enemies alive', () => {
-  assert.equal(SPAWNER.maxAlive, 12);
-  // two heroes, so that the crowd cap (30) stays out of the way
+test('spawner: never more than 17 of its own enemies alive', () => {
+  assert.equal(SPAWNER.maxAlive, 17);
+  // two heroes, so that the crowd cap (42) stays out of the way
   const rig = createRig({ mission: arenaMission({ tollSize: 0 }), heroes: [{ id: 'h1', stats: tank() }, { id: 'h2', stats: tank() }], quiet: false });
   const id = rig.H.spawners[0].id;
   let most = 0;
@@ -262,7 +281,7 @@ test('spawner: its guard is out when the zone wakes, and stands by until a hero 
     rig.run(SPAWNER.intervals[0] + 3, () => { rig.place(600); return null; });
     return rig;
   };
-  assert.equal(SPAWNER.garrison, 5);
+  assert.equal(SPAWNER.garrison, 7);
   const guards = (rig) => bornFrom(rig, 'garrison');
   const standing = (rig) => guards(rig).filter((e) => Math.abs(e.x - 2400) <= SPAWNER.garrisonSpread + 30).length;
 

@@ -374,6 +374,7 @@ export const NO_PERKS = Object.freeze({
  * @property {string} faction
  * @property {number} level       enemy and item level
  * @property {number} [tier]      2 or 3 for a mission made harder (game/tiers.js); left out, the first tier
+ * @property {number} [crowd]     how many enemies there are, where 1 is usual: at once, in a Toll, in a guard, and how fast the rest come. Left out: 1
  * @property {number} width       px
  * @property {number} groundY     y of the ground surface; solid everywhere below it
  * @property {number} [roof]      px from the ground, or from each floor of a tower, up to the rock over it. It stops a hero's head and nothing else; a faction that climbs goes about on it. Left out: open sky

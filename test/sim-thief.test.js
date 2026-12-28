@@ -50,7 +50,7 @@ test('thief: caught, it gives back twice what it took, on top of what it is wort
   assert.equal(goldOf(rig), 7 + 25 * TUNING.thief.paysBack);
   assert.equal(rig.fx(FX.ESCAPE).length, 0);
   assert.equal(TUNING.thief.paysBack, 2);
-  assert.equal(def.health, 60, 'six ordinary hits');
+  assert.equal(def.health, 90, 'nine ordinary hits');
 });
 
 test('thief: what is on its way to the hero is the hero\'s, and it does not rob the pocket', () => {

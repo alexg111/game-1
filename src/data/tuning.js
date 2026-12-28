@@ -44,11 +44,11 @@ export const TUNING = Object.freeze({
   // Barrels and hanging loads (sim/traps.js). Health and what a blast does are level-1 numbers, scaled like an enemy's health
   traps: Object.freeze({
     barrel: Object.freeze({
-      w: 38, h: 48, health: 30, fuse: 0.4, blastRadius: 150, blastHero: 0, blastEnemy: 45, blastGrave: 100,
+      w: 38, h: 48, health: 30, fuse: 0.4, blastRadius: 150, blastHero: 0, blastEnemy: 67, blastGrave: 100,
       push: 320, friction: 90, downhill: 1100, // px/s a shove gives it; px/s^2 it loses on the level, and gains on a slope as steep as it is long
     }),
-    muster: Object.freeze({ w: 36, h: 44, health: 26, every: 5, blastRadius: 90, blastHero: 0, blastEnemy: 40, blastGrave: 0 }), // the Bellfounder's: it rings for another of them every so often
-    load: Object.freeze({ w: 92, h: 66, health: 8, blastRadius: 130, blastHero: 0, blastEnemy: 90, blastGrave: 160 }),
+    muster: Object.freeze({ w: 36, h: 44, health: 26, every: 5, blastRadius: 90, blastHero: 0, blastEnemy: 60, blastGrave: 0 }), // the Bellfounder's: it rings for another of them every so often
+    load: Object.freeze({ w: 92, h: 66, health: 8, blastRadius: 130, blastHero: 0, blastEnemy: 135, blastGrave: 160 }),
   }),
 
   shove: Object.freeze({
@@ -58,7 +58,7 @@ export const TUNING = Object.freeze({
     cooldown: 0.6,
     deflectSpeed: 1.4, // a batted shot flies back this much faster
     wardKnock: 460, // px/s: how hard the ward power throws back whoever is near
-    deflectDamage: 20, // damage of a batted shot at level 1 (scaled like enemy health)
+    deflectDamage: 30, // damage of a batted shot at level 1 (scaled like enemy health)
   }),
   shockwave: Object.freeze({ speed: 700, life: 0.5, damageMult: 1.5, height: 44, knockback: 260 }),
 
@@ -114,7 +114,7 @@ export const TUNING = Object.freeze({
   farRange: 400, // and dmgFar beyond this one
   lowHealth: 0.4, // dmgLowHealth applies below this share of health
   ricochet: 420, // a shot that bounces makes for the nearest enemy within this distance
-  food: Object.freeze({ healPct: 0.25, dropChance: 0.045 }),
+  food: Object.freeze({ healPct: 0.25, dropChance: 0.032 }),
   mote: Object.freeze({ healPct: 0.03 }),
   use: Object.freeze({ x: 62, y: 70 }), // a chest or a shrine this near to the hero's feet can be used
   // what the blessings do, for `time` seconds: more projectiles, and over at least how many degrees; times the attack speed; times the
@@ -140,8 +140,8 @@ export const TUNING = Object.freeze({
     maxSharedProjectiles: 40,
   }),
 
-  // Enemies alive at once. Thinned twice after playtests ("too hard"), from 60 and 30, then 36 and 18: see docs/decisions-sim.md, 1.
-  crowd: Object.freeze({ base: 20, perExtraHero: 10 }),
+  // Enemies alive at once. It has been 60 and 30, 36 and 18, and 20 and 10: see docs/DECISIONS.md, 168.
+  crowd: Object.freeze({ base: 28, perExtraHero: 14 }),
 
   director: Object.freeze({
     build: 25,
@@ -153,7 +153,7 @@ export const TUNING = Object.freeze({
     tollMax: 14,
     tollClearShare: 0.25, // the Toll ends once this share of its wave, or less, is still alive
     tollPerExtraHero: 0.5,
-    trickleEvery: 2.5, // during a Build, one enemy from off-screen this often
+    trickleEvery: 1.8, // during a Build, one enemy from off-screen this often
     viewMargin: 60, // "just outside the view" is this far past the screen edge
     spawnTime: SPAWN_TIME, // climbing out of the ground: the contract's number, shared with the renderer
     foodSpread: 160, // Breather food lands within this distance of the heroes
@@ -173,7 +173,7 @@ export const TUNING = Object.freeze({
   }),
   slay: Object.freeze({
     fromEnd: 160, // the champion appears this far short of the zone's gate
-    escort: 5, // enemies from the zone mix that come with it (crowd cap allowing)
+    escort: 7, // enemies from the zone mix that come with it (crowd cap allowing)
     escortSpread: 140,
     scale: 1.4, // the champion is this much bigger than its kind: body, target box and all
   }),
@@ -202,7 +202,7 @@ export const TUNING = Object.freeze({
   }),
 
   elite: Object.freeze({
-    chance: 1 / 80, // of spawns from `fromZone` on: about five a mission, each one a piece of gear, or a chance of a rare one at a harder tier
+    chance: 1 / 112, // of spawns from `fromZone` on: about five a mission, each one a piece of gear, or a chance of a rare one at a harder tier
     fromZone: 1, // zone index (0-based) from which elites appear
     healthMult: 5,
     hasteMult: 1.5,

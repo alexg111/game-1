@@ -77,7 +77,7 @@ export function onEliteDeath(H, e) {
       const side = i % 2 === 0 ? -1 : 1;
       const copy = H.spawn(e.type, e.x + side * 16, e.y, {
         state: 'move', from: 'split', inert: e.inert, pile: false, count: false, zone: e.zone,
-        hp: e.def.health * H.healthScale * L.splitHealth,
+        hp: H.healthOf(e.def) * L.splitHealth,
       });
       copy.scale = L.splitScale;
       copy.w = e.def.w * L.splitScale;

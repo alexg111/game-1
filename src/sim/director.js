@@ -44,7 +44,7 @@ export function resetDirector(H, zone) {
   for (const s of H.spawners) {
     if (s.zone !== zone || s.dead) continue;
     s.timer = SPAWNER.intervals[0];
-    s.garrison = SPAWNER.garrison;
+    s.garrison = guardOf(H);
   }
 }
 
@@ -55,8 +55,14 @@ export const arrivalY = (H, zone, x) => (zone.floor === undefined ? standY(H.lev
 export function crowdCap(H) {
   let heroes = 0;
   for (const s of H.heroes) if (!s.out) heroes++;
-  return TUNING.crowd.base + TUNING.crowd.perExtraHero * (Math.max(1, heroes) - 1);
+  return Math.round((TUNING.crowd.base + TUNING.crowd.perExtraHero * (Math.max(1, heroes) - 1)) * crowdOf(H));
 }
+
+/** How crowded the mission is, where 1 is usual: how many at once, how many to a Toll, a guard or an escort, and how often the rest come. */
+export const crowdOf = (H) => H.mission.crowd || 1;
+
+/** How many stand guard at a grave that has just opened. */
+export const guardOf = (H) => Math.round(SPAWNER.garrison * crowdOf(H));
 
 /** The active zone as it is in its present phase, or undefined past the last one. */
 function zoneNow(H) {
@@ -138,7 +144,7 @@ function stepSpawners(H, zone, cap) {
       s.timer = 0; // full: let one out as soon as there is room
       continue;
     }
-    s.timer += SPAWNER.intervals[s.stage];
+    s.timer += SPAWNER.intervals[s.stage] / crowdOf(H);
     const type = H.rng.weighted(zone.mix);
     H.spawn(type, s.x + H.rng.range(-24, 24), s.y, { state: 'spawn', from: 'spawner', spawnerId: s.id, zone: s.zone });
     s.alive += 1;
@@ -154,7 +160,7 @@ export function startToll(H) {
   for (const s of H.heroes) if (!s.out) heroes++;
   d.beat = BEAT.TOLL;
   d.beatT = 0;
-  d.waveSize = Math.round(zone.tollSize * (1 + D.tollPerExtraHero * (Math.max(1, heroes) - 1)));
+  d.waveSize = Math.round(zone.tollSize * crowdOf(H) * (1 + D.tollPerExtraHero * (Math.max(1, heroes) - 1)));
   d.waveLeft = d.waveSize;
   d.waveEvery = D.tollSpawnTime / Math.max(1, d.waveSize);
   d.waveT = 0;
@@ -198,7 +204,7 @@ export function stepDirector(H) {
     stepSpawners(H, zone, cap);
     d.trickleT -= dt;
     if (d.trickleT <= 0) {
-      d.trickleT += D.trickleEvery;
+      d.trickleT += D.trickleEvery / crowdOf(H);
       if (H.enemies.length < cap) {
         d.side = -d.side;
         spawnArrival(H, zone, d.side, 'trickle');

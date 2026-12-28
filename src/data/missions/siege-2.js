@@ -67,7 +67,7 @@ export default {
       lock: { type: 'holdout', seconds: 90 },
       spawners: [{ x: 480, y: GROUND }, { x: 1460, y: GROUND - 130 }, { x: 2110, y: TIER1 }],
       mix: { rusher: 65, shooter: 13, flyer: 10, burster: 7, brute: 3, thief: 2 },
-      tollSize: 9,
+      tollSize: 13,
     },
     {
       x0: 2600,
@@ -75,7 +75,7 @@ export default {
       lock: { type: 'graves' },
       spawners: [{ x: 3080, y: GROUND }, { x: 3400, y: TIER2 }, { x: 4340, y: TIER1 }, { x: 4970, y: GROUND }],
       mix: { rusher: 61, shooter: 13, flyer: 10, burster: 8, brute: 4, support: 2, thief: 2 },
-      tollSize: 9,
+      tollSize: 13,
     },
     {
       x0: 5300,
@@ -83,7 +83,7 @@ export default {
       lock: { type: 'slay', enemy: 'brute', elite: 'hasted', healthMult: 8, name: 'the Last Charge' },
       spawners: [{ x: 5640, y: GROUND }, { x: 7580, y: TIER2 }],
       mix: { rusher: 62, shooter: 13, flyer: 10, burster: 8, brute: 2, support: 3, thief: 2 },
-      tollSize: 9,
+      tollSize: 13,
     },
     {
       x0: 8200,
@@ -91,7 +91,7 @@ export default {
       lock: { type: 'graves' },
       spawners: [{ x: 8700, y: GROUND }, { x: 8860, y: TIER2 }, { x: 10060, y: TIER1 }, { x: 10480, y: GROUND }],
       mix: { rusher: 59, shooter: 14, flyer: 10, burster: 8, brute: 5, support: 2, thief: 2 },
-      tollSize: 10,
+      tollSize: 14,
     },
   ],
   shrines: [{ x: 820, y: TIER2 }, { x: 5940, y: GROUND - 90 }],

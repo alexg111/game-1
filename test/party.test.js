@@ -333,7 +333,8 @@ test('party: the relay starts again and has forgotten everything: they find each
   w.run(3);
   assert.equal(w.hosts().length, 1);
   const [host] = w.hosts();
-  for (const d of [a, b, c]) assert.ok(Math.abs(d.run.view.enemies.length - host.run.view.enemies.length) <= 2);
+  const alike = () => [a, b, c].every((d) => Math.abs(d.run.view.enemies.length - host.run.view.enemies.length) <= 2);
+  assert.ok(w.run(1, alike), 'the same horde, but for what is on its way: a whole guard climbs out at once');
   assert.ok(w.run(600, () => w.devices.every((d) => d.done.length === 1)));
   for (const d of w.devices) assert.equal(d.done[0].state, 'complete');
 });

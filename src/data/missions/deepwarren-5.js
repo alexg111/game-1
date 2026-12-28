@@ -55,7 +55,7 @@ export default {
       lock: { type: 'graves' },
       spawners: [{ x: 700, y: FLOOR[0] }, { x: 1310, y: FLOOR[0] - 240 }, { x: 1300, y: FLOOR[0] }, { x: 590, y: FLOOR[0] - 240 }],
       mix: { rusher: 60, shooter: 13, flyer: 10, burster: 8, brute: 4, thief: 5 },
-      tollSize: 9,
+      tollSize: 13,
     },
     {
       x0: 0,
@@ -65,7 +65,7 @@ export default {
       lock: { type: 'holdout', seconds: 100 },
       spawners: [{ x: 300, y: FLOOR[1] }, { x: 1320, y: FLOOR[1] }],
       mix: { rusher: 56, shooter: 12, flyer: 13, burster: 7, brute: 4, support: 3, thief: 5 },
-      tollSize: 10,
+      tollSize: 14,
     },
     {
       x0: 0,
@@ -75,7 +75,7 @@ export default {
       lock: { type: 'slay', enemy: 'brute', elite: 'splitting', healthMult: 12, name: 'the Lift Attendants' },
       spawners: [{ x: 800, y: FLOOR[2] - 240 }, { x: 240, y: FLOOR[2] }],
       mix: { rusher: 59, shooter: 12, flyer: 11, burster: 8, brute: 2, support: 3, thief: 5 },
-      tollSize: 9,
+      tollSize: 13,
     },
     {
       x0: 0,
@@ -85,7 +85,7 @@ export default {
       lock: { type: 'graves' },
       spawners: [{ x: 420, y: FLOOR[3] }, { x: 1180, y: FLOOR[3] }, { x: 310, y: FLOOR[3] - 240 }, { x: 1290, y: FLOOR[3] - 240 }, { x: 800, y: FLOOR[3] - 360 }],
       mix: { rusher: 55, shooter: 13, flyer: 10, burster: 9, brute: 5, support: 3, thief: 5 },
-      tollSize: 10,
+      tollSize: 14,
     },
     {
       x0: 0,
@@ -97,7 +97,7 @@ export default {
         { x: 570, y: FLOOR[4] - 120, phase: 2 }, { x: 1030, y: FLOOR[4] - 120, phase: 2 },
       ],
       mix: { rusher: 74, shooter: 8, flyer: 10, burster: 8 },
-      tollSize: 6,
+      tollSize: 8,
       phases: [{ below: 2 / 3 }, { below: 1 / 3 }],
     },
     {
@@ -107,7 +107,7 @@ export default {
       lock: { type: 'bell' },
       spawners: [{ x: 800, y: FLOOR[4] - 200, bell: true, phase: 1 }],
       mix: { rusher: 80, flyer: 20 },
-      tollSize: 6,
+      tollSize: 8,
     },
   ],
   shrines: [{ x: 1430, y: FLOOR[1] - 120 }, { x: 230, y: FLOOR[4] - 120 }],

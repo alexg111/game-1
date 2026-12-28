@@ -24,14 +24,22 @@ test('tiers: there are three, and the first changes nothing at all', () => {
   assert.equal(atTier(FIRST, 4, 12), FIRST, 'a tier nobody has heard of is the first');
 });
 
-test('tiers: a harder one is a level above the hero, or above the mission if that is higher, and further above at the third', () => {
+test('tiers: a harder one is above the hero, or above the mission if that is higher, further at the third, and by more levels the more the hero has', () => {
   for (const { tier, above } of TIERS.slice(1)) {
     assert.ok(above > 0);
-    assert.equal(atTier(FIRST, tier, 11).level, 11 + above);
-    assert.equal(atTier(FIRST, tier, MAX_LEVEL).level, MAX_LEVEL + above, 'the enemies go on past the level cap');
-    assert.equal(atTier(MISSIONS['foundry-5'], tier, 3).level, MISSIONS['foundry-5'].level + above, 'nobody makes it easier by sending a beginner');
+    assert.equal(atTier(FIRST, tier, 11).level, Math.round(11 * (1 + above)));
+    assert.equal(atTier(FIRST, tier, MAX_LEVEL).level, Math.round(MAX_LEVEL * (1 + above)), 'the enemies go on past the level cap');
+    assert.equal(atTier(MISSIONS['foundry-5'], tier, 3).level, atTier(MISSIONS['foundry-5'], tier, MISSIONS['foundry-5'].level).level, 'nobody makes it easier by sending a beginner');
   }
-  assert.ok(TIERS[2].above > TIERS[1].above);
+  assert.deepEqual([11, 20, 30].map((level) => TIERS.slice(1).map(({ tier }) => atTier(FIRST, tier, level).level - level)), [[3, 6], [5, 10], [7, 15]]);
+});
+
+test('tiers: a bell tower is five floors on the same two second winds, so what is in it is only about half as far above', () => {
+  const tower = MISSIONS['barrowfields-5'];
+  for (const { tier, above, inTower } of TIERS.slice(1)) {
+    assert.ok(inTower > above * 0.45 && inTower < above * 0.55, `tier ${tier}`);
+    assert.equal(atTier(tower, tier, MAX_LEVEL).level, Math.round(MAX_LEVEL * (1 + inTower)));
+  }
 });
 
 test('tiers: only the level, the stars and the tier itself are different: the place, the encounters and the crowd are as they were', () => {
@@ -46,10 +54,10 @@ test('tiers: only the level, the stars and the tier itself are different: the pl
 
 test('tiers: the stars cost more, as the gold is worth more', () => {
   for (const id of MISSION_ORDER) {
-    for (const { tier, above } of TIERS.slice(1)) {
+    for (const { tier, above, inTower } of TIERS.slice(1)) {
       const base = MISSIONS[id];
       const hard = atTier(base, tier, 20);
-      const more = rewardScale(Math.min(MAX_LEVEL, Math.max(base.level, 20) + above)) / rewardScale(base.level);
+      const more = rewardScale(Math.min(MAX_LEVEL, Math.round(Math.max(base.level, 20) * (1 + (base.type === 'belfry' ? inTower : above))))) / rewardScale(base.level);
       hard.stars.forEach((need, i) => {
         assert.ok(Math.abs(need - base.stars[i] * more) <= 50, `${id} at ${tier}: ${need}`);
         assert.equal(need % 100, 0, 'in round numbers');
@@ -188,7 +196,7 @@ test('tiers: a harder one leaves nothing below rare, and as many rares, epics an
 test('tiers: what drops can be worn by whoever finds it, though the enemies are above them', () => {
   assert.equal(itemLevelAt(FIRST, 30), FIRST.level, 'the first tier\'s items are the mission\'s level, as ever');
   for (const { tier } of TIERS.slice(1)) {
-    assert.equal(itemLevelAt(atTier(FIRST, tier, 11), 11), 11 + Math.min(TIERS[tier - 1].above, EQUIP_LEVELS_ABOVE));
+    assert.equal(itemLevelAt(atTier(FIRST, tier, 11), 11), 11 + EQUIP_LEVELS_ABOVE);
     assert.equal(itemLevelAt(atTier(FIRST, tier, MAX_LEVEL), MAX_LEVEL), MAX_LEVEL);
     const mission = atTier(FIRST, tier, 11);
     const roll = createDropRoller({ missionLevel: mission.level, classId: 'fletcher', tier, itemLevel: itemLevelAt(mission, 11) });

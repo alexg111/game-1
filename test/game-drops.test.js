@@ -83,10 +83,10 @@ test('drops: gold and XP are what the enemy data says, and nowhere else', () => 
   assert.equal(dropsModule.XP_BY_TYPE, undefined);
 });
 
-test('drops: elites are worth five times as much', () => {
-  assert.equal(ELITE_REWARD_MULT, 5);
+test('drops: elites are worth seven times as much', () => {
+  assert.equal(ELITE_REWARD_MULT, 7);
   for (const [type, mod] of [['brute', 'shielded'], ['shooter', 'hasted'], ['rusher', 'leeching']]) {
-    assertPays(rollMany(1500, type, { elite: mod }), 5 * worth(type).gold, 5 * worth(type).xp, `elite ${type}`);
+    assertPays(rollMany(1500, type, { elite: mod }), 7 * worth(type).gold, 7 * worth(type).xp, `elite ${type}`);
   }
 });
 
@@ -110,7 +110,7 @@ test('drops: a champion pays five times its kind, and always leaves one piece of
 
 test('drops: a champion that is also an elite pays for both, and still leaves one item', () => {
   const both = rollMany(1500, 'brute', { champion: true, elite: 'molten' });
-  assertPays(both, 25 * ENEMIES.brute.gold, 25 * ENEMIES.brute.xp, 'elite champion');
+  assertPays(both, 35 * ENEMIES.brute.gold, 35 * ENEMIES.brute.xp, 'elite champion');
   assert.ok(both.every((d) => d.items.length === 1 && d.items[0].rarity >= 2), 'one item, at least rare');
   assert.ok(both.every((d) => d.charge), 'and the elite\'s heavy charge');
   // A champion whose second death is not rewarded pays nothing, like anyone else.
@@ -134,7 +134,7 @@ test('drops: rewards scale with enemy level, Fervor and the hero\'s finds', () =
   assertPays(brute({}, { goldFind: 1.5 }), gold * 1.5, xp, 'gold find is gold only');
   assertPays(brute({}, { xpGain: 1.5 }), gold, xp * 1.5, 'XP gain is XP only');
   assertPays(brute({ level: 11, elite: 'molten' }, { fervorStep: 2, goldFind: 1.2, xpGain: 1.4 }),
-    gold * 5 * 2.5 * 1.5 * 1.2, xp * 5 * 2.5 * 1.5 * 1.4, 'everything multiplies');
+    gold * 7 * 2.5 * 1.5 * 1.2, xp * 7 * 2.5 * 1.5 * 1.4, 'everything multiplies');
   // The enemy's own level decides, not the mission's.
   const deep = createDropRoller({ missionLevel: 30, classId: 'fletcher' });
   assertPays(rollMany(1500, 'brute', { level: 1 }, {}, deep), gold, xp, 'a level-1 brute in a level-30 mission');
@@ -240,31 +240,31 @@ test('drops: everything is rolled from the seed in the context', () => {
   assert.notDeepEqual(unseeded('h1'), unseeded('h2'));
 });
 
-test('drops: food drops 4.5% of the time, times food find', () => {
+test('drops: food drops 3.2% of the time, times food find', () => {
   const plain = rate(rollMany(40000, 'rusher'), (d) => d.food);
-  assert.ok(Math.abs(plain - 0.045) < 0.005, `food from ${(plain * 100).toFixed(2)}% of deaths`);
+  assert.ok(Math.abs(plain - 0.032) < 0.004, `food from ${(plain * 100).toFixed(2)}% of deaths`);
   const hungry = rate(rollMany(40000, 'rusher', {}, { foodFind: 2 }), (d) => d.food);
-  assert.ok(Math.abs(hungry - 0.09) < 0.008, `with double food find: ${(hungry * 100).toFixed(2)}%`);
+  assert.ok(Math.abs(hungry - 0.064) < 0.007, `with double food find: ${(hungry * 100).toFixed(2)}%`);
 });
 
-test('drops: heavy charges come from 3% of deaths, half of spawners and every elite', () => {
-  assert.deepEqual({ ...CHARGE_CHANCE }, { common: 0.03, spawner: 0.5, elite: 1 });
+test('drops: heavy charges come from 2.1% of deaths, half of spawners and every elite', () => {
+  assert.deepEqual({ ...CHARGE_CHANCE }, { common: 0.021, spawner: 0.5, elite: 1 });
   const common = rate(rollMany(60000, 'rusher'), (d) => d.charge);
-  assert.ok(Math.abs(common - 0.03) < 0.003, `common: ${(common * 100).toFixed(2)}%`);
+  assert.ok(Math.abs(common - 0.021) < 0.0025, `common: ${(common * 100).toFixed(2)}%`);
   const spawner = rate(rollMany(6000, 'spawner'), (d) => d.charge);
   assert.ok(Math.abs(spawner - 0.5) < 0.03, `spawner: ${(spawner * 100).toFixed(1)}%`);
   assert.equal(rate(rollMany(500, 'flyer', { elite: 'hasted' }), (d) => d.charge), 1);
 });
 
-test('drops: 1 common enemy in 40, 1 spawner in 3 and every elite may leave gear, and what would have been common is left out', () => {
-  assert.deepEqual({ ...GEAR_CHANCE }, { common: 1 / 40, spawner: 1 / 3, elite: 1 });
+test('drops: 1 common enemy in 56, 1 spawner in 3 and every elite may leave gear, and what would have been common is left out', () => {
+  assert.deepEqual({ ...GEAR_CHANCE }, { common: 1 / 56, spawner: 1 / 3, elite: 1 });
   assert.equal(ELITE_RARITY_FLOOR, 1);
   assert.equal(TIERS[0].least, 1);
   const worthIt = 1 - RARITY_ODDS[0];
   const common = rate(rollMany(120000, 'rusher'), (d) => d.items.length === 1);
-  assert.ok(Math.abs(common - worthIt / 40) < 0.0015, `common: 1 in ${(1 / common).toFixed(0)}`);
+  assert.ok(Math.abs(common - worthIt / 56) < 0.0013, `common: 1 in ${(1 / common).toFixed(0)}`);
   const brutes = rate(rollMany(120000, 'brute'), (d) => d.items.length === 1);
-  assert.ok(Math.abs(brutes - worthIt / 40) < 0.0015, 'a brute that is not an elite is a common enemy');
+  assert.ok(Math.abs(brutes - worthIt / 56) < 0.0013, 'a brute that is not an elite is a common enemy');
   const spawner = rate(rollMany(9000, 'spawner'), (d) => d.items.length === 1);
   assert.ok(Math.abs(spawner - worthIt / 3) < 0.02, `spawner: ${(spawner * 100).toFixed(1)}%`);
   const elites = rollMany(1000, 'rusher', { elite: 'shielded' });

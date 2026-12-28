@@ -2,7 +2,8 @@
 // Gold and XP are the single source for what a kill pays: the simulation's default drop roller (sim/drops.js)
 // and the game's roller (game/drops.js) both read `gold` and `xp` from ENEMIES and SPAWNER.
 // Hits to kill are of an ordinary one (HeroStats.blow): a rapid weapon takes more of them and a slow one fewer.
-// Health is multiplied by enemyHealthScale(level) and damage by enemyDamageScale(level) (shared/scaling.js).
+// Health is multiplied by enemyHealthScale(level), or bigHealthScale(level) for whatever is tough (and for champions and graves), and damage
+// by enemyDamageScale(level) (shared/scaling.js).
 // Sizes are the body: w wide, h tall, anchored at the centre of the feet. It is what walks into platforms and
 // what has to touch a hero to hurt them. Where the art stands taller or wider than the body, hitW and hitH
 // give the larger box a hero's projectiles are tested against, so shots that visibly land do land.
@@ -77,61 +78,61 @@ export const FACTIONS = Object.freeze({
 
 /** Every behaviour's level-1 numbers, by ENEMY value. Each has `gold` and `xp`: what one kill pays before Fervor and level scaling. */
 export const ENEMIES = Object.freeze({
-  // Runs and jumps at the nearest hero and swings up close. One hit to kill.
+  // Runs and jumps at the nearest hero and swings up close. Two hits to kill, for a plain weapon.
   [ENEMY.RUSHER]: Object.freeze({
-    w: 26, h: 46, health: 10, speedMin: 150, speedMax: 190, accel: 1400, jumpSpeed: 840,
+    w: 26, h: 46, health: 15, speedMin: 150, speedMax: 190, accel: 1400, jumpSpeed: 840,
     damage: 8, reach: 46, reachUp: 64, reachDown: 30, windup: 0.25, attackTime: 0.2, cooldown: 0.9, swingWindow: 0.12, heroKnock: 240,
-    gold: 1.5, xp: 2, killPoints: 1, flies: false,
+    gold: 1.1, xp: 1.4, killPoints: 1, flies: false,
   }),
-  // Keeps its distance and fires slow, visible shots that a shove can bat away. Two hits.
+  // Keeps its distance and fires slow, visible shots that a shove can bat away. Three hits.
   // Archers take turns: however many there are, one hero is shot at no more than once every `shotGap` seconds.
   [ENEMY.SHOOTER]: Object.freeze({
-    w: 26, h: 50, health: 20, speedMin: 100, speedMax: 120, accel: 1000, jumpSpeed: 820,
+    w: 26, h: 50, health: 30, speedMin: 100, speedMax: 120, accel: 1000, jumpSpeed: 820,
     hitH: 60,
     holdMin: 260, holdMax: 500, sightY: 420, inView: 50, // it walks in until it is this far inside the hero's screen, and shoots from nowhere else
     shotEvery: 3.2, shotGap: 1.2, tell: 0.4, shotSpeed: 380, shotDamage: 10, shotLife: 3.2, shotSize: 7, attackTime: 0.25,
-    gold: 3, xp: 3, killPoints: 2, flies: false,
+    gold: 2.1, xp: 2.1, killPoints: 2, flies: false,
   }),
-  // Swoops in arcs and ignores platforms. One hit.
+  // Swoops in arcs and ignores platforms. Two hits.
   [ENEMY.FLYER]: Object.freeze({
-    w: 30, h: 24, health: 10, speedMin: 170, speedMax: 210, accel: 700,
+    w: 30, h: 24, health: 15, speedMin: 170, speedMax: 210, accel: 700,
     damage: 6, hoverMin: 170, hoverMax: 250, diveRange: 280, tell: 0.35, diveTime: 0.9, diveEveryMin: 2.2, diveEveryMax: 3.6,
     swingWindow: 0.9, heroKnock: 200, pad: 8,
-    gold: 2, xp: 2, killPoints: 1, flies: true,
+    gold: 1.4, xp: 1.4, killPoints: 1, flies: true,
   }),
-  // Sprints in and explodes, hurting heroes and other enemies. Two hits, and killing it only lights a
+  // Sprints in and explodes, hurting heroes and other enemies. Three hits, and killing it only lights a
   // shorter fuse: it still goes off where it stands, to the credit of whoever killed it.
   [ENEMY.BURSTER]: Object.freeze({
-    w: 30, h: 40, health: 20, speedMin: 210, speedMax: 230, accel: 1600, jumpSpeed: 840,
+    w: 30, h: 40, health: 30, speedMin: 210, speedMax: 230, accel: 1600, jumpSpeed: 840,
     hitH: 58,
-    triggerRange: 62, fuse: 0.5, deathFuse: 0.35, blastRadius: 120, blastHero: 25, blastEnemy: 30,
-    gold: 3, xp: 3, killPoints: 2, flies: false,
+    triggerRange: 62, fuse: 0.5, deathFuse: 0.35, blastRadius: 120, blastHero: 25, blastEnemy: 45,
+    gold: 2.1, xp: 2.1, killPoints: 2, flies: false,
   }),
   // Slow and tough, with a telegraphed charge. About twenty hits: toughness takes a fifth off every hit.
   [ENEMY.BRUTE]: Object.freeze({
     w: 54, h: 78, hitW: 90, hitH: 140, health: 160, toughness: 0.2, speedMin: 66, speedMax: 74, accel: 600, jumpSpeed: 810,
     chargeRange: 380, chargeLevel: 80, windup: 0.8, chargeSpeed: 520, chargeTime: 0.9, recover: 0.8, cooldown: 2.2,
     damage: 30, swingWindow: 0.95, heroKnock: 620, pad: 10,
-    gold: 20, xp: 20, killPoints: 10, flies: false,
+    gold: 14, xp: 14, killPoints: 10, flies: false,
   }),
   // Keeps well back and hurts nobody. Every so often, if anybody around it could do with it, it says so (a tell), and then
-  // heals them, hurries them along and has the fallen up at once. Champions do not listen. Four hits, and worth aiming for.
+  // heals them, hurries them along and has the fallen up at once. Champions do not listen. Six hits, and worth aiming for.
   [ENEMY.SUPPORT]: Object.freeze({
-    w: 26, h: 50, health: 40, speedMin: 100, speedMax: 120, accel: 1000, jumpSpeed: 820,
+    w: 26, h: 50, health: 60, speedMin: 100, speedMax: 120, accel: 1000, jumpSpeed: 820,
     hitH: 66,
     holdMin: 300, holdMax: 460, inView: 50, // like an archer, it does what it does only where the hero can see it
-    every: 7, tell: 0.9, attackTime: 0.5, hears: 260, heal: 20, haste: 1.25, cheer: 4,
-    gold: 6, xp: 6, killPoints: 4, flies: false,
+    every: 7, tell: 0.9, attackTime: 0.5, hears: 260, heal: 30, haste: 1.25, cheer: 4,
+    gold: 4.3, xp: 4.3, killPoints: 4, flies: false,
   }),
   // Goes for gold that is lying about, fills its bag and runs. Out of everybody's sight it is gone; if it cannot get there
-  // it digs. It hurts nobody. Six hits, and whoever it robbed gets twice as much back.
+  // it digs. It hurts nobody. Nine hits, and whoever it robbed gets twice as much back.
   [ENEMY.THIEF]: Object.freeze({
-    w: 26, h: 44, health: 60, speedMin: 235, speedMax: 250, accel: 1500, jumpSpeed: 840,
+    w: 26, h: 44, health: 90, speedMin: 235, speedMax: 250, accel: 1500, jumpSpeed: 840,
     hitH: 58,
     grab: 30, grasp: 0.15, bag: 5, greed: 2.5, // how near, and how long each piece takes it; it leaves with this many, or this long after the first
     nose: 900, lurkMin: 260, lurkMax: 420, patience: 12, // how far off it smells gold; where it waits for some, and for how long
     laden: 180, run: 5, dig: 1.6, // its speed with something in the bag (a hero does 330); how long it runs before it digs
-    gold: 12, xp: 10, killPoints: 6, flies: false,
+    gold: 8.5, xp: 7, killPoints: 6, flies: false,
   }),
   // The boss of the Barrowfields: what he does with these numbers is in sim/sexton.js. A tower's lock says how much
   // of this health he has.
@@ -193,9 +194,9 @@ export const BELL = Object.freeze({ w: 150, h: 130 });
 /** The structure that pours out enemies. About 40 primary hits, in three stages by thirds of its health. */
 export const SPAWNER = Object.freeze({
   w: 84, h: 64, health: 400,
-  intervals: Object.freeze([3, 4.5, 6.5]), // seconds between enemies at stage 0, 1 and 2
-  maxAlive: 12, // of its own enemies at once
-  garrison: 5, // its guard: already out when its zone wakes, standing by until a hero comes near or the grave is hit
+  intervals: Object.freeze([2.1, 3.2, 4.6]), // seconds between enemies at stage 0, 1 and 2
+  maxAlive: 17, // of its own enemies at once
+  garrison: 7, // its guard: already out when its zone wakes, standing by until a hero comes near or the grave is hit
   garrisonSpread: 200,
   guardWake: 560, // a hero this close to the grave, or to a guard, brings the whole guard down on them
   gold: 60, xp: 60, killPoints: 15,

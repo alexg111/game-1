@@ -29,10 +29,10 @@ test('pacing: the numbers as they stand today', () => {
 });
 
 test('pacing: the first mission pays what the two numbers say, and is worth roughly two levels', () => {
-  // `barrowfields-1` as a bot plays it with a new Fletcher (medians of 32 runs): what dies, two of them
+  // `barrowfields-1` as the stand-in for a person plays it with a new Fletcher (medians of 32 runs): what dies, three of them
   // elites, and the champion.
-  const kills = { rusher: 155, shooter: 36, flyer: 24, burster: 17, brute: 7, spawner: 5 };
-  const elites = { rusher: 1, shooter: 1 };
+  const kills = { rusher: 232, shooter: 55, flyer: 35, burster: 26, brute: 12, spawner: 3 };
+  const elites = { rusher: 2, shooter: 1 };
   const run = (fervorOf) => {
     const roll = createDropRoller({ missionLevel: 1, classId: 'fletcher' });
     let xp = 0;
@@ -53,7 +53,7 @@ test('pacing: the first mission pays what the two numbers say, and is worth roug
     die('brute', { champion: true });
     return { xp, gold, levels: levelsFrom(xp) };
   };
-  const typical = run((n) => [3, 3, 4, 4, 4, 5][n % 6]); // Fervor comes and goes: step 3.8 on average, about what was measured
+  const typical = run((n) => [2, 3, 3, 4, 4, 4][n % 6]); // Fervor comes and goes: step 3.3 on average, about what was measured
   assert.ok(Math.abs(typical.xp / FIRST_MISSION_XP - 1) < 0.1, `${typical.xp} XP against ${FIRST_MISSION_XP}`);
   assert.ok(Math.abs(typical.gold / FIRST_MISSION_GOLD - 1) < 0.1, `${typical.gold} gold against ${FIRST_MISSION_GOLD}`);
   assert.ok(typical.levels >= 1.8 && typical.levels <= 2.4, `${typical.levels.toFixed(2)} levels`);
@@ -63,10 +63,10 @@ test('pacing: the first mission pays what the two numbers say, and is worth roug
   assert.ok(hot.levels > typical.levels && hot.levels <= 3, `Fervor held high: ${hot.levels.toFixed(2)} levels`);
 });
 
-test('pacing: a mission of about 245 kills leaves about 7 pieces of gear and about 13 heavy charges', () => {
-  // The first mission as the simulation runs it: about 245 deaths, 3 of them elites, five graves and one
+test('pacing: a mission of about 365 kills leaves about 8 pieces of gear and about 12 heavy charges', () => {
+  // The first mission as the simulation runs it: about 365 deaths, 3 of them elites, three graves and one
   // champion. Averaged over many runs, since one run is a matter of luck.
-  const kills = { rusher: 153, shooter: 36, flyer: 24, burster: 16, brute: 7 };
+  const kills = { rusher: 230, shooter: 54, flyer: 35, burster: 26, brute: 12 };
   const elites = ['rusher', 'rusher', 'shooter'];
   const runs = 60;
   let gear = 0;
@@ -88,11 +88,11 @@ test('pacing: a mission of about 245 kills leaves about 7 pieces of gear and abo
     };
     for (const [type, count] of Object.entries(kills)) for (let i = 0; i < count; i++) kill(type);
     for (const type of elites) kill(type, { elite: 'molten' });
-    for (let i = 0; i < 5; i++) kill('spawner');
+    for (let i = 0; i < 3; i++) kill('spawner');
     kill('brute', { champion: true });
     deaths += n;
   }
-  assert.equal(deaths / runs, 245);
+  assert.equal(deaths / runs, 364);
   assert.ok(gear / runs >= 6.5 && gear / runs <= 8.5, `${(gear / runs).toFixed(1)} pieces of gear a mission`);
   assert.ok(charges / runs >= 11 && charges / runs <= 16, `${(charges / runs).toFixed(1)} heavy charges a mission`);
   assert.ok(rareOrBetter / runs >= 1.5 && rareOrBetter / runs <= 5, `${(rareOrBetter / runs).toFixed(1)} of them rare or better`);

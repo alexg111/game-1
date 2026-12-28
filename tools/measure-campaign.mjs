@@ -3,11 +3,11 @@
 // and an earlier one of the realm again when its Belfry wants more stars. The merchant is never used. Reports each mission's
 // first attempts: how many were finished, the length, the downs, the level on arrival and the score; what became of its shrines,
 // keys, chests and thieves; and the items found.
-// usage: node tools/measure-campaign.mjs [seeds] [strict|weak|mild|plain] [who] [last mission id] [tiers]
+// usage: node tools/measure-campaign.mjs [seeds] [mild|strict|weak|plain] [who] [last mission id] [tiers]
 //   Both realms with 4 seeds and all classes take about a minute and a half on four cores; one realm (last: barrowfields-5) a third of that.
 //   who: a class, several with commas between, or all (the default). hexer:ruin learns that branch of talents first.
 //   tiers: 1 (the default), 2 or 3: after the last mission, the same missions again at the next tier, and the next. Three take three times as long.
-//   strict (the default) is the stand-in for a person that docs/decisions-sim.md, 2, describes; weak is the weaker one.
+//   mild (the default) is the stand-in for a person that docs/decisions-sim.md, 2, describes; strict and weak are clumsier ones.
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { DT, ENEMY, FX, PICKUP } from '../src/shared/contracts.js';
@@ -108,7 +108,7 @@ function campaign(who, seed, bot, last, tiers) {
 if (!isMainThread) {
   parentPort.on('message', (job) => parentPort.postMessage(campaign(...job)));
 } else {
-  const [seeds = '8', bot = 'strict', who = 'all', last = MISSION_ORDER.at(-1), tiers = '1'] = process.argv.slice(2);
+  const [seeds = '8', bot = 'mild', who = 'all', last = MISSION_ORDER.at(-1), tiers = '1'] = process.argv.slice(2);
   const players = who === 'all' ? [...CLASS_IDS] : who.split(',');
   const jobs = [];
   for (let s = 1; s <= Number(seeds); s++) for (const c of players) jobs.push([c, s, bot, last, Number(tiers)]);

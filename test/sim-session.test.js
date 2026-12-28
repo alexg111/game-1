@@ -162,23 +162,23 @@ test('defaultDropRoller: gold, XP and food only, from a seed', () => {
   assert.deepEqual(Object.keys(drops).sort(), ['charge', 'food', 'gold', 'items', 'xp']);
   assert.equal(drops.charge, false);
   assert.deepEqual(drops.items, []);
-  assert.ok(drops.gold >= 16 && drops.gold <= 24 && Number.isInteger(drops.gold));
-  assert.equal(drops.xp, 20);
+  assert.ok(drops.gold >= 11 && drops.gold <= 17 && Number.isInteger(drops.gold));
+  assert.equal(drops.xp, 14);
   assert.deepEqual(defaultDropRoller(death, ctx), drops, 'same seed, same drops');
 
-  assert.equal(defaultDropRoller(death, { ...ctx, fervorStep: 4 }).xp, 40, '+25% a Fervor step');
-  assert.equal(defaultDropRoller(death, { ...ctx, xpGain: 1.5 }).xp, 30);
-  assert.equal(defaultDropRoller({ ...death, level: 11 }, ctx).xp, 50, 'rewards scale with the enemy level');
-  assert.equal(defaultDropRoller({ ...death, elite: 'hasted' }, ctx).xp, 100, 'an elite is worth five times as much');
+  assert.equal(defaultDropRoller(death, { ...ctx, fervorStep: 4 }).xp, 28, '+25% a Fervor step');
+  assert.equal(defaultDropRoller(death, { ...ctx, xpGain: 1.5 }).xp, 21);
+  assert.equal(defaultDropRoller({ ...death, level: 11 }, ctx).xp, 35, 'rewards scale with the enemy level');
+  assert.equal(defaultDropRoller({ ...death, elite: 'hasted' }, ctx).xp, 98, 'an elite is worth seven times as much');
   assert.ok(Math.abs(defaultDropRoller(death, { ...ctx, goldFind: 3 }).gold - drops.gold * 3) <= 2, 'goldFind multiplies gold');
   assert.deepEqual(defaultDropRoller({ ...death, rewarded: false }, ctx), { gold: 0, xp: 0, food: false, charge: false, items: [] });
 
   let food = 0;
   for (let seed = 1; seed <= 4000; seed++) if (defaultDropRoller({ ...death, type: 'rusher' }, { ...ctx, seed }).food) food++;
-  assert.ok(food > 140 && food < 220, `about 4.5% of kills drop food: ${food} of 4000`);
+  assert.ok(food > 95 && food < 160, `about 3.2% of kills drop food: ${food} of 4000`);
   let more = 0;
   for (let seed = 1; seed <= 4000; seed++) if (defaultDropRoller({ ...death, type: 'rusher' }, { ...ctx, seed, foodFind: 2 }).food) more++;
-  assert.ok(more > 300 && more < 420, `foodFind doubles it: ${more} of 4000`);
+  assert.ok(more > 205 && more < 305, `foodFind doubles it: ${more} of 4000`);
   assert.ok(defaultDropRoller({ ...death, type: 'spawner' }, ctx).gold >= 40, 'a spawner pays a burst of gold');
 });
 

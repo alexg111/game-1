@@ -30,7 +30,7 @@ MISSION_ORDER.filter((id) => MISSIONS[id].realm === 'siege').forEach((id, n) => 
         seen[i].bells = Math.max(seen[i].bells, v.traps.filter((p) => p.kind === 'muster').length);
       });
     }
-    for (let i = 0; i < 180; i++) session.step({}, DT); // let the last states arrive
+    for (let i = 0; i < 600; i++) session.step({}, DT); // let the last fires burn out, and the last states arrive
     const results = sides.map((s) => s.result());
     const { counters } = session.horde.debug;
     t.diagnostic(`${id}, two heroes: ${results.map((r) => r && `${r.state} in ${(r.time / 60).toFixed(1)} min, ${r.kills} kills, ${r.downs} downs`).join('; ')}`);

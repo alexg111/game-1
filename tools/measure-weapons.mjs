@@ -1,6 +1,6 @@
 // How each primary weapon does on its own: every base, plain, in the hands of a hero of the mission's level, played by the
 // stand-in for a person. Reports how many runs were finished, how long they took, the downs and the hits taken.
-// usage: node tools/measure-weapons.mjs [seeds] [missions, with commas: 1,3,5] [who: a class, a family or a base, with commas] [strict|mild|plain|weak] [tier]
+// usage: node tools/measure-weapons.mjs [seeds] [missions, with commas: 1,3,5] [who: a class, a family or a base, with commas] [mild|strict|plain|weak] [tier]
 //   missions: a number is one of the Barrowfields; any other goes by its id (siege-5); or all of them.
 //   tier: 1, 2 or 3. The hero is then a finished one: level 30, an epic of everything, and two whole branches of talents, which two by turns. All the
 //   missions are reported together, and with them the weapon's pace: how long it takes over graves and champions, where the usual
@@ -95,7 +95,7 @@ function pacesOf(rows) {
 if (!isMainThread) {
   parentPort.on('message', (job) => parentPort.postMessage(play(...job)));
 } else {
-  const [seeds = '6', which = '1,3,5', who = 'all', bot = 'strict', tier = '0'] = process.argv.slice(2);
+  const [seeds = '6', which = '1,3,5', who = 'all', bot = 'mild', tier = '0'] = process.argv.slice(2);
   const wanted = who.split(',');
   const bases = BASES.filter((b) => b.slot === 'primary' && (who === 'all' || wanted.some((w) => [b.id, b.family, b.classId].includes(w))));
   const missions = which === 'all' ? MISSION_ORDER : which.split(',').map((m) => (MISSIONS[m] ? m : `barrowfields-${m}`));

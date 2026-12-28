@@ -1,7 +1,7 @@
 // What each legendary's power is worth: the same missions with the same hero, once with the power and once with the item as
 // an ordinary epic. The hero wears a rare of everything at the mission's level and has the talents that go with it.
 // usage: node tools/measure-legendaries.mjs [seeds] [mission] [ids, with commas between, or all]
-// The stand-in for a person is the strict one of docs/decisions-sim.md, 2. It does not go out of its way to use a hover, a
+// The stand-in for a person is the one of docs/decisions-sim.md, 2. It does not go out of its way to use a hover, a
 // stomp or a slam, so those say little here.
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
@@ -40,7 +40,7 @@ function run([id, on, seed, missionId]) {
   const stats = computeHeroStats({ classId, level: ilvl, xp: 0, talents, equipped }, { stash });
   const session = createSession({ mission, seed, heroes: [{ id: 'h', stats }], dropRoller: createDropRoller({ missionLevel: ilvl, classId }) });
   const side = session.hero('h');
-  const think = handicapBot(botInput, { tracks: false });
+  const think = handicapBot(botInput);
   let view = side.view();
   for (let tick = 0; !side.result() && tick < MAX_MINUTES * 3600; tick++) { session.step({ h: think(view, stats) }, DT); view = side.view(); }
   const r = side.result() || side.abandon();

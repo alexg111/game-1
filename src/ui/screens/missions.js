@@ -101,14 +101,15 @@ export function missionsTab(camp) {
   }
 
   function missionCard(save, id) {
-    const mission = atTier(host.missions[id], tier, theirs(id) ? out.level : activeCharacter(save).level);
+    const { level } = theirs(id) ? out : activeCharacter(save);
+    const mission = atTier(host.missions[id], tier, level);
     const record = recordOf(save, id, tier);
     const blocker = theirs(id) ? null : shut(save, id);
     const ready = !blocker;
     const faction = enemies.FACTIONS ? enemies.FACTIONS[mission.faction] : null;
     const goals = Array.isArray(mission.stars) ? mission.stars.filter((n) => Number.isFinite(n)) : [];
     const facts = [
-      tier > 1 ? tierLine(tierOf(tier), mission.level) : '',
+      tier > 1 ? tierLine(tierOf(tier), mission.level, mission.level - Math.max(host.missions[id].level, level)) : '',
       encounterLine(missionLocks(mission), mission.type, faction),
       faction ? `Against ${faction.name}. ${factionLine(faction)}`.trim() : '',
       goals.length > 0 ? `Stars at a score of ${sentenceList(goals.map((n) => whole(n)))}. Score is the gold you pick up, less ${whole(TUNING.score.downPenalty)} each time you go down.` : '',

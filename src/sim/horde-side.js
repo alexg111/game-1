@@ -5,7 +5,7 @@
 import { BEAT, BLESSING, ELEMENT, ELITE_MOD, ENEMY, HORDE_PEER, MISSION_STATE } from '../shared/contracts.js';
 import { circleHitsFeetBox } from '../shared/math.js';
 import { createRng, hash32 } from '../shared/rng.js';
-import { enemyDamageScale, enemyHealthScale } from '../shared/scaling.js';
+import { bigHealthScale, enemyDamageScale, enemyHealthScale } from '../shared/scaling.js';
 import { floorsOf, isTower } from '../shared/view.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMIES, FACTIONS, SPAWNER } from '../data/enemies.js';
@@ -13,7 +13,7 @@ import { tierOf } from '../data/tiers.js';
 import { createLevel } from './level.js';
 import { createRollingList, createRollingReader } from './rolling.js';
 import { setState, stepEnemy } from './enemy-ai.js';
-import { createDirector, stepDirector } from './director.js';
+import { createDirector, guardOf, stepDirector } from './director.js';
 import { createZoneStates, stepLocks, writeObjective } from './locks.js';
 import { addBarb, addBlightStack, addChill, applyStatus, elementalDamage, freshStatuses, spreadFire, toughnessOf } from './statuses.js';
 import { stepMarks } from './marks.js';
@@ -63,7 +63,7 @@ function stageOf(spawner) {
 function spawn(H, type, x, y, opts = {}) {
   const def = ENEMIES[type];
   const rng = H.rng;
-  const maxHp = opts.hp !== undefined ? opts.hp : def.health * H.healthScale * (opts.healthMult || 1);
+  const maxHp = opts.hp !== undefined ? opts.hp : H.healthOf(def, opts.healthMult);
   const state = opts.state || 'move';
   const e = {
     id: H.nextId++, type, def, x, y, vx: 0, vy: 0, w: def.w, h: def.h,
@@ -106,7 +106,7 @@ function spawn(H, type, x, y, opts = {}) {
 function burst(H, x, y, def, killerId, kind = ENEMY.BURSTER) {
   H.explosions.push({ x, y, r: def.blastRadius, damage: def.blastHero * H.damageScale, kind, element: null }, H.t);
   for (const p of H.traps) if (circleHitsFeetBox(x, y, def.blastRadius, p.x, p.y, p.w, p.h)) setOffTrap(p, killerId);
-  if (def.blastGrave) for (const s of H.spawners) if (!s.bell && circleHitsFeetBox(x, y, def.blastRadius, s.x, s.y, SPAWNER.w, SPAWNER.h)) hurtSpawner(H, s, def.blastGrave * H.healthScale, killerId);
+  if (def.blastGrave) for (const s of H.spawners) if (!s.bell && circleHitsFeetBox(x, y, def.blastRadius, s.x, s.y, SPAWNER.w, SPAWNER.h)) hurtSpawner(H, s, def.blastGrave * H.bigScale, killerId);
   const damage = def.blastEnemy * H.healthScale;
   const enemies = H.enemies;
   for (let i = 0; i < enemies.length; i++) {
@@ -408,7 +408,7 @@ function publish(H) {
 }
 
 function addSpawner(H, zone, at) {
-  const maxHp = SPAWNER.health * H.healthScale;
+  const maxHp = SPAWNER.health * H.bigScale;
   const s = { id: H.nextId++, x: at.x, y: at.y, zone, hp: maxHp, maxHp, stage: 0, dead: false, dormant: false, timer: SPAWNER.intervals[0], alive: 0, garrison: 0, bell: at.bell === true, net: null };
   s.net = { id: s.id, x: s.x, y: s.y, zone, hp: maxHp, max: maxHp, stage: 0, dead: false, bell: s.bell };
   H.spawners.push(s);
@@ -442,8 +442,9 @@ export function createHordeSide({ mission, endpoint, seed, from = null, by = '',
     t: 0,
     dt: 0,
     nextId: 1,
-    healthScale: enemyHealthScale(mission.level),
-    damageScale: enemyDamageScale(mission.level),
+    healthScale: enemyHealthScale(mission.level), // of ordinary enemies, and of what is measured against them: blasts and mending
+    bigScale: bigHealthScale(mission.level), // of brutes, champions, graves and traps
+    damageScale: enemyDamageScale(mission.level) * tierOf(mission.tier).hits,
     enemies: [],
     byId: new Map(),
     spawners: [],
@@ -476,6 +477,8 @@ export function createHordeSide({ mission, endpoint, seed, from = null, by = '',
     anyDead: false,
     counters: { deaths: 0, reports: 0, spawned: 0, fromSpawners: 0, elites: 0, blocked: 0 },
     pub: null,
+    /** The health of one of this kind at the mission's level; `mult` is a champion's, from its lock. */
+    healthOf: (def, mult) => def.health * (mult || def.toughness ? H.bigScale : H.healthScale) * (mult || 1),
     spawn: (type, x, y, opts) => spawn(H, type, x, y, opts),
     hurt: (e, damage, by, cause, raw, element, power) => hurtEnemy(H, e, damage, by, cause, raw, element, power),
     /** An encounter reaches phase `n`: the graves that were waiting for it open, each with its guard. */
@@ -483,7 +486,7 @@ export function createHordeSide({ mission, endpoint, seed, from = null, by = '',
       for (const at of mission.zones[zone].spawners) {
         if (at.phase !== n) continue;
         const s = addSpawner(H, zone, at);
-        if (!s.bell) s.garrison = SPAWNER.garrison;
+        if (!s.bell) s.garrison = guardOf(H);
         H.pub.spawners.push(s.net);
       }
     },

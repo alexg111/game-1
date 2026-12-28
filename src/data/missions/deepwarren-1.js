@@ -68,7 +68,7 @@ export default {
       lock: { type: 'graves' },
       spawners: [{ x: 1200, y: GROUND }, { x: 2150, y: TIER1 }],
       mix: { rusher: 67, shooter: 13, flyer: 11, burster: 6, thief: 3 },
-      tollSize: 8,
+      tollSize: 11,
     },
     {
       x0: 2500,
@@ -76,7 +76,7 @@ export default {
       lock: { type: 'holdout', seconds: 85 },
       spawners: [{ x: 3170, y: TIER2 }, { x: 4100, y: GROUND }, { x: 4430, y: TIER2 }],
       mix: { rusher: 61, shooter: 13, flyer: 10, burster: 7, brute: 3, support: 2, thief: 4 },
-      tollSize: 9,
+      tollSize: 13,
     },
     {
       x0: 5000,
@@ -84,7 +84,7 @@ export default {
       lock: { type: 'slay', enemy: 'brute', elite: 'shielded', healthMult: 8, name: 'the Doorman' },
       spawners: [{ x: 5500, y: GROUND }, { x: 6460, y: TIER2 }],
       mix: { rusher: 60, shooter: 13, flyer: 10, burster: 8, brute: 3, support: 2, thief: 4 },
-      tollSize: 9,
+      tollSize: 13,
     },
     {
       x0: 7700,
@@ -92,7 +92,7 @@ export default {
       lock: { type: 'graves' },
       spawners: [{ x: 8100, y: GROUND }, { x: 9330, y: TIER2 }, { x: 9680, y: GROUND }],
       mix: { rusher: 58, shooter: 14, flyer: 10, burster: 8, brute: 4, support: 2, thief: 4 },
-      tollSize: 10,
+      tollSize: 14,
     },
   ],
   shrines: [{ x: 1850, y: GROUND - 90 }, { x: 5930, y: GROUND - 200 }],

@@ -35,18 +35,18 @@ test('elites: five times the health, one modifier, flagged in views and deaths',
   assert.equal(e.elite, ELITE_MOD.HASTED);
   assert.equal(rig.view.enemies.find((v) => v.id === id).elite, ELITE_MOD.HASTED);
   assert.equal(rig.view.enemies.find((v) => v.id === plain).elite, null);
-  shoot(rig, 4);
-  assert.ok(rig.enemy(id) && rig.enemy(id).hp === 10, 'four hits in: a fifth to go');
+  shoot(rig, 7);
+  assert.ok(rig.enemy(id) && rig.enemy(id).hp === 5, 'seven hits in: nearly there');
   const xpBefore = rig.view.hud.xp;
   shoot(rig, 1);
   assert.equal(rig.enemy(id), null);
   const death = seen.find((d) => d.enemyId === id);
   assert.equal(death.elite, ELITE_MOD.HASTED, 'the drop roller is told it was an elite');
   assert.equal(death.type, ENEMY.RUSHER);
-  assert.equal(rig.view.hud.xp - xpBefore, ENEMIES[ENEMY.RUSHER].xp * 5, 'and pays five times as much by default');
+  assert.equal(rig.view.hud.xp - xpBefore, Math.round(ENEMIES[ENEMY.RUSHER].xp * 7), 'and pays seven times as much by default');
 });
 
-test('elites: roughly 1 in 80 spawns from the second zone on, none in the first, and every modifier turns up', () => {
+test('elites: roughly 1 in 112 spawns from the second zone on, none in the first, and every modifier turns up', () => {
   const tank = { ...testHeroStats('fletcher'), maxHealth: 1e9 };
   const count = (zones, seconds) => {
     const mission = flatMission({ zones, start: { x: 1500 }, end: { x: zones[zones.length - 1].x1 + 300 } });
@@ -77,11 +77,11 @@ test('elites: roughly 1 in 80 spawns from the second zone on, none in the first,
   assert.ok(first.total > 600, `plenty of spawns: ${first.total}`);
   assert.equal(first.elites, 0, 'no elites in the first zone');
 
-  assert.equal(L.chance, 1 / 80);
+  assert.equal(L.chance, 1 / 112);
   const second = count([zone({ x1: 100, spawners: [] }), zone({ x0: 100, spawners })], 1900);
   assert.ok(second.total > 1500, `plenty of spawns: ${second.total}`);
   const share = second.elites / second.total;
-  assert.ok(share > L.chance * 0.5 && share < L.chance * 1.8, `about 1 in 80: ${second.elites} of ${second.total}`);
+  assert.ok(share > L.chance * 0.5 && share < L.chance * 1.8, `about 1 in 112: ${second.elites} of ${second.total}`);
   assert.ok(Object.keys(second.mods).every((m) => Object.values(ELITE_MOD).includes(m)));
   assert.ok(Object.keys(second.mods).length >= 4, `the modifiers vary: ${JSON.stringify(second.mods)}`);
 });
@@ -175,8 +175,8 @@ test('splitting: two smaller copies on death', () => {
   }
   assert.equal(rig.view.enemies.length, 2);
   assert.ok(rig.view.enemies.every((v) => v.scale === L.splitScale), 'the view says how small they are');
-  shoot(rig, 2, 300);
-  assert.equal(rig.H.enemies.length, 0, 'half health: one hit each, and they do not split again');
+  shoot(rig, 4, 300);
+  assert.equal(rig.H.enemies.length, 0, 'half health: two hits each, and they do not split again');
 });
 
 test('hasted: half as fast again', () => {

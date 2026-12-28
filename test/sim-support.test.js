@@ -91,7 +91,7 @@ test('support: a champion does not listen, and a hasted elite goes back to its o
   assert.equal(rig.enemy(hasted).haste, TUNING.elite.hasteMult);
 });
 
-test('support: a shove shuts it up, and killing it takes four ordinary hits', () => {
+test('support: a shove shuts it up, and killing it takes six ordinary hits', () => {
   const rig = createRig();
   const id = ready(rig, 50);
   const other = wounded(rig, 160);
@@ -101,7 +101,7 @@ test('support: a shove shuts it up, and killing it takes four ordinary hits', ()
   assert.notEqual(rig.enemy(id).state, 'windup');
   rig.run(def.every - 1);
   assert.equal(rig.enemy(other).hp, 1);
-  assert.equal(def.health, 40);
+  assert.equal(def.health, 60);
 });
 
 test('support: it does nothing for them from off the screen', () => {

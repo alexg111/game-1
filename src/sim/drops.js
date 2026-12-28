@@ -6,7 +6,7 @@ import { rewardScale } from '../shared/scaling.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMIES, SPAWNER } from '../data/enemies.js';
 
-const ELITE_REWARD = 5; // an elite is worth five times the gold and XP
+const ELITE_REWARD = 7; // an elite is worth seven times the gold and XP
 
 /**
  * What one hero gets from one death.

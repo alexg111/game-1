@@ -623,13 +623,13 @@ try {
       assert.equal(await page.evaluate(() => document.activeElement.dataset.tier), '2', 'the keyboard stays where it was');
       assert.equal(await page.locator('[data-action="start-mission"]').getAttribute('data-mission'), 'barrowfields-1', 'and so does the mission');
       assert.equal(await starsOf('barrowfields-2'), '3 of 3 stars', 'the stars are those of the tier');
-      assert.match(await mission.textContent(), /Tier 2 · Level 17.*Tier 2: enemies three levels above whoever is going, who hit 1\.4 times as hard\. Twice as many elites, with two modifiers each/s);
+      assert.match(await mission.textContent(), /Tier 2 · Level 17.*Tier 2: enemies three levels above whoever is going, who hit 1\.7 times as hard\. Twice as many elites, with two modifiers each/s);
       assert.match(await mission.textContent(), /Best score 14,250/);
       await press(page, '[data-action="pick-tier"][data-tier="3"]');
       assert.match(await toastText(page), /Opens once the bell of the Barrowfields is broken at tier 2/);
       assert.equal(await picked(), '2');
       await page.click('[data-class="reaver"]'); // the enemies go by whoever is going
-      assert.match(await mission.textContent(), /Tier 2 · Level 7/);
+      assert.match(await mission.textContent(), /Tier 2 · Level 5.*enemies one level above/s);
       await page.click('[data-action="pick-realm"][data-realm="deepwarren"]');
       assert.equal(await picked(), '2', 'the next realm is looked at the same way');
       await page.click('[data-action="pick-mission"][data-mission="deepwarren-5"]');

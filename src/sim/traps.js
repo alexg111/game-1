@@ -12,7 +12,7 @@ const T = TUNING.traps;
 
 function make(H, kind, state, x, y, owner = null) {
   const def = T[kind];
-  const hp = def.health * H.healthScale;
+  const hp = def.health * H.bigScale;
   return {
     id: H.nextId++, kind, def, x, y, vx: 0, vy: 0, w: def.w, h: def.h, onGround: false, onOneWay: false, hitWall: 0, dropT: 0, hp, maxHp: hp, state, t: 0, by: null, gone: false, owner,
     net: { id: 0, kind, x, y, vx: 0, hp: 1, state },

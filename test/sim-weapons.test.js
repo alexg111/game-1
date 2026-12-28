@@ -13,7 +13,8 @@ const bow = (over = {}) => ({
 });
 const stats = (primary = {}, over = {}) => ({ ...testHeroStats('fletcher'), critChance: 0, critMult: 2, primary: bow(primary), ...over });
 const shots = (rig) => rig.fx(FX.SHOT).filter((e) => e.kind === 'testbow').length;
-const dummy = (rig, type, dx) => rig.spawn(type, rig.h.x + dx, GROUND, { inert: true });
+const HEALTH = { rusher: 10, flyer: 10, shooter: 20 }; // what these tests measure blows with, whatever the real ones have
+const dummy = (rig, type, dx) => rig.spawn(type, rig.h.x + dx, GROUND, { inert: true, hp: HEALTH[type] });
 const degrees = (p) => (Math.atan2(p.vy, p.vx) * 180) / Math.PI;
 
 test('weapon auto: fires every interval while fire is held, and only then', () => {
@@ -26,13 +27,18 @@ test('weapon auto: fires every interval while fire is held, and only then', () =
   assert.equal(shots(rig), 11, 'ready again at once');
 });
 
-test('weapon feel: a common enemy dies to one level-appropriate hit, a brute takes about twenty', () => {
+test('weapon feel: a common enemy takes two level-appropriate hits, a brute about twenty', () => {
   const rig = createRig({ stats: stats() });
-  const rusher = dummy(rig, 'rusher', 300);
-  rig.step(rig.aim({ fire: true }), 1);
-  rig.run(0.5, () => rig.aim());
+  const rusher = rig.spawn('rusher', rig.h.x + 300, GROUND, { inert: true });
+  const shoot = () => {
+    rig.step(rig.aim({ fire: true }), 1);
+    rig.run(0.5, () => rig.aim());
+  };
+  shoot();
+  assert.ok(rig.enemy(rusher), 'one is not enough');
+  shoot();
   assert.equal(rig.enemy(rusher), null, 'the rusher is gone');
-  assert.equal(shots(rig), 1);
+  assert.equal(shots(rig), 2);
   assert.equal(rig.fx(FX.KILL).filter((e) => e.kind === 'rusher').length, 1);
   assert.equal(rig.view.hud.kills, 1);
 
@@ -158,7 +164,7 @@ test('weapon ricochet: bounces off the ground that many times', () => {
 
 test('weapon ricochet: off the ground it makes for the nearest enemy in reach, wherever that is', () => {
   const rig = createRig({ stats: stats({ ricochet: 1 }) });
-  const above = rig.spawn('flyer', rig.h.x + 330, GROUND - 190, { inert: true });
+  const above = rig.spawn('flyer', rig.h.x + 330, GROUND - 190, { inert: true, hp: HEALTH.flyer });
   const further = dummy(rig, 'rusher', 560);
   rig.run(0.1);
   rig.step(makeInput({ fire: true, aimX: rig.h.x + 200, aimY: GROUND }), 1);
@@ -248,7 +254,7 @@ test('weapon: solid platforms stop projectiles, one-way platforms do not', () =>
 
 test('weapon: aiming works in any direction, independent of movement', () => {
   const rig = createRig({ stats: stats() });
-  const above = rig.spawn('flyer', rig.h.x - 200, GROUND - 300, { inert: true });
+  const above = rig.spawn('flyer', rig.h.x - 200, GROUND - 300, { inert: true, hp: HEALTH.flyer });
   rig.run(0.6, () => makeInput({ moveX: 1, fire: true, aimX: rig.enemy(above) ? rig.enemy(above).x : 0, aimY: GROUND - 312 }));
   assert.equal(rig.enemy(above), null, 'shot up and behind while running right');
   assert.equal(rig.view.heroes[0].facing, -1, 'the hero faces the aim');
