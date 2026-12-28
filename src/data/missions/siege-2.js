@@ -1,12 +1,12 @@
 // The Long Siege, mission 2: a March through four encounters, along the line, which is mostly a queue.
-//   1. holdout: 90 seconds on the first hill of it.
-//   2. graves:  four tents, on scaffolding and round a hill.
-//   3. slay:    the Last Charge: the cavalry, on the highest hill there is. There are barrels up there as well.
-//   4. graves:  four more.
-// The shrines are on the high ledge of 1 and the parapet of 3, the chest at the top of 4.
+//   1. holdout: 90 seconds round a roofed trench, with an engine on either lip of it pointing at the other.
+//   2. graves:  four tents, on scaffolding on either side of a rampart. This is where the balloons go up.
+//   3. slay:    the Last Charge: the cavalry, on the highest hill there is, which has steps. There are barrels up there as well.
+//   4. graves:  four more, along three short ramparts and two trenches, under the heaviest bombardment on the line.
+// The shrines are over the trench of 1 and on the first step of 3, the chest at the end of 4.
 
 import { LIGHT } from '../../shared/contracts.js';
-import { GROUND, TIER1, TIER2, TIER3, bank, block, ledge, mound, plank } from './terrain.js';
+import { GROUND, TIER1, TIER2, TIER3, bank, hill, lay, ledge, mound, plank } from './terrain.js';
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
 export default {
@@ -19,85 +19,81 @@ export default {
   level: 24,
   width: 11600,
   groundY: GROUND,
-  platforms: [
+  ...lay(
     // 1: the end of the queue
-    ledge(340, TIER1, 320),
-    ledge(660, TIER2, 300),
-    mound(1280, 360, 130),
-    ledge(1300, GROUND - 260, 320),
-    ledge(1940, TIER1, 340),
+    ...hill(280, 520, 120, 200),
+    ledge(420, TIER2, 260),
+    ledge(1040, TIER1, 520),
+    ledge(1160, TIER2, 280),
+    ...hill(1800, 460, 120, 200),
+    ledge(1900, TIER2, 260),
     // 2: the scaffolding
-    ledge(2760, TIER1, 300),
-    ledge(3100, TIER2, 420),
-    mound(3860, 200, 110),
-    ledge(4180, TIER1, 320),
-    ledge(4620, TIER2, 260),
-    ledge(4940, TIER1, 240),
+    ledge(2760, TIER1, 480),
+    ledge(2840, TIER2, 360), plank(3200, 200, 240, 120),
+    ledge(2900, TIER3, 240),
+    ledge(3360, TIER1, 220),
+    ...hill(3920, 340, 120, 200),
+    ledge(4580, TIER1, 480),
+    ledge(4640, TIER2, 320),
     // 3: the cavalry's hill
-    ledge(5480, TIER1, 300),
-    block(5860, 160, 90),
-    mound(6420, 320, 180),
-    ledge(6440, GROUND - 300, 280),
-    ledge(7120, TIER1, 280),
-    ledge(7420, TIER2, 320),
-    ledge(7820, TIER1, 240),
+    bank(5440, 220, 0, 130), mound(5660, 240, 130), bank(5900, 190, 130, 240), mound(6090, 440, 240), bank(6530, 190, 240, 130), mound(6720, 240, 130), bank(6960, 220, 130, 0),
+    ledge(7340, TIER1, 300), plank(7480, 200, 120, 240),
+    ledge(7680, TIER2, 300),
     // 4: the front of it
-    ledge(8360, TIER1, 300),
-    ledge(8700, TIER2, 300),
-    ledge(8760, TIER3, 200),
-    mound(9300, 300, 140),
-    ledge(9320, GROUND - 270, 260),
-    ledge(9900, TIER1, 340),
-    ledge(10300, TIER2, 260),
-    ledge(10620, TIER1, 260),
-  ],
-  ramps: [
-    plank(460, 200, 120, 240), bank(1040, 240, 0, 130), bank(1640, 240, 130, 0),
-    plank(2900, 200, 120, 240), bank(3640, 220, 0, 110), bank(4060, 220, 110, 0), plank(4420, 200, 120, 240),
-    bank(6100, 320, 0, 180), bank(6740, 320, 180, 0), plank(7220, 200, 120, 240),
-    plank(8500, 200, 120, 240), bank(9060, 240, 0, 140), bank(9600, 240, 140, 0), plank(10110, 200, 120, 240),
-  ],
-  barrels: [{ x: 1340, y: GROUND - 130 }, { x: 3960, y: GROUND - 110 }, { x: 4240, y: TIER1 }, { x: 5070, y: GROUND }, { x: 6480, y: GROUND - 180 }, { x: 6680, y: GROUND - 180 }, { x: 8620, y: GROUND }, { x: 9540, y: GROUND - 140 }, { x: 9950, y: TIER1 }],
-  loads: [{ x: 2400, y: GROUND - 250 }, { x: 3580, y: GROUND - 250 }, { x: 11010, y: GROUND - 250 }],
-  beds: [{ x: 984, y: GROUND }],
+    ...hill(8460, 260, 120, 200),
+    ledge(8480, TIER2, 220),
+    ledge(8860, TIER1, 240),
+    ...hill(9240, 260, 120, 200),
+    ledge(9260, TIER2, 220),
+    ledge(9640, TIER1, 240),
+    ...hill(10020, 260, 120, 200),
+    ledge(10040, TIER2, 220),
+    ledge(10600, TIER1, 260),
+    ledge(10860, TIER2, 260),
+  ),
+  slings: [{ x: 740, y: GROUND - 120, dir: 1 }, { x: 1860, y: GROUND - 120, dir: -1 }, { x: 4210, y: GROUND - 120, dir: -1 }, { x: 6440, y: GROUND - 240, dir: 1 }, { x: 8660, y: GROUND - 120, dir: 1 }],
+  barrels: [{ x: 330, y: GROUND - 120 }, { x: 2200, y: GROUND - 120 }, { x: 2980, y: GROUND }, { x: 3960, y: GROUND - 120 }, { x: 4700, y: GROUND }, { x: 6130, y: GROUND - 240 }, { x: 6200, y: GROUND - 240 }, { x: 8500, y: GROUND - 120 }, { x: 9460, y: GROUND - 120 }, { x: 10060, y: GROUND - 120 }],
+  loads: [{ x: 3650, y: GROUND - 250 }],
   zones: [
     {
       x0: 0,
       x1: 2600,
       lock: { type: 'holdout', seconds: 90 },
-      spawners: [{ x: 480, y: GROUND }, { x: 1460, y: GROUND - 130 }, { x: 2110, y: TIER1 }],
-      mix: { rusher: 65, shooter: 13, flyer: 10, burster: 7, brute: 3, thief: 2 },
+      barrage: { every: 9, count: 4, first: 10 },
+      spawners: [{ x: 1300, y: GROUND }, { x: 550, y: GROUND - 120 }, { x: 2050, y: GROUND - 120 }],
+      mix: { rusher: 62, balloon: 4, ballista: 5, shooter: 16, flyer: 4, burster: 4, brute: 3, thief: 2 },
       tollSize: 13,
     },
     {
       x0: 2600,
       x1: 5300,
       lock: { type: 'graves' },
-      spawners: [{ x: 3080, y: GROUND }, { x: 3400, y: TIER2 }, { x: 4340, y: TIER1 }, { x: 4970, y: GROUND }],
-      mix: { rusher: 61, shooter: 13, flyer: 10, burster: 8, brute: 4, support: 2, thief: 2 },
+      spawners: [{ x: 3130, y: TIER1 }, { x: 3020, y: TIER3 }, { x: 4090, y: GROUND - 120 }, { x: 4800, y: TIER2 }],
+      mix: { rusher: 60, balloon: 10, ballista: 2, shooter: 12, flyer: 4, burster: 4, brute: 4, support: 2, thief: 2 },
       tollSize: 13,
     },
     {
       x0: 5300,
       x1: 8200,
       lock: { type: 'slay', enemy: 'brute', elite: 'hasted', healthMult: 8, name: 'the Last Charge' },
-      spawners: [{ x: 5640, y: GROUND }, { x: 7580, y: TIER2 }],
-      mix: { rusher: 62, shooter: 13, flyer: 10, burster: 8, brute: 2, support: 3, thief: 2 },
+      spawners: [{ x: 6310, y: GROUND - 240 }, { x: 7830, y: TIER2 }],
+      mix: { rusher: 62, balloon: 5, ballista: 4, shooter: 14, flyer: 3, burster: 5, brute: 2, support: 3, thief: 2 },
       tollSize: 13,
     },
     {
       x0: 8200,
       x1: 11200,
       lock: { type: 'graves' },
-      spawners: [{ x: 8700, y: GROUND }, { x: 8860, y: TIER2 }, { x: 10060, y: TIER1 }, { x: 10480, y: GROUND }],
-      mix: { rusher: 59, shooter: 14, flyer: 10, burster: 8, brute: 5, support: 2, thief: 2 },
+      barrage: { every: 6, count: 5 },
+      spawners: [{ x: 8980, y: GROUND }, { x: 9370, y: TIER2 }, { x: 10150, y: TIER2 }, { x: 10730, y: GROUND }],
+      mix: { rusher: 58, balloon: 5, ballista: 7, shooter: 14, flyer: 3, burster: 4, brute: 5, support: 2, thief: 2 },
       tollSize: 14,
     },
   ],
-  shrines: [{ x: 820, y: TIER2 }, { x: 5940, y: GROUND - 90 }],
-  chests: [{ x: 8860, y: TIER3 }],
+  shrines: [{ x: 1300, y: TIER2 }, { x: 5780, y: GROUND - 130 }],
+  chests: [{ x: 10990, y: TIER2 }],
   start: { x: 150 },
   end: { x: 11400 },
-  stars: [5000, 10000, 15000],
+  stars: [5500, 11000, 16600], // of 16,600 (median)
   decor: { theme: 'siege', seed: 147, light: LIGHT.NOON },
 };

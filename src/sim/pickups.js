@@ -114,7 +114,7 @@ export function stepPickups(ctx) {
       p.vy = 0;
     } else {
       p.pulled = false;
-      if (!p.onGround || p.vx !== 0) {
+      if (!p.onGround || p.vx !== 0 || ctx.level.belts.length > 0) {
         p.vy = Math.min(p.vy + T.gravity * dt, T.hero.maxFall);
         moveBody(ctx.level, p, dt);
         if (p.onGround) p.vx = 0;

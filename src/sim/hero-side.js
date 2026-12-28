@@ -6,7 +6,7 @@ import { ELEMENT, ENEMY, FX, MISSION_STATE, PICKUP } from '../shared/contracts.j
 import { createRng, hash32 } from '../shared/rng.js';
 import { enemyDamageScale, enemyHealthScale } from '../shared/scaling.js';
 import { TUNING } from '../data/tuning.js';
-import { ENEMIES, SPAWNER } from '../data/enemies.js';
+import { ENEMIES, SPAWNER, kindsOf } from '../data/enemies.js';
 import { tierOf } from '../data/tiers.js';
 import { roofOver } from '../shared/view.js';
 import { createLevel } from './level.js';
@@ -23,6 +23,7 @@ import { stepPools } from './pools.js';
 import { addShot, onExplosion, stepHazards, stepMarked, stepShots, stepSwings } from './hostiles.js';
 import { litterOf, payBack, rollDrops, spawnPickup, stepPickups, stepThieves } from './pickups.js';
 import { createChests, stepBlessing, stepUse } from './use.js';
+import { stepMachines } from './machines.js';
 import { blendSeen, createSeen, receiveHeroes, receiveHorde } from './seen.js';
 import { blastAt, blowOf, dealDamage, isLow } from './hero-damage.js';
 import { buildView, ownAreas } from './hero-view.js';
@@ -65,6 +66,7 @@ const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 
  * @property {number} maxHp
  * @property {number} hpMost     as far as healing goes
  * @property {boolean} down
+ * @property {number} held       0..1 how far the ground has got hold of the hero (MissionDef.plots)
  * @property {boolean} out       down with no second winds left
  * @property {boolean} invuln
  * @property {boolean} firing
@@ -134,6 +136,9 @@ function onDeath(ctx, death, was) {
   if (pyre) blastAt(ctx, death.x, death.y, pyre.radius, blowOf(stats) * pyre.mult, { element: ELEMENT.FIRE, power: 1, knockback: 0, kind: 'pyre' });
   if (stats.perks.airKillJump && !h.onGround) h.airJumpsLeft = Math.min(h.airJumpsLeft + 1, Math.max(1, stats.airJumps));
   diveAgain(ctx, death);
+  const felled = ctx.felled.get(death.enemyId);
+  ctx.felled.delete(death.enemyId);
+  if (felled && ctx.t < felled.till && death.cause === 'hit') felled.then(death);
   if (stats.perks.passesOn) passOn(ctx, death, was && was.enemies.find((e) => e.id === death.enemyId));
   // a radiant kill can leave a small healing mote; the roll is seeded per death and hero
   if (death.element === ELEMENT.RADIANT && death.power > 0) {
@@ -212,6 +217,7 @@ function publish(ctx) {
   pub.maxHp = h.maxHp;
   pub.hpMost = mostHealth(ctx.stats);
   pub.down = h.down;
+  pub.held = h.gripT / T.grip.after;
   pub.out = h.out || ctx.left; // a hero who has left counts as out of the fight
   pub.invuln = h.invulnT > 0;
   pub.firing = ctx.weapon.firing;
@@ -283,13 +289,14 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     ownStats: stats, // and ctx.stats, the same under whatever blessing there is
     stats,
     t: 0,
+    clock: 0, // the horde's, as far as this side can tell
     dt: 0,
     hero: createHero(stats, mission, level),
     prevInput: { ...IDLE }, // a copy of last tick's input: press edges are found against it
     aimX: 0,
     aimY: 0,
     walls: wallsOf(mission, mission.zones.map((z, i) => i)),
-    seen: createSeen(),
+    seen: createSeen(kindsOf(mission.faction)),
     readers: createReaders(),
     readersOf: new Map(), // which horde side (HordeState.by) -> its readers
     reports: createRollingList(T.link.rollWindow),
@@ -324,6 +331,8 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     cardAt: 0, // and when there may be another
     diveTill: 0, // the diveAgain power: until when a kill is the last dive's
     drunkTill: 0, // and until when what was drunk has the hero hurrying
+    felled: new Map(), // enemy id -> what becomes of it if the last blow of the primary's kills, and until when that may be heard of (powers drawnAgain, callsMore, fallsOn)
+    darts: new Map(), // enemy id -> how many are in it, and until when (the dartBurst power)
     stood: false, // the lastStand power has been used
     gifts: createRollingList(T.link.rollWindow), // food shared with the other heroes (sharedFood)
     giftReaders: new Map(), // hero id -> reader of what that hero shares
@@ -390,6 +399,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     stepSwings(ctx);
     stepHazards(ctx);
     stepMarked(ctx);
+    stepMachines(ctx);
     stepPickups(ctx);
     stepThieves(ctx);
     if (!ctx.over) stepFervor(ctx);

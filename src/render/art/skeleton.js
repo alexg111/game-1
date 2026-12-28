@@ -31,7 +31,7 @@ function frame(ctx, p, a, fn) {
 // ---- the parts -------------------------------------------------------------------------------------------------
 
 /** A long bone lying along +y from its joint at (0, 0): a shaft, waisted, with a knuckle at each end. */
-function longBone(ctx, K, len, o = {}) {
+export function longBone(ctx, K, len, o = {}) {
   const C = K.pal;
   const w = o.w || 2.2; // shaft
   const a = o.a || w * 0.86; // half width of the near end

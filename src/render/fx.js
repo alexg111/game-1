@@ -88,7 +88,13 @@ export function createFx() {
       shake(0.6);
       return;
     }
+    if (kind === ENEMY.COAT) { // the coat goes one way, and everybody who was in it (the simulation has them) another
+      spray('dust', x, y - 44, some(4), 120, 0.5, 1.6, PUFF);
+      pieces([['bowler', 96, 1], ['button', 70, 1], ['button', 54, 1], ['button', 38, 1], ['scrap', 60, 1], ['scrap', 40, 1], ['stick', 40, 1]], x, y);
+      return;
+    }
     if (busy()) return;
+    if (kind === ENEMY.MOLE) { spray('clod', x, y - 6, some(5), 220, 0.7, 1, DEBRIS, 900, 0.9); pieces([['potlid', 54, 1], ['spoon', 34, 1], ['oddsock', 14, 1]], x, y); return; }
     if (kind === ENEMY.BURSTER) {
       spray('steam', x, y - 34, some(6), 180, 0.7, 1.4, PUFF, -60);
       pieces([['potlid', 60, 1], ['pan', 34, 1], ['knob', 26, 0.6], ['oddsock', 12, 1]], x, y);
@@ -111,6 +117,19 @@ export function createFx() {
       emit('cover', x - 40, y - 96, -140 + jitter() * 80, -440, 1.5, 1.9, DEBRIS, 900, 7);
       pieces([['coil', 90, 1], ['coil', 70, 1], ['teacup', 80, 1], ['teacup', 70, 1], ['spoon', 66, 1], ['glove', 80, 1], ['key', 84, 1], ['boot', 12, 1]], x, y, 1.15);
       shake(0.4);
+      return;
+    }
+    if (kind === ENEMY.TROLLEY) { // and there goes pudding
+      spray('dust', x, y - 40, some(4), 150, 0.6, 1.8, PUFF);
+      spray('nut', x, y - 40, some(4), 320, 0.9, 1.2, DEBRIS, 900, 0.8, 14);
+      pieces([['cover', 60, 1], ['teacup', 62, 1], ['teacup', 56, 1], ['teacup', 50, 0.6], ['spoon', 60, 1], ['spoon', 54, 1], ['crust', 58, 1], ['crust', 64, 1], ['cog', 16, 1], ['cog', 14, 1], ['key', 40, 1]], x, y, 1.1);
+      shake(0.2);
+      return;
+    }
+    if (kind === ENEMY.MUSICBOX) { // everything it had left to play
+      for (let i = 0; i < 5; i++) emit('note', x + jitter() * 40, y - 40 - rng.next() * 20, jitter() * 150, -120 - rng.next() * 110, 1.3, 0.8, DEBRIS, 90, 1.5);
+      spray('slat', x, y - 30, some(4), 260, 0.9, 0.9, DEBRIS, 900, 0.8, 12);
+      pieces([['coil', 40, 1], ['cog', 34, 1], ['nut', 30, 1], ['key', 34, 1]], x, y);
       return;
     }
     if (kind === ENEMY.ESCAPEMENT) { // it was only ever a clock
@@ -136,6 +155,21 @@ export function createFx() {
    * which is not his, comes down where he was.
    */
   function dismissed(kind, x, y) {
+    if (kind === ENEMY.BALLOON) { // it goes down; what hung from it goes down faster (traps.js)
+      ring(x, y - 110, 14, 86, 0.26, '#fdf2d4', 9);
+      for (let i = 0; i < some(9); i++) emit('canvas', x + jitter() * 80, y - 110 + jitter() * 60, jitter() * 300, -60 - rng.next() * 120, 1.3, 1.6, DEBRIS, 320, 6);
+      spray('steam', x, y - 104, some(5), 170, 0.5, 1.6, PUFF);
+      shake(0.1);
+      return;
+    }
+    if (kind === ENEMY.BALLISTA) { // two gone home, and one engine
+      spray('dust', x, y - 30, some(5), 160, 0.6, 1.8, PUFF);
+      spray('slat', x, y - 40, some(7), 330, 1, 1.2, DEBRIS, 900, 0.8, 12);
+      for (const d of [-1, 1]) emit('wheel', x + d * 20, y - 18, d * (120 + rng.next() * 90), -200 - rng.next() * 100, 1.3, 1.4, DEBRIS, 900, 9 * d);
+      pieces([['kettle', 60, 1], ['kettle', 56, 1], ['tabard', 40, 1], ['pikehead', 44, 1], ['boot', 10, 1], ['boot', 10, 1]], x, y);
+      shake(0.2);
+      return;
+    }
     const flying = kind === ENEMY.FLYER;
     if (flying) { spray('feather', x, y - 10, some(6), 170, 1.1, 1, DEBRIS, 240, 0.4, 8); emit('paperCream', x, y - 6, jitter() * 60, -120, 1.3, 1.9, DEBRIS, 200, 4); return; }
     spray('dust', x, y - 24, some(3), 90, 0.5, 1.2, PUFF);
@@ -168,7 +202,15 @@ export function createFx() {
     if (kind !== 'spawner' && faction === 'army') { dismissed(kind, x, y); return; }
     if (kind !== 'spawner' && faction === 'warren') { bolted(kind, x, y); return; }
     if (kind !== 'spawner' && faction === 'clockwork') { undone(kind, x, y); return; }
-    if (kind === ENEMY.FLYER) {
+    if (kind === ENEMY.GHOST) { // she has said all she is going to say
+      ring(x, y - 36, 10, 74, 0.44, '#d6e8ff', 7);
+      for (let i = 0; i < some(5); i++) emit('steam', x + jitter() * 34, y - 14 - rng.next() * 50, jitter() * 40, -60 - rng.next() * 60, 0.9, 1.2, PUFF, -40);
+      for (let i = 0; i < 6; i++) emit('twinkle', x + jitter() * 50, y - 10 - rng.next() * 60, 0, -60, 0.6, 0.9, POP);
+    } else if (kind === ENEMY.HOUND) { // it is all still his, and he knows where he will be putting it
+      spray('dust', x, y - 18, some(2), 70, 0.42, 1, PUFF);
+      spray('bone', x, y - 20, some(5), 260, 0.8, 0.95, DEBRIS, 900, 0.75, 14);
+      pieces([['ribs', 26, 1], ['collar', 34, 1]], x, y);
+    } else if (kind === ENEMY.FLYER) {
       spray('feather', x, y - 10, some(6), 170, 1.1, 1, DEBRIS, 240, 0.4, 8);
       spray('dust', x, y - 10, 2, 60, 0.35, 0.8, PUFF);
     } else if (kind === ENEMY.BURSTER) {
@@ -227,6 +269,37 @@ export function createFx() {
       shake(0.06);
       return;
     }
+    if (ev.kind === 'boulder') { // returned to sender, whoever that is
+      ring(x, y + 6, r * 0.2, r * 1.1, 0.3, '#ecd9ae', 9);
+      spray('chip', x, y, some(9), r * 5, 0.9, 1.5, DEBRIS, 900, 0.9, 12);
+      spray('clod', x, y + 4, some(7), r * 4.4, 0.8, 1.2, DEBRIS, 900, 0.9, 12);
+      spray('earth', x, y + 6, some(6), r * 2.6, 0.7, 2, PUFF);
+      shake(0.3);
+      return;
+    }
+    if (ev.kind === ENEMY.MOLE) { // up through the floor, pick first
+      ring(x, y, r * 0.2, r, 0.28, '#d9b98a', 7);
+      for (let i = 0; i < some(12); i++) emit('clod', x + jitter() * r * 0.8, y - 4, jitter() * r * 4, -240 - rng.next() * 260, 0.8, 1.2, DEBRIS, 900, 12);
+      spray('earth', x, y - 8, some(6), r * 2.4, 0.6, 1.8, PUFF);
+      shake(0.18);
+      return;
+    }
+    if (ev.kind === 'sandbag') {
+      spray('dust', x, y, some(5), r * 2.4, 0.5, 1.5, PUFF);
+      emit('canvas', x, y, jitter() * 160, -200, 0.7, 0.8, DEBRIS, 900, 8);
+      ring(x, y + 4, r * 0.2, r, 0.24, '#ecd9ae', 5);
+      shake(0.06);
+      return;
+    }
+    if (ev.kind === 'basket') { // and its lunch
+      ring(x, y + 10, r * 0.2, r, 0.3, '#ecd9ae', 8);
+      spray('slat', x, y, some(5), r * 4, 0.9, 0.9, DEBRIS, 900, 0.9, 12);
+      spray('sliver', x, y, some(8), r * 4, 0.7, 1.4, DEBRIS, 700, 0.8, 14);
+      spray('dust', x, y + 10, some(5), r * 2, 0.6, 1.7, PUFF);
+      pieces([['crust', 20, 1], ['teacup', 16, 1]], x, y);
+      shake(0.2);
+      return;
+    }
     if (ev.kind === 'muster') { // that is enough of that
       ring(x, y - 10, 10, r, 0.4, '#ffe2a0', 8);
       spray('spark', x, y - 10, some(8), r * 4, 0.4, 1.2, DEBRIS, 400, 0.4);
@@ -261,7 +334,7 @@ export function createFx() {
       shake(0.05);
       return;
     }
-    if (family === 'hammer' || family === 'peal' || ev.kind === 'dive') { // something heavy, arriving
+    if (family === 'hammer' || family === 'peal' || ev.kind === 'dive' || ev.kind === 'wheelbarrow') { // something heavy, arriving
       if (ev.element) fx.blast(x, y, r * 0.7, el);
       ring(x, y, r * 0.25, r, 0.26, ev.element ? elementColor(el)[1] : '#ecd9ae', 5 + r / 20);
       emit('hit', x, y, 0, 0, 0.16, 0.8 + r / 90, POP);
@@ -633,6 +706,11 @@ export function createFx() {
           ring(x, y - 6, 12, 110, 0.36, '#f4ecd8', 9);
           for (let i = 0; i < 6; i++) fx.line(x + jitter() * 46, y - 10 - rng.next() * 30, 0, -(46 + rng.next() * 50), 0.24 + rng.next() * 0.1);
           for (const d of [-1, 1]) for (let i = 0; i < 3; i++) emit('dust', x + d * 10, y - 4, d * (120 + rng.next() * 160), 30 + rng.next() * 40, 0.45, 0.8 + 0.2 * i, PUFF);
+        } else if (ev.kind === 'sling') { // over
+          ring(x, y - 10, 12, 80, 0.3, '#f4ecd8', 7);
+          for (let i = 0; i < 6; i++) fx.line(x + jitter() * 40, y - 14 - rng.next() * 30, 0, -(50 + rng.next() * 50), 0.26 + rng.next() * 0.1);
+          spray('dust', x, y - 6, some(3), 140, 0.45, 1.1, PUFF);
+          shake(mine ? 0.12 : 0.04);
         } else if (ev.kind === 'bed') { // feathers
           ring(x, y - 26, 14, 74, 0.3, '#f4ecd8', 7);
           for (let i = 0; i < 8; i++) emit('feather', x + jitter() * 60, y - 34, jitter() * 160, -60 - rng.next() * 150, 1.1, 0.8, DEBRIS, 160, 6);
@@ -644,6 +722,13 @@ export function createFx() {
           for (const d of [-1, 1]) emit('dust', x, y, d * 150, 20, 0.3, 0.7, PUFF);
           shake(0.08);
         } else emit('earth', x, y - 3, 0, 10, 0.3, 0.65, PUFF);
+        break;
+      case FX.MACHINE:
+        if (ev.kind === 'press') {
+          for (const d of [-1, 1]) for (let i = 0; i < 4; i++) emit('steam', x + d * 58, y - 5, d * (90 + rng.next() * 170), -10 - rng.next() * 24, 0.5, 1 + 0.2 * i, PUFF);
+          spray('spark', x, y - 6, some(6), 380, 0.3, 1.1, DEBRIS, 400, 0.4);
+          shake(0.16);
+        } else for (let i = 0; i < 5; i++) emit('earth', x + jitter() * 40, y - 6, jitter() * 160, -20 - rng.next() * 30, 0.6, 1.3, PUFF); // out of the tunnel
         break;
       case FX.TOLL: { // the event is at the hero; the waves start from the bell
         const bell = hooks && hooks.bell ? hooks.bell : { x, y };

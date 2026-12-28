@@ -34,6 +34,8 @@ export function createHero(stats, mission, level) {
     dodgeCd: 0, airDashUsed: false, slamming: false, gliding: false,
     sprintT: 0, digT: 0, hoverT: 0, updraftAt: 0, fromY: 0, stomps: 0, stillT: 0, runT: 0, runDir: 0,
     debts: [], // the owes power: what is left of each blow, and how fast it is paid
+    gripT: 0, // for how long the ground has had time to get hold of them
+    flung: false, // out of a sling, and not down yet
     invulnT: 0, down: false, downT: 0, raiseT: 0, out: false, secondWinds: T.secondWind.count,
     anim: 'idle', animT: 0,
   };
@@ -123,7 +125,7 @@ function startDodge(ctx, input) {
   emit(ctx, FX.DODGE, from, h.y, { kind, hero: ctx.heroId });
 }
 
-/** @param {string} [kind] for the event: 'updraft', 'bed', or nothing for an ordinary jump */
+/** @param {string} [kind] for the event: 'updraft', 'bed', 'sling', or nothing for an ordinary jump */
 function jump(ctx, speed, kind) {
   const h = ctx.hero;
   h.vy = -speed;
@@ -239,6 +241,9 @@ export function stepBody(ctx, input) {
     emit(ctx, FX.DODGE, h.x, h.y, { kind: 'slam', hero: ctx.heroId });
   }
 
+  const onPlot = h.onGround && (ctx.mission.plots || []).some((p) => h.x >= p.x && h.x <= p.x + p.w && Math.abs(p.y - h.y) < 3);
+  h.gripT = onPlot ? Math.min(T.grip.after, h.gripT + dt) : 0;
+
   // horizontal speed
   if (h.move) {
     const m = h.move;
@@ -255,8 +260,8 @@ export function stepBody(ctx, input) {
   } else if (h.digT > 0) {
     h.vx = 0;
   } else {
-    const want = clamp(input.moveX, -1, 1) * stats.moveSpeed * (h.sprintT > 0 ? T.sprint.speed : 1) * (ctx.bracing ? T.brace.pace : 1) * pace(ctx);
-    h.vx = approach(h.vx, want, (h.onGround ? T.hero.accelGround : T.hero.accelAir) * dt);
+    const want = clamp(input.moveX, -1, 1) * stats.moveSpeed * (h.sprintT > 0 ? T.sprint.speed : 1) * (ctx.bracing ? T.brace.pace : 1) * (h.gripT >= T.grip.after ? T.grip.pace : 1) * pace(ctx);
+    h.vx = approach(h.vx, want, (h.onGround ? T.hero.accelGround : T.hero.accelAir * (h.flung ? T.sling.steer : 1)) * dt);
   }
 
   // jumping: a buffered press is spent on dropping through, a ground jump, or an air jump
@@ -269,8 +274,13 @@ export function stepBody(ctx, input) {
     } else if (h.coyoteT > 0) {
       h.coyoteT = 0;
       const bed = (ctx.mission.beds || []).some((b) => Math.abs(b.x - h.x) <= T.bed.half && Math.abs(b.y - h.y) < 3);
-      jump(ctx, stats.jumpSpeed * (bed ? T.bed.speedMult : 1), bed ? 'bed' : undefined);
-      if (bed) h.cutOk = false; // a tap goes all the way up
+      const sling = (ctx.mission.slings || []).find((s) => Math.abs(s.x - h.x) <= T.sling.half && Math.abs(s.y - h.y) < 3);
+      jump(ctx, stats.jumpSpeed * (bed ? T.bed.speedMult : sling ? T.sling.speedMult : 1), bed ? 'bed' : sling ? 'sling' : undefined);
+      if (bed || sling) h.cutOk = false; // a tap goes all the way up
+      if (sling) {
+        h.vx = sling.dir * T.sling.throw;
+        h.flung = true;
+      }
     } else if (h.airJumpsLeft > 0 && !h.onGround) {
       h.airJumpsLeft -= 1;
       jump(ctx, stats.jumpSpeed * T.hero.airJumpMult);
@@ -309,6 +319,7 @@ export function stepBody(ctx, input) {
   const wasSlamming = h.slamming;
   h.fromY = h.y; // for the stomp: which heads it has come down past
   moveBody(ctx.level, h, dt, ctx.walls);
+  if (h.onGround || h.hitWall !== 0 || h.move) h.flung = false;
   if (h.onGround) {
     if (!wasOnGround && h.airT > 0.05) {
       ctx.landed = true;
@@ -372,7 +383,7 @@ function stands(ctx) {
   if (!lastStand || ctx.stood) return false;
   const h = ctx.hero;
   ctx.stood = true;
-  h.hp = h.maxHp * lastStand.healPct;
+  h.hp = Math.min(h.maxHp * lastStand.healPct, mostHealth(ctx.stats));
   h.invulnT = T.secondWind.immune;
   ctx.ability.points = ctx.stats.ability.chargeNeeded;
   emit(ctx, FX.REVIVE, h.x, h.y, { hero: ctx.heroId, value: h.hp });

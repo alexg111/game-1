@@ -9,7 +9,6 @@
 
 import { ENEMY } from '../shared/contracts.js';
 import { roofOver } from '../shared/view.js';
-import { ENEMIES } from '../data/enemies.js';
 import { onScreen, setState, walk } from './enemy-ai.js';
 import { crowdCap } from './director.js';
 
@@ -25,7 +24,7 @@ function sendCart(H, e) {
 
 /** The next shift: as many of them as there is room for, along the roof, round about whoever he is after. */
 function callShift(H, e, target) {
-  const y = roofOver(H.mission, e.y) + ENEMIES[ENEMY.RUSHER].h;
+  const y = roofOver(H.mission, e.y) + H.kinds[ENEMY.RUSHER].h;
   const room = crowdCap(H) - H.enemies.length;
   for (let i = 0; i < Math.min(e.def.whistled, room); i++) {
     const side = i % 2 ? -1 : 1;

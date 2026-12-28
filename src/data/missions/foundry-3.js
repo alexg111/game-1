@@ -1,14 +1,14 @@
 // The Foundry, mission 3: a March through five encounters, through the kitchens and out by the cloakroom.
 //   1. slay:    the Half Hour, a whirligig nearly twice the size, which comes apart into two quarters.
-//   2. graves:  three forges.
-//   3. holdout: 95 seconds at the pass, which is where the food goes out.
+//   2. graves:  three forges, down a row of ranges with a press between each and the next.
+//   3. holdout: 95 seconds at the pass, which is where the food goes out, on the lower deck, and the plates come back, on the upper.
 //   4. graves:  four more.
-//   5. slay:    the Flambé, a dumb waiter who has been set light to on purpose, for the look of it.
-// The shrines are on the second gantry of 3 and the block of 5, the chest by the block of 4. Nobody mends them in the last
+//   5. slay:    the Flambé, a dumb waiter who has been set light to on purpose, for the look of it. Two belts bring everybody to him.
+// The shrines are at the start of the lower deck of 3 and on the block of 5, the chest by the sinks of 4. Nobody mends them in the last
 // encounter, as in the other realms (docs/DECISIONS.md, 100).
 
 import { LIGHT } from '../../shared/contracts.js';
-import { GROUND, TIER1, TIER2, TIER3, bank, block, ledge, mound, plank } from './terrain.js';
+import { GROUND, TIER1, TIER2, TIER3, block, lay, ledge, plank } from './terrain.js';
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
 export default {
@@ -21,100 +21,97 @@ export default {
   level: 20,
   width: 13000,
   groundY: GROUND,
-  platforms: [
+  ...lay(
     // 1: the yard door
-    ledge(480, TIER1, 280),
-    ledge(820, TIER2, 320),
-    block(1220, 180, 90),
-    ledge(1480, TIER1, 300),
-    ledge(1860, TIER2, 260),
+    ledge(420, TIER1, 620), plank(480, 200, 120, 240),
+    ledge(680, TIER2, 300),
+    ledge(1320, TIER1, 700), plank(2020, 200, 120, 0),
+    ledge(1560, TIER2, 320),
     // 2: the ranges
-    mound(2600, 480, 60),
-    ledge(3160, TIER1, 300),
-    ledge(3520, TIER2, 420),
-    ledge(3620, TIER3, 220),
-    ledge(4020, TIER1, 300),
-    block(4420, 200, 110),
+    plank(2440, 120, 0, 60), block(2560, 320, 60),
+    block(3140, 320, 90),
+    ledge(3180, GROUND - 230, 240),
+    block(3720, 320, 60),
+    ledge(4300, TIER1, 460),
+    ledge(4420, TIER2, 260),
     // 3: the pass
-    ledge(5120, TIER1, 300),
-    ledge(5480, TIER2, 300),
-    mound(5860, 420, 70),
-    ledge(5960, TIER2, 260),
-    ledge(6360, TIER1, 300),
-    ledge(6740, TIER2, 260),
-    ledge(7080, TIER1, 240),
+    ledge(5040, TIER1, 2080), plank(5100, 200, 120, 240),
+    ledge(5300, TIER2, 1560),
+    ledge(5680, TIER3, 240),
+    block(7200, 140, 100),
     // 4: the scullery
-    ledge(7620, TIER1, 560),
-    ledge(7720, TIER2, 320),
-    mound(8300, 200, 100),
-    ledge(8580, TIER1, 300),
-    ledge(8940, TIER2, 360),
-    ledge(9360, TIER1, 300),
+    ledge(7520, TIER1, 560),
+    ledge(7640, TIER2, 320),
+    block(8240, 440, 110),
+    ledge(8960, TIER1, 680),
+    ledge(9120, TIER2, 320), plank(9440, 200, 240, 120),
     // 5: the cloakroom
-    ledge(10120, TIER1, 280),
-    ledge(10460, TIER2, 300),
-    mound(10860, 200, 110),
-    ledge(11140, TIER1, 300),
-    ledge(11500, TIER2, 280),
-    ledge(11860, TIER1, 260),
-    block(12220, 200, 90),
+    ledge(10020, TIER1, 820),
+    ledge(10220, TIER2, 320), plank(10540, 200, 240, 120),
+    block(11120, 220, 110),
+    ledge(11620, TIER1, 820),
+    ledge(11860, TIER2, 320),
+  ),
+  belts: [
+    { x: 1340, w: 660, y: TIER1, v: -100 }, { x: 4320, w: 420, y: TIER1, v: -90 },
+    { x: 5500, w: 1560, y: TIER1, v: 130 }, { x: 5560, w: 1120, y: TIER2, v: -130 },
+    { x: 7540, w: 520, y: TIER1, v: -100 }, { x: 9000, w: 600, y: TIER1, v: 110 },
+    { x: 10060, w: 740, y: TIER1, v: 110 }, { x: 11660, w: 740, y: TIER1, v: -110 },
   ],
-  ramps: [
-    plank(620, 200, 120, 240), plank(1660, 200, 120, 240),
-    bank(2480, 120, 0, 60), bank(3080, 120, 60, 0), plank(3320, 200, 120, 240), plank(3930, 200, 240, 120),
-    plank(5280, 200, 120, 240), bank(5720, 140, 0, 70), bank(6280, 140, 70, 0), plank(6540, 200, 120, 240), plank(6940, 200, 240, 120),
-    plank(7440, 240, 0, 120), bank(8100, 200, 0, 100), bank(8500, 200, 100, 0), plank(8800, 200, 120, 240), plank(9240, 200, 240, 120),
-    plank(10280, 200, 120, 240), bank(10640, 220, 0, 110), bank(11060, 220, 110, 0), plank(11320, 200, 120, 240), plank(11720, 200, 240, 120),
+  presses: [
+    { x: 1180, y: GROUND, every: 4, at: 2 },
+    { x: 3010, y: GROUND, every: 4.2, at: 2 }, { x: 3590, y: GROUND, every: 4.2, at: 3.4 }, { x: 4170, y: GROUND, every: 4.2, at: 4.8 },
+    { x: 6080, y: TIER2, every: 4, at: 2 },
+    { x: 8560, y: GROUND - 110, every: 4, at: 2 }, { x: 8830, y: GROUND, every: 4, at: 4 },
+    { x: 10980, y: GROUND, every: 4, at: 2 }, { x: 11480, y: GROUND, every: 4, at: 4 },
   ],
-  barrels: [{ x: 530, y: GROUND }, { x: 1310, y: GROUND - 90 }, { x: 2940, y: GROUND - 60 }, { x: 4070, y: GROUND }, { x: 6180, y: GROUND - 70 }, { x: 8000, y: TIER1 }, { x: 8400, y: GROUND - 100 }, { x: 9410, y: GROUND }, { x: 10160, y: GROUND }, { x: 11890, y: GROUND }],
-  loads: [{ x: 4760, y: GROUND - 250 }, { x: 5030, y: GROUND - 250 }, { x: 9780, y: GROUND - 250 }, { x: 12500, y: GROUND - 250 }],
-  beds: [{ x: 2220, y: GROUND }, { x: 11440, y: GROUND }],
+  barrels: [{ x: 760, y: GROUND }, { x: 1700, y: GROUND }, { x: 3180, y: GROUND - 90 }, { x: 3990, y: GROUND - 60 }, { x: 5760, y: GROUND }, { x: 6500, y: GROUND }, { x: 8160, y: GROUND }, { x: 9080, y: GROUND }, { x: 10500, y: GROUND }, { x: 11800, y: GROUND }],
   zones: [
     {
       x0: 0,
       x1: 2400,
       lock: { type: 'slay', enemy: 'flyer', elite: 'splitting', healthMult: 41, scale: 1.9, name: 'the Half Hour' },
-      spawners: [{ x: 620, y: GROUND }, { x: 1990, y: TIER2 }],
-      mix: { rusher: 64, shooter: 13, flyer: 9, burster: 8, brute: 3, thief: 3 },
+      spawners: [{ x: 620, y: GROUND }, { x: 1740, y: TIER2 }],
+      mix: { rusher: 64, trolley: 6, musicbox: 3, shooter: 8, flyer: 8, burster: 4, brute: 5, thief: 2 },
       tollSize: 13,
     },
     {
       x0: 2400,
       x1: 4900,
       lock: { type: 'graves' },
-      spawners: [{ x: 2840, y: GROUND - 60 }, { x: 3880, y: TIER2 }, { x: 4160, y: GROUND }],
-      mix: { rusher: 59, shooter: 14, flyer: 10, burster: 8, brute: 4, support: 2, thief: 3 },
+      spawners: [{ x: 2720, y: GROUND - 60 }, { x: 3300, y: GROUND - 230 }, { x: 4520, y: GROUND }],
+      mix: { rusher: 58, trolley: 7, musicbox: 7, shooter: 7, flyer: 6, burster: 5, brute: 7, support: 2, thief: 1 },
       tollSize: 13,
     },
     {
       x0: 4900,
       x1: 7400,
       lock: { type: 'holdout', seconds: 95 },
-      spawners: [{ x: 5260, y: GROUND }, { x: 6080, y: GROUND - 70 }, { x: 6870, y: TIER2 }],
-      mix: { rusher: 57, shooter: 14, flyer: 10, burster: 8, brute: 5, support: 3, thief: 3 },
+      spawners: [{ x: 5460, y: TIER2 }, { x: 6000, y: GROUND }, { x: 6780, y: TIER2 }],
+      mix: { rusher: 56, trolley: 9, musicbox: 7, shooter: 7, flyer: 6, burster: 4, brute: 7, support: 3, thief: 1 },
       tollSize: 14,
     },
     {
       x0: 7400,
       x1: 9900,
       lock: { type: 'graves' },
-      spawners: [{ x: 7880, y: TIER2 }, { x: 8100, y: TIER1 }, { x: 9120, y: TIER2 }, { x: 9500, y: GROUND }],
-      mix: { rusher: 57, shooter: 14, flyer: 10, burster: 8, brute: 5, support: 3, thief: 3 },
+      spawners: [{ x: 7800, y: TIER2 }, { x: 8460, y: GROUND - 110 }, { x: 9260, y: TIER2 }, { x: 9740, y: GROUND }],
+      mix: { rusher: 57, trolley: 4, musicbox: 10, shooter: 7, flyer: 6, burster: 4, brute: 8, support: 3, thief: 1 },
       tollSize: 14,
     },
     {
       x0: 9900,
       x1: 12600,
       lock: { type: 'slay', enemy: 'brute', elite: 'molten', healthMult: 9, name: 'the Flambé' },
-      spawners: [{ x: 10260, y: GROUND }, { x: 11640, y: TIER2 }, { x: 11990, y: GROUND }],
-      mix: { rusher: 59, shooter: 14, flyer: 10, burster: 9, brute: 5, thief: 3 },
+      spawners: [{ x: 10380, y: TIER2 }, { x: 12020, y: TIER2 }, { x: 12200, y: GROUND }],
+      mix: { rusher: 58, trolley: 8, musicbox: 7, shooter: 7, flyer: 6, burster: 5, brute: 8, thief: 1 },
       tollSize: 15,
     },
   ],
-  shrines: [{ x: 5630, y: TIER2 }, { x: 10960, y: GROUND - 110 }],
-  chests: [{ x: 8730, y: TIER1 }],
+  shrines: [{ x: 5200, y: TIER1 }, { x: 11230, y: GROUND - 110 }],
+  chests: [{ x: 8330, y: GROUND - 110 }],
   start: { x: 150 },
   end: { x: 12800 },
-  stars: [6500, 13000, 19500], // of 20,300 (median)
+  stars: [6800, 13600, 20500], // of 20,600 (median)
   decor: { theme: 'foundry', seed: 118, light: LIGHT.FURNACE },
 };

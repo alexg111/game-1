@@ -7,6 +7,7 @@
 import { VIEW_W } from '../shared/contracts.js';
 import { createRng, hash32 } from '../shared/rng.js';
 import { mix, rgba } from './art/color.js';
+import { hangingRock } from './art/machines.js';
 import { ROOF_TILE, WORKS_BELL, doorLeaf, floorTile, gallows, gateProps, glowcaps, lostThing, luggage, props, roofTile, skylight, sockHeap } from './art/cave.js';
 import { CURIOS, TILE, curio, groundTile, growth } from './art/ground.js';
 import { glow, paint, spline } from './art/paint.js';
@@ -133,9 +134,10 @@ export function drawGround(g, camX, gy, seed, mission) {
 }
 export const warmGround = (g, mission) => Array.from({ length: TILE.kinds }, (_, v) => () => { tileSprite(g, v, placeOf(mission)); });
 const roofSprite = (g, v) => g.sprite(`roof|${v}`, -ROOF_TILE.seam, -ROOF_TILE.up, ROOF_TILE.step, ROOF_TILE.down, (c) => roofTile(c, g.kit.K, v));
+const roofPiece = (i, seed) => (i & 1) * 2 + (hash2(i, seed + 177) & 1);
 /** The rock over the view, its underside at y: laid the way the ground is. */
 export function drawRoof(g, camX, y, seed) {
-  for (let i = Math.floor((camX - 60) / ROOF_TILE.step); i * ROOF_TILE.step - ROOF_TILE.seam < camX + SEEN_W + 40; i++) g.blit(roofSprite(g, (i & 1) * 2 + (hash2(i, seed + 177) & 1)), i * ROOF_TILE.step, y);
+  for (let i = Math.floor((camX - 60) / ROOF_TILE.step); i * ROOF_TILE.step - ROOF_TILE.seam < camX + SEEN_W + 40; i++) g.blit(roofSprite(g, roofPiece(i, seed)), i * ROOF_TILE.step, y);
 }
 export const warmRoof = (g) => Array.from({ length: ROOF_TILE.kinds }, (_, v) => () => { roofSprite(g, v); });
 const curioSprite = (g, i) => g.sprite(`@curio|${i}`, -40, -30, 40, 30, (c) => curio(c, g.kit.K, CURIOS[i]));
@@ -154,6 +156,7 @@ const deckSprite = (g, place, w, v) => g.sprite(`deck|${place.name}|${w}|${v}`, 
 const postSprite = (g, place, h, braces) => g.sprite(`post|${place.name}|${h}|${braces}`, braces.includes(-1) ? -52 : -10, 20 - h, braces.includes(1) ? 52 : 10, 5, (c) => place.post(c, g.kit.KF, h, braces, 1 + braces.length + (braces[0] || 0)));
 /** (its anchor is its left foot, not its top: that is where its shadow starts) */
 const blockSprite = (g, place, w, h) => g.sprite(`@block|${place.name}|${w}|${h}`, -6, -16 - h, w + 6, 27, (c) => place.block(c, g.kit.KF, w, h));
+const rockSprite = (g, w, h) => g.sprite(`hanging|${w}|${h}`, -50, -h - 20, w + 50, 46, (c) => hangingRock(c, g.kit.K, w, h));
 const deckVariant = (p) => hash2(num(p.x), 5) % 2;
 
 const towerSprite = (g) => g.sprite('tower', -92, -506, 72, 6, (c) => { c.rotate(TOWER_TILT); tower(c, g.kit.K); setBack(c, g.kit.K, 0.1); });
@@ -203,7 +206,7 @@ function buildLayout(mission) {
   }
   if (mission.end) avoid.push([num(mission.end.x) - 90, num(mission.end.x) + 80]);
   if (mission.start) avoid.push([num(mission.start.x) - 50, num(mission.start.x) + 50]); // nothing behind the hero at the start
-  const hidden = list(mission.platforms).filter((p) => p && p.oneWay === false).map((p) => [num(p.x) - 36, num(p.x) + num(p.w) + 8]); // behind masonry
+  const hidden = list(mission.platforms).filter((p) => p && p.oneWay === false && !p.hangs).map((p) => [num(p.x) - 36, num(p.x) + num(p.w) + 8]); // behind masonry
   for (const h of hillsOf(mission)) hidden.push([h.x + 30, h.end - 30]);
   const free = (x) => { for (const a of avoid) if (x > a[0] && x < a[1]) return false; return true; };
 
@@ -421,6 +424,15 @@ export function createWorld() {
     drawLedge,
     drawWard,
 
+    /** What gives light here by itself, [x, y, how far], for where it is dark (machines.js): lanterns, whatever glows, and the lamps in the roof. */
+    lamps(mission, left, right) {
+      const lay = layoutFor(mission);
+      const gy = num(mission.groundY, 600);
+      const all = lay.back.flatMap((d) => (d.x < left || d.x > right ? [] : d.kind === 'lantern' ? [[d.x + LAMP[0], gy + LAMP[1], 180]] : d.kind === 'glowcaps' ? [[d.x, gy - 40, 140]] : []));
+      if (mission.roof) for (let i = Math.floor(left / ROOF_TILE.step); i * ROOF_TILE.step < right; i++) if (roofPiece(i, lay.seed) === 1) all.push([i * ROOF_TILE.step + 300, gy - mission.roof + 32, 200]);
+      return all;
+    },
+
     /** Small jobs that bake everything a mission's scenery is made of, for the renderer's prepare(). */
     warm(g, mission) {
       const lay = layoutFor(mission);
@@ -433,6 +445,7 @@ export function createWorld() {
       for (const d of lay.back) { const key = d.words || `${d.kind}${d.v}`; if (!met.has(key)) { met.add(key); jobs.push(() => { const s = scenerySprite(g, d); if (d.kind !== 'tree') shadeOf(g, s, d.what.tall); }); } }
       for (const p of platformsOf(mission)) {
         const w = size(p.w, 4000);
+        if (p.hangs) { jobs.push(() => { rockSprite(g, w, size(num(p.h, 22), 2000)); }); continue; }
         if (p.oneWay === false) { jobs.push(() => shadeOf(g, blockSprite(g, place, w, size(num(p.h, 22), 2000)))); continue; }
         jobs.push(() => deckSprite(g, place, w, deckVariant(p)));
         const h = Math.round(gy - num(p.y));
@@ -512,6 +525,7 @@ export function createWorld() {
         const w = size(p.w, 4000);
         if (p.oneWay !== false) { g.blit(deckSprite(g, place, w, deckVariant(p)), p.x, p.y); continue; }
         const h = size(num(p.h, 22), 2000);
+        if (p.hangs) { g.blit(rockSprite(g, w, h), p.x, p.y + h); continue; }
         const s = blockSprite(g, place, w, h);
         g.blit(s, p.x, p.y + h);
         if (Math.abs(p.y + h - gy) < 3) shades.push([shadeOf(g, s), p.x]);

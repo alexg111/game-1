@@ -30,6 +30,14 @@ export const floorBelow = (mission, y) => (isTower(mission) ? floorUnder(mission
 /** The rock over somebody at height `y`: the y of its underside, or -Infinity where there is only sky. */
 export const roofOver = (mission, y) => (mission.roof ? floorBelow(mission, y) - mission.roof : -Infinity);
 
+const EDGE = 12; // px past the end of a rock at which it is still in the way of somebody
+/** The same at `x`, where rock may hang lower (a platform with `hangs`). */
+export function ceilingOver(mission, x, y) {
+  let at = roofOver(mission, y);
+  for (const p of mission.platforms) if (p.hangs && x > p.x - EDGE && x < p.x + p.w + EDGE) at = Math.max(at, p.y + p.h);
+  return at;
+}
+
 /** World y of the top of the view, once it has settled on a hero whose feet are at `y`. */
 export function viewTop(mission, groundY, y) {
   if (isTower(mission)) return Math.min(floorUnder(mission, y) - GROUND_SCREEN_Y / ZOOM, y - CLIMB_LINE / ZOOM);

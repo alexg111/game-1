@@ -12,13 +12,13 @@ export function dressed(classId, level, { rarity = 2, talents = {} } = {}) {
   return computeHeroStats({ classId, level, xp: 0, talents, equipped: Object.fromEntries(stash.map((i) => [i.uid, i.uid])) }, { stash });
 }
 
-/** In epics, with every talent point spent, one branch after the other: whoever goes to a harder tier late in the game has both. */
-export function finished(classId, level) {
+/** In epics (or the rarity given), with every talent point spent, one branch after the other: whoever goes to a harder tier late in the game has both. */
+export function finished(classId, level, rarity = 3) {
   const talents = {};
   let points = level - 1;
   for (const talent of TALENT_TREES[classId].flatMap((branch) => branch.talents)) {
     talents[talent.id] = Math.min(points, talent.maxRank);
     points -= talents[talent.id];
   }
-  return dressed(classId, level, { rarity: 3, talents });
+  return dressed(classId, level, { rarity, talents });
 }

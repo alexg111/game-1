@@ -4,7 +4,7 @@ Calls made without asking, biggest first. Each says what was chosen and what the
 It was all measured with the stand-ins for a person and has not been played by one. `node tools/measure-weapons.mjs 1 all all strict 3` puts every weapon in a finished hero's hands at the hardest tier;
 `node tools/measure-campaign.mjs` plays the realms in order. "Before" is the game as it was, played by the stand-in as it is now (6).
 Enemies have hit harder since (`DECISIONS.md`, 144): how often anything was finished here, and how often anybody went down, is from before that.
-They also have more health, and there are more of them (`DECISIONS.md`, 168), and most weapons have other numbers for it (170). The bot to measure with is `mild` now, not `strict`.
+They also have more health, and there are more of them (`decisions-difficulty.md`, 1), and most weapons have other numbers for it (3 there). The bot to measure with is `mild` now, not `strict`.
 
 1. **A weapon is a fair choice if a finished hero gets through the hardest tier with it, in about the time the others of its class take.** Finished: level 30, an epic of everything, two whole branches of talents.
    All 44 went through all 20 missions at tier 3, twice, in other gear each time. Every one finished at least 36 of its 40 first attempts, and over graves and champions each took between 0.78 and 1.24 times as long as is usual in its class
@@ -21,7 +21,7 @@ They also have more health, and there are more of them (`DECISIONS.md`, 168), an
 2. **An extra projectile is worth 30% more damage, on every weapon.** It was a whole arrow more, so One for Luck tripled what most of the Fletcher's weapons did and hardly showed on a Pepper Mill, which has seven; a swing got 40%.
    Now a shot shares the 30% out among however many it has, and a swing is that much harder. Of what is planted, one more may stand, as before, and a shrine's two are still whole ones for their 20 seconds. The cards say so.
    Alternative: fewer whole arrows, which leaves the talent worth everything to some weapons and nothing to others.
-3. (The numbers are other ones now, `DECISIONS.md`, 144 and 168, and a harder tier is not made of levels alone: 169.) **A level counts for more, and a harder tier is made of levels alone.** Enemies hit 9% harder with each level, where it was 12% of what they did at level 1. In the first realm that is the same or a little less than before. At level 15 it
+3. (The numbers are other ones now, `DECISIONS.md`, 144, and `decisions-difficulty.md`, 1, and a harder tier is not made of levels alone: 2 there.) **A level counts for more, and a harder tier is made of levels alone.** Enemies hit 9% harder with each level, where it was 12% of what they did at level 1. In the first realm that is the same or a little less than before. At level 15 it
    is a quarter more, at 22 three quarters, at 27 more than twice. The old line fell behind what gear and talents give, so the later realms were safer than the first, and a finished hero was never in danger anywhere. The tiers had a factor
    of their own for that (`decisions-tiers.md`, 2), and it is gone: three and six levels are 1.3 and 1.7 times as hard by themselves. Alternative: more enemies, which the owner has asked not to have, or more health for them, which makes
    long fights and no danger.
@@ -61,7 +61,7 @@ They also have more health, and there are more of them (`DECISIONS.md`, 168), an
    be given a quarter of it. Wider Is Better widens bursts as well, which is most of what the Reaver's hammers do. Alternative: none for the first three.
 6. **The stand-in was unfair to whatever works close up, and that is mended too.** It stood about on a charge for the heavy that it had no room for, and at a closed gate for the gold on the far side, with nobody in reach. One mission took
    two and a half minutes for what is done in half of one. A test holds each. Numbers from before this and after it do not compare. Alternative: none.
-7. **What is as it was, on purpose.** (Not any more, the first two: `DECISIONS.md`, 168.) How many enemies there are, and how much they stand: the first is the owner's, the second only makes fights longer. The Pit Boss's own hands, which land less than once a fight: whoever he has called up
+7. **What is as it was, on purpose.** (Not any more, the first two: `decisions-difficulty.md`, 1.) How many enemies there are, and how much they stand: the first is the owner's, the second only makes fights longer. The Pit Boss's own hands, which land less than once a fight: whoever he has called up
    does the rest, and a person will not read his marks as well as a bot. The Great Escapement, which takes a finished hero anything from twenty seconds to seven minutes, by weapon: nobody ran out of time there. Heroes are a level or two
    ahead of the missions, and whoever is very quick earns fewer stars, since the score is gold: neither has kept anybody from anything. The level cap is the owner's to decide. Alternative: more health for the bosses, or a clock in the
    score.

@@ -1,5 +1,5 @@
 // How dangerous the first mission is, held where the owner wants it. Nobody was watching while it slid from "Difficulty better" to
-// "too easy now, starting from level 1", a little with every batch (docs/DECISIONS.md, 144 and 168).
+// "too easy now, starting from level 1", a little with every batch (docs/DECISIONS.md, 144, and docs/decisions-difficulty.md).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DT } from '../src/shared/contracts.js';

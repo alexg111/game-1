@@ -650,7 +650,7 @@ try {
 
     flow('missions: the card says what each star takes, and what the score is made of', async () => {
       const page = await open('state=rich&screen=camp&tab=missions');
-      for (const [id, goals] of [['barrowfields-1', '500, 1,000 and 1,600'], ['barrowfields-4', '1,400, 2,800 and 4,200']]) {
+      for (const [id, goals] of [['barrowfields-1', '500, 1,000 and 1,600'], ['barrowfields-4', '1,600, 3,300 and 4,900']]) {
         await page.click(`[data-action="pick-mission"][data-mission="${id}"]`);
         const facts = await page.locator('.bb-mission-facts').textContent();
         assert.ok(facts.includes(`Stars at a score of ${goals}.`), `${id}: ${facts}`);

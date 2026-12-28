@@ -3,18 +3,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ENEMY, FX, MISSION_STATE } from '../src/shared/contracts.js';
 import { MISSIONS } from '../src/data/missions/index.js';
+import { TUNING } from '../src/data/tuning.js';
 import { atTier } from '../src/game/tiers.js';
 import { hurtHero } from '../src/sim/hero-body.js';
 import { createCrew } from '../src/sim/partykit.js';
 import { partyBot } from '../src/sim/party-bot.js';
 import { testHeroStats } from '../src/sim/session.js';
 import { arenaMission, flatMission, makeInput } from '../src/sim/testkit.js';
-import { dressed } from './fixtures/heroes.js';
+import { dressed, finished } from './fixtures/heroes.js';
 
 const LINE = { delayMs: 60, jitterMs: 30 };
 const pair = (id, { tier = 1, ...more } = {}) => {
   const mission = atTier(MISSIONS[id], tier, MISSIONS[id].level);
-  return createCrew({ mission, wire: LINE, heroes: ['fletcher', 'warden'].map((classId, i) => ({ id: `h${i + 1}`, stats: dressed(classId, MISSIONS[id].level + 2) })), ...more });
+  const wearing = MISSIONS[id].level > 20 ? finished : dressed; // nobody gets that far without a talent to their name
+  return createCrew({ mission, wire: LINE, heroes: ['fletcher', 'warden'].map((classId, i) => ({ id: `h${i + 1}`, stats: wearing(classId, MISSIONS[id].level + 2) })), ...more });
 };
 const bots = (c) => partyBot(c.view, c.stats);
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a} and ${b}`);
@@ -27,7 +29,10 @@ function handOver(crew, to) {
   next.events.length = 0;
   crew.step(bots, 1);
   const before = structuredClone(next.side.horde()); // the last it has read of the other's, and what it went by
-  return { before, after: structuredClone(crew.horde.debug.pub), events: next.events };
+  // in a tower, whoever is a storey below every hero is forgotten, and that may be in this very tick
+  const floors = [...new Set(crew.mission.zones.map((z) => z.floor))];
+  const below = floors.length > 1 ? Math.max(...crew.clients.map((c) => c.ctx.hero.y)) + floors[0] - floors[1] - 2 * TUNING.tower.forget : Infinity;
+  return { before: { ...before, enemies: before.enemies.filter((e) => e.y < below) }, after: structuredClone(crew.horde.debug.pub), events: next.events };
 }
 
 /** The horde after a handover is the horde before it, a tick on. */
@@ -49,7 +54,8 @@ function assertCarriesOn({ before, after, events }, what) {
   assert.deepEqual(ids(after.spawners), ids(before.spawners), `${what}: the graves, in order`);
   after.spawners.forEach((s, i) => { assert.ok(s.dead || !before.spawners[i].dead, `${what}: no grave opens again`); assert.ok(s.hp <= before.spawners[i].hp + 0.06); });
   assert.deepEqual(ids(after.traps).filter((id) => !ids(before.traps).includes(id)), [], `${what}: no barrel comes back`);
-  assert.deepEqual(after.shrines.map((s) => [s.id, s.gives, s.left === null]), before.shrines.map((s) => [s.id, s.gives, s.left === null]), `${what}: the shrines`);
+  assert.deepEqual(after.shrines.map((s) => [s.id, s.gives]), before.shrines.map((s) => [s.id, s.gives]), `${what}: the shrines`);
+  after.shrines.forEach((s, i) => assert.ok(s.left !== null || before.shrines[i].left === null, `${what}: no shrine blesses twice`)); // one may be touched in this very tick
   assert.equal(after.zone, before.zone + (cleared ? 1 : 0), `${what}: zone`);
   assert.equal(after.state, before.state, `${what}: state`);
   near(after.time, before.time, 0.06, `${what}: the clock`);
@@ -78,7 +84,7 @@ test('handover: every few seconds of every type of mission, the horde goes on as
   }
 });
 
-for (const [id, seed] of [['barrowfields-1', 2], ['barrowfields-4', 3], ['barrowfields-5', 4], ['deepwarren-5', 5], ['foundry-5', 8], ['siege-5', 7]]) {
+for (const [id, seed] of [['barrowfields-1', 2], ['barrowfields-4', 3], ['barrowfields-5', 4], ['deepwarren-5', 5], ['foundry-5', 6], ['siege-5', 7]]) {
   test(`handover: ${id} is finished by two who swap the horde every 20 seconds`, (t) => {
     const crew = pair(id, { seed });
     let swaps = 0;

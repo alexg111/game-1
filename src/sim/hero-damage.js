@@ -10,6 +10,9 @@ import { emit } from './fx.js';
 const CLOSE2 = TUNING.closeRange * TUNING.closeRange;
 const FAR2 = TUNING.farRange * TUNING.farRange;
 const HIGH_FERVOR = TUNING.fervor.highStep;
+/** s: how long the word of a kill may take to come back, for whoever waits for it. */
+export const WORD_BACK = 0.35;
+const FINISH = 10; // times what an enemy has left: past any toughness, resistance or healing
 
 /** HeroStats.blow: what abilities, moves and most perks go by. Older fixtures leave it out: that means the primary's damage. */
 export const blowOf = (stats) => (stats.blow === undefined ? stats.primary.damage : stats.blow);
@@ -86,7 +89,8 @@ export function shieldBlocks(target, fromX, cause) {
  * @param {Object} ctx     hero-side context
  * @param {Object} target  a seen enemy or spawner record
  * @param {number} amount  damage before the hero's conditional multipliers and the horde side's own (toughness, weakness, statuses)
- * @param {Object} o       { element, power, knockX, cause, crit, fromX, stun, pin, chill, barbs (a share of the damage), x, y }
+ * @param {Object} o       { element, power, knockX, cause, crit, fromX, stun, pin, chill, barbs (a share of the damage), x, y,
+ *                          finish (it is the end of them), felled (a function: what becomes of it if this kills, given the DeathInfo) }
  * @returns {number} the damage reported
  */
 export function dealDamage(ctx, target, amount, o) {
@@ -95,7 +99,7 @@ export function dealDamage(ctx, target, amount, o) {
   const fromX = o.fromX === undefined ? ctx.hero.x : o.fromX;
   const behind = fromBehind && target.facing !== undefined && cause !== 'fire' && cause !== 'status' && (fromX - target.x) * target.facing < 0; // its back, that is
   const crit = Boolean(behind) || o.crit === true;
-  const damage = amount * damageMultiplier(ctx, target) * (behind ? fromBehind.mult * (o.crit ? 1 : ctx.stats.critMult) : 1);
+  const damage = o.finish ? target.hp * FINISH : amount * damageMultiplier(ctx, target) * (behind ? fromBehind.mult * (o.crit ? 1 : ctx.stats.critMult) : 1);
   ctx.reports.push({
     enemyId: target.id,
     damage,
@@ -112,6 +116,7 @@ export function dealDamage(ctx, target, amount, o) {
     barbs: damage * (o.barbs || 0),
     mud: 0,
   }, ctx.t);
+  if (o.felled) ctx.felled.set(target.id, { till: ctx.t + WORD_BACK, then: o.felled });
   const x = o.x === undefined ? target.x : o.x;
   const y = o.y === undefined ? target.y - target.h / 2 : o.y;
   if (shieldBlocks(target, fromX, cause)) {
@@ -119,7 +124,7 @@ export function dealDamage(ctx, target, amount, o) {
     return damage;
   }
   target.hurtAt = ctx.t;
-  emit(ctx, crit ? FX.CRIT : FX.HIT, x, y, { value: damage, kind: target.type, element: o.element || null, hero: ctx.heroId });
+  emit(ctx, crit ? FX.CRIT : FX.HIT, x, y, { value: o.finish ? target.hp : damage, kind: target.type, element: o.element || null, hero: ctx.heroId });
   return damage;
 }
 

@@ -351,17 +351,17 @@ test('items: every modifier in the data tables can be put into plain words', () 
 
 // -------------------------------------------------------------------------------------------- legendaries
 
-test('legendaries: thirty-two of them, four of every kind, two primaries a class, each with a power and a name of its own', () => {
-  assert.equal(LEGENDARIES.length, 32);
+test('legendaries: forty of them, four of every kind and four primaries a class, each with a power and a name of its own', () => {
+  assert.equal(LEGENDARIES.length, 40);
   const count = (list, key) => list.reduce((n, x) => ({ ...n, [key(x)]: (n[key(x)] || 0) + 1 }), {});
   const bases = LEGENDARIES.map((l) => BASE_BY_ID[l.base]);
   assert.ok(bases.every(Boolean));
-  assert.deepEqual(count(bases, (b) => b.slot), { primary: 8, heavy: 4, helm: 4, armor: 4, boots: 4, cloak: 4, trinket: 4 });
-  assert.deepEqual(count(bases.filter((b) => b.classId), (b) => b.classId), { fletcher: 2, reaver: 2, hexer: 2, warden: 2 });
-  assert.equal(new Set(bases).size, 32, 'no base has two');
+  assert.deepEqual(count(bases, (b) => b.slot), { primary: 16, heavy: 4, helm: 4, armor: 4, boots: 4, cloak: 4, trinket: 4 });
+  assert.deepEqual(count(bases.filter((b) => b.classId), (b) => b.classId), { fletcher: 4, reaver: 4, hexer: 4, warden: 4 });
+  assert.equal(new Set(bases).size, 40, 'no base has two');
   const powers = LEGENDARIES.map((l) => describeMod(l.mods[0]));
-  assert.equal(new Set(powers).size, 32, 'no two do the same');
-  assert.equal(new Set([...LEGENDARIES, ...BASES].map((x) => x.name)).size, 32 + BASES.length);
+  assert.equal(new Set(powers).size, 40, 'no two do the same');
+  assert.equal(new Set([...LEGENDARIES, ...BASES].map((x) => x.name)).size, 40 + BASES.length);
   for (const [i, l] of LEGENDARIES.entries()) {
     assert.equal(LEGENDARY_BY_ID[l.id], l);
     assert.ok(/^[a-z]+$/.test(l.id) && !BASE_BY_ID[l.id], `${l.id}: a plain word, and not a base's`);
@@ -370,14 +370,14 @@ test('legendaries: thirty-two of them, four of every kind, two primaries a class
   }
   // the plan's five
   for (const [id, base] of [['stormcallersstring', 'shortbow'], ['cindercloak', 'grasshoppercape'], ['quarrymansboots', 'millstoneboots']]) assert.equal(LEGENDARY_BY_ID[id].base, base);
-  assert.equal(LEGENDARY_BY_ID.stormcallersstring.mods[0].value.n, 5, 'every fifth arrow');
+  assert.equal(LEGENDARY_BY_ID.stormcallersstring.mods[0].value.n, 3, 'every third arrow');
   assert.ok(LEGENDARY_BY_ID.lastloaf && LEGENDARY_BY_ID.misersknuckle);
 });
 
 test('legendaries: every one turns up, three in four primaries for the class being played', () => {
   const rng = createRng(404);
   const items = Array.from({ length: 6000 }, () => generateItem({ ilvl: 6, classId: 'hexer', rng, rarity: 4 }));
-  assert.equal(new Set(items.map((i) => i.legendary)).size, 32);
+  assert.equal(new Set(items.map((i) => i.legendary)).size, 40);
   const primaries = items.filter((i) => i.slot === 'primary');
   assert.ok(Math.abs(share(primaries, (i) => i.classId === 'hexer') - 0.75) < 0.04);
   for (const item of items) {

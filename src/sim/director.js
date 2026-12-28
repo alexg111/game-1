@@ -6,11 +6,14 @@
 import { BEAT, ENEMY, PICKUP, VIEW_W } from '../shared/contracts.js';
 import { clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
-import { ENEMIES, SPAWNER } from '../data/enemies.js';
-import { roofOver } from '../shared/view.js';
+import { SPAWNER } from '../data/enemies.js';
+import { ceilingOver } from '../shared/view.js';
 import { standY } from './level.js';
 
 const D = TUNING.director;
+const PACK_GAP = 46; // px from one of a pack to the next
+const PLOT_EDGE = 18; // and from the edge of a plot to whoever climbs out of it
+const RANK_GAP = 30; // and from one place in a rank to the next
 
 /** Length of the Build beat on a zone's nth cycle (0-based): 15% shorter each time, down to a floor. */
 export function buildLength(cycle) {
@@ -91,12 +94,27 @@ function holdoutPace(H) {
   return z && z.lock.type === 'holdout' && z.started && !z.met ? TUNING.holdout : null;
 }
 
+/** Some fresh earth of this encounter's, near enough to a hero, or null. */
+function plotNear(H, zone, near) {
+  const plots = (H.mission.plots || []).filter((p) => (zone.floor === undefined ? p.x >= zone.x0 && p.x + p.w <= zone.x1 : p.y <= zone.floor && p.y > zone.floor - H.storey)
+    && H.living.some((s) => Math.abs(s.x - p.x - p.w / 2) <= near));
+  return plots.length > 0 ? plots[Math.floor(H.rng.next() * plots.length)] : null;
+}
+
+/** The rest of a pack, at the heels of the first of them. */
+function bringPack(H, first, side, state, from) {
+  for (let i = 1; i < (first.def.pack || 1) && H.enemies.length < crowdCap(H); i++) {
+    H.spawn(first.type, clamp(first.x + side * i * PACK_GAP, 20, H.level.width - 20), first.y, { state, from, zone: H.director.zone });
+  }
+}
+
 /**
  * Bring one enemy from the zone's mix in from just outside the heroes' view, on the given side (-1 left, 1 right),
  * clamped to the zone. If that lands on screen it climbs out of the ground instead of running in. Of a faction that
- * climbs, some of the rushers come in along the roof.
+ * climbs, some of the rushers come in along the roof; of the Risen, some of a Toll come up out of fresh earth nearby. A pack comes together.
+ * `rank`: { type, back }, for one who keeps a place in a rank: what stands there, and how many px behind the first
  */
-function spawnArrival(H, zone, side, from) {
+function spawnArrival(H, zone, side, from, rank = null) {
   const living = H.living;
   if (living.length === 0) return null;
   let lo = Infinity;
@@ -106,21 +124,31 @@ function spawnArrival(H, zone, side, from) {
     if (s.x > hi) hi = s.x;
   }
   const edge = VIEW_W / 2 + D.viewMargin;
-  const spread = H.rng.range(0, from === 'toll' ? 100 : 40);
+  const toll = from === 'toll' ? H.faction.toll || {} : {};
+  const spread = rank ? rank.back : toll.way === 'column' ? 0 : H.rng.range(0, from === 'toll' ? 100 : 40);
   let x = side < 0 ? lo - edge - spread : hi + edge + spread;
   const min = zone.x0 + 20;
   const max = zone.x1 - 20;
   if (x < min || x > max) x = clamp(clamp(x, min, max) + H.rng.range(-30, 30), min, max);
   let onScreen = false;
   for (const s of living) if (Math.abs(s.x - x) < VIEW_W / 2 + 10) onScreen = true;
-  const type = H.rng.weighted(zone.mix);
+  const type = (rank && rank.type) || H.rng.weighted(zone.mix);
+  const plot = toll.way === 'plots' && !H.kinds[type].flies ? plotNear(H, zone, toll.near) : null;
+  if (plot && H.rng.next() < toll.share) {
+    const up = H.spawn(type, H.rng.range(plot.x + PLOT_EDGE, plot.x + plot.w - PLOT_EDGE), plot.y, { state: 'spawn', from, zone: H.director.zone });
+    bringPack(H, up, 1, 'spawn', from);
+    return up;
+  }
   const ground = arrivalY(H, zone, x);
   const { climbs } = H.faction;
-  if (climbs && H.mission.roof && type === ENEMY.RUSHER && !onScreen && H.rng.next() < climbs.overhead) {
-    return H.spawn(type, x, roofOver(H.mission, ground) + ENEMIES[type].h, { state: 'cling', from, zone: H.director.zone });
+  if (climbs && H.mission.roof && type === ENEMY.RUSHER && !onScreen && H.rng.next() < (toll.way === 'roof' ? toll.share : climbs.overhead)) {
+    return H.spawn(type, x, ceilingOver(H.mission, x, ground) + H.kinds[type].h, { state: 'cling', from, zone: H.director.zone });
   }
-  const flying = ENEMIES[type].flies && !onScreen;
-  return H.spawn(type, x, flying ? ground - H.rng.range(180, 260) : ground, { state: onScreen ? 'spawn' : 'move', from, zone: H.director.zone });
+  const flying = H.kinds[type].flies && !onScreen;
+  const state = onScreen ? 'spawn' : 'move';
+  const e = H.spawn(type, x, flying ? ground - H.rng.range(180, 260) : ground, { state, from, zone: H.director.zone });
+  bringPack(H, e, side, state, from);
+  return e;
 }
 
 function stepSpawners(H, zone, cap) {
@@ -134,7 +162,7 @@ function stepSpawners(H, zone, cap) {
       const gx = clamp(s.x + H.rng.range(-SPAWNER.garrisonSpread, SPAWNER.garrisonSpread), zone.x0 + 20, zone.x1 - 20);
       const kind = H.rng.weighted(zone.mix);
       const ground = arrivalY(H, zone, gx);
-      const guard = H.spawn(kind, gx, ENEMIES[kind].flies ? ground - ENEMIES[kind].hoverMin : ground, { state: 'spawn', from: 'garrison', spawnerId: s.id, zone: s.zone });
+      const guard = H.spawn(kind, gx, H.kinds[kind].flies ? ground - H.kinds[kind].hoverMin : ground, { state: 'spawn', from: 'garrison', spawnerId: s.id, zone: s.zone });
       guard.guard = s; // it stands by its grave until woken (see enemy-ai.js)
       s.alive += 1;
     }
@@ -152,7 +180,35 @@ function stepSpawners(H, zone, cap) {
   }
 }
 
-/** Ring the bell: a wave arrives from both sides over the next few seconds. */
+/**
+ * One more of the wave turns up, in the way its faction has of doing it (FACTIONS.toll), and the clock is set for the next. Most come from
+ * both sides by turns; a procession from one; an army in ranks, each from the other side than the last, with the doors in front.
+ */
+function nextOfWave(H, zone) {
+  const d = H.director;
+  const { way, every, ranks, pause, doors } = H.faction.toll || {};
+  if (way === 'column') {
+    d.waveT += every;
+    return spawnArrival(H, zone, d.side, 'toll');
+  }
+  if (way !== 'ranks') {
+    d.waveT += d.waveEvery;
+    d.side = -d.side;
+    return spawnArrival(H, zone, d.side, 'toll');
+  }
+  const size = Math.ceil(d.waveSize / ranks);
+  const place = (d.waveSize - d.waveLeft) % size;
+  const front = place < size * doors;
+  const e = spawnArrival(H, zone, d.side, 'toll', { type: front ? ENEMY.RUSHER : null, back: place * RANK_GAP });
+  if (e && front && !e.elite) e.shield = true;
+  if (place === size - 1) {
+    d.waveT += pause;
+    d.side = -d.side;
+  }
+  return e;
+}
+
+/** Ring the bell: a wave arrives over the next few seconds. */
 export function startToll(H) {
   const d = H.director;
   const zone = zoneNow(H);
@@ -165,6 +221,7 @@ export function startToll(H) {
   d.waveEvery = D.tollSpawnTime / Math.max(1, d.waveSize);
   d.waveT = 0;
   d.waveAlive = 0;
+  d.side = (H.faction.toll || {}).way === 'column' ? (d.cycle % 2 ? -1 : 1) : -d.side; // one procession from here, the next from there, whoever else has come since
   for (const e of H.enemies) e.wave = false;
 }
 
@@ -217,9 +274,7 @@ export function stepDirector(H) {
     stepSpawners(H, zone, cap);
     d.waveT -= dt;
     while (d.waveLeft > 0 && d.waveT <= 0 && H.enemies.length < cap) {
-      d.waveT += d.waveEvery;
-      d.side = -d.side;
-      const e = spawnArrival(H, zone, d.side, 'toll');
+      const e = nextOfWave(H, zone);
       if (!e) break;
       e.wave = true;
       d.waveAlive += 1;

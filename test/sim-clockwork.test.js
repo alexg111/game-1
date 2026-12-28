@@ -30,7 +30,7 @@ test('clockwork: weak to storm and frost, resists fire, and has a name for every
   for (const [element, mult] of [[ELEMENT.STORM, weak], [ELEMENT.FROST, weak], [ELEMENT.FIRE, resist], [ELEMENT.BLIGHT, 1], [ELEMENT.RADIANT, 1]]) assert.equal(factionMultiplier('clockwork', element, TUNING.elements), mult, element);
   const { risen, warren, clockwork } = FACTIONS;
   for (const type of Object.keys(warren.skins)) {
-    if (type === ENEMY.PITBOSS) continue;
+    if ([ENEMY.PITBOSS, ENEMY.MOLE, ENEMY.COAT].includes(type)) continue;
     assert.ok(clockwork.skins[type].length > 3 && ![risen.skins[type], warren.skins[type]].includes(clockwork.skins[type]), type);
   }
   assert.equal(new Set([risen, warren, clockwork].map((f) => f.spawners)).size, 3);

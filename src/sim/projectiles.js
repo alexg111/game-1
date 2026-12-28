@@ -44,6 +44,7 @@ export function addProjectile(ctx, p) {
     // legendary powers (HeroPerks), each null when there is none
     calls: null, critBlast: null, // on its first hit or landing
     skips: null, hearsay: null, // after a burst
+    darts: null, felled: null, called: false, // when it hits, when it kills, and one that came by itself
     lingers: null, hangT: 0, tickT: 0, // at the end of its flight (tickT: and the rest a trap takes before it snaps again)
     orbit: null, // the angle of something going round the hero
     // what sets one weapon's apart from another's (WeaponSpec)
@@ -124,7 +125,7 @@ function seekFrom(ctx, p) {
   }
 }
 
-/** Powers callDown and critBlast: what a projectile's first hit, or its landing, sets off besides. */
+/** Powers callDown, critBlast and dartBurst: what a projectile's first hit, or its landing, sets off besides. */
 export function setOff(ctx, p, x, y, target) {
   const { calls, critBlast } = p;
   if (calls) {
@@ -135,6 +136,16 @@ export function setOff(ctx, p, x, y, target) {
     p.critBlast = null;
     blastAt(ctx, x, y, critBlast.radius, p.damage * critBlast.mult, { element: p.element, power: p.power, knockback: p.knockback, kind: 'remark' });
   }
+  if (p.darts && target) dartIn(ctx, p, x, y, target);
+}
+
+/** Power dartBurst: one more is in that one, and the nth goes off. */
+function dartIn(ctx, p, x, y, target) {
+  const { n, radius, mult } = p.darts;
+  const had = ctx.darts.get(target.id);
+  const now = had && ctx.t < had.till ? had.n + 1 : 1;
+  ctx.darts.set(target.id, { n: now % n, till: ctx.t + T.barbs.time });
+  if (now === n) blastAt(ctx, x, y, radius, blowOf(ctx.stats) * mult, { element: p.element, power: p.power, knockback: p.knockback, kind: 'remark' });
 }
 
 /** Another of the same after a burst, worth `mult` of it. */
@@ -450,7 +461,7 @@ function stepOne(ctx, p) {
     const blocked = shieldBlocks(target, x0, p.cause);
     dealDamage(ctx, target, p.damage, {
       element: p.element, power: p.power, stun: p.stun, pin: p.pin, chill: p.chill, barbs: p.barbs, crit: p.crit, cause: p.cause,
-      knockX: pushOf(ctx, p, target), fromX: x0, x: hx, y: hy,
+      knockX: pushOf(ctx, p, target), fromX: x0, x: hx, y: hy, felled: p.felled,
     });
     if (p.hits === null) p.hits = [];
     p.hits.push(target.id);

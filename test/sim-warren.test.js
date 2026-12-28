@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ELEMENT, ENEMY } from '../src/shared/contracts.js';
-import { ENEMIES, FACTIONS, factionMultiplier } from '../src/data/enemies.js';
+import { ENEMIES, FACTIONS, factionMultiplier, kindsOf } from '../src/data/enemies.js';
 import { TUNING } from '../src/data/tuning.js';
 import { roofOver } from '../src/shared/view.js';
 import { arenaMission, createRig, flatMission } from '../src/sim/testkit.js';
@@ -10,7 +10,7 @@ import { testHeroStats } from '../src/sim/session.js';
 
 const GROUND = 600;
 const ROOF = 470;
-const def = ENEMIES[ENEMY.RUSHER];
+const def = kindsOf('warren')[ENEMY.RUSHER];
 const tank = (over) => ({ ...testHeroStats('fletcher'), maxHealth: 1e9, ...over });
 const wall = (x, h, w = 120) => ({ x, y: GROUND - h, w, h, oneWay: false });
 const warren = (over) => flatMission({ faction: 'warren', roof: ROOF, ...over });
@@ -20,7 +20,7 @@ test('warren: weak to frost and blight, resists radiant, and has a name for ever
   for (const [element, mult] of [[ELEMENT.FROST, weak], [ELEMENT.BLIGHT, weak], [ELEMENT.RADIANT, resist], [ELEMENT.FIRE, 1], [ELEMENT.STORM, 1]]) assert.equal(factionMultiplier('warren', element, TUNING.elements), mult, element);
   const { risen, warren: folk } = FACTIONS;
   for (const type of Object.keys(risen.skins)) {
-    if (type === ENEMY.PILE || type === ENEMY.SEXTON) continue;
+    if ([ENEMY.PILE, ENEMY.SEXTON, ENEMY.HOUND, ENEMY.GHOST].includes(type)) continue;
     assert.ok(folk.skins[type].length > 3 && folk.skins[type] !== risen.skins[type], type);
   }
   assert.notEqual(folk.spawners, risen.spawners);

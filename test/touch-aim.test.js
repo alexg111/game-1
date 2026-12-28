@@ -40,6 +40,14 @@ test('it ignores bone piles, enemies out of range and enemies behind solid stone
   assert.equal(createThumbAim()(v, BOW, null, 0).aimX, 1300); // straight ahead
 });
 
+test('it leaves alone who cannot be hit, for as long as they cannot', () => {
+  const aim = createThumbAim();
+  const near = (state) => view([enemy(1, 900, { type: 'ghost', state }), enemy(2, 1400, { state: 'move' })]);
+  assert.equal(aim(near('fade'), BOW, null, 0).aimX, 1400);
+  assert.equal(aim(near('windup'), BOW, null, 0).aimX, 900, 'and then no longer');
+  assert.equal(aim(view([enemy(1, 900, { type: 'mole', state: 'under' })]), BOW, null, 0).aimX, 1300, 'straight ahead');
+});
+
 test('it shoots graves when there is nobody else', () => {
   const out = createThumbAim()(view([], { spawners: [{ id: 9, x: 1300, y: 600, dead: false }] }), BOW, null, 0);
   assert.equal(out.aimX, 1300);

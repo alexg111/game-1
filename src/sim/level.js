@@ -10,7 +10,8 @@ const NO_WALLS = Object.freeze([]);
 /**
  * @typedef {{x0:number, x1:number, y0:number, y1:number}} Rect
  * @typedef {{x:number, w:number, y0:number, y1:number, oneWay:boolean}} Ramp  as in MissionDef.ramps
- * @typedef {{groundY:number, width:number, solids:Rect[], oneWays:Rect[], ramps:Ramp[], ground:Rect}} Level
+ * @typedef {{x:number, w:number, y:number, v:number}} Belt  as in MissionDef.belts
+ * @typedef {{groundY:number, width:number, solids:Rect[], oneWays:Rect[], ramps:Ramp[], belts:Belt[], ground:Rect}} Level
  * @typedef {Object} Body
  * @property {number} x  centre of the feet
  * @property {number} y
@@ -42,6 +43,7 @@ export function createLevel(mission) {
     solids,
     oneWays,
     ramps: mission.ramps || [],
+    belts: mission.belts || [],
     ground: { x0: -Infinity, x1: Infinity, y0: mission.groundY, y1: Infinity },
   };
 }
@@ -50,6 +52,13 @@ export function createLevel(mission) {
 export const heightOn = (r, x) => r.y0 + (r.y1 - r.y0) * Math.min(1, Math.max(0, (x - r.x) / r.w));
 const steepness = (r) => Math.abs(r.y1 - r.y0) / r.w;
 const steepest = (ramps) => ramps.reduce((s, r) => Math.max(s, steepness(r)), 0);
+
+/** How fast whatever a body stands on is taking it along, px/s. */
+function carriedAt(level, body) {
+  if (!body.onGround) return 0;
+  for (const b of level.belts) if (body.x >= b.x && body.x <= b.x + b.w && Math.abs(body.y - b.y) < 1) return b.v;
+  return 0;
+}
 
 /** The ramp a body moving to (x, y) comes to stand on, or null: the highest there. `follow`: it is walking, and goes down with a slope. */
 function rampUnder(level, body, x, y, follow) {
@@ -94,7 +103,7 @@ export function moveBody(level, body, dt, walls = NO_WALLS) {
   const half = body.w / 2;
   body.hitWall = 0;
 
-  let x = body.x + body.vx * dt;
+  let x = body.x + (body.vx + (level.belts.length > 0 ? carriedAt(level, body) : 0)) * dt;
   if (x < half) {
     x = half;
     if (body.vx < 0) { body.vx = 0; body.hitWall = -1; }

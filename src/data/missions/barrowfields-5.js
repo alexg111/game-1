@@ -1,8 +1,8 @@
 // Barrowfields, mission 5: the Belfry. Five floors, one above the other, each shut off from the next by a hatch.
-//   1. graves:  five, at the foot of the tower.
+//   1. graves:  five, at the foot of the tower, in what is left of the churchyard.
 //   2. holdout: 110 seconds in the ringing chamber.
 //   3. slay:    the Verger, a barrow knight who carries the candles and does not mind where he puts them.
-//   4. graves:  six more. The parish ran out of ground before it ran out of parish.
+//   4. graves:  six more. The parish ran out of ground before it ran out of parish, and has carried some up.
 //   5. slay:    the Sexton, under his bell. He opens two graves at two thirds of his health and two more at one third.
 //   6. bell:    the bell itself.
 // Breaking it ends the mission where the hero stands. On the first ledge of the second floor and of the last there is a shrine,
@@ -44,6 +44,7 @@ export default {
     lean(3, 1100, 200, 120, 240),
   ],
   barrels: [{ x: 640, y: FLOOR[0] }, { x: 1235, y: FLOOR[0] }, { x: 640, y: FLOOR[1] }, { x: 960, y: FLOOR[1] }, { x: 800, y: FLOOR[2] - 240 }, { x: 560, y: FLOOR[2] }, { x: 800, y: FLOOR[3] }, { x: 900, y: FLOOR[3] - 240 }],
+  plots: [{ x: 300, w: 220, y: FLOOR[0] }, { x: 860, w: 180, y: FLOOR[0] }, { x: 700, w: 200, y: FLOOR[1] }, { x: 570, w: 180, y: FLOOR[3] }, { x: 850, w: 180, y: FLOOR[3] }], // they brought it up in buckets
   beds: [{ x: 800, y: FLOOR[2] }],
   zones: [
     {
@@ -53,7 +54,7 @@ export default {
       hatch: FLOOR[1],
       lock: { type: 'graves' },
       spawners: [{ x: 760, y: FLOOR[0] }, { x: 1310, y: FLOOR[0] - 240 }, { x: 1120, y: FLOOR[0] }, { x: 940, y: FLOOR[0] - 360 }, { x: 610, y: FLOOR[0] - 480 }],
-      mix: { rusher: 60, shooter: 14, flyer: 10, burster: 9, brute: 5, thief: 2 },
+      mix: { rusher: 58, hound: 10, shooter: 10, flyer: 9, burster: 7, brute: 5, thief: 1 },
       tollSize: 13,
     },
     {
@@ -63,7 +64,7 @@ export default {
       hatch: FLOOR[2],
       lock: { type: 'holdout', seconds: 110 },
       spawners: [{ x: 300, y: FLOOR[1] }, { x: 1320, y: FLOOR[1] }],
-      mix: { rusher: 55, shooter: 13, flyer: 14, burster: 8, brute: 5, support: 3, thief: 2 },
+      mix: { rusher: 56, ghost: 8, shooter: 9, flyer: 14, burster: 6, brute: 4, support: 3 },
       tollSize: 14,
     },
     {
@@ -73,7 +74,7 @@ export default {
       hatch: FLOOR[3],
       lock: { type: 'slay', enemy: 'brute', elite: 'molten', healthMult: 15, name: 'the Verger' },
       spawners: [{ x: 340, y: FLOOR[2] }, { x: 1080, y: FLOOR[2] - 360 }],
-      mix: { rusher: 59, shooter: 13, flyer: 11, burster: 9, brute: 3, support: 3, thief: 2 },
+      mix: { rusher: 59, hound: 5, ghost: 6, shooter: 9, flyer: 10, burster: 6, brute: 3, support: 2 },
       tollSize: 14,
     },
     {
@@ -83,7 +84,7 @@ export default {
       hatch: FLOOR[4],
       lock: { type: 'graves' },
       spawners: [{ x: 480, y: FLOOR[3] }, { x: 1120, y: FLOOR[3] }, { x: 190, y: FLOOR[3] - 240 }, { x: 1410, y: FLOOR[3] - 240 }, { x: 720, y: FLOOR[3] - 240 }, { x: 800, y: FLOOR[3] - 480 }],
-      mix: { rusher: 54, shooter: 14, flyer: 10, burster: 10, brute: 7, support: 3, thief: 2 },
+      mix: { rusher: 55, hound: 8, ghost: 6, shooter: 9, flyer: 9, burster: 6, brute: 5, support: 2 },
       tollSize: 14,
     },
     {
@@ -95,7 +96,7 @@ export default {
         { x: 240, y: FLOOR[4], phase: 1 }, { x: 1380, y: FLOOR[4], phase: 1 },
         { x: 570, y: FLOOR[4] - 120, phase: 2 }, { x: 1030, y: FLOOR[4] - 120, phase: 2 },
       ],
-      mix: { rusher: 74, shooter: 8, flyer: 10, burster: 8 },
+      mix: { rusher: 74, hound: 8, shooter: 8, flyer: 10 },
       tollSize: 8,
       phases: [{ below: 2 / 3 }, { below: 1 / 3 }],
     },
@@ -113,6 +114,6 @@ export default {
   chests: [{ x: 440, y: FLOOR[3] - 120 }],
   start: { x: 200 },
   needsStars: 8,
-  stars: [2600, 5200, 8400], // of the 8,000 gold a bot collects (median); a person's stand-in collects 7,000
+  stars: [3000, 6000, 9000], // of 8,900 (median)
   decor: { theme: 'belfry', seed: 58, light: LIGHT.BLUE_HOUR },
 };

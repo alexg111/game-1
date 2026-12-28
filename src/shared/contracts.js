@@ -14,6 +14,11 @@ export const ENEMY = Object.freeze({
   RUSHER: 'rusher', SHOOTER: 'shooter', FLYER: 'flyer', BURSTER: 'burster', BRUTE: 'brute',
   SUPPORT: 'support', // keeps back, and sees to it that the others are up and hurrying
   THIEF: 'thief', // takes gold off the ground and makes off with it
+  // Two of each faction's own, who turn up nowhere else (each has a file in src/sim)
+  HOUND: 'hound', GHOST: 'ghost', // the Risen's
+  MOLE: 'mole', COAT: 'coat', // the Warren-folk's
+  TROLLEY: 'trolley', MUSICBOX: 'musicbox', // the Clockwork Host's
+  BALLOON: 'balloon', BALLISTA: 'ballista', // the Standing Army's
   PILE: 'pile', // a fallen Risen that may reassemble
   SEXTON: 'sexton', // the keeper of the Barrowfields' bell
   PITBOSS: 'pitboss', // and of Deepwarren's
@@ -45,6 +50,7 @@ export const FX = Object.freeze({
   ESCAPE: 'escape', // and is gone with it
   CHEST: 'chest', // this hero has opened a chest
   SHRINE: 'shrine', // a shrine has blessed every hero
+  MACHINE: 'machine', // a cart has set off or a press has come down (`kind`), near enough to be heard
   SPAWN: 'spawn', FERVOR_UP: 'fervorUp', FERVOR_DOWN: 'fervorDown', MISSION_END: 'missionEnd',
 });
 
@@ -256,6 +262,14 @@ export const FX = Object.freeze({
  * @property {null|{mult:number}} diveAgain  a dive hits `mult` times as hard, and one that kills sends the hero back up, with the next dive ready
  * @property {null|{more:number, radius:number, mult:number}} rainyDay  for each heavy charge still held, `more` damage, and a bolt of lightning on whoever hits the hero
  * @property {null|{radius:number, times:number, rest:number}} trapDraws  the heavy's snare draws in everybody this near before it snaps, and has them all; it snaps `times` times, `rest` seconds apart
+ * @property {null|{n:number}} drawnAgain  a charge weapon let go at full charge, and that kills, is at full charge again at once for the next `n`
+ * @property {null|{time:number, most:number}} callsMore  whoever a primary projectile kills, another of the same comes for by itself, for `time` seconds, at most `most` of them at once
+ * @property {null|{n:number, reach:number}} fallsOn  whoever a swing kills falls on the nearest enemy behind them within `reach`, for the same damage, and so does that one, `n` times in all
+ * @property {null|{share:number}} whirlsHard  a whirled weapon hits, going round, for this share of what its full charge adds to a throw
+ * @property {null|{mult:number}} finishesFrozen  a swing finishes whoever is frozen, whatever they have left; an elite or a champion takes `mult` times the blow, and so does a boss, which is never frozen, while it is as cold as it gets
+ * @property {boolean} keepsHeat       a beam that moves to another target is as hot as it was
+ * @property {null|{radius:number, most:number}} tipsOut  what a lowered weapon has dealt goes off in front of the hero when they let go of it, or once it is `most` x the hero's blow
+ * @property {null|{n:number, radius:number, mult:number}} dartBurst  every nth primary projectile in the same enemy, none of them older than what barbs last, bursts
  */
 
 /** HeroPerks with nothing switched on. */
@@ -270,6 +284,7 @@ export const NO_PERKS = Object.freeze({
   fromBehind: null, halfCharge: null, sharesBlow: null, thornsAll: null, onTheEdge: null, fervorFrenzy: null,
   gathersPace: null, leavesMud: 0, airKillJump: false, fullOfHoles: false, backCover: 0,
   owes: null, leavesCard: null, ghostly: null, diveAgain: null, rainyDay: null, trapDraws: null,
+  drawnAgain: null, callsMore: null, fallsOn: null, whirlsHard: null, finishesFrozen: null, keepsHeat: false, tipsOut: null, dartBurst: null,
 });
 
 /**
@@ -378,12 +393,17 @@ export const NO_PERKS = Object.freeze({
  * @property {number} width       px
  * @property {number} groundY     y of the ground surface; solid everywhere below it
  * @property {number} [roof]      px from the ground, or from each floor of a tower, up to the rock over it. It stops a hero's head and nothing else; a faction that climbs goes about on it. Left out: open sky
- * @property {{x:number,y:number,w:number,h:number,oneWay:boolean}[]} platforms  (x, y) is the top-left corner
+ * @property {{x:number,y:number,w:number,h:number,oneWay:boolean}[]} platforms  (x, y) is the top-left corner. `earth`: part of a hill. `hangs`: rock that comes down from the roof, which nobody stands on and those who go along the roof go along
  * @property {{x:number, w:number, y0:number, y1:number, oneWay:boolean}[]} [ramps]  slopes from (x, y0) to (x + w, y1). A bank (oneWay false) is solid down to the ground; a plank only holds feet, like a ledge
- * @property {{x0:number, x1:number, spawners:{x:number, y:number, phase?:number, bell?:boolean}[], mix:Object<string,number>, tollSize:number, build?:number, breather?:number, lock?:ZoneLock, phases?:ZonePhase[], floor?:number, hatch?:number}[]} zones  a gate stands at each zone's x1 until the zone's lock is met. In a tower every zone has a `floor`, the y of the ledge it is fought on, and in place of the gate a ceiling at `hatch`, the y of the floor above, which is shut until the lock is met; two zones on one floor have no hatch between them. A spawner with a phase opens when the zone reaches it. build and breather: seconds, in place of the usual beats
+ * @property {{x0:number, x1:number, spawners:{x:number, y:number, phase?:number, bell?:boolean}[], mix:Object<string,number>, tollSize:number, build?:number, breather?:number, lock?:ZoneLock, phases?:ZonePhase[], floor?:number, hatch?:number, dark?:boolean, barrage?:{every:number, count:number, first?:number}}[]} zones  a gate stands at each zone's x1 until the zone's lock is met. In a tower every zone has a `floor`, the y of the ledge it is fought on, and in place of the gate a ceiling at `hatch`, the y of the floor above, which is shut until the lock is met; two zones on one floor have no hatch between them. A spawner with a phase opens when the zone reaches it. build and breather: seconds, in place of the usual beats
  * @property {{x:number, y:number}[]} [barrels]  a few hits light one, a shove rolls it, and it bursts among the horde. (x, y) is the middle of its foot
  * @property {{x:number, y:number}[]} [loads]  something heavy on a rope, that a hit brings down. (x, y) is the middle of its underside
  * @property {{x:number, y:number}[]} [beds]  a jump from one goes about twice as high. (x, y) is the middle of its foot
+ * @property {{x:number, w:number, y:number}[]} [plots]  fresh earth, from x to x + w on something level: whoever stands about on it is held, and part of a Toll comes out of it (FACTIONS.toll)
+ * @property {{x0:number, x1:number, y:number, every:number, at:number}[]} [rails]  a cart runs from one end to the other, by turns there and back, every so many seconds from `at` on, over whoever is in the way
+ * @property {{x:number, w:number, y:number, v:number}[]} [belts]  the top of something level that moves: it carries whoever stands on it along at v px/s
+ * @property {{x:number, y:number, every:number, at:number}[]} [presses]  comes down on (x, y) at `at` seconds and every so many after that
+ * @property {{x:number, y:number, dir:number}[]} [slings]  a jump from one goes a long way in the direction it points. (x, y) is the middle of its foot
  * @property {{x:number, y:number}[]} [chests]  locked; each hero opens each of them for themselves, with a key. (x, y) is the middle of its foot
  * @property {{x:number, y:number, gives?:string}[]} [shrines]  each blesses every hero once, for TUNING.shrine.time seconds. `gives` is a BLESSING; left out, the mission's seed decides
  * @property {{x:number}} start
@@ -427,6 +447,8 @@ export const NO_PERKS = Object.freeze({
  * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null, by:string|null}[]} areas  lingering areas; `by` is the base id of the weapon a pool is from, null for anything else. 'telegraph' (a blast about to happen; `by` is 'weight' for one of the Great Escapement's weights, 'pendulum' for where it will swing lowest itself, 'pour' for where bronze will run, 'bell' for one of the Bellfounder's bells, and 'lob' for where something thrown will land) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly; one without an element is a swarm of bees, or, by the gravypump, gravy, or, by the unwipedboots, mud) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'banner': the foot of a Bulwark's pole, and how far from it heroes are covered. 'card': the leavesCard power's, standing at (x, y), and how far it will go off. 'volley' and 'cataclysm': the middle of the strip at ground height, r is half its length
  * @property {{id:number, x:number, y:number, open:boolean}[]} chests  open: by this hero
  * @property {{id:number, x:number, y:number, gives:string, used:boolean}[]} shrines
+ * @property {{id:number, n:number, x:number, y:number, dir:number, running:boolean}[]} carts  those on the rails just now; not running: about to come out at (x, y)
+ * @property {{id:number, x:number, y:number, drop:number, warn:number}[]} presses  drop: 0 up to 1 down; warn: 0..1, how near it is to letting go
  * @property {FxEvent[]} events   everything that happened since the previous view() call
  * @property {HudView} hud
  */
@@ -452,6 +474,7 @@ export const NO_PERKS = Object.freeze({
  * @property {string|null} ability  id while the class ability is active
  * @property {boolean} shield   true while a shield is up
  * @property {number} raise     0..1 how far another hero has got this one up, who is down
+ * @property {number} held      0..1 how far the fresh earth under the feet has got hold of them; at 1 it has
  * @property {HeroStats['look']} look
  */
 
@@ -464,7 +487,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} vx
  * @property {number} facing    1 or -1
  * @property {number} hp        0..1
- * @property {'spawn'|'move'|'windup'|'attack'|'charge'|'fuse'|'stun'|'frozen'|'throw'|'under'|'ring'|'dig'|'climb'|'cling'|'hang'|'cart'|'leap'|'drop'|'whistle'|'strike'|'reach'|'swing'|'chime'|'pour'|'peal'|'muster'} state  'fuse' with hp 0 is a burster that has been killed and is about to go off. 'dig' is a thief on its way out through the ground. The three before it are the Sexton's: a spadeful of earth, digging along with only his hat above the floor, and pulling the bell rope; his 'fuse' is the spot he is about to come up in. Of those who climb: 'climb' is up a wall, 'cling' along the roof, its head against the rock, and 'hang' the moment before it lets go. The last four, with 'cling' and 'hang', are the Pit Boss's: sending a cart, going up, coming down, and blowing his whistle. 'strike' and the three after it are the Great Escapement's: striking the hour, one weight at a time; taking hold of the beam overhead; going across the floor on the end of it; and tick, tock, half the floor and then the other half
+ * @property {'spawn'|'move'|'windup'|'attack'|'charge'|'fuse'|'stun'|'frozen'|'throw'|'under'|'ring'|'dig'|'climb'|'cling'|'hang'|'cart'|'leap'|'drop'|'whistle'|'strike'|'reach'|'swing'|'chime'|'pour'|'peal'|'muster'|'fade'|'turn'|'play'} state  'fuse' with hp 0 is a burster that has been killed and is about to go off. 'dig' is a thief on its way out through the ground. The three before it are the Sexton's: a spadeful of earth, digging along with only his hat above the floor, and pulling the bell rope; his 'fuse' is the spot he is about to come up in. Of those who climb: 'climb' is up a wall, 'cling' along the roof, its head against the rock, and 'hang' the moment before it lets go. The last four, with 'cling' and 'hang', are the Pit Boss's: sending a cart, going up, coming down, and blowing his whistle. 'strike' and the three after it are the Great Escapement's: striking the hour, one weight at a time; taking hold of the beam overhead; going across the floor on the end of it; and tick, tock, half the floor and then the other half. 'fade' is a ghost nobody can touch, 'turn' a trolley at the end of its round, and 'play' a musical box at it
  * @property {number} stateT    seconds in the current state (for a pile: since it fell)
  * @property {string|null} elite
  * @property {string|null} elite2  the second modifier an elite has at a harder tier, never the same as the first

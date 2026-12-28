@@ -98,6 +98,8 @@ async function measure({ classId, sound }) {
     cart: { type: FX.SHOT, kind: 'cart' }, sling: { type: FX.SHOT, kind: 'doorknob' }, thud: { type: FX.HIT, kind: 'rusher' }, spill: { type: FX.KILL, kind: 'rusher' }, kettle: { type: FX.CHEER },
     spring: { type: FX.SHOT, kind: 'hexbolt' }, clank: { type: FX.HIT, kind: 'rusher' }, undone: { type: FX.KILL, kind: 'rusher' }, alarm: { type: FX.EXPLODE, kind: 'burster' }, weight: { type: FX.EXPLODE, kind: 'escapement' }, ratchet: { type: FX.CHEER },
     heave: { type: FX.SHOT, kind: 'loaf' }, crust: { type: FX.EXPLODE, kind: 'loaf' }, dismiss: { type: FX.KILL, kind: 'rusher' }, drumroll: { type: FX.CHEER }, dong: { type: FX.EXPLODE, kind: 'bellfounder' },
+    yelp: { type: FX.KILL, kind: 'hound' }, tinkle: { type: FX.SHOT, kind: 'note' }, stamp: { type: FX.MACHINE, kind: 'press' }, ballista: { type: FX.SHOT, kind: 'bolt' },
+    puncture: { type: FX.KILL, kind: 'balloon' }, boulder: { type: FX.EXPLODE, kind: 'boulder' }, slung: { type: FX.JUMP, kind: 'sling' },
   };
   const OWN = { warren: ['sling', 'thud', 'spill', 'kettle'], clockwork: ['spring', 'clank', 'undone', 'alarm', 'weight', 'ratchet'], army: ['heave', 'crust', 'dismiss', 'drumroll', 'dong'] }; // what the other factions have instead of the first's
   const whose = (name) => Object.keys(OWN).find((faction) => OWN[faction].includes(name)) || 'risen';

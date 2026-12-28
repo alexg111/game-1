@@ -1,5 +1,5 @@
 // The item generator, and what the camp screens need to show, sort and sell an item.
-// An item is a base (data/items.js), a rarity and rolled bonuses (data/affixes.js), and a legendary is one of the thirty-two
+// An item is a base (data/items.js), a rarity and rolled bonuses (data/affixes.js), and a legendary is one of the forty
 // in data/legendaries.js besides. All rolls come from the seeded generator passed in, so every drop can be reproduced.
 
 import { itemScale, rewardScale } from '../shared/scaling.js';

@@ -591,7 +591,7 @@ export const FX_SPOTS_5 = [
   ['a mallet lands', 5190], ['an anvil lands', 5320], ['dive', 5470], ['a hive is opened', 5630], ['blink', 5770], ['updraft', 5920], ['stomp', 6020], ['heavy: bellows', 6110],
 ];
 export const FX_SPOTS_6 = [
-  ['a legendary lands', 6570], ['picked up', 6700], ['lightning (legendary)', 6830], ['a remark', 6960], ['the ward', 7080], ['gold in orbit', 7280],
+  ['a legendary lands', 6570], ['picked up', 6700], ['lightning (legendary)', 6830], ['a remark', 6960], ['the ward', 7080], ['gold in orbit', 7280], ['a barrow, tipped', 7480],
 ];
 export const FX_SPOTS_7 = [
   ['a coin taken', 8120], ['got away', 8240], ['caught', 8370], ['names read out', 8560], ['a clerk goes', 8750], ['a chest', 8860], ['a shrine', 9000], ['a key', 9110],
@@ -605,8 +605,15 @@ export const FX_SPOTS_9 = [
 export const FX_SPOTS_10 = [
   ['hit', 12960], ['kill', 13050], ['crit', 13140], ['kill: orderly', 13230], ['kill: pigeon', 13320], ['kill: cavalry', 13440], ['kill: drummer', 13570], ['drummed up', 13680], ['tent stage', 13800], ['closed', 13940], ['a loaf, a bell', 14060],
 ];
+/** What the newest of them leave behind and what their ground does, a page to each faction: [label, world x, event, kind, r]. */
+const OWN_FX = [
+  ['risen', [['kill: hound', 200, FX.KILL, ENEMY.HOUND], ['kill: ghost', 400, FX.KILL, ENEMY.GHOST]]],
+  ['warren', [['kill: mole', 200, FX.KILL, ENEMY.MOLE], ['kill: coat', 380, FX.KILL, ENEMY.COAT], ['a mole comes up', 580, FX.EXPLODE, ENEMY.MOLE, 66], ['a cart sets off', 780, FX.MACHINE, 'cart']]],
+  ['clockwork', [['kill: trolley', 200, FX.KILL, ENEMY.TROLLEY], ['kill: musical box', 420, FX.KILL, ENEMY.MUSICBOX], ['a press', 640, FX.MACHINE, 'press']]],
+  ['army', [['kill: balloon', 160, FX.KILL, ENEMY.BALLOON], ['kill: ballista', 340, FX.KILL, ENEMY.BALLISTA], ['a boulder', 540, FX.EXPLODE, 'boulder', 64], ['a sandbag', 690, FX.EXPLODE, 'sandbag', 40], ['the basket', 830, FX.EXPLODE, 'basket', 90], ['a sling', 990, FX.JUMP, 'sling']]],
+];
 /** The labels of each page of the fx scene; the camera shows one screen of the stage per page. */
-export const FX_PAGES = [FX_SPOTS, FX_SPOTS_2, FX_SPOTS_3, FX_SPOTS_4, FX_SPOTS_5, FX_SPOTS_6, FX_SPOTS_7, FX_SPOTS_8, FX_SPOTS_9, FX_SPOTS_10];
+export const FX_PAGES = [FX_SPOTS, FX_SPOTS_2, FX_SPOTS_3, FX_SPOTS_4, FX_SPOTS_5, FX_SPOTS_6, FX_SPOTS_7, FX_SPOTS_8, FX_SPOTS_9, FX_SPOTS_10, ...OWN_FX.map(([, does]) => does)];
 const FX_HERO_X = [300, 1800, 3500, 4450, 5720, 6900, 8500, 10060, 11760, 13460]; // where the view's own hero hovers on each page: the camera follows it
 
 const FX_STAGE = deepFreeze({
@@ -625,6 +632,14 @@ const FX_FIELD = deepFreeze({ ...FX_STAGE, faction: 'army', realm: 'siege', id: 
 /** Each page shows one screen of the stage: page 0 the first, page 1 the second, and so on. */
 function fxScene(frame, page = 0) {
   const f = frame % FX_PERIOD;
+  const own = OWN_FX[page - (FX_PAGES.length - OWN_FX.length)];
+  if (own) {
+    const [faction, does] = own;
+    return viewOf(frame, { ...[FX_STAGE, FX_DEN, FX_HALL, FX_FIELD][OWN_FX.indexOf(own)], id: `gallery-fx-own-${faction}`, width: 1400, zones: [{ x0: 0, x1: 1400, spawners: [], mix: {}, tollSize: 0 }] }, {
+      heroes: [hero('h1', CLASS.FLETCHER, 60, 400, { anim: 'glide', aim: 0 })],
+      events: f === 1 ? does.map(([, x, type, kind, r]) => ({ type, x, y: type === FX.EXPLODE ? GROUND - 10 : kind === ENEMY.BALLOON ? GROUND - 120 : GROUND, kind, r, element: null })) : [],
+    });
+  }
   const round = Math.floor(frame / FX_PERIOD);
   const s = f * DT;
   const events = [];
@@ -693,7 +708,7 @@ function fxScene(frame, page = 0) {
     events.push({ type: FX.HEAVY, x: 6100 + 30, y: y - 40, kind: 'smithsbellows', element: ELEMENT.FIRE, r: 230, hero: 'h15' });
     events.push({ type: FX.TREASURE, x: 6570, y, value: 4, hero: 'h1' });
     events.push({ type: FX.PICKUP, x: 6700, y, kind: PICKUP.ITEM, value: 4, hero: 'h1' });
-    for (const [x, kind, r, element] of [[6830, 'lightning', 80, ELEMENT.STORM], [6960, 'remark', 75, null], [7080, 'ward', 150, null]]) events.push({ type: FX.EXPLODE, x, y: y - 26, r, kind, element, hero: 'h1' });
+    for (const [x, kind, r, element] of [[6830, 'lightning', 80, ELEMENT.STORM], [6960, 'remark', 75, null], [7080, 'ward', 150, null], [7480, 'wheelbarrow', 130, null]]) events.push({ type: FX.EXPLODE, x, y: y - 26, r, kind, element, hero: 'h1' });
     events.push({ type: FX.SNATCH, x: 8120, y, value: 12, hero: 'h1' }, { type: FX.ESCAPE, x: 8240, y, value: 36, hero: 'h1' }, { type: FX.KILL, x: 8370, y, kind: ENEMY.THIEF }, { type: FX.CHEER, x: 8560, y: y - 25, r: 260 }, { type: FX.KILL, x: 8750, y, kind: ENEMY.SUPPORT }, { type: FX.CHEST, x: 8860, y, hero: 'h1' }, { type: FX.PICKUP, x: 9110, y, kind: PICKUP.KEY, value: 0, hero: 'h1' });
     if (shown === 7) { // its own and nobody else's: there is only so much that may be in the air at once
       events.length = 0;
@@ -1326,6 +1341,50 @@ export const CLOSEUPS = [
         .concat([['mud', 60, { kind: 'pool', by: 'unwipedboots' }], ['a card', 110, { kind: 'card' }], ['a card, nearly', 110, { kind: 'card', ttl: 0.5 }]].map(([label, r, more]) => ({ label, zoom: 1.1, w: 1.4, make: () => ({ areas: [{ id: 2, x: 0, y: 0, r, ttl: 3, element: null, by: null, ...more }] }) }))),
     ],
   },
+  {
+    title: 'Two of each faction\'s own: the Barrowfields, Deepwarren, the Foundry, the siege',
+    rows: [
+      [
+        { label: 'hound', zoom: 1.6, make: (t) => one(E(ENEMY.HOUND, walk(t, 260))) },
+        { label: 'hound: crouch (tell)', zoom: 1.6, make: () => one(E(ENEMY.HOUND, { state: 'windup', stateT: 0.2 })) },
+        { label: 'hound: jump', zoom: 1.6, lift: 24, make: () => one(E(ENEMY.HOUND, { state: 'attack', stateT: 0.1, vx: -480 })) },
+        { label: 'hound: stun', zoom: 1.6, make: () => one(E(ENEMY.HOUND, { state: 'stun', stateT: 0.3 })) },
+        { label: 'ghost: not here to be hit', zoom: 1.15, lift: 24, make: () => one(E(ENEMY.GHOST, { state: 'fade', vx: -100 })) },
+        { label: 'ghost: tell', zoom: 1.15, lift: 24, make: (t) => one(E(ENEMY.GHOST, { state: 'windup', stateT: t % 0.75 })) },
+        { label: 'ghost: has her say', zoom: 1.15, lift: 24, make: (t) => one(E(ENEMY.GHOST, { state: 'attack', stateT: t % 0.4 })) },
+        { label: 'ghost: sulks', zoom: 1.15, lift: 24, make: () => one(E(ENEMY.GHOST, { state: 'move', vx: 45, facing: 1, hp: 0.6 })) },
+      ],
+      [
+        { label: 'mole: underneath', zoom: 1.6, make: (t) => folk(ENEMY.MOLE, { ...walk(t, 270), state: 'under' }) },
+        { label: 'mole: coming up (tell)', zoom: 1.0, make: (t) => { const at = t % 0.75; return { ...folk(ENEMY.MOLE, { state: 'fuse', stateT: at }), areas: [{ id: 9, kind: 'telegraph', x: 0, y: -21, r: 66, ttl: 0.75 - at, element: null, by: null }] }; } },
+        { label: 'mole: about', zoom: 1.9, make: (t) => folk(ENEMY.MOLE, walk(t, 140)) },
+        { label: 'mole: swings', zoom: 1.9, make: () => folk(ENEMY.MOLE, { state: 'attack', stateT: 0.05 }) },
+        { label: 'mole: down again', zoom: 1.9, make: () => folk(ENEMY.MOLE, { state: 'dig', stateT: 0.4 }) },
+        { label: 'mole: up a wall', zoom: 1.9, make: () => folk(ENEMY.MOLE, { state: 'climb', stateT: 0.4 }) },
+        { label: 'coat', zoom: 1.3, make: (t) => folk(ENEMY.COAT, walk(t, 100)) },
+        { label: 'coat: tell', zoom: 1.3, make: () => folk(ENEMY.COAT, { state: 'windup', stateT: 0.4 }) },
+        { label: 'coat: umbrella', zoom: 1.3, dx: 20, make: () => folk(ENEMY.COAT, { state: 'attack', stateT: 0.15 }) },
+      ],
+      [
+        { label: 'sweet trolley', zoom: 1.4, w: 1.2, make: (t) => host(ENEMY.TROLLEY, walk(t, 240)) },
+        { label: 'trolley: turns', zoom: 1.4, w: 1.2, make: (t) => host(ENEMY.TROLLEY, { state: 'turn', stateT: t % 0.6 }) },
+        { label: 'musical box', zoom: 1.5, make: (t) => host(ENEMY.MUSICBOX, walk(t, 90)) },
+        { label: 'box: opens (tell)', zoom: 1.5, make: (t) => host(ENEMY.MUSICBOX, { state: 'windup', stateT: t % 0.8 }) },
+        { label: 'box: plays', zoom: 1.5, w: 1.3, dx: 20, make: (t) => ({ ...host(ENEMY.MUSICBOX, { state: 'play', stateT: t }), shots: [-0.5, 0, 0.5].map((a, i) => ({ id: i + 1, kind: 'note', x: -60 * Math.cos(a), y: -36 + 60 * Math.sin(a), vx: -185 * Math.cos(a), vy: 185 * Math.sin(a), deflected: false })) }) },
+        { label: 'box: stun', zoom: 1.5, make: () => host(ENEMY.MUSICBOX, { state: 'stun', stateT: 0.3 }) },
+      ],
+      [
+        { label: 'observation balloon', zoom: 0.72, lift: 50, make: () => man(ENEMY.BALLOON, { vx: -100 }) },
+        { label: 'balloon: tell', zoom: 0.72, lift: 50, make: () => man(ENEMY.BALLOON, { state: 'windup', stateT: 0.2 }) },
+        { label: 'balloon: lets go', zoom: 0.72, lift: 50, make: () => ({ ...man(ENEMY.BALLOON, { state: 'attack', stateT: 0.1 }), shots: [{ id: 1, kind: 'sandbag', x: 0, y: 24, vx: 0, vy: 300, deflected: false }] }) },
+        { label: 'what is left of it', zoom: 1.2, make: () => ({ mission: FIELD, traps: [{ id: 7, kind: 'basket', x: 0, y: 0, vx: 0, hp: 1, state: 'hang', flash: 99 }] }) },
+        { label: 'ballista', zoom: 1.05, w: 1.2, make: (t) => man(ENEMY.BALLISTA, walk(t, 62)) },
+        { label: 'ballista: aims', zoom: 1.05, w: 1.4, dx: 20, make: (t) => man(ENEMY.BALLISTA, { state: 'windup', stateT: t % 0.9, aim: Math.PI + 0.2 }) },
+        { label: 'ballista: means it', zoom: 1.05, w: 1.4, dx: 20, make: () => man(ENEMY.BALLISTA, { state: 'windup', stateT: 1.2, aim: Math.PI + 0.2 }) },
+        { label: 'ballista: looses', zoom: 1.05, w: 1.4, dx: 20, make: () => ({ ...man(ENEMY.BALLISTA, { state: 'attack', stateT: 0.1, aim: Math.PI }), shots: [{ id: 1, kind: 'bolt', x: -90, y: -34, vx: -1250, vy: 0, deflected: false }] }) },
+      ],
+    ],
+  },
 ];
 
 // ---- the top of the tower ------------------------------------------------------------------------------------------
@@ -1374,8 +1433,31 @@ const ground = [['risen', { theme: 'barrowfields', seed: 11 }], ['warren', { the
   zones: [{ x0: 0, x1: 2900, spawners: [], mix: { rusher: 1 }, tollSize: 0 }], start: { x: 100 }, end: { x: 2950 }, stars: [1, 2, 3],
   decor,
 }));
+/** And what each realm's ground does by itself: the fresh earth, the carts (and the dark), the belts and presses, and the slings under a barrage. */
+const LEDGE = { x: 820, y: GROUND - 130, w: 300, h: 16, oneWay: true };
+const moving = [
+  { ...ground[0], id: 'gallery-moves-risen', ramps: [], platforms: [LEDGE], beds: [], loads: [], plots: [{ x: 330, w: 220, y: GROUND }, { x: 860, w: 190, y: GROUND - 130 }] },
+  { ...ground[1], id: 'gallery-moves-warren', ramps: [], platforms: [LEDGE, { x: 160, y: GROUND - 470, w: 420, h: 220, oneWay: false, hangs: true }], beds: [], loads: [], rails: [{ x0: 90, x1: 1500, y: GROUND, every: 9, at: 0 }] },
+  { ...ground[2], id: 'gallery-moves-clockwork', ramps: [], platforms: [{ ...LEDGE, x: 640 }], beds: [], loads: [], belts: [{ x: 120, w: 420, y: GROUND, v: 90 }, { x: 640, w: 300, y: GROUND - 130, v: -90 }], presses: [{ x: 620, y: GROUND, every: 5, at: 1 }, { x: 850, y: GROUND, every: 5, at: 2 }, { x: 1010, y: GROUND, every: 5, at: 3 }] },
+  { ...ground[3], id: 'gallery-moves-army', ramps: [], platforms: [LEDGE], beds: [], loads: [], slings: [{ x: 330, y: GROUND, dir: 1 }, { x: 1000, y: GROUND - 130, dir: -1 }] },
+].map((m) => ({ ...m, end: { x: 2950 } }));
+const benighted = { ...moving[1], id: 'gallery-dark', zones: [{ ...moving[1].zones[0], dark: true }] };
+function movingScene(frame, n) {
+  const mission = n > 3 ? benighted : moving[n];
+  const t = frame * DT;
+  const down = (t * 0.5) % 1.35;
+  return viewOf(frame, mission, {
+    heroes: [hero('h1', CLASS.FLETCHER, 430, GROUND, { aim: -0.1, held: n === 0 ? Math.min(1, t) : 0 })],
+    enemies: n > 3 ? [ENEMY.RUSHER, ENEMY.SHOOTER, ENEMY.RUSHER, ENEMY.MOLE, ENEMY.COAT, ENEMY.SUPPORT].map((type, i) => E(type, { x: 640 + i * 70, y: GROUND, vx: -100, state: i === 1 ? 'windup' : 'move', stateT: 0.2 }, i + 2)) : [E(ENEMY.RUSHER, { x: 700, y: GROUND, vx: -150 }, 2)],
+    carts: n === 1 || n > 3 ? [{ id: 0, n: 0, x: 230 + ((t * 560) % 900), y: GROUND, dir: 1, running: true }] : [],
+    presses: n === 2 ? [{ id: 0, x: 620, y: GROUND, drop: 0, warn: 0.2 }, { id: 1, x: 850, y: GROUND, drop: 1, warn: 0 }, { id: 2, x: 1010, y: GROUND, drop: 0.1, warn: 1 }] : [],
+    areas: n === 3 ? [0, 0.3, 0.7].map((late, i) => ({ id: 40 + i, kind: 'telegraph', x: 560 + i * 170, y: GROUND - 10, r: 64, ttl: Math.max(0, 1.35 - down + late), element: null, by: 'boulder' })) : [],
+    events: n === 3 && frame % 60 === 5 ? [{ type: FX.JUMP, x: 330, y: GROUND, kind: 'sling', hero: 'h1' }] : [],
+  });
+}
 function groundScene(frame, page) {
-  const mission = ground[page % ground.length];
+  if (page >= ground.length) return movingScene(frame, Math.min(4, page - ground.length));
+  const mission = ground[page];
   const t = frame * DT;
   const trap = (id, kind, x, y, state, more) => ({ id, kind, x, y, vx: 0, hp: 1, state, flash: 99, ...more });
   return viewOf(frame, mission, {

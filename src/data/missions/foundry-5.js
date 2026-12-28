@@ -1,7 +1,8 @@
 // The Foundry, mission 5: the Belfry, which here is the clock tower. Five floors, one above the other, each shut off from the next by a
 // hatch.
 //   1. graves:  four, among the weights.
-//   2. slay:    the Head Waiter. Nobody has ever seen him hurry. He is about to.
+//   2. slay:    the Head Waiter. Nobody has ever seen him hurry. He is about to, between two
+//               presses that do.
 //   3. holdout: 100 seconds beside the works, on one long gantry.
 //   4. graves:  five more, behind the dials.
 //   5. slay:    the Great Escapement, under the bell. Two forges open at two thirds of its health and two more at one third.
@@ -32,18 +33,19 @@ export default {
   groundY: GROUND,
   platforms: [
     ...on(0, [[140, 120, 260], [480, 240, 640], [1200, 120, 260], [600, 360, 400]]),
-    ...on(1, [[0, 0, WIDTH], [100, 120, 280], [420, 240, 260], [740, 360, 300], [1100, 240, 260], [1260, 120, 240]]),
+    ...on(1, [[0, 0, WIDTH], [100, 120, 260], [1240, 120, 260], [620, 120, 360], [640, 240, 320], [620, 360, 360]]),
     ...on(2, [[0, 0, WIDTH], [300, 120, 1000], [120, 240, 260], [1220, 240, 260], [500, 360, 600]]),
     ...on(3, [[0, 0, WIDTH], [60, 120, 240], [1300, 120, 240], [380, 240, 300], [920, 240, 300], [640, 120, 320], [640, 360, 320]]),
     ...on(4, [[0, 0, WIDTH], [130, 120, 210], [480, 120, 190], [930, 120, 190], [1260, 120, 210]]),
   ],
   ramps: [
     lean(0, 300, 200, 120, 240), lean(0, 1100, 200, 240, 120),
-    lean(1, 240, 200, 120, 240), lean(1, 560, 200, 240, 360), lean(1, 985, 200, 360, 240), lean(1, 1290, 200, 240, 120),
     lean(2, 330, 200, 240, 120), lean(2, 1080, 200, 120, 240),
     lean(3, 200, 200, 120, 240), lean(3, 1200, 200, 240, 120),
   ],
-  barrels: [{ x: 370, y: FLOOR[0] }, { x: 800, y: FLOOR[0] - 240 }, { x: 1240, y: FLOOR[0] }, { x: 340, y: FLOOR[1] }, { x: 800, y: FLOOR[1] }, { x: 600, y: FLOOR[2] }, { x: 800, y: FLOOR[2] - 120 }, { x: 1000, y: FLOOR[2] }, { x: 600, y: FLOOR[3] }, { x: 1000, y: FLOOR[3] }],
+  barrels: [{ x: 370, y: FLOOR[0] }, { x: 520, y: FLOOR[0] - 240 }, { x: 1240, y: FLOOR[0] }, { x: 330, y: FLOOR[1] }, { x: 800, y: FLOOR[1] }, { x: 600, y: FLOOR[2] }, { x: 330, y: FLOOR[2] - 120 }, { x: 1000, y: FLOOR[2] }, { x: 600, y: FLOOR[3] }, { x: 1000, y: FLOOR[3] }],
+  belts: [{ x: 680, w: 240, y: FLOOR[0] - 240, v: 90 }, { x: 420, w: 760, y: FLOOR[2] - 120, v: -100 }],
+  presses: [{ x: 490, y: FLOOR[1], every: 4.4, at: 2 }, { x: 1110, y: FLOOR[1], every: 4.4, at: 4.2 }],
   beds: [{ x: 920, y: FLOOR[1] }],
   zones: [
     {
@@ -53,7 +55,7 @@ export default {
       hatch: FLOOR[1],
       lock: { type: 'graves' },
       spawners: [{ x: 270, y: FLOOR[0] }, { x: 620, y: FLOOR[0] - 240 }, { x: 980, y: FLOOR[0] - 240 }, { x: 1330, y: FLOOR[0] }],
-      mix: { rusher: 62, shooter: 13, flyer: 10, burster: 8, brute: 4, thief: 3 },
+      mix: { rusher: 62, trolley: 3, musicbox: 7, shooter: 8, flyer: 7, burster: 4, brute: 7, thief: 2 },
       tollSize: 13,
     },
     {
@@ -61,9 +63,9 @@ export default {
       x1: WIDTH,
       floor: FLOOR[1],
       hatch: FLOOR[2],
-      lock: { type: 'slay', enemy: 'brute', elite: 'hasted', healthMult: 11, name: 'the Head Waiter' },
-      spawners: [{ x: 240, y: FLOOR[1] }, { x: 1230, y: FLOOR[1] - 240 }],
-      mix: { rusher: 61, shooter: 12, flyer: 12, burster: 8, brute: 2, support: 3, thief: 2 },
+      lock: { type: 'slay', enemy: 'brute', elite: 'hasted', healthMult: 8, name: 'the Head Waiter' },
+      spawners: [{ x: 240, y: FLOOR[1] }, { x: 800, y: FLOOR[1] - 240 }],
+      mix: { rusher: 61, trolley: 8, musicbox: 5, shooter: 7, flyer: 9, burster: 4, brute: 3, support: 2, thief: 1 },
       tollSize: 13,
     },
     {
@@ -73,7 +75,7 @@ export default {
       hatch: FLOOR[3],
       lock: { type: 'holdout', seconds: 100 },
       spawners: [{ x: 500, y: FLOOR[2] }, { x: 1100, y: FLOOR[2] }],
-      mix: { rusher: 58, shooter: 12, flyer: 13, burster: 7, brute: 5, support: 3, thief: 2 },
+      mix: { rusher: 58, trolley: 5, musicbox: 7, shooter: 7, flyer: 9, burster: 4, brute: 7, support: 3 },
       tollSize: 14,
     },
     {
@@ -83,7 +85,7 @@ export default {
       hatch: FLOOR[4],
       lock: { type: 'graves' },
       spawners: [{ x: 400, y: FLOOR[3] }, { x: 1200, y: FLOOR[3] }, { x: 530, y: FLOOR[3] - 240 }, { x: 1070, y: FLOOR[3] - 240 }, { x: 800, y: FLOOR[3] - 360 }],
-      mix: { rusher: 57, shooter: 13, flyer: 10, burster: 9, brute: 6, support: 3, thief: 2 },
+      mix: { rusher: 57, trolley: 4, musicbox: 10, shooter: 7, flyer: 7, burster: 4, brute: 8, support: 3 },
       tollSize: 14,
     },
     {
@@ -95,7 +97,7 @@ export default {
         { x: 230, y: FLOOR[4], phase: 1 }, { x: 1380, y: FLOOR[4], phase: 1 },
         { x: 575, y: FLOOR[4] - 120, phase: 2 }, { x: 1025, y: FLOOR[4] - 120, phase: 2 },
       ],
-      mix: { rusher: 74, shooter: 8, flyer: 10, burster: 8 },
+      mix: { rusher: 74, musicbox: 6, shooter: 8, flyer: 8, burster: 4 },
       tollSize: 8,
       phases: [{ below: 2 / 3 }, { below: 1 / 3 }],
     },
@@ -113,6 +115,6 @@ export default {
   chests: [{ x: 800, y: FLOOR[3] - 120 }],
   start: { x: 200 },
   needsStars: 8,
-  stars: [7000, 14000, 20500], // of the 23,000 gold a person's stand-in collects (median)
+  stars: [6800, 13600, 20500], // of 20,500 (median)
   decor: { theme: 'works', seed: 132, light: LIGHT.FURNACE },
 };

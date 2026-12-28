@@ -3,7 +3,8 @@
 // art/mover.js and art/pitboss.js. Whoever is up on the roof is painted hanging from it: the roof is as far above (0, 0) as the
 // simulation's body is tall, whatever hangs down below that.
 
-import { apron, brush, cup, eyeshade, flowerpot, fryingPan, gob, jellyMould, knobs, ladle, lampshade, mobCap, pillowcase, pinceNez, poker, rollingPin, sock, sockHat, teaCosy, umbrella, urn, waistcoat } from './art/gob.js';
+import { coat } from './art/coat.js';
+import { apron, bottleEyes, brush, candleHat, coil, cup, eyeshade, flowerpot, fryingPan, gob, jellyMould, knobs, ladle, lampshade, mobCap, pickaxe, pillowcase, pinceNez, poker, rollingPin, sock, sockHat, teaCosy, umbrella, urn, waistcoat } from './art/gob.js';
 import { mover } from './art/mover.js';
 import { pitboss } from './art/pitboss.js';
 import { batRider, boiler } from './art/warren.js';
@@ -248,6 +249,37 @@ const PIT_POSE = {
 };
 const drawPitBoss = (ctx, f, kit) => pitboss(ctx, kit.KBIG, f < PIT.WALK_N ? pitWalk(f) : f >= PIT.CLING && f < PIT.HANG ? pitCling(f - PIT.CLING) : PIT_POSE[f]);
 
+// ---- the short cut: the same poses as the mob's, with a candle on his head and a pick --------------------------------------------
+
+const MOLE_KIT = { hat: candleHat, face: bottleEyes, near: pickaxe, back: coil, cloth: '#5c5648', stripe: '#8a7a55', seed: 13 };
+const MOLE_CLIMBING = { ...MOLE_KIT, near: null, back: stowed(pickaxe) }; // he needs both hands, too
+const drawMole = (ctx, f, kit) => {
+  if (f >= MOB.CLIMB) { gob(ctx, kit.KF, mobClimb(f - MOB.CLIMB), MOLE_CLIMBING); return; }
+  gob(ctx, kit.KF, f < MOB.RUN_N ? { ...mobRun(f), tool: 6 + 6 * Math.sin((f / MOB.RUN_N) * TAU) } : f === MOB.STUN ? { ...DAZED, armN: [30, 118], armF: [50, 140], tool: 62, lean: 6 } : f === MOB.IDLE ? { ...MOB_POSE[f], armN: [14, 60], tool: 6 } : MOB_POSE[f], MOLE_KIT);
+};
+
+// ---- the ordinary gentleman ---------------------------------------------------------------------------------------------------
+
+export const COAT = { WALK: 0, WALK_N: 8, IDLE: 8, WIND: 10, WIND_N: 2, SWING: 12, SWING_N: 2, STUN: 14, RISE: 15 };
+function coatWalk(f) {
+  const ph = (f / COAT.WALK_N) * TAU;
+  const s = Math.sin(ph);
+  return { footN: tread(ph, -3, 9, 6), footF: tread(ph + Math.PI, 3, 9, 6), bob: 1.4 * Math.abs(Math.cos(ph)), lean: 3 + 4 * s, mid: 3 - 9 * Math.sin(ph - 0.7), top: 8 * Math.sin(ph - 1.4), sway: 2 * Math.sin(ph + 2), armN: [2 + 16 * s, 30 + 14 * s], armF: [-6 - 16 * s, 12 - 12 * s], tool: -16 - 14 * s, ears: 4 + 8 * Math.sin(ph * 2) };
+}
+const FLAT = { footN: [-6, 0], footF: [5, 0] };
+const COAT_POSE = {
+  [COAT.IDLE]: { ...FLAT, lean: 2, mid: 2, armN: [2, 46], armF: [-6, 6], tool: -40 },
+  [COAT.IDLE + 1]: { ...FLAT, lean: 3, mid: -7, top: 12, armN: [70, 156], armF: [-6, 6], tool: 30, jaw: 8, look: 1, peep: 0, ears: -8 }, // consults a watch he has not got
+  [COAT.WIND]: { ...FLAT, lean: -3, mid: -8, top: 2, armN: [120, 170], armF: [40, 80], tool: 24, jaw: 14, sway: -2 },
+  [COAT.WIND + 1]: { ...FLAT, lean: -6, mid: -14, top: -4, armN: [150, 214], armF: [60, 96], tool: 34, jaw: 30, sway: -4, ears: -10 },
+  [COAT.SWING]: { footN: [-16, 0], footF: [12, 0], bob: -3, lean: 14, mid: 14, top: 4, armN: [92, 94], armF: [-30, 10], tool: -4, jaw: 36, sway: 5, ears: 30 },
+  [COAT.SWING + 1]: { footN: [-16, 0], footF: [12, 0], bob: -4, lean: 17, mid: 18, top: 8, armN: [80, 76], armF: [-40, 0], tool: 6, jaw: 26, sway: 6, ears: 36 },
+  [COAT.STUN]: { footN: [-9, 0], footF: [8, 0], lean: -12, mid: 26, top: -34, armN: [-24, 10], armF: [30, 60], tool: 20, jaw: 26, look: 1, sway: 3, ears: 40 }, // nobody is in charge
+  [COAT.RISE]: { ...FLAT, lean: 12, mid: -18, top: 14, armN: [50, 80], armF: [30, 60], tool: 100, jaw: 16, ears: 20 },
+};
+COAT_POSE[COAT.RISE + 1] = COAT_POSE[COAT.IDLE];
+const drawCoat = (ctx, f, kit) => coat(ctx, kit.KF, f < COAT.WALK_N ? coatWalk(f) : COAT_POSE[f]);
+
 // ---- all of them ---------------------------------------------------------------------------------------------------------------
 
 const mob = (name, look, h) => ({ name, as: 'rusher', F: MOB, stride: 40, box: [-46, -88, 38, 26], h, w: 15, foot: 12, frames: 26, gear: [-13, -20, 0.9], draw: (c, f, aim, kit) => drawMob(c, f, look, kit) });
@@ -262,5 +294,7 @@ export const WARREN_ART = [
   { name: 'teagob', as: 'support', F: TEA, stride: 28, box: [-44, -86, 44, 12], h: 62, w: 18, foot: 13, frames: 16, gear: [-12, -20, 0.85], draw: drawTea },
   tally('tally', false), tally('tally-laden', true),
   { name: 'pitboss', as: 'pitboss', F: PIT, stride: PIT_STRIDE, box: [-170, -270, 120, 70], h: 178, w: 46, foot: 34, frames: 29, draw: (c, f, aim, kit) => drawPitBoss(c, f, kit) },
+  { name: 'mole', as: 'mole', F: MOB, stride: 38, box: [-46, -96, 44, 12], h: 60, w: 16, foot: 13, frames: 20, gear: [-12, -20, 0.9], draw: (c, f, aim, kit) => drawMole(c, f, kit) },
+  { name: 'coat', as: 'coat', F: COAT, stride: 42, box: [-104, -156, 60, 12], h: 108, w: 19, foot: 16, frames: 17, gear: [-14, -44, 1.1], draw: (c, f, aim, kit) => drawCoat(c, f, kit) },
 ];
-export const WARREN = { MOB: [0, 1, 2, 3], SLINGER: 4, BAT: 5, BOILER: 6, MOVER: 7, TEA: 8, TALLY: 9, TALLY_LADEN: 10, PITBOSS: 11 };
+export const WARREN = { MOB: [0, 1, 2, 3], SLINGER: 4, BAT: 5, BOILER: 6, MOVER: 7, TEA: 8, TALLY: 9, TALLY_LADEN: 10, PITBOSS: 11, MOLE: 12, COAT: 13 };

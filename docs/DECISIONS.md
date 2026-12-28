@@ -2,12 +2,14 @@
 
 Calls made without asking, biggest first. Each line says what was chosen and what the alternative is.
 The builders keep their own lists in `docs/decisions-sim.md`, `docs/decisions-render.md` and `docs/decisions-game.md`.
+What makes each realm its own (enemies, ground, Tolls, layouts) is in `docs/decisions-variety.md`.
+How hard it is, for whom, and how that was measured is in `docs/decisions-difficulty.md`.
 
 1. **Solo play runs through the co-op seam.** Even with one player, the hero side and the horde side only talk through the link (an in-memory loopback at 60 updates a second). Alternative: a simpler direct solo game, at the cost of a rewrite for co-op.
 2. **Hits are decided on the shooter's side, damage to a hero on that hero's side.** This is the plan's model. It trusts clients. Alternative: the horde side decides everything, which needs prediction code and a server for fairness.
 3. **A hero's numbers are fixed for the length of a mission.** XP is banked during the mission and levels are applied at the end screen. Alternative: live level-ups mid-mission.
 4. **Attribute sizes.** Might +1% weapon damage, Guard +4 health and +0.1% damage reduction, Haste +0.4% attack speed and +0.15% move speed, Arcana +1% ability and element power, per point. Attributes start at zero at level 1 and grow by the class's numbers each level. The plan left the sizes open.
-5. (Damage replaced by `decisions-balance.md`, 3, and health by 168.) **Enemy scaling.** Health grows 8% a level times (1 + 2.8% x levels), tuned so a common weapon of the enemy's level still kills a common enemy in one hit at every level. Enemy damage grows 12% of base a level.
+5. (Damage replaced by `decisions-balance.md`, 3, and health by `decisions-difficulty.md`, 1.) **Enemy scaling.** Health grows 8% a level times (1 + 2.8% x levels), tuned so a common weapon of the enemy's level still kills a common enemy in one hit at every level. Enemy damage grows 12% of base a level.
 6. **Score and stars.** Score is gold collected minus 150 for each time the hero goes down. The plan said "gold minus a penalty" without a number.
 7. **Fervor steps** at 8, 20, 36, 56 and 80 chained kills. The plan gave five steps without thresholds.
 8. **The Risen twist is in the first build.** One rusher in five leaves a bone pile that reassembles unless it is hit, burned or blasted. The second death pays nothing.
@@ -23,7 +25,7 @@ The builders keep their own lists in `docs/decisions-sim.md`, `docs/decisions-re
 18. **Levelling and prices are set from a bot's first mission**: two levels from the first run, 300 gold to start. Alternative: set them from people's runs.
 19. **Leaving a mission from the pause screen counts as failing it**: what was picked up is kept, there is no mission chest. Alternative: lose everything, or no way to leave.
 20. **The champion is a larger brute with a name** (1.4 times the size). Alternative: a distinct boss enemy, which belongs with the content milestone.
-21. (Undone in part by 168: the owner could not aim on a phone, which is not the same as too hard.) **The horde was thinned by 40% after the owner's first play ("too hard, turn the number of enemies down").** At most 36 enemies alive for one hero (was 60) and 18 more per extra hero; graves send one enemy every 2, 3 and 4.5 seconds and keep a guard of 10; bell waves are 14 to 20; the champion's escort is 10. Enemies are as tough as before. A clumsy bot now finishes 5 runs in 6 where it finished about half, and still goes down about once a run. Alternative, if it is still hard: soften hits, add health or second winds, or stop a hit from knocking Fervor down, before thinning further, because a good player's screen is already quiet between waves.
+21. (Undone in part by `decisions-difficulty.md`, 1: the owner could not aim on a phone, which is not the same as too hard.) **The horde was thinned by 40% after the owner's first play ("too hard, turn the number of enemies down").** At most 36 enemies alive for one hero (was 60) and 18 more per extra hero; graves send one enemy every 2, 3 and 4.5 seconds and keep a guard of 10; bell waves are 14 to 20; the champion's escort is 10. Enemies are as tough as before. A clumsy bot now finishes 5 runs in 6 where it finished about half, and still goes down about once a run. Alternative, if it is still hard: soften hits, add health or second winds, or stop a hit from knocking Fervor down, before thinning further, because a good player's screen is already quiet between waves.
 22. **The art direction changed to illustrated realism at the owner's request.** After the first play they asked for less cartoony, more realistic sprites with the humour kept, and approved a mockup of realistic proportions, lit and textured forms and a thin contour (`docs/art/`). It is still drawn by code. Alternatives the owner was told about and did not choose: painted part images posed as puppets, 3D models rendered to sprite sheets, or live 3D, all of which need art made outside and a rebuilt drawing layer.
 23. **The look is the owner's mix, and each mission chooses its light.** "Mixed: keep the cleaner interface, grittier edges and wear. Light can be dependent on mission": no contour lines, light makes the edges, heavy rust and moss, clean cream interface. `decor.light` in the mission data is `'afternoon'` or `'blueHour'`; the first mission keeps the afternoon. Alternative: one light for the whole game, or the hour changing during a mission.
 24. **A mission is painted behind a loading card.** All the art is made by code, so the first mission of a visit takes a few seconds to paint (about 3 on a slow machine without a graphics card); after that starts are instant. Alternative: paint while playing, which stalls the first wave, or paint while the player is in the camp, which makes the camp stutter.
@@ -157,7 +159,7 @@ The owner asked for menu sounds and background music, and for nothing more parti
 
 ## How hard it is
 
-144. (Still so. They hit harder again later on, and what stood in the way of more enemies and more health is gone: 168.) **Enemies hit harder, from the first mission on, after the owner's "It's too easy now, starting from level 1".** They hit 1.6 times as hard as they did at level 1, twice as hard at level 11, and between 2.2 and 2.4 times from level 15 to 30. Nothing else
+144. (Still so. They hit harder again later on, and what stood in the way of more enemies and more health is gone: `decisions-difficulty.md`.) **Enemies hit harder, from the first mission on, after the owner's "It's too easy now, starting from level 1".** They hit 1.6 times as hard as they did at level 1, twice as hard at level 11, and between 2.2 and 2.4 times from level 15 to 30. Nothing else
    about them has changed, and there are no more of them: the owner has twice asked for fewer (21, 31). It is one line, `enemyDamageScale` in `src/shared/scaling.js`, with a number for the first missions and one for everything after them.
    How far to go was read off the stand-ins, set to play the first mission of older versions as a Fletcher and as a Reaver, against what the owner had said about each:
 
@@ -273,33 +275,74 @@ A legendary was measured over 120 missions each way, so luck alone can move it b
 166. **Three new sounds** (a snap, a swig and a whooo), and so three more may sound at once at the very most (30, for 27), as with every new sound before. The other new moves and heavies use what was there.
 167. **`test/sim-handover.test.js` allows for a zone's last grave falling in the very tick it compares.** It was a coincidence of its seed that never came up before; the test is as strict as it was about everything else.
 
-## Harder, and worth building damage for
+## What you hold (Brief 6, batch C)
 
-"The game is still too easy. There doesn't seem to be much value in building damage since most things get one-shot. Should we increase the hp or lower the damage of weapons so they take multiple shots and damage becomes worthwhile", and
-"Earlier claims of too hard were due to not being able to aim or control properly on mobile." So 21 and 31, which cut the horde twice, answered a question about controls. The owner said yes to four things: more health, with 1.4 times the enemies and
-fewer extra in the first mission; a real step up for tiers 2 and 3; the better stand-in as the measure; and mending whatever weapons that throws off. All of it was measured with stand-ins, and no person has played it.
+Eight legendaries on class weapons, two for each class, and new numbers for the first twenty: 40 legendaries, on the same 120 bases. The stand-ins, the finished heroes and "played for it" are those of the two sections above, and time is again what a finished mission takes with the lost attempts in it.
+Everything here was measured over 120 missions each way unless it says otherwise, so luck alone can move it by about three hundredths in time and seven hundredths of a knock-out; and all of it on the missions as they were laid out again (`docs/decisions-variety.md`), so it is not to be held against the tables above.
 
-168. **Ordinary enemies stand longer, there are more of them, and later on they hit harder.** Health is 1.5 times what it was at level 1 and about 3 times from level 21 on (`enemyHealthScale`); brutes, champions, bosses and graves went up far less, since they took long enough. 28 enemies at once for one hero and 14 for each more
-   (20 and 10), with Tolls, guards, escorts and graves to match; the first mission has 0.85 of all that (`crowd`). Blows are as they were at level 1 and up to half as hard again by level 30 (`enemyDamageScale`), because the weapons of 170 came with more to stand behind and had made the first tier as safe as before.
-   What an enemy leaves is less, so that a mission pays about what it did. Four campaigns with each class, all 20 missions at each tier, by the stand-in that aims at what it sees (`mild`):
+168. **Two of the drafted names were in use elsewhere** and gave way: Timber is Mind Your Backs, and Dog Days is Hosepipe Ban. The other six had no namesake worth the name. Alternative: any the owner likes better; a name is one line in `src/data`, but an id is in people's saves once it is on `main`.
+169. **What the eight are worth,** and what was changed to get there:
 
-   | | First attempts finished, before | now | Downs a mission, before | now | Ordinary enemies that fell to one blow, before | now |
-   | --- | --- | --- | --- | --- | --- | --- |
-   | Tier 1 | 316 of 320 | 299 | 0.16 | 0.41 | 72% | 54% |
-   | Tier 2 | 312 of 320 | 297 | 0.17 | 0.59 | 74% | 54% |
-   | Tier 3 | 319 of 320 | 287 | 0.05 | 0.73 | 64% | 29% |
+   | Legendary | As drafted | As built | Against the same base as an epic: time, and knock-outs a mission |
+   | --- | --- | --- | --- |
+   | A Mere Formality | a full draw that kills is ready again at once | the next two are | 7% less time; 0.12 and 0.29 |
+   | The Whole Gaggle | another goose for 8 s, up to six | for 12 s, up to ten | 19% less; 0.03 and 0.12 |
+   | Mind Your Backs | falls on the one behind for the same again, five times | eight times, over 250 px | 12% less; 0.33 and 0.73 |
+   | Still Going | every pass of the whirl hits as hard as a throw | the same | 22% less for somebody who keeps it going and walks into people with it; 0.58 and 0.96 |
+   | Final Notice | finishes whoever is frozen; elites and bosses take three times the blow | five times | 10% less; 0.61 and 0.77 |
+   | Hosepipe Ban | the beam keeps its heat | the same | 11% less; 0.38 and 0.72 |
+   | Fly-Tipping | what it did on the way is tipped out at the end | and when it is full, at ten blows | 20% less; 0.21 and 0.53 |
+   | One Hundred and Eighty | the third dart in the same enemy bursts for 180% | the same, if it comes within the 3 s that barbs last | 11% less; 0.03 and 0.10 |
 
-   What still falls to one blow is mostly rushers and flyers (63% and 61% of them at tier 1; archers 44%, from 66%), to heavy weapons, abilities, barrels and one another as well. A mission takes about 20 seconds longer, and has 460 kills in it for 325. Alternative: weaker weapons in place of more health, which is the same sum but
-   takes something away from everybody's favourite; or more health still, which at tier 3 made even foot soldiers a chore.
-   The first mission costs a new hero 2.7 bars of health for 2.5, and more for a Fletcher (3.8 for 2.2); it is the one place that is still gentle on purpose. A Fletcher with the whole crowd there lost one run in five.
-   It is balanced for a mouse. On a phone it is harder than it was, and if that is too hard the controls are the thing to mend.
-169. **Tier 2 is about a quarter of the hero's level above them, and tier 3 half of it,** where it was three and six levels for everybody. At level 30 that is 37 and 45; at 11 it is 14 and 17, where eight levels flat had been a wall. They also hit 1.2 and 1.35 times as hard as that. In a bell tower it is half as many levels:
-   five floors on the two second winds that others have for three encounters. With all of it one hero lost 307 times in a row at the Barrowfields' tower, while nine first attempts in ten elsewhere went well: look at who fares worst, and not only at the average.
-   **It is short of what was aimed for,** which was one first attempt in five lost at tier 3. It is one in ten, and one in fourteen at tier 2. Any more and the heroes with the poorest gear got stuck for good, while the best noticed nothing. Whoever goes straight on from the first realm finishes seven first attempts in ten at tier 2 and a little over half at tier 3;
-   a finished hero in nothing better than epics, half at tier 3. Alternative: more levels, and a harder tier that says no to some.
-170. **Most weapons have other numbers.** Longer fights cost whatever works close up, or in many small hits, the most: with the health and nothing else, a Hand Axe, a Burning Glass or an Overdue Book got a tier 3 hero through 4, 3 and 2 missions in 20, and a Loose Goose through all of them. 29 of the 44 hit harder, those that work close up also add more
-   health and guard, and the Hand Axe strikes three at once. What was already strong (the Fletcher's bows, crossbows and birds, the Dustbin Lid, both kinds of darts) is as it was, which makes it relatively weaker. In the hands of a hero new to tier 3 and built for something else, all together finish 635 of 880 first attempts for 507, and the worst 6 of 20 for 2.
-   They are still not equal, and the worst is not the same one twice. The first weapons are held back at the other end: a Hand Axe or a Hazel Wand strong enough for tier 3 had made a new hero's first mission easier than it was. Alternative: lower the best instead, which is felt more.
-171. **The stand-in that aims is the measure now** (`mild`, in all the tools and in `test/sim-danger.test.js`). The clumsier one stood for somebody who sees everything a quarter of a second late, which is a fair picture of a phone and not of a mouse. The test no longer has an upper limit on the health the first mission costs, only that nine new heroes in ten get
-   through it. Alternative: both, one for each kind of player.
-172. **A host sends a little more:** 2.6 KiB fifteen times a second for a party of four, for 2.4, and under 7 at most. The plan said about 2.5.
+   The usual stand-in throws the Bell Clapper as soon as it can, and for it Still Going is worth 2% (60 missions each way, on the old layouts).
+170. **The first twenty have new numbers, and nothing else about them is new.** An item knows only which legendary it is, so those that people already have take the new numbers the moment this is on `main`; nothing in a save changes, and nothing gets worse. (The old numbers were tried over 60 missions each way. Where a habit is named, both have it.)
+
+   | Legendary | Numbers before | Now | Worth before: time, knock-outs | Worth now |
+   | --- | --- | --- | --- | --- |
+   | Stormcaller's String | every 5th shot, 150%, over 80 px | every 3rd, 500%, 160 px | 13% less time; 0.22 and 0.35 | 16% less; 0.13 and 0.38 |
+   | Second Thoughts | none to change | | | 1% less; 0.15 and 0.21 |
+   | Knock Knock | twice more, 60% | the same | | 17% less; 0.19 and 0.50 |
+   | Revolving Door | 1 s, 35% | 1.5 s, 50% | 11% less; 0.32 and 0.55 | 11% less; 0.33 and 0.53 |
+   | Hearsay | 3 times, 70% each, 240 px | 8 times, 150% each, 420 px | 2% more; 0.43 and 0.42 | 10% less; 0.25 and 0.49 |
+   | Plughole | reaches 50% further | 150% further | 1% less; 0.42 and 0.53 | 3% less; 0.36 and 0.49 |
+   | Right of Reply | 120% | 400% | 3% less; 0.22 and 0.33 | 5% less; 0.16 and 0.26 (keeps behind the shield) |
+   | Closing Time | every 4th throw, 6 more | every 2nd, 20 more | the same time; 0.10 and 0.15 | 13% less; 0.07 and 0.13 |
+   | Bottomless Keg | a charge every 15 s | every second | 2% more; 0.38 and 0.45 | 11% less; 0.17 and 0.46 (uses it as fast as it comes) |
+   | Encore | 1.8 s later | the same | | 3% less; 0.35 and 0.47 (uses it as fast as it comes) |
+   | Unearned Confidence | none to change | | | 5% less; 0.47 and 0.58 |
+   | Sharp Remark | 50%, 75 px | 400%, 240 px | 4% less; 0.25 and 0.43 | 12% less; 0.23 and 0.49 |
+   | Do Not Disturb | every 15 s, 200%, 150 px | the same | | 8% less; 0.15 and 0.42 |
+   | Unfinished Business | up again on 25% health | on 75% | 3% less; 0.23 and 0.50 | 3% more; 0.20 and 0.49 |
+   | Quarryman's Boots | 200% | 800% | 3% more; 0.15 and 0.22 | 6% less; 0.14 and 0.27 (slams on purpose) |
+   | Stepping Stones | 50% harder, four times | 300% harder, four times | 4% less; 0.27 and 0.30 | 5% less; 0.29 and 0.35 (stomps on purpose) |
+   | Cinder Cloak | 3 s, 80% a second, 110 px | 5 s, 200%, 150 px | 5% less; 0.22 and 0.25 | 17% less; 0.19 and 0.37 (jumps over crowds) |
+   | The Long Weekend | 60% faster | 150% faster | 3% less; 0.33 and 0.38 | 10% less; 0.42 and 0.49 (hovers whenever it can) |
+   | The Last Loaf | heals you by 50% more | 200% more | the same time; 0.17 and 0.23 | 1% more; 0.20 and 0.30 |
+   | Miser's Knuckle | 5 s, up to 8 coins, 60%, 72 px | 12 s, up to 12, 200%, 80 px | 9% less; 0.18 and 0.50 | 12% less; 0.23 and 0.47 |
+
+171. **Seven of the twenty still fall short of the measure in 146,** and it is for the owner to say what becomes of them. No number that was tried does more for them; what each does would have to change.
+   All seven help, by 5% of the time at most and by a sixth to two fifths of the knock-outs, and none of them reaches a tenth of the time or half the knock-outs.
+   - *No number to raise:* Second Thoughts; Unearned Confidence, and a hit costs little Fervor since 78; and Encore, whose one number is how much later it goes off (0.6 s, 1.8 s and 2.1 s were tried).
+   - *A higher number is no better:* Stepping Stones, which is one enemy at a time however hard it hits; Plughole (200% further was tried); Right of Reply (800%); and The Last Loaf (400%: it gives back three quarters of a bar as it is), which was only measured with heroes on their own.
+
+   Plughole and Right of Reply do what nothing else does, so by the third part of the measure they could be let off.
+   Quarryman's Boots only just passes: 17 knock-outs in 120 missions, for 32.
+172. **In the safest eight legendaries that can be worn, a finished hero goes down about once in 30 missions,** and that was once in 24 before this batch. Each class with each of its four legendary weapons or the same bases as epics, 40 missions each and 640 for a row (320 where it says so), with seven other legendaries on: Rainy Day, Out of Season, Moonlight Flit, Ghost Story, Camel's Back, Drum Roll and the coat named.
+
+   | Coat | Weapon | Knock-outs a mission |
+   | --- | --- | --- |
+   | Chain Letter | an ordinary epic | 0.13, as in 158 |
+   | Chain Letter | a legendary | 0.12 |
+   | Do Not Disturb | a legendary | 0.03 (320 missions) |
+   | Unfinished Business, as it was | an ordinary epic | 0.04: so before this batch |
+   | Unfinished Business, as it is | a legendary | 0.03; the much weaker stand-in 0.05 (320 missions) |
+
+   The coat does most of it: a hero this safe has at most one fall in a mission, and that is the one it catches. On the old layouts, standing up on 10% health instead of 75% made no more of it than 0.03 for 0.02, so there is no number of this batch's that brings it back.
+   What would is a number of batch A's, which this batch was to leave alone: Camel's Back without the 25% it takes off every blow makes it 0.22. Or Unfinished Business could charge for what it does. For the owner to decide, if once in 30 is too seldom.
+173. **Ordinary gear is not touched.** With the old table of legendaries in the new code, `node tools/measure-campaign.mjs 2 strict all` prints the same as `main` does, to the letter. With the new table it differs from the first legendary found onward, and only by chance: 155 of 160 first attempts finished, for 153, and 0.31 knock-outs a mission, for 0.30.
+174. **A boss counts as frozen for Final Notice while it is as cold as a boss gets.** None of them can be frozen, and the item list wants them to take the blow. Everybody else has to be frozen solid. No shield stops a swing that finishes somebody, and a burster finished that way still goes off.
+175. **A kill is this weapon's if the enemy dies of a blow within 0.35 s of being struck by it,** the time 165 gives a dive. What burns to death or is blown up does not count, so an arrow, a goose or an axe has to do it itself (A Mere Formality, The Whole Gaggle, Mind Your Backs).
+176. **Smaller calls on the eight.** Geese that are called do not count as the hero's own two. Whoever falls, falls on the nearest one behind within 250 px, and nobody's shield helps against that. The Bell Clapper could always be whirled for as long as Shoot is held, so what is new is only how hard it hits. The barrow is tipped when it is let go of or full, not on turning round, which would tip it out of the hero's hands every time somebody got behind.
+177. **Hearsay grows as it is passed on.** At 150% each time the eighth to hear of it gets 26 times what the first did, but it takes eight different people within reach of each other, and by then most of them are gone. At 120% it is worth 6% where this is worth 10%.
+178. **Unfinished Business does not lift anybody above what Camel's Back allows.** It stood its wearer up on a quarter of the bar whatever else they wore; at three quarters that would have gone past the 40% that Camel's Back says health never rises above, so it now stops there.
+179. **One test names a number that has changed:** `test/game-items.test.js` said that Stormcaller's String calls on every fifth arrow, and now says every third. The rest of what changed in the tests is counts and lists.

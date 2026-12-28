@@ -32,7 +32,7 @@ mkdirSync(outDir, { recursive: true });
 const url = (query = '') => `http://localhost:${port}/${query}`;
 const SAVE_KEY = 'bellbreakers.save';
 
-/** A save as a player has it on arriving at mission `id`: everything before it done, of the mission's level, and wearing what that brings. `ready` for a harder tier is in epics, with the talent points spent. */
+/** A save as a player has it on arriving at mission `id`: everything before it done, of the mission's level, wearing what that brings and with the talent points spent. `ready` for a harder tier is in epics. */
 function savedAt(id, ready = false) {
   const before = MISSION_ORDER.slice(0, MISSION_ORDER.indexOf(id));
   const rng = createRng(41);
@@ -45,7 +45,7 @@ function savedAt(id, ready = false) {
     save = applyMissionResult(save, { missionId: done, state: 'complete', time: 400, kills: 300, gold: 2000, xp, downs: 1, score: 2000, stars: 2, items, fervorPeak: 4 }, []).save;
     for (const item of save.stash.slice(-items.length)) { const worn = equip(save, item.uid); if (worn.ok) save = worn.save; }
   });
-  if (ready) for (const { talents } of TALENT_TREES[classId]) for (const { id: talent } of talents) for (let up = rankUpTalent(save, talent); up.ok; up = rankUpTalent(save, talent)) save = up.save;
+  for (const { talents } of TALENT_TREES[classId]) for (const { id: talent } of talents) for (let up = rankUpTalent(save, talent); up.ok; up = rankUpTalent(save, talent)) save = up.save;
   return save;
 }
 

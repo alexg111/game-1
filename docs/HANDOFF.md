@@ -1,6 +1,6 @@
 # Handoff: where the work stands
 
-Written on 27 December 2026 for whoever continues, human or model. The public page is https://alexg111.github.io/game-1/,
+Written on 27 December 2026, and brought up to date on the 28th, for whoever continues, human or model. The public page is https://alexg111.github.io/game-1/,
 served by GitHub Pages from `main`. Read `CLAUDE.md` first, then this file. For anything visual, read
 `docs/art/README.md` (the look) and `docs/art/HOW.md` (how it is made). Private links (the plan doc, the playable
 preview, the design canvas) are not in this repository: they are in the plan doc's Build briefs tab, under "Handoff".
@@ -20,6 +20,8 @@ A slice for one player, or for up to four together, playable from title to camp 
 - the Long Siege, the fourth realm: five more, opened by the Foundry's clapper, against an army that has been outside a castle for eleven
   years and was never told to stop. Some of them carry doors, the cooks throw bread over things, and the Bellfounder himself is at the top of the keep
   (`docs/decisions-siege.md`). It is on `main` at the owner's word, and only bots have played it;
+- in each of the four, two enemies, a ground, a kind of Toll and a shape of layout that no other realm has: hands in fresh earth, carts and the dark, belts and presses,
+  slings and stones over the wall (`docs/decisions-variety.md`);
 - three difficulty tiers for every realm: breaking its bell opens the next. Enemies well above the level of whoever is going, who hit harder still, more elites with two
   modifiers each, and better odds of something rare (`docs/decisions-tiers.md`). They are on `main` at the owner's word, and only bots have played them;
 - shrines that bless for 20 seconds, chests that want a key, and two more kinds of trouble: a parish clerk who has the others
@@ -32,7 +34,7 @@ A slice for one player, or for up to four together, playable from title to camp 
 - 44 primary weapons that each play their own way: swung, shot, thrown and come back, whirled, sprayed, held on a string, put down
   to shoot by themselves, hidden behind, or run at people with
   (`docs/DECISIONS.md`, 80 to 88);
-- loot (120 item bases, each with its own painting, 40 bonuses and 32 legendaries), a merchant, a camp with loadout, talents,
+- loot (120 item bases, each with its own painting, 40 bonuses and 40 legendaries), a merchant, a camp with loadout, talents,
   merchant and save tabs;
 - saves in the browser, with export and import codes;
 - playing together online, each on their own device, from a link or a five-letter code (`docs/ARCHITECTURE.md`, "Playing together";
@@ -51,7 +53,7 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
    starting from level 1". Done: enemies hit harder, from the first mission on, and are no more than they were (144), and no one blow takes half a bar (145).
    Then: "The game is still too easy. There doesn't seem to be much value in building damage since most things get one-shot", and "Earlier claims of too hard were
    due to not being able to aim or control properly on mobile". So the first two in this list are no verdict on how hard the game is. Done, with the owner's yes to each part: ordinary enemies stand half as much again at level 1 and more later,
-   there are 1.4 times as many, and tiers 2 and 3 are a real step up (`docs/DECISIONS.md`, 168 to 170). The owner has not played that yet.
+   there are 1.4 times as many, and tiers 2 and 3 are a real step up (`docs/decisions-difficulty.md`). The owner has not played that yet.
    If it is too hard now, ask first on what: on a phone the controls may be to blame, and those are to be mended there.
 2. The art must be "Not cartoony but more realistic", keeping the humour: **"Mixed: keep the cleaner interface,
    grittier edges and wear. Light can be dependent on mission"**. Done, in the game and the camp.
@@ -81,6 +83,9 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
    players should reach each other, the owner chose **a relay at Cloudflare**. Built, the relay is up, and all of it is on `main` at the owner's word (`docs/decisions-coop.md`).
 14. "Can you make it so gear you equip shows up on your character", "And there is no menu sounds / background music", then "Add slider and merge to main".
    Done: `docs/decisions-render.md`, 50 and 51, and `docs/DECISIONS.md`, 135 to 138.
+15. "Levels are too similar. Add more variety. Same with enemies. Each new biome appears as a reskin of the last, enemies included. Add a lot more variety including biome
+   specific enemies and biome mechanics". Done: two enemies, a ground, a kind of Toll and a shape of layout that belong to each realm, and all twenty missions laid out again
+   (`docs/decisions-variety.md`). It replaces the plan's "seven behaviours, re-skinned". Measured and looked at; it is on `main` at the owner's word, and only bots have played it.
 
 ## Next steps, in order
 
@@ -105,8 +110,8 @@ plan doc's Build briefs tab.
 4. The balance pass is built (`docs/decisions-balance.md`): by end game any primary weapon should be a fair choice, and by measurement it is. With it everything
    Brief 4 asks for is there. The owner found the game too easy with it, and enemies hit harder since (`docs/DECISIONS.md`, 144).
 5. Online co-op (Brief 5) wants one more thing: a mission finished by two people on different networks.
-6. More items, and weapons for anybody (Brief 6), comes in four batches. The first two, what you wear (`docs/DECISIONS.md`, 146 to 154) and how you move and what you carry (155 to 167), are built, measured and looked at, and nobody but a bot has played them. Next is batch C, which also gives the first twenty
-   legendaries new numbers, then D.
+6. More items, and weapons for anybody (Brief 6), comes in four batches. The first three are built, measured and looked at, and nobody but a bot has played them: what you wear (`docs/DECISIONS.md`, 146 to 154), how you move and what you carry (155 to 167),
+   and what you hold, with new numbers for the first twenty legendaries (168 to 179). Seven of those twenty still fall short, and a hero in the eight safest goes down once in 30 missions (171 and 172): both are for the owner to decide. Next is batch D.
 
 ## Balance, as it stands
 
@@ -117,17 +122,19 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
   `node tools/measure-campaign.mjs` plays the realms in order. Both take `mild` unless told otherwise: it aims at what it sees and fires 60% of the time, and is the measure of how hard the game should be with a mouse. `strict` and `weak` are clumsier, and nearer to somebody on a phone. Compare a weapon with the others of its class,
   within about a quarter either way, and not with everybody's.
 - **What a hero wears decides more than the mission does.** At tier 3 "Kindly Stop Ringing" was finished 31 times of 44 in one set of epics and 44 of 44 in the next. One seed says nothing about a mission.
-- **How dangerous the game is comes from one line,** `enemyDamageScale` in `src/shared/scaling.js`: a number for the first missions and one for everything after them. The harder tiers are made of it. With 0.045 for its 0.03 the stand-in goes down 0.41 times a run
-  instead of 0.23 over the four realms. No blow takes more than `hurtMost` (`src/data/tuning.js`) of a full bar, and from the Foundry on the big ones are all at that limit: raising the line
-  makes only the small ones harder there. How many enemies there are is `TUNING.crowd` and what goes with it (168), and a mission can ask for a smaller share (`crowd`, which only the first does).
+- **How dangerous the game is comes from one line,** `enemyDamageScale` in `src/shared/scaling.js`: a number for the first missions and one for everything after them. The harder tiers are made of it. With 0.045 for its 0.03 the stand-in went down 0.41 times a run
+  instead of 0.23 over the four realms (on the layouts from before). No blow takes more than `hurtMost` (`src/data/tuning.js`) of a full bar, and from the Foundry on the big ones are all at that limit: raising the line
+  makes only the small ones harder there. How many enemies there are is `TUNING.crowd` and what goes with it (`docs/decisions-difficulty.md`, 1), and a mission can ask for a smaller share (`crowd`, which only the first does).
 - **How long ordinary enemies stand is `enemyHealthScale`,** in the same file. It is there so that building damage is worth something: raise what weapons do across the board, and it has to go up as well, or everything falls to one blow again.
 - **`test/sim-danger.test.js` holds the first mission** above what the owner found too easy, and makes sure that a new hero still gets through it. Anything that makes it fail has changed how hard the game is, whatever it was meant to do.
 - **Damage slows or speeds a weapon less than expected** once one blow fells a foot soldier. How often it strikes, how far it reaches and how many it strikes at once move it more.
-- **Hardest, for the stand-in:** tier 3 in nothing better than epics (half of all first attempts), and there whatever works close up or slowly: the Hand Axe and the Boat Hook 3 times in 20, the Champion Conker, the Javelin and the Wheelbarrow 5.
-  A hero who goes straight on from the Barrowfields finishes 56 of 80 first attempts at tier 2 and 45 at tier 3.
+- **Hardest, for the stand-in:** tier 3 in nothing better than epics (a little over half of all first attempts), and there whatever works close up: the Champion Conker 4 times in 20, the Boat Hook and the Dinner Gong 5.
+  A hero who goes straight on from the Barrowfields finishes 61 of 80 first attempts at tier 2 and 56 at tier 3.
 - **Averages hide walls.** A tier in which nine first attempts in ten went well had one hero lose the same tower 307 times. Look at the longest run of losses as well; that is why towers have a smaller step (`inTower` in `src/data/tiers.js`).
-- **The stand-in has a fault left:** on its way to a grave on a ledge far ahead, with nobody near, it can turn round for ever at the foot of a hill, since `climbTo` (`src/sim/bot.js`) does not know that a hill can be walked over.
-  2 runs of 1,760 ran out of time that way, both in "Service Not Included". Mending it changes every run, so do it before the next measuring and not in the middle of one.
+- **The numbers in `docs/decisions-balance.md` are from before the missions were laid out again** and before the stand-in learnt hills (it used to turn round for ever at the foot of one).
+  All four realms, and the 44 weapons at tier 3, were played through again since (`docs/decisions-variety.md`, 9), and again with more enemies that stand longer (`docs/decisions-difficulty.md`).
+- **The stand-in in a party has a fault left:** it goes to a friend who is down but does not climb to one on a ledge above it (`src/sim/party-bot.js`), so now and then a party stands under somebody
+  until the time runs out ("Dinner Was at Eight", `measure-party.mjs 4 1 weak`). The mission can be finished; the stand-in cannot jump to it.
 
 ## Known rough edges in the art
 
@@ -157,6 +164,8 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
   says how it does. One that is swung is drawn in the hand by its family, or by itself if it is in `OWN_LOOK`
   (`src/render/names.js`). A new way of using one is a `path` or a field of WeaponSpec: `src/sim/arsenal.js` has those that are
   neither shot nor swung, `projectiles.js` what becomes of the things that fly.
+- A new enemy needs a picture for every state it can be in, or the game stops when it gets there: `test/render-enemies.test.js` asks for each. A new sound needs a row in `test/audio.test.js` and one in `test/e2e/sound.mjs`.
+  Whatever aims by itself has to ask `isHidden` first.
 - A new item base needs a row in `src/data/items.js`, a painter named after its id in one of `src/render/art/items-*.js`,
   and a line in `PLACED` in `art/items.js`. In play it looks and sounds like its family, unless `projectiles.js` and
   `sounds.js` say otherwise.
@@ -176,7 +185,10 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
 - Whose level the enemies go by when a party plays a harder tier. It is whoever sets off (`docs/decisions-coop.md`, 19).
 - The final name is still to decide (see the plan).
 - What a person makes of Deepwarren, of the Foundry and of the Long Siege, on a phone above all, and of the harder tiers.
-- Whether it is hard enough now, with mouse and keyboard: the first mission above all, and whether the later realms and the harder tiers keep up with it (`docs/DECISIONS.md`, 168). And how it is on a phone, for which nothing was made easier.
-- The plan doc still has the old numbers: hits to kill, 20 enemies at once, the spawners' pace, and what a harder tier is (168 and 169 have the new ones).
+- Whether it is hard enough now, with mouse and keyboard: the first mission above all, and whether the later realms and the harder tiers keep up with it (`docs/decisions-difficulty.md`). And how it is on a phone, for which nothing was made easier.
+- The plan doc still has the old numbers: hits to kill, 20 enemies at once, the spawners' pace, and what a harder tier is (`docs/decisions-difficulty.md` has the new ones).
+- What a person makes of the new enemies and of what the ground does (`docs/decisions-variety.md`): the dark stretches of Deepwarren on a phone out of doors, whether being held by the ankles is funny or a nuisance,
+  and whether the carts and presses can be read in time.
+- The plan doc still says the enemies are seven behaviours re-skinned for each faction, which is no longer so.
 - Three of the four newest cloaks give up the air move, as the item list has them (`docs/DECISIONS.md`, 157): whether that is a price or a punishment is for the owner's own hands to say.
 - The level cap: it is 30, and heroes leave the Long Siege at about 29 (`docs/decisions-tiers.md`, 3).

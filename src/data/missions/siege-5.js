@@ -1,7 +1,7 @@
 // The Long Siege, mission 5: the Belfry, which here is the keep that all of it is about. Five floors, one above the other, each shut off from
 // the next by a hatch.
 //   1. graves:  four, in the guardroom.
-//   2. holdout: 100 seconds in the great hall.
+//   2. holdout: 100 seconds in the great hall, with an engine at either end of it that somebody has brought in out of the rain.
 //   3. slay:    the Castellan, who has the keys, and splits them.
 //   4. graves:  five more, in the bellfounder's workshop.
 //   5. slay:    the Bellfounder, under the last bell. Two tents open at two thirds of his health and two more at one third.
@@ -47,6 +47,7 @@ export default {
     { x: 620, y: FLOOR[0] }, { x: 1180, y: FLOOR[0] }, { x: 640, y: FLOOR[1] }, { x: 960, y: FLOOR[1] },
     { x: 560, y: FLOOR[2] - 120 }, { x: 1040, y: FLOOR[2] - 120 }, { x: 640, y: FLOOR[3] }, { x: 960, y: FLOOR[3] },
   ],
+  slings: [{ x: 100, y: FLOOR[1], dir: 1 }, { x: 1500, y: FLOOR[1], dir: -1 }, { x: 100, y: FLOOR[3], dir: 1 }, { x: 1500, y: FLOOR[3], dir: -1 }],
   beds: [{ x: 800, y: FLOOR[2] }],
   zones: [
     {
@@ -56,7 +57,7 @@ export default {
       hatch: FLOOR[1],
       lock: { type: 'graves' },
       spawners: [{ x: 700, y: FLOOR[0] }, { x: 1320, y: FLOOR[0] - 240 }, { x: 1100, y: FLOOR[0] }, { x: 960, y: FLOOR[0] - 360 }],
-      mix: { rusher: 62, shooter: 13, flyer: 10, burster: 8, brute: 4, thief: 3 },
+      mix: { rusher: 62, balloon: 5, ballista: 4, shooter: 15, flyer: 4, burster: 4, brute: 4, thief: 2 },
       tollSize: 13,
     },
     {
@@ -66,7 +67,7 @@ export default {
       hatch: FLOOR[2],
       lock: { type: 'holdout', seconds: 100 },
       spawners: [{ x: 300, y: FLOOR[1] }, { x: 1300, y: FLOOR[1] }],
-      mix: { rusher: 59, shooter: 12, flyer: 13, burster: 7, brute: 4, support: 3, thief: 2 },
+      mix: { rusher: 59, balloon: 9, shooter: 14, flyer: 6, burster: 4, brute: 4, support: 3, thief: 1 },
       tollSize: 14,
     },
     {
@@ -76,7 +77,7 @@ export default {
       hatch: FLOOR[3],
       lock: { type: 'slay', enemy: 'brute', elite: 'splitting', healthMult: 11, name: 'the Castellan' },
       spawners: [{ x: 420, y: FLOOR[2] }, { x: 1180, y: FLOOR[2] }],
-      mix: { rusher: 62, shooter: 12, flyer: 11, burster: 8, brute: 2, support: 3, thief: 2 },
+      mix: { rusher: 62, balloon: 6, ballista: 4, shooter: 13, flyer: 4, burster: 5, brute: 2, support: 3, thief: 1 },
       tollSize: 13,
     },
     {
@@ -86,7 +87,7 @@ export default {
       hatch: FLOOR[4],
       lock: { type: 'graves' },
       spawners: [{ x: 420, y: FLOOR[3] }, { x: 1180, y: FLOOR[3] }, { x: 520, y: FLOOR[3] - 240 }, { x: 1080, y: FLOOR[3] - 240 }, { x: 800, y: FLOOR[3] - 360 }],
-      mix: { rusher: 57, shooter: 13, flyer: 10, burster: 9, brute: 6, support: 3, thief: 2 },
+      mix: { rusher: 57, balloon: 6, ballista: 6, shooter: 13, flyer: 4, burster: 4, brute: 6, support: 3, thief: 1 },
       tollSize: 14,
     },
     {
@@ -98,7 +99,7 @@ export default {
         { x: 230, y: FLOOR[4], phase: 1 }, { x: 1380, y: FLOOR[4], phase: 1 },
         { x: 575, y: FLOOR[4] - 120, phase: 2 }, { x: 1025, y: FLOOR[4] - 120, phase: 2 },
       ],
-      mix: { rusher: 74, shooter: 8, flyer: 10, burster: 8 },
+      mix: { rusher: 74, balloon: 5, shooter: 11, flyer: 5, burster: 5 },
       tollSize: 8,
       phases: [{ below: 2 / 3 }, { below: 1 / 3 }],
     },
@@ -116,6 +117,6 @@ export default {
   chests: [{ x: 800, y: FLOOR[3] - 120 }],
   start: { x: 200 },
   needsStars: 8,
-  stars: [7000, 14000, 21000],
+  stars: [6400, 12800, 19300], // of 19,300 (median)
   decor: { theme: 'keep', seed: 168, light: LIGHT.NOON },
 };

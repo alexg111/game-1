@@ -121,12 +121,20 @@ and `ZonePhase` in `src/shared/contracts.js`.
 
 What the ground is made of and what stands on it is data too, and the same in every type of mission:
 
-- `platforms`: ledges (feet only, from above) and blocks. A block marked `earth` is the top of a hill.
+- `platforms`: ledges (feet only, from above) and blocks. A block marked `earth` is the top of a hill, and one that `hangs` is rock coming down from the roof.
 - `ramps`: a **bank** is solid earth down to the ground; a **plank** only holds feet, so it can be passed under and dropped through. It is
   the middle of a body's feet that rests on a slope. Everything that asks where the ground is asks `src/sim/level.js`.
 - `barrels`, `loads`: traps (`src/sim/traps.js`). The horde side owns them and publishes those not yet set off. To a hero side they are
   targets like a spawner (`seen.standing`), so every weapon works on them. What they do when they go off is a burster's blast that spares heroes.
-- `beds`: only a hero's jump looks at them, so nothing about them crosses the link.
+- `beds`, `slings`: only a hero's jump looks at them, so nothing about them crosses the link.
+- `plots`: fresh earth, with hands in it (`TUNING.grip`). Also the hero side's own business (`src/sim/hero-body.js`); a Toll of the Risen comes up out of them.
+- `belts`: they carry whoever stands on them, on either side, at `v`.
+- `rails`, `presses`: a timetable, `every` so many seconds from `at` (`src/sim/machines.js`). Where a cart or a press is follows from the clock, so both sides
+  work it out for themselves and nothing is sent: the hero side hurts its own hero, the horde side its enemies.
+- A zone may be `dark`, which is in the picture and nowhere else (`src/render/machines.js`), and may have a `barrage`: stones over the wall, on marks (`src/sim/barrage.js`).
+
+Each realm has its own of these and shares them with no other: plots in the Barrowfields, rails, hanging rock and the dark in Deepwarren, belts and presses in the Foundry, slings
+and barrages in the siege. `test/sim-variety.test.js` holds the missions to that.
 
 `test/sim-missions-ground.test.js` has the rules a layout keeps: how steep, what a ramp leads to, what may hang over what.
 
@@ -158,6 +166,9 @@ to, what its shooters loose (`shot`), what it comes out of (`spawners`: 'graves'
 its twist as numbers. The behaviours read those numbers and never the faction's name: `piles` for the Risen, `climbs` for the
 Warren-folk, whose going up walls and along the roof is in `src/sim/enemy-ai.js`, `winds` and `repairs` for the Clockwork Host, and `shields`,
 `lobs` (`src/sim/lob.js`: a shot with gravity, `g`, and a mark where it will land) and `rides` for the Standing Army.
+Each faction also has two enemies nobody else has, in every one of its missions: `hound` and `ghost`, `mole` and `coat`, `trolley` and `musicbox`, `balloon` and `ballista`, each
+in `src/sim` under its own name but for the `coat`, which fights like anybody and comes apart into rushers (`parts`). The states in which there is nothing to hit are its `hides`: ask `isHidden`.
+How a Toll of theirs arrives is `toll`: its `way` is 'plots', 'roof', 'column' or 'ranks' (`src/sim/director.js`).
 How fast an enemy goes and gets round to the next thing is `paceOf` (hasted, cheered, wound up); how far one is wound is sent over
 the link (`wound`) to be drawn. Pictures, effects, sounds and the narrator's lines go by the faction as well: `ARTS` in
 `src/render/enemy-art.js`, `PLACES` in `world.js`, `HOLES` in `spawners.js`, `INSTEAD` in `src/audio/sounds.js`, `TUNES` in `src/audio/music.js`, tables in `hud.js`.
@@ -246,9 +257,23 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Barrel | 30 health, 0.4 s fuse, 150 px blast, 67 to enemies and 100 to a grave; a shove rolls it off at 320 px/s, and downhill it gains speed until it meets somebody |
 | Hanging load | 8 health; where it lands, 135 to enemies within 130 px and 160 to a grave |
 | Bed | a jump from it starts 1.45 times as fast, which is about twice as high |
+| Fresh earth | 0.6 s on it and somebody has hold: two fifths of the usual speed, until a jump |
+| Cart on a rail | 560 px/s, 1.3 s after its lamps; 16 to a hero, 90 to an enemy, more at higher levels like everything else; a jump clears it |
+| Press | red floor for 0.9 s, then down in 0.12: 22 to a hero and 110 to an enemy within 116 px |
+| Belt | carries everybody at 80 to 130 px/s |
+| Siege sling | a jump from it: 1.25 times as fast up and 880 px/s along |
+| Barrage | stones 1.35 s after their marks, one near each hero and the others 120 to 460 px off: 16 to heroes within 64 px, 67 to enemies, 40 to a tent |
 | Shrine | 20 s: 2 more projectiles; or 2x attack speed; or no damage; or 1.35x speed and 1.15x jump; or 2x gold |
 | Chest | a key from 1 elite in 4; 2 or 3 items, one of them rare or better |
 | Brute | 200 health, 70 px/s, 0.8 s wind-up then a 520 px/s charge, 30 damage and knockback |
+| Good boy (Risen) | 12 health, 250 to 280 px/s, three at a time; crouches 0.4 s, then a jump of 480 px/s along, 8 damage |
+| Great-aunt (Risen) | 45 health, through everything at 105 to 125 px/s; nothing hits her until she gathers herself, 0.75 s, and speaks: 14 damage over 124 px; then 2 s sulking |
+| Short cut (Warren-folk) | 45 health, 270 px/s underneath, out of reach there; a mark of 0.75 s, up with 14 damage over 66 px, dazed 0.9 s, about for 3.6 s |
+| Ordinary gentleman (Warren-folk) | 90 health, 92 to 104 px/s, umbrella 16 damage after 0.6 s; then he is three rushers |
+| Sweet trolley (Clockwork) | 105 health, 230 to 245 px/s, 14 damage to whoever is in the way; turns round 620 px beyond a hero |
+| Musical box (Clockwork) | 75 health; opens for 0.8 s, then four rows of five notes, 8 damage at 185 px/s, then 4.6 s of rest |
+| Observation balloon (Standing Army) | 45 health, 165 to 205 px overhead; a sandbag every 2.6 s, 13 damage over 58 px on a mark; brought down, the basket falls on whoever is underneath |
+| Ballista crew (Standing Army) | 120 health, 330 to 480 px away; 1.4 s along a line that no longer moves for the last 0.5; a bolt of 26 damage at 1250 px/s, every 4.4 s |
 | Risen twist | 20% of rushers leave a bone pile that reassembles after 2.5 s unless hit again, burned or blasted; the second death gives no reward |
 | Warren-folk twist | up any wall in the way at 260 px/s; 40% of the rushers from the sides come along the roof, hang 0.5 s over a mark, and drop; no swing for 0.4 s after |
 | The Pit Boss | 1000 health before the mission's sixfold; a prop, 22 damage after 0.8 s; a cart, 14, at 430 px/s, to the wall and back; from two thirds a drop from the roof, 22 over 120 px after a mark of 0.85 s; from one third a whistle for 3 more |
@@ -259,7 +284,7 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Roof | 470 px above the ground; in Deepwarren's shaft, 480 above each floor; none in the Foundry or the keep, whose floors are 500 apart |
 | Spawner | 400 health, three stages by thirds, one enemy every 2.1 / 3.2 / 4.6 s, never more than 17 of its own alive |
 | Crowd cap | 28 alive for one hero, +14 per extra hero; a mission may ask for a smaller crowd, and its Tolls, guards and graves go by the same share (`crowd` in a MissionDef: 0.85 in the first) |
-| Director | Build 25 s, Toll (a wave from both sides), Breather 10 s with food; each cycle's Build is 15% shorter, floor 10 s |
+| Director | Build 25 s, Toll (a wave: partly out of the plots, mostly along the roof, all from one side, or in three ranks 1.9 s apart, by faction), Breather 10 s with food; each cycle's Build is 15% shorter, floor 10 s |
 | Food | heals 25% of max health; 3.2% drop chance |
 | Second winds | 2 per mission: up after 2 s at 50% health, briefly immune |
 | One blow | takes 45% of a full bar at most, before a raised shield or a banner has its share of that; then immune for 0.5 s |

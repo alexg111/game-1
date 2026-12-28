@@ -4,11 +4,11 @@
 
 /**
  * Mark a spot for `after` seconds. `what` is how it is shown ('weight', 'pendulum'). With `damage` it lands; without, it is only a warning
- * of something that is on its way by itself.
+ * of something that is on its way by itself. With `blast` it goes off as a barrel does, among the horde as well (TUNING.traps has the shape).
  */
-export function mark(H, e, { x, y, r, after, what, damage = 0 }) {
+export function mark(H, e, { x, y, r, after, what, damage = 0, blast = null }) {
   H.marks.push({ id: H.nextId++, ownerId: e.id, x, y, r, after, what }, H.t);
-  if (damage > 0) H.due.push({ at: H.t + after, e, x, y, r, damage });
+  if (damage > 0 || blast) H.due.push({ at: H.t + after, e, x, y, r, damage, blast });
 }
 
 /** Whatever is due, lands. */
@@ -17,7 +17,8 @@ export function stepMarks(H) {
   H.due = H.due.filter((d) => {
     if (d.e.dead) return false;
     if (H.t < d.at - 1e-9) return true;
-    H.explosions.push({ x: d.x, y: d.y, r: d.r, damage: d.damage, kind: d.e.type, element: null }, H.t);
+    if (d.blast) H.blast(d.x, d.y, d.blast, null, d.e.type);
+    else H.explosions.push({ x: d.x, y: d.y, r: d.r, damage: d.damage, kind: d.e.type, element: null }, H.t);
     return false;
   });
 }

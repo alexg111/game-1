@@ -1,11 +1,11 @@
 // The Foundry, mission 4: a Vigil. One arena under the great window, which is the back of the clock on the front of the building,
-// from last orders until it is light, when the staff may go off duty. A kitchen range stands in the middle under a long gantry, with a block and
-// a pair of gantries out to either side. The night has four watches; each rings in more of them than the last and opens more
-// forges. Closing one slows the flood and is never required. A shrine stands on each of the two blocks. There is no chest: elites
+// from last orders until it is light, when the staff may go off duty. A kitchen range stands in the middle with a press over it and one on either side,
+// and two long belts bring everybody to them. The night has four watches; each rings in more of them than the last and opens more
+// forges. Closing one slows the flood and is never required. A shrine stands on each of the two upper gantries, off the belts. There is no chest: elites
 // do not come here, and they have the keys.
 
 import { LIGHT } from '../../shared/contracts.js';
-import { GROUND, TIER1, TIER2, block, ledge, plank } from './terrain.js';
+import { GROUND, TIER1, TIER2, block, lay, ledge, plank } from './terrain.js';
 
 /** @type {import('../../shared/contracts.js').MissionDef} */
 export default {
@@ -18,23 +18,16 @@ export default {
   level: 21,
   width: 2700,
   groundY: GROUND,
-  platforms: [
-    ledge(160, TIER1, 420),
-    ledge(240, TIER2, 260),
-    block(700, 180, 110),
-    ledge(960, TIER1, 200),
-    ledge(1140, TIER2, 420),
-    block(1200, 300, 60), // a range somebody has left on
-    ledge(1540, TIER1, 200),
-    block(1820, 180, 110),
-    ledge(2120, TIER1, 420),
-    ledge(2200, TIER2, 260),
-  ],
-  ramps: [
-    plank(960, 200, 120, 240), plank(1100, 100, 0, 60), plank(1500, 100, 60, 0), plank(1540, 200, 240, 120),
-  ],
-  barrels: [{ x: 600, y: GROUND }, { x: 1240, y: GROUND - 60 }, { x: 1460, y: GROUND - 60 }, { x: 2100, y: GROUND }],
-  loads: [{ x: 640, y: GROUND - 250 }, { x: 2060, y: GROUND - 250 }],
+  ...lay(
+    ledge(160, TIER1, 760),
+    ledge(300, TIER2, 300), plank(600, 200, 240, 120),
+    plank(1100, 100, 0, 60), block(1200, 300, 60), plank(1500, 100, 60, 0), // a range somebody has left on
+    plank(1900, 200, 120, 240), ledge(2100, TIER2, 300),
+    ledge(1780, TIER1, 760),
+  ),
+  belts: [{ x: 200, w: 600, y: TIER1, v: 90 }, { x: 1900, w: 600, y: TIER1, v: -90 }],
+  presses: [{ x: 1350, y: GROUND - 60, every: 5, at: 8 }, { x: 1010, y: GROUND, every: 5, at: 4.7 }, { x: 1690, y: GROUND, every: 5, at: 6.4 }],
+  barrels: [{ x: 640, y: GROUND }, { x: 1230, y: GROUND - 60 }, { x: 1470, y: GROUND - 60 }, { x: 2060, y: GROUND }],
   zones: [
     {
       x0: 0,
@@ -42,23 +35,23 @@ export default {
       lock: { type: 'holdout', seconds: 400 },
       spawners: [
         { x: 480, y: GROUND }, { x: 2220, y: GROUND },
-        { x: 370, y: TIER2, phase: 1 },
-        { x: 2330, y: TIER2, phase: 2 },
-        { x: 1060, y: GROUND, phase: 3 }, { x: 1640, y: GROUND, phase: 3 },
+        { x: 520, y: TIER2, phase: 1 },
+        { x: 2180, y: TIER2, phase: 2 },
+        { x: 800, y: GROUND, phase: 3 }, { x: 1900, y: GROUND, phase: 3 },
       ],
-      mix: { rusher: 69, shooter: 12, flyer: 12, burster: 5, thief: 2 },
+      mix: { rusher: 68, trolley: 5, shooter: 8, flyer: 10, burster: 4, brute: 4, thief: 1 },
       tollSize: 11,
       build: 10,
       breather: 6,
       phases: [
-        { from: 105, mix: { rusher: 60, shooter: 13, flyer: 10, burster: 8, brute: 4, support: 3, thief: 2 }, tollSize: 14, build: 9, breather: 5 },
-        { from: 215, mix: { rusher: 57, shooter: 12, flyer: 12, burster: 8, brute: 6, support: 3, thief: 2 }, tollSize: 15, build: 8, breather: 5 },
-        { from: 310, mix: { rusher: 56, shooter: 11, flyer: 10, burster: 10, brute: 8, support: 3, thief: 2 }, tollSize: 18, build: 7, breather: 4 },
+        { from: 105, mix: { rusher: 60, trolley: 5, musicbox: 5, shooter: 7, flyer: 7, burster: 4, brute: 8, support: 3, thief: 1 }, tollSize: 14, build: 9, breather: 5 },
+        { from: 215, mix: { rusher: 57, trolley: 6, musicbox: 7, shooter: 6, flyer: 8, burster: 4, brute: 9, support: 3 }, tollSize: 15, build: 8, breather: 5 },
+        { from: 310, mix: { rusher: 55, trolley: 7, musicbox: 8, shooter: 6, flyer: 6, burster: 4, brute: 11, support: 3 }, tollSize: 18, build: 7, breather: 4 },
       ],
     },
   ],
-  shrines: [{ x: 790, y: GROUND - 110 }, { x: 1910, y: GROUND - 110 }],
+  shrines: [{ x: 360, y: TIER2 }, { x: 2340, y: TIER2 }],
   start: { x: 1350 },
-  stars: [3300, 6600, 10000], // of 11,200 (median): lower than the other missions', as in the other realms, since a night cannot be made longer
+  stars: [3000, 6000, 9100], // of 10,500 (median): lower than the other missions', as in the other realms, since a night cannot be made longer
   decor: { theme: 'foundry', seed: 125, light: LIGHT.EMBERS, window: 1350 },
 };
