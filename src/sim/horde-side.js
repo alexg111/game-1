@@ -266,6 +266,7 @@ function applyReport(H, report, heroId) {
   }
   if (report.chill > 0) addChill(e, report.chill, report.last);
   if (report.barbs > 0) addBarb(e, report.barbs, heroId);
+  if (report.mud > 0) e.mudT = Math.max(e.mudT, report.mud);
   if (element && power > 0) applyStatus(H, e, element, power, dealt, heroId, report.last);
   hurtEnemy(H, e, dealt, heroId, DEATH_CAUSE[cause] || 'other', true, element, power);
 }

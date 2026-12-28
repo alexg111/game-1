@@ -228,3 +228,47 @@ is compared with the same hero in the same seeds. Each such number is from 60 to
 152. **Every new coat with a power has less health than a plain one,** 12 to 14 at level 1, against the 20 of Ring Mail and the 26 of a Dented Plate, and the Nightshirt 4. A plain coat stays the safe choice.
 153. **Sunday Gloves start a mission spotless.** Nobody has hit anybody yet. Alternative: from nothing, which only makes the first ten seconds duller.
 154. **The health bar turns gilt when there is more in it than it holds** (Feast-Day Doublet), and the ability button lights when the ability can be used, which with Half Measures is at half a meter. Otherwise nothing on the screen would say either. Alternative: a second bar, for something that lasts seconds.
+
+## How you move and what you carry (Brief 6, batch B)
+
+Four boots, four cloaks and four heavies, and six legendaries on them: 120 bases and 32 legendaries. The stand-ins and the finished heroes are those of the section above. "Played for it" is the usual stand-in with one more habit, the one the thing is for: it goes for a grave or a crowd with every dive, holds its heavy back, comes down among people, and so on.
+A legendary was measured over 120 missions each way, so luck alone can move it by about two hundredths in time and a tenth of a knock-out.
+
+155. **Six of the drafted names were in use elsewhere** and gave way: Drover's Boots are the Cattle Market Boots, Gardener's Boots the Allotment Boots, Muddy Boots the Unwiped Boots, the Hip Flask is Medicinal Brandy, the Battering Ram the Church Pew, and Wish You Were Here is Back in Five Minutes. The other twelve had no namesake worth the name. Alternative: any the owner likes better;
+   a name is one line in `src/data`, but an id is in people's saves once it is on `main`.
+156. **What the six are worth,** and what was changed to get there. Time is what a finished mission takes with the lost attempts in it:
+
+   | Legendary | As drafted | As built | Against the same base as an epic, both played for it |
+   | --- | --- | --- | --- |
+   | Saving It for a Rainy Day | lightning on whoever hits you, for each heavy charge still held | twice as hard, and 8% more damage for each charge | 7% less time; 0.42 knock-outs a mission, and 0.59. For the usual stand-in, which throws its heavies: 10% less; 0.36 and 0.66 |
+   | The Better Mousetrap | draws in everybody near before it snaps | and snaps three times | 4% less time; 0.42 and 0.55 |
+   | Moonlight Flit | the last four seconds are owed, and a sprint leaves the debt | three seconds, and the dodge then rests eight seconds longer | 3% less time; 0.38 and 0.65 |
+   | Back in Five Minutes | a card that draws them, and goes off, every eight seconds | every four, over 200 px, four times as hard | 3% less time; 0.28 and 0.40 |
+   | Ghost Story | untouched while gliding; whoever is near where you land is dazed for a second | for two, over 180 px | 4% less time; 0.42 and 0.70 |
+   | Seconds | a dive that kills sends you up again | and dives hit three times as hard | 2% less time; 0.42 and 0.41 |
+
+   Only Rainy Day saves a tenth of the time. The next four are worth a quarter to two fifths fewer knock-outs, and three of them do what nothing else does: a crowd that goes for a card, a crowd that is pulled into a trap, a hero nobody can touch. **Seconds is worth nothing that can be measured:** the dive itself is (0.41 against 0.53 for somebody who never dives), and the stand-in dives 54 times a mission with the power and without, 22 of them straight up from a kill. It is here because nothing else plays like it; if one of the six is to be stronger, it is that one.
+   `tools/measure-legendaries.mjs` (one mission, 16 times each way, the usual stand-in) puts Rainy Day at 6% less time and 0.06 knock-outs for 0.31, the Mousetrap at 4% and none for 0.44, the card at 8%, and says little of the other three, which the usual stand-in never uses on purpose.
+   The time in this table is not to be held against the one in 149: counted this way, over 60 missions each way, Camel's Back saves 18%, and Out of Season and Drum Roll 7% each.
+157. **Three of the four new cloaks give up the air move** (Dandelion Cape, Moth-Eaten Cloak, Tarpaulin), as the item list has them: what they do instead is their price and their point. Nothing broke: the camp says "Air move: None", a dodge in the air does nothing, and every mission can be finished without one. `test/game-data.test.js` said that every cloak has an air move or more jumps; it now names the three that have neither, so a fourth cannot slip in.
+   Alternative: give each a plain air jump, and take something off what it does instead. Worth the owner's own hands: somebody who has got used to a second jump will miss it.
+158. **The safest things to wear at once.** One of the six can be had on each of boots, cloak and heavy, with four of batch A's. In batch A's safest four a finished hero goes down 0.18 times a mission (as in 150); with three of these on top, and played for all of them, 0.10 to 0.14, once in seven to ten missions, and no faster than before by more than 4%.
+   With four seconds owed and a rest of four for Moonlight Flit it was 0.00 to 0.10, and 0.21 to 0.25 with anything else in its place, which is why that one came down. Alternative: a debt that can only be half left, which was tried, and is worth nothing by itself.
+159. **Ordinary gear is no stronger as a whole.** Forty campaigns of all 20 missions, before and after:
+
+   | | A person, before | after | Somebody weaker, before | after |
+   | --- | --- | --- | --- | --- |
+   | First attempts finished, of 800 | 773 | 764 | 693 | 698 |
+   | Knock-outs a mission | 0.30 | 0.32 | 0.70 | 0.72 |
+   | Time | | the same | | 1% more |
+   | Items found a campaign, and legendaries | 239, 1.48 | 236, 1.77 | 268, 1.98 | 266, 1.88 |
+
+   One at a time, in rare gear of the mission's own level, all twelve are within 5% of the bases that were there, most within 2%. Some cost time to somebody who will not leave them alone: a hero who keeps the Medicinal Brandy for when it is needed takes 6% longer, and never went down in 60 missions; staying in the air for the Dandelion Cape's sake costs 14%, and for the Moth-Eaten Cloak's 22%.
+160. **What takes something off a blow still does so after the 45%,** as in 148: a Tarpaulin's 40% from behind, and the 70% of somebody who has dug in. Digging in also stops a blow from pushing anybody about. It is not immunity: every other dodge is, for a moment, and this one is less for longer.
+161. **Doubling a hero's damage saves 10% of the time,** tried on finished heroes to see what a power could be worth; 30% more saves 6%. The rest of a mission is walking, waiting for graves and hitting things one at a time. So what batch C wants to be felt in minutes has to do something else than hit harder; in knock-outs, doubling the damage is worth half.
+162. **A trap waits a minute,** holds an elite for four tenths of the time, and a brute or a champion not at all, by the rule for everything that pins (`TUNING.pin`). Bone piles do not set it off. Alternative: until the mission is over, which fills the first screen of a mission with traps.
+163. **Medicinal Brandy mends a tenth of the bar a second,** three times, so somebody can still be felled with the glass in their hand. Its damage is none, and no bonus to heavy damage is ever rolled on it.
+164. **There is one card at a time,** and never two within four seconds, or somebody who blinks and blinks is never looked at again. It works by the Bulwark's banner's rule, whichever is nearer; champions go for it too.
+165. **A dive's kill is a kill by a blast within 0.35 s of landing.** What dies of something else in that moment counts as well: the horde side reports deaths by cause and not by weapon, and nobody will complain. Alternative: a mark on every blow, for this alone.
+166. **Three new sounds** (a snap, a swig and a whooo), and so three more may sound at once at the very most (30, for 27), as with every new sound before. The other new moves and heavies use what was there.
+167. **`test/sim-handover.test.js` allows for a zone's last grave falling in the very tick it compares.** It was a coincidence of its seed that never came up before; the test is as strict as it was about everything else.

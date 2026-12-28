@@ -76,9 +76,10 @@ export const STAT_LIMITS = deepFreeze({
     sentry: { life: [1, 60], every: [0.1, 5], range: [50, 800] },
   },
   heavy: {
-    damage: [1, 1000000], blastRadius: [0, 600], charges: [1, 6], cooldown: [0.2, 10], fuse: [0, 5], stun: [0, 6],
+    damage: [0, 1000000], blastRadius: [0, 600], charges: [1, 6], cooldown: [0.2, 10], fuse: [0, 5], stun: [0, 6], snare: [0, 6],
     knockback: [0, 3000], elementPower: [0, 5],
     pool: { duration: [0.5, 15], dps: [0, 100000], radius: [10, 400] },
+    drink: { healPct: [0, 1], over: [0.5, 10], haste: [0, 1], time: [1, 20] },
   },
   ability: { power: [0.1, 20], duration: [0.5, 10], chargeNeeded: [20, 500] },
   perks: {
@@ -91,6 +92,8 @@ export const STAT_LIMITS = deepFreeze({
     rally: { every: [0.2, 10], mult: [0, 5], healPct: [0, 0.2] },
     thunderclap: { radius: [20, 400], mult: [0, 5], stun: [0, 4], every: [1, 60] },
     floatHaste: [0, 2],
+    leavesMud: [0, 10],
+    backCover: [0, 0.9],
   },
 });
 

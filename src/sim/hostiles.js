@@ -53,6 +53,7 @@ export function stepShots(ctx) {
   const h = ctx.hero;
   const dt = ctx.dt;
   const level = ctx.level;
+  const holes = ctx.stats.perks.fullOfHoles && !h.onGround && h.vy < 0; // on the way up they go through
   let kept = 0;
   for (let i = 0; i < shots.length; i++) {
     const s = shots[i];
@@ -76,7 +77,7 @@ export function stepShots(ctx) {
         dealDamage(ctx, target, T.shove.deflectDamage * ctx.enemyHealth, { knockX: (s.vx >= 0 ? 1 : -1) * 200, cause: 'hit', fromX: s.x - s.vx * dt, x: s.x, y: s.y });
         continue;
       }
-    } else if (!h.down && circleHitsFeetBox(s.x, s.y, s.size, h.x, h.y, h.w, hitHeight(h))) {
+    } else if (!h.down && !holes && circleHitsFeetBox(s.x, s.y, s.size, h.x, h.y, h.w, hitHeight(h))) {
       if (shieldStops(ctx, s)) {
         if (ctx.bracing) windUp(ctx);
         answerShot(ctx, s);

@@ -21,11 +21,13 @@ function ownHeroView(ctx) {
   };
 }
 
-/** The ground this hero has left burning, and what their ability covers: as areas for the view, this one's and the others'. */
+/** The ground this hero has left burning, what their ability covers, and a card they have left: as areas for the view, this one's and the others'. */
 export function ownAreas(ctx) {
   const areas = ctx.pools.map((pool) => ({ id: pool.id, kind: 'pool', x: pool.x, y: pool.y, r: pool.r, ttl: pool.ttl, element: pool.element, by: pool.by }));
   const special = abilityArea(ctx);
   if (special) areas.push({ ...special, by: null });
+  const { card } = ctx;
+  if (card) areas.push({ id: card.id, kind: 'card', x: card.x, y: card.y, r: ctx.stats.perks.leavesCard.radius, ttl: card.ttl, element: null, by: null });
   return areas;
 }
 
@@ -75,6 +77,7 @@ function hudView(ctx) {
     hp: h.hp,
     maxHp: h.maxHp,
     hpMost: mostHealth(ctx.stats),
+    owed: h.debts.reduce((sum, debt) => sum + debt.left, 0),
     fervorStep: ctx.fervor.step,
     fervorFill: fervorFill(ctx.fervor),
     ability: need > 0 ? Math.min(1, ctx.ability.points / need) : 1,
@@ -112,7 +115,7 @@ export function buildView(ctx) {
   const areas = [];
   for (const p of ctx.projectiles) {
     projectiles.push({ id: p.id, owner: ctx.heroId, kind: p.kind, x: p.x, y: p.y, vx: p.vx, vy: p.vy, size: p.size, element: p.element });
-    if (p.fuse >= 0) areas.push({ id: p.id, kind: 'telegraph', x: p.x, y: p.y, r: p.blastRadius, ttl: p.fuse, element: p.element, by: null });
+    if (p.fuse >= 0 && !(p.snare > 0)) areas.push({ id: p.id, kind: 'telegraph', x: p.x, y: p.y, r: p.blastRadius, ttl: p.fuse, element: p.element, by: null });
   }
   for (const rec of seen.otherList) {
     heroes.push(otherHeroView(rec));

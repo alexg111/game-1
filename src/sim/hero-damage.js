@@ -1,7 +1,7 @@
 // Shooter-side hits: every bit of damage a hero deals becomes a damage report for the horde side.
 // The hero side shows the hit at once; the horde side applies it and decides deaths.
 
-import { ELITE_MOD, ENEMY, FX } from '../shared/contracts.js';
+import { ELEMENT, ELITE_MOD, ENEMY, FX } from '../shared/contracts.js';
 import { circleHitsFeetBox, clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { hasMod } from './elites.js';
@@ -30,6 +30,7 @@ export const blowOf = (stats) => (stats.blow === undefined ? stats.primary.damag
  * @property {number} pin            seconds the hit holds its target still, if it has not been held lately
  * @property {number} chill          how far towards frozen the hit takes its target, whatever its element
  * @property {number} barbs          damage a second from what the hit leaves in its target
+ * @property {number} mud            seconds its target is slowed for by what it has walked into
  */
 
 /**
@@ -48,9 +49,10 @@ export function damageMultiplier(ctx, target) {
   if (h.hp >= h.maxHp) m *= stats.dmgFullHealth;
   if (isLow(ctx, TUNING.lowHealth)) m *= stats.dmgLowHealth;
   if (ctx.fervor.step >= HIGH_FERVOR) m *= stats.dmgHighFervor;
-  const { onTheEdge, spotless } = stats.perks;
+  const { onTheEdge, spotless, rainyDay } = stats.perks;
   if (onTheEdge) m *= 1 + onTheEdge.more;
   if (spotless) m *= 1 + Math.min(spotless.most, spotless.each * (ctx.t - ctx.hurtAt));
+  if (rainyDay) m *= 1 + rainyDay.more * ctx.heavy.charges;
   const d2 = apart2(h, target);
   if (d2 <= CLOSE2) m *= stats.closeRangeBonus;
   else if (d2 > FAR2) m *= stats.dmgFar;
@@ -108,6 +110,7 @@ export function dealDamage(ctx, target, amount, o) {
     chill: o.chill || 0,
     pin: Math.max(o.pin || 0, crit && critDaze ? critDaze[target.elite ? 'elite' : 'time'] : 0),
     barbs: damage * (o.barbs || 0),
+    mud: 0,
   }, ctx.t);
   const x = o.x === undefined ? target.x : o.x;
   const y = o.y === undefined ? target.y - target.h / 2 : o.y;
@@ -121,16 +124,20 @@ export function dealDamage(ctx, target, amount, o) {
 }
 
 /** A report of something that is not a hit: a cause, and whom it is about. */
-export const plainReport = (ctx, enemyId) => ({ enemyId, damage: 0, element: null, elementPower: 0, knockX: 0, cause: 'other', crit: false, fromX: ctx.hero.x, stun: 0, last: 1, chill: 0, pin: 0, barbs: 0 });
+export const plainReport = (ctx, enemyId) => ({ enemyId, damage: 0, element: null, elementPower: 0, knockX: 0, cause: 'other', crit: false, fromX: ctx.hero.x, stun: 0, last: 1, chill: 0, pin: 0, barbs: 0, mud: 0 });
 
 /**
  * Tell the horde side that an enemy landed a hit on this hero: thorns damage goes back to it, with the thornsAll power to
- * everybody near as well, and a leeching elite heals its neighbours.
+ * everybody near as well, with the rainyDay power there is lightning, and a leeching elite heals its neighbours.
  */
 export function reportStruck(ctx, enemyId) {
-  const { thornsAll } = ctx.stats.perks;
+  const { thornsAll, rainyDay } = ctx.stats.perks;
   const thorns = ctx.stats.thorns * (thornsAll ? thornsAll.mult : 1);
   const enemy = ctx.seen.enemyById.get(enemyId);
+  if (enemy && rainyDay) {
+    const { charges } = ctx.heavy;
+    for (let i = 0; i < charges; i++) blastAt(ctx, enemy.x + (i - (charges - 1) / 2) * 24, enemy.y - enemy.h / 2, rainyDay.radius, blowOf(ctx.stats) * rainyDay.mult, { element: ELEMENT.STORM, power: 1, kind: 'lightning' });
+  }
   if (!enemy || (thorns <= 0 && !hasMod(enemy, 'leeching'))) return;
   const prick = (e, cause) => {
     ctx.reports.push({ ...plainReport(ctx, e.id), damage: thorns, cause }, ctx.t);

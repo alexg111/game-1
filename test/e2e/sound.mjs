@@ -90,6 +90,7 @@ async function measure({ classId, sound }) {
     gong: { type: FX.SHOT, kind: 'dinnergong', hero: 'h' }, flame: { type: FX.SHOT, kind: 'fireeatersflask', hero: 'h' }, squirt: { type: FX.SHOT, kind: 'gravypump', hero: 'h' },
     shine: { type: FX.SHOT, kind: 'burningglass', hero: 'h' }, jar: { type: FX.SHOT, kind: 'glowwormjar', hero: 'h' }, gale: { type: FX.SHOT, kind: 'bottleddraught', hero: 'h' },
     lid: { type: FX.SHOT, kind: 'dustbinlid', hero: 'h' },
+    snap: { type: FX.EXPLODE, kind: 'largemousetrap', hero: 'h' }, whooo: { type: FX.EXPLODE, kind: 'ghost', hero: 'h' }, swig: { type: FX.HEAVY, kind: 'drink', hero: 'h' },
     hit: { type: FX.HIT, kind: 'rusher' }, crit: { type: FX.CRIT, kind: 'rusher' }, kill: { type: FX.KILL, kind: 'rusher' }, boom: { type: FX.EXPLODE, kind: 'firepot' },
     jump: { type: FX.JUMP }, springs: { type: FX.JUMP, kind: 'bed' }, dodge: { type: FX.DODGE, kind: 'dash' }, shove: { type: FX.SHOVE }, coin: { type: FX.PICKUP, kind: 'gold' },
     pocket: { type: FX.PICKUP, kind: 'item' }, treasure: { type: FX.TREASURE }, snatch: { type: FX.SNATCH }, register: { type: FX.CHEER },

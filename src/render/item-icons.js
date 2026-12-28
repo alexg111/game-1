@@ -59,7 +59,7 @@ export function warmPaint() {
 /** A plainer relative for a base without a painting: by weapon family or heavy kind, then by slot. */
 const FAMILY = {
   shortbow: 'shortbow', longbow: 'longbow', crossbow: 'clatterbow', handaxe: 'handaxe', greataxe: 'greataxe', knife: 'breadknives', tome: 'unabridged',
-  lob: 'firepot', bolt: 'ballistabolt', cone: 'thunderhorn', placed: 'powderkeg',
+  lob: 'firepot', bolt: 'ballistabolt', cone: 'thunderhorn', placed: 'powderkeg', drink: 'medicinalbrandy', rush: 'churchpew',
   helm: 'kettlehelm', armor: 'ringmail', boots: 'courierboots', cloak: 'grasshoppercape', trinket: 'magpiering',
 };
 function artOf(baseId) {

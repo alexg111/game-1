@@ -93,8 +93,9 @@ const WEAPON_BOUNDS = {
   seek: [0, 720], again: [0, 3], out: [0, 8], hops: [0, 8], orbit: [0, 250], ramp: [0, 3], braces: [0, 0.9],
 };
 const HEAVY_BOUNDS = {
-  damage: [10, 1e6], blastRadius: [0, 600], charges: [1, 6], cooldown: [0.2, 10], fuse: [0, 5], stun: [0, 6], knockback: [0, 3000], elementPower: [0, 5],
+  damage: [0, 1e6], blastRadius: [0, 600], charges: [1, 6], cooldown: [0.2, 10], fuse: [0, 5], stun: [0, 6], snare: [0, 6], knockback: [0, 3000], elementPower: [0, 5],
 };
+const DRINK_BOUNDS = { healPct: [0, 1], over: [0.5, 10], haste: [0, 1], time: [1, 20] };
 const POOL_BOUNDS = { duration: [0.5, 15], dps: [1, 1e5], radius: [10, 400] };
 const ABILITY_BOUNDS = { power: [0.5, 20], duration: [1, 10], chargeNeeded: [20, 500] };
 const BLAST_BOUNDS = { n: [2, 12], radius: [20, 300], mult: [0.5, 5] };
@@ -126,8 +127,8 @@ function assertComplete(stats, where) {
   assertNumbers(stats.aura, { damage: [0, 1], haste: [0, 1], guard: [0, 0.5] }, `${where}.aura`);
   assert.equal(stats.shield !== null, stats.classId === 'warden', `${where}: only a Warden has a shield`);
   if (stats.shield) assertNumbers(stats.shield, { arc: [30, 90] }, `${where}.shield`);
-  assert.ok(['dash', 'slide', 'slam', 'sprint', 'blink', 'stomp'].includes(stats.groundMove), `${where}: groundMove ${stats.groundMove}`);
-  assert.ok(['none', 'glide', 'airDash', 'hover', 'updraft', 'dive'].includes(stats.airMove), `${where}: airMove ${stats.airMove}`);
+  assert.ok(['dash', 'slide', 'slam', 'sprint', 'blink', 'stomp', 'barge', 'dig'].includes(stats.groundMove), `${where}: groundMove ${stats.groundMove}`);
+  assert.ok(['none', 'glide', 'airDash', 'hover', 'updraft', 'dive', 'slates'].includes(stats.airMove), `${where}: airMove ${stats.airMove}`);
   assert.equal(typeof stats.attackWhileDodging, 'boolean');
 
   const p = stats.primary;
@@ -145,8 +146,10 @@ function assertComplete(stats, where) {
   const h = stats.heavy;
   if (h !== null) {
     assert.deepEqual(Object.keys(h).sort(), HEAVY_FIELDS, `${where}: exactly the HeavySpec fields`);
-    assertNumbers(h, HEAVY_BOUNDS, `${where}.heavy`, ['id', 'kind', 'pool', 'element']);
-    assert.ok(['lob', 'bolt', 'cone', 'placed'].includes(h.kind));
+    assertNumbers(h, HEAVY_BOUNDS, `${where}.heavy`, ['id', 'kind', 'pool', 'element', 'drink']);
+    assert.ok(['lob', 'bolt', 'cone', 'placed', 'drink', 'rush'].includes(h.kind));
+    assert.equal(h.damage >= 10, h.kind !== 'drink');
+    if (h.drink !== null) assertNumbers(h.drink, DRINK_BOUNDS, `${where}.heavy.drink`);
     assert.ok(h.element === null || Object.values(ELEMENT).includes(h.element));
     assert.equal(h.element === null, h.elementPower === 0);
     if (h.pool !== null) {
@@ -363,8 +366,8 @@ test('stats: boots set the ground move, cloaks the air move, trinkets their pass
   assertClose(statsWith('fletcher', 1, [bow(), item('magpiering')]).goldFind, 1.2, 'magpie ring');
   assertClose(statsWith('fletcher', 1, [bow(), item('drummersthimble')]).fervorGain, 1.2, 'thimble');
   assertClose(statsWith('fletcher', 1, [bow(), item('larderkey')]).foodFind, 1.5, 'larder key');
-  for (const [id, move] of [['debtorsshoes', 'sprint'], ['absentslippers', 'blink'], ['hobnailboots', 'stomp']]) assert.equal(statsWith('fletcher', 1, [bow(), item(id)]).groundMove, move);
-  for (const [id, move] of [['goosedownmantle', 'hover'], ['sweepscloak', 'updraft'], ['gannetcape', 'dive']]) assert.equal(statsWith('fletcher', 1, [bow(), item(id)]).airMove, move);
+  for (const [id, move] of [['debtorsshoes', 'sprint'], ['absentslippers', 'blink'], ['hobnailboots', 'stomp'], ['cattlemarketboots', 'barge'], ['allotmentboots', 'dig'], ['downhillshoes', 'dash'], ['unwipedboots', 'slide']]) assert.equal(statsWith('fletcher', 1, [bow(), item(id)]).groundMove, move);
+  for (const [id, move] of [['goosedownmantle', 'hover'], ['sweepscloak', 'updraft'], ['gannetcape', 'dive'], ['rooferscloak', 'slates'], ['tarpaulin', 'none']]) assert.equal(statsWith('fletcher', 1, [bow(), item(id)]).airMove, move);
   assertClose(statsWith('fletcher', 1, [bow(), item('jewellersloupe')]).critMult, 2.4, 'loupe');
   assert.equal(statsWith('reaver', 1, [item('handaxe'), item('bagofnails')]).perks.dodgeBurst, 5);
   assert.equal(statsWith('reaver', 1, [item('handaxe'), item('froginabox'), item('grasshoppercape')]).airJumps, 2);

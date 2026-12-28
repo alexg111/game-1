@@ -87,6 +87,7 @@ export function poseOf(b, anim, s) {
   const L = b.leg;
   const feet = (nu, nh, np, fu, fh, fp) => { p.nu = nu * L; p.nh = b.ankle + nh * L; p.np = np; p.fu = fu * L; p.fh = b.ankle + fh * L; p.fp = fp; };
   switch (anim) {
+    case 'rush':
     case 'run': {
       const gait = gaitOf(b, s.speed, s.back);
       const near = runningFoot(s.phase, gait, b.ankle);
@@ -101,6 +102,7 @@ export function poseOf(b, anim, s) {
       p.open = 0.3;
       p.wind = s.back ? -0.25 : 0.75 + 0.2 * Math.sin(beat + 1);
       p.lift = 0.16 * Math.sin(beat);
+      if (anim === 'rush') { p.h -= 0.1 * L; p.lean += 13; p.head = -14; p.wind = 1; } // all his weight behind what he is carrying
       break;
     }
     case 'jump': { // pushed off: both legs straight out behind him, the arms thrown up; then the knees follow
@@ -121,6 +123,20 @@ export function poseOf(b, anim, s) {
       p.h = b.hip * mix(0.9, 0.7, k); p.u = d * 4 * k; p.lean = d * (s.back ? 24 : 40) * k; p.open = 0.3; p.wind = d; p.head = s.back ? 6 : -22 * k;
       if (s.back) feet(0.74, 0.12, -24, -0.42, 0.02, 20);
       else feet(0.62, 0.1, -6, -0.92, 0.16, 62);
+      break;
+    }
+    case 'barge': { // the shoulder first, and the rest of him pushing
+      const k = easeOut(clamp01(s.t / 0.06));
+      const d = s.back ? -1 : 1;
+      p.h = b.hip * mix(0.94, 0.8, k); p.u = d * 6 * k; p.lean = d * 34 * k; p.head = d * 14 * k; p.open = 0.1; p.wind = d; p.arms = -0.7 * k;
+      if (s.back) feet(0.7, 0.04, -14, -0.4, 0.02, 16);
+      else feet(0.5, 0.3, 18, -0.95, 0.05, 48);
+      break;
+    }
+    case 'dig': { // both heels in: wide, low, and not going anywhere
+      const k = easeOut(clamp01(s.t / 0.08));
+      p.h = b.hip * mix(0.9, 0.7, k); p.u = -2 * k; p.lean = 16 * k; p.head = -8 * k; p.open = 0.5; p.arms = -0.4 * k; p.wind = -0.1;
+      feet(mix(0.3, 0.62, k), -0.03, -4, mix(-0.3, -0.66, k), -0.03, 5);
       break;
     }
     case 'slide': {
@@ -166,12 +182,14 @@ export function poseOf(b, anim, s) {
 
 // What the body does while the hands are at something other than the primary weapon: a heavy (by its kind), the shove, an
 // ability. time: seconds; lean: degrees, forward or thrown back; u: hips forward; sink: hips down, as a share of the leg;
-// hand: where a free hand goes, in degrees above level (null: to the mouth, with a horn).
+// hand: where a free hand goes, in degrees above level (null: to the mouth, with a horn or a flask).
 const DEEDS = table({
   lob: { time: 0.36, lean: 17, u: 4, sink: 0.08, hand: 0 },
   bolt: { time: 0.42, lean: -17, u: -5, sink: 0.12, hand: 0 },
   cone: { time: 0.55, lean: 9, u: 2, sink: 0.08, hand: null },
   placed: { time: 0.42, lean: 28, u: 2, sink: 0.3, hand: -66 },
+  drink: { time: 0.6, lean: -17, u: -3, sink: 0, hand: null },
+  rush: { time: 0.5, lean: 4, u: 2, sink: 0, hand: -14 },
   shove: { time: 0.28, lean: 18, u: 7, sink: 0.12, hand: 2 },
   volley: { time: 0.55, lean: -7, u: -2, sink: 0.05, hand: 0 },
   cataclysm: { time: 0.9, lean: -7, u: 0, sink: 0, hand: 76 },

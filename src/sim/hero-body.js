@@ -30,9 +30,10 @@ export function createHero(stats, mission, level) {
     facing: 1, aim: 0,
     hp: Math.min(stats.maxHealth, mostHealth(stats)), maxHp: stats.maxHealth,
     coyoteT: 0, jumpBufT: 0, airJumpsLeft: stats.airJumps, cutOk: false, airT: 0,
-    move: null, // a dash, slide, air dash or dive in progress: { kind, t, time, dir, speed }
+    move: null, // a dash, slide, air dash, dive, barge or rush in progress: { kind, t, time, dir, speed }, and for the last two { struck, damage, knockback }: hero-attacks.js
     dodgeCd: 0, airDashUsed: false, slamming: false, gliding: false,
-    sprintT: 0, hoverT: 0, updraftAt: 0, fromY: 0, stomps: 0, stillT: 0,
+    sprintT: 0, digT: 0, hoverT: 0, updraftAt: 0, fromY: 0, stomps: 0, stillT: 0, runT: 0, runDir: 0,
+    debts: [], // the owes power: what is left of each blow, and how fast it is paid
     invulnT: 0, down: false, downT: 0, raiseT: 0, out: false, secondWinds: T.secondWind.count,
     anim: 'idle', animT: 0,
   };
@@ -43,7 +44,7 @@ export function hitHeight(hero) {
   return hero.move && hero.move.kind === 'slide' ? T.hero.lowH : hero.h;
 }
 
-/** True while a dash, slide, air dash or dive is under way. */
+/** True while a dash, slide, air dash, dive, barge or rush is under way. */
 export function isDodging(hero) {
   return hero.move !== null;
 }
@@ -63,6 +64,14 @@ function blink(ctx, dir) {
   }
 }
 
+/** Power leavesCard: something to go for where the hero was. hero-attacks.js sees to the end of it, and the horde side to who goes. */
+function leaveCard(ctx, x, y) {
+  const { leavesCard } = ctx.stats.perks;
+  if (!leavesCard || ctx.t < ctx.cardAt) return;
+  ctx.cardAt = ctx.t + leavesCard.every;
+  ctx.card = { id: ctx.nextId++, x, y, ttl: leavesCard.time };
+}
+
 function startDodge(ctx, input) {
   const h = ctx.hero;
   const stats = ctx.stats;
@@ -77,9 +86,20 @@ function startDodge(ctx, input) {
       h.sprintT = T.sprint.time;
       h.invulnT = Math.max(h.invulnT, T.dodge.immune);
       rest += T.sprint.time;
+      if (h.debts.length > 0) {
+        h.debts = [];
+        rest += stats.perks.owes.rest;
+      }
     } else if (kind === 'blink') {
       blink(ctx, dir);
       h.invulnT = Math.max(h.invulnT, T.dodge.immune);
+      leaveCard(ctx, from, h.y);
+    } else if (kind === 'dig') {
+      h.digT = T.dig.time;
+      rest += T.dig.time;
+    } else if (kind === 'barge') {
+      h.move = { kind, t: 0, time: T.barge.time, dir, speed: T.barge.distance / T.barge.time, struck: [], damage: blowOf(stats) * T.barge.damageMult, knockback: T.barge.knockback };
+      h.invulnT = Math.max(h.invulnT, T.barge.time);
     } else {
       kind = 'dash';
       h.move = { kind: 'dash', t: 0, time: T.dodge.time, dir, speed: T.dodge.distance / T.dodge.time };
@@ -91,6 +111,9 @@ function startDodge(ctx, input) {
       : { kind, t: 0, time: T.dodge.time, dir, speed: T.dodge.distance / T.dodge.time };
     h.airDashUsed = true;
     h.invulnT = Math.max(h.invulnT, T.dodge.immune);
+  } else if (stats.airMove === 'slates') {
+    kind = 'slates';
+    ctx.slates = true;
   } else {
     return;
   }
@@ -124,11 +147,15 @@ export function bounce(ctx, speed) {
   h.hoverT = 0;
 }
 
+/** What the moves that are not just a dash look like. */
+const MOVE_ANIMS = { slide: 'slide', dive: 'slam', barge: 'barge', rush: 'rush' };
+
 function setAnim(h, dt) {
   let anim;
   if (h.down) anim = 'down';
-  else if (h.slamming || (h.move && h.move.kind === 'dive')) anim = 'slam';
-  else if (h.move) anim = h.move.kind === 'slide' ? 'slide' : 'dodge';
+  else if (h.slamming) anim = 'slam';
+  else if (h.move) anim = MOVE_ANIMS[h.move.kind] || 'dodge';
+  else if (h.digT > 0) anim = 'dig';
   else if (h.gliding) anim = 'glide';
   else if (!h.onGround) anim = h.vy < 0 ? 'jump' : 'fall';
   else if (Math.abs(h.vx) > 20) anim = 'run';
@@ -155,8 +182,18 @@ function stepDown(ctx) {
   emit(ctx, FX.REVIVE, h.x, h.y, { hero: ctx.heroId, value: h.hp });
 }
 
+/** How much faster than usual the hero goes right now: everything that is move speed for as long as something lasts. */
+function pace(ctx) {
+  const { fervorPace, gathersPace } = ctx.stats.perks;
+  let faster = 1;
+  if (fervorPace) faster *= 1 + fervorPace.speed * ctx.fervor.step;
+  if (gathersPace) faster *= 1 + Math.min(gathersPace.most, gathersPace.each * ctx.hero.runT);
+  if (ctx.t < ctx.drunkTill) faster *= 1 + ctx.stats.heavy.drink.haste;
+  return faster;
+}
+
 /**
- * Advance the hero's body one tick from its input. Sets ctx.landed, ctx.slamLanded, ctx.dived, ctx.updraft and ctx.airJumped for the attack step.
+ * Advance the hero's body one tick from its input. Sets ctx.landed, ctx.slamLanded, ctx.dived, ctx.updraft, ctx.slates and ctx.airJumped for the attack step.
  * @param {Object} ctx hero-side context
  * @param {import('../shared/contracts.js').HeroInput} input
  */
@@ -169,12 +206,14 @@ export function stepBody(ctx, input) {
   ctx.slamLanded = false;
   ctx.dived = false;
   ctx.updraft = false;
+  ctx.slates = false;
   ctx.airJumped = false;
 
   h.invulnT = Math.max(0, h.invulnT - dt);
   h.dodgeCd = Math.max(0, h.dodgeCd - dt);
   h.dropT = Math.max(0, h.dropT - dt);
   h.sprintT = Math.max(0, h.sprintT - dt);
+  h.digT = Math.max(0, h.digT - dt);
   const { x: x0, y: y0 } = h;
 
   if (h.down) {
@@ -213,13 +252,15 @@ export function stepBody(ctx, input) {
     }
   } else if (h.slamming) {
     h.vx = approach(h.vx, 0, T.hero.accelAir * dt);
+  } else if (h.digT > 0) {
+    h.vx = 0;
   } else {
-    const want = clamp(input.moveX, -1, 1) * stats.moveSpeed * (h.sprintT > 0 ? T.sprint.speed : 1) * (ctx.bracing ? T.brace.pace : 1) * (stats.perks.fervorPace ? 1 + stats.perks.fervorPace.speed * ctx.fervor.step : 1);
+    const want = clamp(input.moveX, -1, 1) * stats.moveSpeed * (h.sprintT > 0 ? T.sprint.speed : 1) * (ctx.bracing ? T.brace.pace : 1) * pace(ctx);
     h.vx = approach(h.vx, want, (h.onGround ? T.hero.accelGround : T.hero.accelAir) * dt);
   }
 
   // jumping: a buffered press is spent on dropping through, a ground jump, or an air jump
-  if (h.jumpBufT > 0 && !h.slamming) {
+  if (h.jumpBufT > 0 && !h.slamming && h.digT <= 0 && !(h.move && h.move.kind === 'rush')) {
     if (input.down && h.onGround && h.onOneWay) {
       h.dropT = T.hero.dropThrough;
       h.jumpBufT = 0;
@@ -287,6 +328,9 @@ export function stepBody(ctx, input) {
     h.airT += dt;
   }
   h.stillT = h.onGround && h.x === x0 && h.y === y0 ? h.stillT + dt : 0;
+  const way = input.moveX > 0.2 ? 1 : input.moveX < -0.2 ? -1 : 0;
+  h.runT = way === h.runDir && (h.x - x0) * way > 0 ? h.runT + dt : 0;
+  h.runDir = way;
   setAnim(h, dt);
 }
 
@@ -342,10 +386,14 @@ export function windUp(ctx) {
 
 /**
  * What is left of a blow for the hero, once it is known how hard it is, after the perks that take something off it: crowdGuard for
- * whoever is near, onTheEdge for next to no health, and sharesBlow, which has the nearest enemy take a share of it.
+ * whoever is near, onTheEdge for next to no health, backCover for what comes from behind, and sharesBlow, which has the nearest enemy
+ * take a share of it. So does having dug in.
  */
-function spared(ctx, damage) {
-  const { crowdGuard, onTheEdge, sharesBlow } = ctx.stats.perks;
+function spared(ctx, damage, fromX) {
+  const h = ctx.hero;
+  const { crowdGuard, onTheEdge, sharesBlow, backCover } = ctx.stats.perks;
+  if (h.digT > 0) damage *= 1 - T.dig.guard;
+  if ((fromX - h.x) * h.facing < 0) damage *= 1 - backCover;
   if (onTheEdge) damage *= 1 - onTheEdge.guard;
   if (crowdGuard) damage *= 1 - Math.min(crowdGuard.most, crowdGuard.each * withinReach(ctx).length);
   const [nearest] = sharesBlow ? withinReach(ctx) : [];
@@ -353,6 +401,36 @@ function spared(ctx, damage) {
   dealDamage(ctx, nearest, damage * sharesBlow.share, { cause: 'other' });
   return damage * (1 - sharesBlow.share);
 }
+
+/** Down, unless the lastStand power has something to say about it. Whatever was still owed is forgotten either way. */
+function goDown(ctx) {
+  const h = ctx.hero;
+  h.debts = [];
+  if (stands(ctx)) return;
+  h.hp = 0;
+  h.down = true;
+  h.downT = 0;
+  h.raiseT = 0;
+  h.out = h.secondWinds <= 0;
+  ctx.totals.downs += 1;
+  emit(ctx, FX.HERO_DOWN, h.x, h.y, { hero: ctx.heroId });
+}
+
+/** Power owes: a little of every blow of the last few seconds. */
+export function stepDebts(ctx) {
+  const h = ctx.hero;
+  if (h.debts.length === 0 || ctx.over) return;
+  for (const debt of h.debts) {
+    const due = Math.min(debt.left, debt.rate * ctx.dt);
+    debt.left -= due;
+    h.hp -= due;
+  }
+  h.debts = h.debts.filter((debt) => debt.left > 1e-9);
+  if (h.hp <= 0) goDown(ctx);
+}
+
+/** Power ghostly: nobody can touch this hero just now, nor the hero anybody. */
+export const isGhost = (ctx) => Boolean(ctx.stats.perks.ghostly) && ctx.hero.gliding;
 
 /**
  * Try to hurt the hero. Nothing happens while down, immune (dodging, just hit, or blessed with stoneskin) or after the mission ended.
@@ -364,17 +442,19 @@ function spared(ctx, damage) {
  */
 export function hurtHero(ctx, amount, fromX, knock = T.hero.hurtKnockX) {
   const h = ctx.hero;
-  if (h.down || h.invulnT > 0 || ctx.over || (ctx.blessing && ctx.blessing.kind === BLESSING.STONESKIN) || warded(ctx)) return false;
+  if (h.down || h.invulnT > 0 || ctx.over || isGhost(ctx) || (ctx.blessing && ctx.blessing.kind === BLESSING.STONESKIN) || warded(ctx)) return false;
   const braced = ctx.bracing && (fromX - h.x) * h.facing > 0;
-  const damage = spared(ctx, Math.min(amount * (1 - ctx.stats.damageReduction), h.maxHp * T.hero.hurtMost) * ctx.help.taken * (braced ? 1 - ctx.stats.primary.braces : 1));
-  h.hp -= damage;
+  const { owes } = ctx.stats.perks;
+  const damage = spared(ctx, Math.min(amount * (1 - ctx.stats.damageReduction), h.maxHp * T.hero.hurtMost) * ctx.help.taken * (braced ? 1 - ctx.stats.primary.braces : 1), fromX);
+  if (owes) h.debts.push({ left: damage, rate: damage / owes.time });
+  else h.hp -= damage;
   ctx.hurtAt = ctx.t;
   h.invulnT = T.hero.hurtImmune;
-  h.vx = (h.x >= fromX ? 1 : -1) * knock * (braced ? T.brace.knock : 1);
+  if (h.digT <= 0) h.vx = (h.x >= fromX ? 1 : -1) * knock * (braced ? T.brace.knock : 1);
   if (braced) {
     windUp(ctx);
     emit(ctx, FX.DEFLECT, h.x + h.facing * 20, h.y - h.h / 2, { hero: ctx.heroId });
-  } else {
+  } else if (h.digT <= 0) {
     h.vy = Math.min(h.vy, -T.hero.hurtKnockY);
     h.onGround = false;
   }
@@ -382,14 +462,6 @@ export function hurtHero(ctx, amount, fromX, knock = T.hero.hurtKnockX) {
   h.slamming = false;
   emit(ctx, FX.HERO_HURT, h.x, h.y - h.h / 2, { value: damage, hero: ctx.heroId });
   fervorHit(ctx);
-  if (h.hp <= 0 && !stands(ctx)) {
-    h.hp = 0;
-    h.down = true;
-    h.downT = 0;
-    h.raiseT = 0;
-    h.out = h.secondWinds <= 0;
-    ctx.totals.downs += 1;
-    emit(ctx, FX.HERO_DOWN, h.x, h.y, { hero: ctx.heroId });
-  }
+  if (h.hp <= 0) goDown(ctx);
   return true;
 }

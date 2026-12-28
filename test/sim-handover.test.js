@@ -43,13 +43,18 @@ function assertCarriesOn({ before, after, events }, what) {
     near(e.x, was.x, Math.max(14, Math.abs(was.vx) / 40), `${what}: ${was.type} in state ${was.state} has not jumped`);
     assert.ok(e.hp <= was.hp + 0.06, `${what}: nobody got better`);
   }
-  assert.deepEqual(after.gates, before.gates, `${what}: the gates`);
+  // the last grave of a zone may fall in this very tick: then its gate is open and the next zone's turn has come
+  const cleared = after.zone === before.zone + 1 && after.spawners.filter((s) => s.zone === before.zone).every((s) => s.dead);
+  assert.deepEqual(after.gates, before.gates.map((gate) => (cleared && gate.zone === before.zone ? { ...gate, open: true } : gate)), `${what}: the gates`);
   assert.deepEqual(ids(after.spawners), ids(before.spawners), `${what}: the graves, in order`);
   after.spawners.forEach((s, i) => { assert.ok(s.dead || !before.spawners[i].dead, `${what}: no grave opens again`); assert.ok(s.hp <= before.spawners[i].hp + 0.06); });
   assert.deepEqual(ids(after.traps).filter((id) => !ids(before.traps).includes(id)), [], `${what}: no barrel comes back`);
   assert.deepEqual(after.shrines.map((s) => [s.id, s.gives, s.left === null]), before.shrines.map((s) => [s.id, s.gives, s.left === null]), `${what}: the shrines`);
-  for (const key of ['zone', 'beat', 'state']) assert.equal(after[key], before[key], `${what}: ${key}`);
+  assert.equal(after.zone, before.zone + (cleared ? 1 : 0), `${what}: zone`);
+  assert.equal(after.state, before.state, `${what}: state`);
   near(after.time, before.time, 0.06, `${what}: the clock`);
+  if (cleared) return; // the next zone has a lock, a beat, a Toll and a first wave of its own
+  assert.equal(after.beat, before.beat, `${what}: beat`);
   assert.equal(after.objective.lock, before.objective.lock);
   if (before.objective.timeLeft !== null) near(after.objective.timeLeft, before.objective.timeLeft, 0.06, `${what}: how long is left`);
   if (before.tollIn !== null) near(after.tollIn, before.tollIn, 0.06, `${what}: the next Toll`);

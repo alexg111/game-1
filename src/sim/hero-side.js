@@ -11,11 +11,11 @@ import { roofOver } from '../shared/view.js';
 import { createLevel } from './level.js';
 import { createRollingList, createRollingReader } from './rolling.js';
 import { emit } from './fx.js';
-import { createHero, healHero, mostHealth, stepBody, stepMends } from './hero-body.js';
+import { createHero, healHero, mostHealth, stepBody, stepDebts, stepMends } from './hero-body.js';
 import { createFervor, fervorKill, stepFervor } from './fervor.js';
 import { bannerOf, createHelp, stepAllies } from './allies.js';
 import { stepCompany } from './company.js';
-import { createWeapon, fireRing, sendWave, slamPower, stepMoves, stepPrimary, stepShield, stepShove } from './hero-attacks.js';
+import { createWeapon, diveAgain, fireRing, sendWave, slamPower, stepMoves, stepPrimary, stepShield, stepShove } from './hero-attacks.js';
 import { chargeAbility, countKill, createAbility, createHeavy, stepAbility, stepHeavy } from './hero-specials.js';
 import { stepProjectiles } from './projectiles.js';
 import { stepPools } from './pools.js';
@@ -71,6 +71,7 @@ const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 
  * @property {string|null} ability
  * @property {boolean} shield    up
  * @property {{id:number, x:number, y:number, ttl:number, mend:number}|null} banner  the Bulwark this hero has standing; mend is the share of max health it gives back a second
+ * @property {{id:number, x:number, y:number}|null} decoy  the card this hero has left for the enemies near it to go for (leavesCard)
  * @property {{damage:number, haste:number, guard:number}} aura  HeroStats.aura
  * @property {number} taunt      HeroStats.taunt
  * @property {Object} look
@@ -130,6 +131,8 @@ function onDeath(ctx, death, was) {
   if (heal > 0) healHero(ctx, heal);
   const pyre = stats.perks.killBlast;
   if (pyre) blastAt(ctx, death.x, death.y, pyre.radius, blowOf(stats) * pyre.mult, { element: ELEMENT.FIRE, power: 1, knockback: 0, kind: 'pyre' });
+  if (stats.perks.airKillJump && !h.onGround) h.airJumpsLeft = Math.min(h.airJumpsLeft + 1, Math.max(1, stats.airJumps));
+  diveAgain(ctx, death);
   if (stats.perks.passesOn) passOn(ctx, death, was && was.enemies.find((e) => e.id === death.enemyId));
   // a radiant kill can leave a small healing mote; the roll is seeded per death and hero
   if (death.element === ELEMENT.RADIANT && death.power > 0) {
@@ -215,6 +218,7 @@ function publish(ctx) {
   pub.ability = ctx.ability.activeT > 0 ? ctx.stats.ability.id : null;
   pub.shield = ctx.shieldUp;
   pub.banner = bannerOf(ctx);
+  pub.decoy = ctx.card && { id: ctx.card.id, x: ctx.card.x, y: ctx.card.y };
   pub.litter = litterOf(ctx);
   const projs = pub.projs;
   projs.length = 0;
@@ -315,6 +319,10 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     shoveCd: 0,
     clapAt: 0, // when the thunderclap perk is next ready
     wardAt: 0, // and the ward power
+    card: null, // the leavesCard power: { id, x, y, ttl } while there is one out
+    cardAt: 0, // and when there may be another
+    diveTill: 0, // the diveAgain power: until when a kill is the last dive's
+    drunkTill: 0, // and until when what was drunk has the hero hurrying
     stood: false, // the lastStand power has been used
     gifts: createRollingList(T.link.rollWindow), // food shared with the other heroes (sharedFood)
     giftReaders: new Map(), // hero id -> reader of what that hero shares
@@ -332,6 +340,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     slamLanded: false,
     dived: false,
     updraft: false,
+    slates: false,
     airJumped: false,
     dodged: false,
     pub: null,
@@ -360,6 +369,7 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     stepAllies(ctx);
     stepCompany(ctx);
     stepBody(ctx, inp);
+    stepDebts(ctx);
     stepUse(ctx, inp);
     stepMends(ctx);
     if (ctx.slamLanded) slamLanding(ctx);

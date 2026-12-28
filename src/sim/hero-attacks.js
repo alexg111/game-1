@@ -3,9 +3,9 @@
 import { ELEMENT, ENEMY, FX } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
 import { emit } from './fx.js';
-import { clamp, weaponReach } from '../shared/math.js';
-import { bounce } from './hero-body.js';
-import { blastAt, blowOf, dealDamage, eachTargetInCircle, isLow } from './hero-damage.js';
+import { circleHitsFeetBox, clamp, feetBoxOverlap, weaponReach } from '../shared/math.js';
+import { bounce, isGhost } from './hero-body.js';
+import { blastAt, blowOf, dealDamage, eachTargetInCircle, isLow, plainReport } from './hero-damage.js';
 import { beam, letFly, outThere, plantRoom, ring, stepLance, whirl } from './arsenal.js';
 import { DEG, PIERCE_ALL, chest, harder, inFront, lobVelocity, muzzle, roll } from './blows.js';
 import { addPool } from './pools.js';
@@ -17,6 +17,7 @@ const SCATTER = 0.04; // random scatter of a fanned shot, as a share of its spre
 const FALLS = new Set(['arc', 'lob', 'plant']);
 const BY_THE_DOZEN = new Set(['straight', 'arc', 'lob']); // what a dodge burst can throw a ring of
 const SPLINTER = { speed: 1000, size: 4 }; // what the splitOnHit perk throws off the first thing a swing strikes
+const DIVE_KILLS = 0.35; // s: how long the word of a dive's kill may take to come back
 const LEFT_SPINNING = 20; // px: the size of what the lingers power leaves in the air after a swing
 
 /** Fresh weapon state for a hero. */
@@ -135,6 +136,7 @@ export function attackHaste(ctx) {
   if (fervorPace) haste *= 1 + fervorPace.haste * ctx.fervor.step;
   if (hurtHaste && ctx.t - ctx.hurtAt < hurtHaste.time) haste *= 1 + hurtHaste.more;
   if (coinHaste && ctx.t < ctx.coins.till) haste *= 1 + coinHaste.each * ctx.coins.n;
+  if (ctx.t < ctx.drunkTill) haste *= 1 + ctx.stats.heavy.drink.haste;
   return haste;
 }
 
@@ -165,13 +167,74 @@ export function sendWave(ctx, dir, mult = T.shockwave.damageMult) {
   });
 }
 
-/** What the hero's moves did to anybody this tick: a dive that landed, an updraft's gust, fire under an air jump, heads come down on. */
+/** Straight through them: whoever is in the way of a barge or a rush has it once, shield or no shield, and is thrown. */
+function ram(ctx, m) {
+  const h = ctx.hero;
+  for (const e of [...ctx.seen.enemies, ...ctx.seen.standing]) {
+    if (e.dead || m.struck.includes(e.id) || !feetBoxOverlap(h.x, h.y, h.w, h.h, e.x, e.y, e.w, e.h)) continue;
+    m.struck.push(e.id);
+    dealDamage(ctx, e, m.damage, { cause: 'shove', knockX: m.dir * m.knockback, fromX: h.x });
+  }
+}
+
+/** Perk leavesMud: a patch every so often along a slide. */
+function layMud(ctx, m) {
+  const h = ctx.hero;
+  if (m.mudAt !== undefined && Math.abs(h.x - m.mudAt) < T.mud.every) return;
+  m.mudAt = h.x;
+  addPool(ctx, h.x, h.y, { duration: T.mud.lies, radius: T.mud.radius, dps: 0, mud: ctx.stats.perks.leavesMud }, null, 0, 'unwipedboots');
+}
+
+/** Power leavesCard: it stands there for its time, and goes off. */
+function stepCard(ctx) {
+  const { card } = ctx;
+  const { radius, mult } = ctx.stats.perks.leavesCard;
+  card.ttl -= ctx.dt;
+  if (card.ttl > EPS) return;
+  ctx.card = null;
+  blastAt(ctx, card.x, card.y - 20, radius, blowOf(ctx.stats) * mult, { knockback: T.shockwave.knockback, kind: 'card' });
+}
+
+/** Power ghostly: whoever is near where the hero has come down does not know where to look. */
+function haunt(ctx, { radius, time }) {
+  const h = ctx.hero;
+  for (const e of ctx.seen.enemies) {
+    if (circleHitsFeetBox(h.x, h.y, radius, e.x, e.y, e.w, e.h)) ctx.reports.push({ ...plainReport(ctx, e.id), cause: 'status', pin: time }, ctx.t);
+  }
+  emit(ctx, FX.EXPLODE, h.x, h.y - h.h / 2, { r: radius, element: null, kind: 'ghost', hero: ctx.heroId });
+}
+
+/** Power diveAgain: a kill, and if it was the dive's the hero is off again. */
+export function diveAgain(ctx, death) {
+  if (!ctx.stats.perks.diveAgain || death.cause !== 'blast' || ctx.t >= ctx.diveTill || ctx.hero.down) return;
+  const h = ctx.hero;
+  ctx.diveTill = 0;
+  bounce(ctx, ctx.stats.jumpSpeed);
+  h.onGround = false;
+  h.coyoteT = 0;
+  h.dodgeCd = 0;
+  emit(ctx, FX.JUMP, h.x, h.y, { kind: 'dive', hero: ctx.heroId });
+}
+
+/** What the hero's moves did to anybody this tick: a dive that landed, an updraft's gust, fire under an air jump, heads come down on, and so on. */
 export function stepMoves(ctx) {
   const h = ctx.hero;
   const { stats } = ctx;
   if (ctx.dived) {
-    blastAt(ctx, h.x, h.y - 10, T.dive.radius, blowOf(stats) * T.dive.damageMult * slamPower(stats), { knockback: T.dive.knockback, kind: 'dive' });
+    const { diveAgain: harder } = stats.perks;
+    blastAt(ctx, h.x, h.y - 10, T.dive.radius, blowOf(stats) * T.dive.damageMult * slamPower(stats) * (harder ? harder.mult : 1), { knockback: T.dive.knockback, kind: 'dive' });
+    ctx.diveTill = ctx.t + DIVE_KILLS;
   }
+  if (h.move && h.move.struck) ram(ctx, h.move);
+  if (h.move && h.move.kind === 'slide' && stats.perks.leavesMud > 0) layMud(ctx, h.move);
+  if (ctx.slates) {
+    addProjectile(ctx, {
+      kind: 'slate', x: h.x, y: h.y - T.slates.size, vx: 0, vy: T.slates.speed, life: 3, size: T.slates.size, blastRadius: T.slates.radius,
+      damage: blowOf(stats) * T.slates.damageMult, knockback: T.slates.knockback, lands: true, cause: 'blast',
+    });
+  }
+  if (ctx.card) stepCard(ctx);
+  if (stats.perks.ghostly && ctx.landed && h.gliding) haunt(ctx, stats.perks.ghostly);
   if (ctx.updraft) {
     eachTargetInCircle(ctx, h.x, h.y, T.updraft.radius, (e) => {
       dealDamage(ctx, e, stats.shoveDamage, { knockX: (e.x >= h.x ? 1 : -1) * T.updraft.knockback, cause: 'shove', fromX: h.x });
@@ -259,7 +322,7 @@ export function stepPrimary(ctx, input) {
   const h = ctx.hero;
   w.pace = attackHaste(ctx); // read by whatever is out there as well
   const step = ctx.dt * w.pace;
-  const can = !h.down && !ctx.over && (ctx.stats.attackWhileDodging || h.move === null || spec.path === 'lance');
+  const can = !h.down && !ctx.over && !isGhost(ctx) && (ctx.stats.attackWhileDodging || h.move === null || spec.path === 'lance');
   const fire = input.fire && can;
   if (w.cd > 0) w.cd -= step;
   w.firing = false;
@@ -360,7 +423,7 @@ export function deflectShot(ctx, shot) {
 export function stepShove(ctx, input) {
   const h = ctx.hero;
   ctx.shoveCd = Math.max(0, ctx.shoveCd - ctx.dt);
-  if (!input.shove || ctx.prevInput.shove || ctx.shoveCd > 0 || h.down || ctx.over) return;
+  if (!input.shove || ctx.prevInput.shove || ctx.shoveCd > 0 || h.down || ctx.over || isGhost(ctx)) return;
   ctx.shoveCd = T.shove.cooldown;
   const dir = h.facing;
   const x0 = dir > 0 ? h.x - T.shove.back : h.x - T.shove.reach;

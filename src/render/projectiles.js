@@ -16,6 +16,8 @@ import { rgba } from './art/color.js';
 import { bolt } from './art/bows.js';
 import { arrow } from './art/fletcher.js';
 import { glow } from './art/paint.js';
+import { chamberpot, trap } from './art/items-household.js';
+import { slate } from './art/items-outdoors.js';
 import { coin } from './art/props.js';
 import { loaf } from './art/soldier.js';
 import * as A from './art/arsenal.js';
@@ -46,6 +48,9 @@ const LOOKS = {
   jar: { box: [-18, -18, 18, 18], spin: 5, grow: 9, draw: (c, K) => W.jar(c, K) },
   keg: { box: [-13, -28, 19, 14], draw: (c, K) => W.keg(c, K) },
   hive: { box: [-19, -16, 19, 14], draw: (c, K) => W.hive(c, K) },
+  potty: { box: [-14, -16, 15, 13], spin: 5, grow: 9, draw: (c, K) => { c.scale(0.42, 0.42); chamberpot(c, K); } },
+  trap: { box: [-25, -14, 25, 2], draw: (c, K) => trap(c, K, 46) },
+  slate: { box: [-10, -7, 11, 7], turn: true, tip: 4, streak: [58, 8], draw: (c, K) => { c.rotate(Math.PI / 2); slate(c, K, 0, -9, 13, 18, '#5f6674', 4); } },
   orb: { box: [-15, -15, 28, 15], turn: true, tip: 0, grow: 8, draw: (c, K, col, element) => W.orb(c, K, col, element) },
   smoke: { box: [-36, -36, 36, 36], spin: 1.2, grow: 34, least: 0.3, thins: true, draw: (c, K, col) => W.smoke(c, K, col) },
   conker: { box: [-9, -9, 9, 9], tether: 'string', draw: (c, K) => A.conker(c, K) },
@@ -77,7 +82,7 @@ const FAMILY_LOOK = new Map(Object.entries({
   knife: 'arrow', tome: 'orb', wand: 'orb', staff: 'orb', censer: 'smoke', javelin: 'javelin', dart: 'dart', harpoon: 'harpoon',
   lob: 'pot', bolt: 'spear', placed: 'keg',
   volley: 'rain', wave: 'wave', cataclysm: 'strike', bonearrow: 'bone', doorknob: 'knob', hexbolt: 'hexbolt', loaf: 'loaf',
-  jarofjanuary: 'jar', beehive: 'hive', orbitgold: 'coin',
+  jarofjanuary: 'jar', beehive: 'hive', chamberpot: 'potty', largemousetrap: 'trap', slate: 'slate', orbitgold: 'coin',
   champconker: 'conker', coathanger: 'hanger', homingpigeons: 'pigeon', loosegoose: 'goose', bellclapper: 'clapper', fireeatersflask: 'flame', gravypump: 'gravy',
   glowwormjar: 'worms', glowworm: 'orb', bottleddraught: 'gust', dustbinlid: 'lid',
 }));
@@ -288,7 +293,7 @@ export function drawProjectiles(g, projectiles, left, right) {
     const look = lookOf(p.kind, false);
     const k = look.grow && p.size > 0 ? clamp(p.size / look.grow, look.least || 0.8, 2.2) : 1;
     if (look.thins) g.ctx.globalAlpha = clamp(1.25 - 0.45 * k, 0.3, 1);
-    place(g, look, p, idNum(p.id), Math.abs(k - 1) < 0.06 ? 1 : k, p.element, null, look !== LOOKS.rain && look !== LOOKS.strike && look !== LOOKS.wave && look !== LOOKS.keg && look !== LOOKS.hive && look !== LOOKS.coin);
+    place(g, look, p, idNum(p.id), Math.abs(k - 1) < 0.06 ? 1 : k, p.element, null, look !== LOOKS.rain && look !== LOOKS.strike && look !== LOOKS.wave && look !== LOOKS.keg && look !== LOOKS.trap && look !== LOOKS.slate && look !== LOOKS.hive && look !== LOOKS.coin);
     if (look.thins) g.ctx.globalAlpha = 1;
   }
 }

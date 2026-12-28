@@ -2,7 +2,7 @@
 // enemies this hero currently sees (shooter-side hits).
 
 import { ELEMENT, ENEMY, FX } from '../shared/contracts.js';
-import { clamp, weaponReach } from '../shared/math.js';
+import { circleHitsFeetBox, clamp, weaponReach } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { solidAt, oneWayLanding, segmentBoxEntry } from './level.js';
 import { blastAt, blowOf, dealDamage, eachTargetInCircle, shieldBlocks } from './hero-damage.js';
@@ -35,6 +35,8 @@ export function addProjectile(ctx, p) {
     worsens: 0, // perk: this share more damage for each enemy it has gone through
     lands: false, // lobbed: comes down on one-way platforms too
     fuse: -1, // >= 0: a placed charge that sits and waits
+    snare: 0, // > 0: and not for its fuse, but for somebody to tread on it, whom it holds for this long
+    snaps: 0, // how often it has
     hits: null,
     split: 0, // perk: extra projectiles on the first hit
     returns: false, // perk: flies back to the hero instead of vanishing, once
@@ -42,7 +44,7 @@ export function addProjectile(ctx, p) {
     // legendary powers (HeroPerks), each null when there is none
     calls: null, critBlast: null, // on its first hit or landing
     skips: null, hearsay: null, // after a burst
-    lingers: null, hangT: 0, tickT: 0, // at the end of its flight
+    lingers: null, hangT: 0, tickT: 0, // at the end of its flight (tickT: and the rest a trap takes before it snaps again)
     orbit: null, // the angle of something going round the hero
     // what sets one weapon's apart from another's (WeaponSpec)
     seek: 0, again: 0, againT: 0, hops: 0, swats: false,
@@ -268,7 +270,22 @@ function explode(ctx, p, x, y) {
   if (p.pool) addPool(ctx, x, y, p.pool, p.element, p.power);
 }
 
-/** A placed charge: falls to rest, waits out its fuse, explodes. Returns false when it is done. */
+/** A trap goes off under whoever trod on it. With the trapDraws power everybody near comes along, and has the same. */
+function snap(ctx, p, trod) {
+  const { trapDraws } = ctx.stats.perks;
+  const caught = [trod];
+  if (trapDraws) eachTargetInCircle(ctx, p.x, p.y, trapDraws.radius, (e) => { if (e !== trod) caught.push(e); });
+  for (const e of caught) {
+    const off = p.x - e.x;
+    dealDamage(ctx, e, p.damage, {
+      cause: e === trod ? 'shove' : 'blast', // nobody holds a shield under their feet
+      pin: p.snare * (e.elite ? T.heavy.trapElite : 1), fromX: p.x, knockX: e === trod ? 0 : off * T.pull.perPx,
+    });
+  }
+  emit(ctx, FX.EXPLODE, p.x, p.y - p.size, { r: trapDraws ? trapDraws.radius : 40, element: null, kind: p.kind, hero: ctx.heroId });
+}
+
+/** A placed charge: falls to rest, waits out its fuse, explodes; or, if it is a trap, waits for a foot. Returns false when it is done. */
 function stepPlaced(ctx, p) {
   const dt = ctx.dt;
   if (p.gravity > 0) {
@@ -282,8 +299,20 @@ function stepPlaced(ctx, p) {
       p.gravity = 0;
     }
   }
+  const { trapDraws } = ctx.stats.perks;
+  if (p.tickT > 0) p.tickT -= dt;
+  else if (p.snare > 0 && p.gravity <= 0) {
+    const trod = ctx.seen.enemies.find((e) => e.type !== ENEMY.PILE && circleHitsFeetBox(p.x, p.y, T.heavy.trapReach, e.x, e.y, e.w, e.h));
+    if (trod) {
+      snap(ctx, p, trod);
+      p.snaps += 1;
+      if (!trapDraws || p.snaps >= trapDraws.times) return false;
+      p.tickT = trapDraws.rest;
+    }
+  }
   p.fuse -= dt;
   if (p.fuse > 0) return true;
+  if (p.snare > 0) return false; // nobody came
   explode(ctx, p, p.x, p.y - p.size);
   return false;
 }

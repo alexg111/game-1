@@ -1,8 +1,8 @@
-// The twenty-six legendaries. Each is one of the ordinary bases (data/items.js) with a name and a line of its own, three
+// The thirty-two legendaries. Each is one of the ordinary bases (data/items.js) with a name and a line of its own, three
 // rolled bonuses like an epic, and a power nothing else has. The power is written like everything else an item does, as
 // modifiers (game/modifiers.js), nearly always one HeroPerks behaviour; its plain wording comes from there too.
 //
-// Two of every kind of item, but four helms, coats and trinkets, and two primaries for each class. No base has two.
+// Four of every kind of item, and two primaries for each class. No base has two.
 
 const deepFreeze = (value) => {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -58,6 +58,12 @@ export const LEGENDARIES = deepFreeze([
   legendary('encore', 'thunderhorn', 'Encore',
     'Nobody asked for one.',
     'heavyEcho', { delay: 1.8 }),
+  legendary('rainyday', 'lightningrod', 'Saving It for a Rainy Day',
+    'It will be needed one day. Probably not today.',
+    'rainyDay', { more: 0.08, radius: 120, mult: 3 }),
+  legendary('bettermousetrap', 'largemousetrap', 'The Better Mousetrap',
+    'The world has beaten a path to it, as promised.',
+    'trapDraws', { radius: 240, times: 3, rest: 1 }),
 
   // ------------------------------------------------------------------ helms, armor, boots, cloaks
   legendary('unearnedconfidence', 'tincirclet', 'Unearned Confidence',
@@ -90,12 +96,24 @@ export const LEGENDARIES = deepFreeze([
   legendary('steppingstones', 'hobnailboots', 'Stepping Stones',
     'There is a way across. It is complaining.',
     'stompChain', { more: 0.5, max: 4 }),
+  legendary('moonlightflit', 'debtorsshoes', 'Moonlight Flit',
+    'Owes for the last three seconds. Has no intention of paying.',
+    'owes', { time: 3, rest: 8 }),
+  legendary('backinfiveminutes', 'absentslippers', 'Back in Five Minutes',
+    'A card on the door where you were. They all go round to read it.',
+    'leavesCard', { time: 3, every: 4, radius: 200, mult: 8 }),
   legendary('cindercloak', 'grasshoppercape', 'Cinder Cloak',
     'It was on fire when you found it. You have both got used to it.',
     'jumpFire', { radius: 110, duration: 3, mult: 0.8 }),
   legendary('longweekend', 'goosedownmantle', 'The Long Weekend',
     'Nobody can reach you until Tuesday.',
     'floatHaste', 0.6),
+  legendary('ghoststory', 'bedsheetcloak', 'Ghost Story',
+    'Two holes cut for the eyes. It is surprising what people will believe.',
+    'ghostly', { radius: 180, time: 2 }),
+  legendary('seconds', 'gannetcape', 'Seconds',
+    'A gannet never stops at one.',
+    'diveAgain', { mult: 3 }),
 
   // ------------------------------------------------------------------ trinkets
   legendary('lastloaf', 'larderkey', 'The Last Loaf',

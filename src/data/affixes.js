@@ -45,7 +45,7 @@ const element = (id, prefix, suffix) => ({
  * @property {string} suffix      "... of Mild Peril"
  * @property {{stat:string, op:string, value?:*}[]} mods
  * @property {{stat:string, op:string, value?:*}[]} [heavyMods]  used instead of mods when the item is a heavy
- * @property {(weapon:import('../shared/contracts.js').WeaponSpec) => boolean} [fits]  whether it is any use on a weapon; without one it always is
+ * @property {(weapon:import('../shared/contracts.js').WeaponSpec|import('../shared/contracts.js').HeavySpec|undefined) => boolean} [fits]  whether it is any use on a weapon, or a heavy; without one it always is
  */
 
 /** @type {Affix[]} */
@@ -53,7 +53,7 @@ export const AFFIXES = deepFreeze([
   // ---------------------------------------------------------------- offense
   pct('damage', 'offense', ['primary', 'heavy', 'helm', 'trinket'], 0.06, 0.12, 'Spiteful', 'of Mild Peril',
     [{ stat: 'primary.damage', op: 'pct' }],
-    { heavyMods: [{ stat: 'heavy.damage', op: 'pct' }, { stat: 'heavy.pool.dps', op: 'pct' }] }),
+    { heavyMods: [{ stat: 'heavy.damage', op: 'pct' }, { stat: 'heavy.pool.dps', op: 'pct' }], fits: (w) => !w || w.damage > 0 }),
   pct('attackSpeed', 'offense', ['primary', 'heavy', 'trinket'], 0.05, 0.1, 'Impatient', 'of Unseemly Haste',
     [{ stat: 'attackSpeed', op: 'pct' }],
     { heavyMods: [{ stat: 'heavy.cooldown', op: 'rate' }] }),

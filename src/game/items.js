@@ -1,5 +1,5 @@
 // The item generator, and what the camp screens need to show, sort and sell an item.
-// An item is a base (data/items.js), a rarity and rolled bonuses (data/affixes.js), and a legendary is one of the twenty-six
+// An item is a base (data/items.js), a rarity and rolled bonuses (data/affixes.js), and a legendary is one of the thirty-two
 // in data/legendaries.js besides. All rolls come from the seeded generator passed in, so every drop can be reproduced.
 
 import { itemScale, rewardScale } from '../shared/scaling.js';
@@ -65,7 +65,7 @@ function pickBase(rng, slot, classId) {
 
 /** `count` different bonuses allowed on `base`, never two of the element group. */
 function pickAffixes(rng, base, count) {
-  let pool = AFFIXES.filter((affix) => affix.slots.includes(base.slot) && !(affix.fits && !affix.fits(base.weapon)));
+  let pool = AFFIXES.filter((affix) => affix.slots.includes(base.slot) && !(affix.fits && !affix.fits(base.weapon || base.heavy)));
   const picked = [];
   while (picked.length < count && pool.length > 0) {
     const weights = {};
@@ -232,7 +232,10 @@ function weaponLines(w, replaced) {
 function heavyLines(h) {
   const damage = plainNumber(h.damage);
   const lines = [];
-  if (h.kind === 'bolt') lines.push(`${damage} damage to everything in a line`);
+  if (h.kind === 'drink') lines.push(`Mends ${percent(h.drink.healPct)} of max health over ${plainNumber(h.drink.over)} s`, `${percent(h.drink.haste)} more attack speed and move speed for ${plainNumber(h.drink.time)} s`);
+  else if (h.kind === 'rush') lines.push(`Goes ${TUNING.rush.distance} px forward, and nothing can touch you`, `${damage} damage to everybody in the way`);
+  else if (h.snare > 0) lines.push(`${damage} damage to the first to tread on it`, `Holds them for ${plainNumber(h.snare)} s. Elites get out sooner`, `Waits there for ${TUNING.heavy.trapLies} s`);
+  else if (h.kind === 'bolt') lines.push(`${damage} damage to everything in a line`);
   else if (h.kind === 'cone') lines.push(`${damage} damage in a cone ${h.blastRadius} px deep`);
   else if (h.kind === 'placed') lines.push(`${damage} damage in a ${h.blastRadius} px blast, ${plainNumber(h.fuse)} s after it is set down`);
   else lines.push(`${damage} damage in a ${h.blastRadius} px blast`);

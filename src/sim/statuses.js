@@ -4,6 +4,7 @@
 //   storm:   arcs to the nearest few enemies
 //   blight:  a stacking damage over time that also strips toughness
 //   radiant: bonus damage (its healing motes are the hero side's business)
+// Mud is no element either: it slows whoever has walked into it, for as long as it sticks.
 // Barbs are no element: what a thrown weapon leaves in its target, a stacking damage over time.
 // A faction weakness adds 50% and a resistance removes 50% (data/enemies.js).
 
@@ -15,7 +16,7 @@ const E = TUNING.elements;
 
 /** The status fields every enemy starts with. */
 export function freshStatuses() {
-  return { burnT: 0, burnDps: 0, burnBy: null, burnFor: 0, chill: 0, chillLast: 1, frozenT: 0, shockT: 0, blightStacks: 0, blightDps: 0, blightT: 0, blightBy: null, barbStacks: 0, barbDps: 0, barbT: 0, barbBy: null };
+  return { burnT: 0, burnDps: 0, burnBy: null, burnFor: 0, chill: 0, chillLast: 1, frozenT: 0, shockT: 0, blightStacks: 0, blightDps: 0, blightT: 0, blightBy: null, barbStacks: 0, barbDps: 0, barbT: 0, barbBy: null, mudT: 0 };
 }
 
 /** The share of every hit an enemy shrugs off: its toughness, unless blight has stripped it. */
@@ -124,7 +125,7 @@ export function spreadFire(H, e) {
   }
 }
 
-/** Per-tick upkeep of one enemy's statuses: damage over time, thawing, and how slow the chill makes it. */
+/** Per-tick upkeep of one enemy's statuses: damage over time, thawing, and how slow the chill and the mud make it. */
 export function tickStatuses(H, e) {
   const dt = H.dt;
   if (e.burnT > 0) {
@@ -166,5 +167,6 @@ export function tickStatuses(H, e) {
     e.chill = Math.max(0, e.chill - (E.chillDecay * dt) / e.chillLast);
   }
   if (e.shockT > 0) e.shockT -= dt;
-  e.slow = e.frozenT > 0 ? 0 : 1 - E.chillSlow * e.chill;
+  if (e.mudT > 0) e.mudT -= dt;
+  e.slow = e.frozenT > 0 ? 0 : (1 - E.chillSlow * e.chill) * (e.mudT > 0 ? TUNING.mud.slow : 1);
 }

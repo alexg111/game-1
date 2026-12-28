@@ -32,8 +32,8 @@ const CLASSES = {
     attackWhileDodging: true,
     primary: WEAPON({ id: 'shortbow' }),
     heavy: {
-      id: 'firepot', kind: 'lob', damage: 60, blastRadius: 110, charges: 3, cooldown: 1.5, fuse: 0, stun: 0, knockback: 260,
-      pool: { duration: 3, dps: 15, radius: 90 }, element: 'fire', elementPower: 1,
+      id: 'firepot', kind: 'lob', damage: 60, blastRadius: 110, charges: 3, cooldown: 1.5, fuse: 0, stun: 0, snare: 0, knockback: 260,
+      pool: { duration: 3, dps: 15, radius: 90 }, drink: null, element: 'fire', elementPower: 1,
     },
     ability: { id: 'volley', power: 2, duration: 2, chargeNeeded: 100 },
     look: { primary: 'shortbow', heavy: 'firepot', helm: null, armor: null, boots: null, cloak: null },
@@ -47,8 +47,8 @@ const CLASSES = {
     closeRangeBonus: 1.3,
     primary: WEAPON({ id: 'handaxe', path: 'arc', damage: 16, interval: 0.36, speed: 820, gravity: 900, life: 0.9, pierce: 1, size: 9, knockback: 140 }),
     heavy: {
-      id: 'powderkeg', kind: 'placed', damage: 90, blastRadius: 150, charges: 2, cooldown: 2, fuse: 1.2, stun: 0.5, knockback: 420,
-      pool: null, element: null, elementPower: 0,
+      id: 'powderkeg', kind: 'placed', damage: 90, blastRadius: 150, charges: 2, cooldown: 2, fuse: 1.2, stun: 0.5, snare: 0, knockback: 420,
+      pool: null, drink: null, element: null, elementPower: 0,
     },
     ability: { id: 'whirl', power: 1.2, duration: 3, chargeNeeded: 100 },
     look: { primary: 'handaxe', heavy: 'powderkeg', helm: null, armor: null, boots: null, cloak: null },
@@ -60,8 +60,8 @@ const CLASSES = {
     elementLast: 1.5,
     primary: WEAPON({ id: 'hazelwand', damage: 12, interval: 0.27, speed: 800, life: 0.75, size: 7, knockback: 40, blastRadius: 40, element: 'fire', elementPower: 0.6 }),
     heavy: {
-      id: 'thunderhorn', kind: 'cone', damage: 25, blastRadius: 260, charges: 3, cooldown: 1.5, fuse: 0, stun: 2, knockback: 640,
-      pool: null, element: null, elementPower: 0,
+      id: 'thunderhorn', kind: 'cone', damage: 25, blastRadius: 260, charges: 3, cooldown: 1.5, fuse: 0, stun: 2, snare: 0, knockback: 640,
+      pool: null, drink: null, element: null, elementPower: 0,
     },
     ability: { id: 'cataclysm', power: 1, duration: 3, chargeNeeded: 100 },
     look: { primary: 'hazelwand', heavy: 'thunderhorn', helm: null, armor: null, boots: null, cloak: null },
@@ -73,8 +73,8 @@ const CLASSES = {
     shield: { arc: 55 },
     primary: WEAPON({ id: 'javelin', damage: 13, interval: 0.3, speed: 1000, life: 0.9, pierce: 2, size: 6, knockback: 120 }),
     heavy: {
-      id: 'ballistabolt', kind: 'bolt', damage: 100, blastRadius: 0, charges: 2, cooldown: 1.2, fuse: 0, stun: 0, knockback: 520,
-      pool: null, element: null, elementPower: 0,
+      id: 'ballistabolt', kind: 'bolt', damage: 100, blastRadius: 0, charges: 2, cooldown: 1.2, fuse: 0, stun: 0, snare: 0, knockback: 520,
+      pool: null, drink: null, element: null, elementPower: 0,
     },
     ability: { id: 'bulwark', power: 6, duration: 8, chargeNeeded: 100 },
     look: { primary: 'javelin', heavy: 'ballistabolt', helm: null, armor: null, boots: null, cloak: null },

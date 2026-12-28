@@ -1,10 +1,11 @@
-// The heavy weapon (four HeavySpec kinds, limited charges) and the class abilities (volley, whirl, cataclysm, bulwark).
+// The heavy weapon (six HeavySpec kinds, limited charges) and the class abilities (volley, whirl, cataclysm, bulwark).
 
 import { FX, PICKUP } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
 import { segmentBoxEntry, surfaceBelow } from './level.js';
 import { emit } from './fx.js';
 import { blastAt, blowOf, dealDamage, eachTargetInCircle, eachTargetInCone } from './hero-damage.js';
+import { healHero, isGhost } from './hero-body.js';
 import { addProjectile } from './projectiles.js';
 import { chest, lobVelocity, muzzle } from './blows.js';
 import { deflectShot } from './hero-attacks.js';
@@ -16,7 +17,7 @@ const GOLDEN = 0.6180339887498949;
 
 /** Fresh heavy-weapon state: a full set of charges. */
 export function createHeavy(stats) {
-  return { charges: stats.heavy ? stats.heavy.charges : 0, cd: 0, regrowT: 0, echoT: 0, kills: 0 };
+  return { charges: stats.heavy ? stats.heavy.charges : 0, cd: 0, regrowT: 0, echoT: 0, kills: 0, mendT: 0 };
 }
 
 function eachTarget(ctx, fn) {
@@ -82,21 +83,33 @@ function regrow(ctx) {
   giveCharge(ctx);
 }
 
+/** What has been drunk does its work, once a second, so that it can be seen to. */
+function mend(ctx, drink) {
+  const { heavy } = ctx;
+  if (heavy.mendT <= 0) return;
+  const whole = (t) => Math.ceil(t - 1e-9);
+  const before = whole(heavy.mendT);
+  heavy.mendT -= ctx.dt;
+  if (whole(heavy.mendT) < before) healHero(ctx, (ctx.hero.maxHp * drink.healPct) / drink.over);
+}
+
 /** Use the heavy weapon on a fresh press, if a charge and the cooldown allow; and, with the heavyEcho power, once more by itself. */
 export function stepHeavy(ctx, input) {
   const spec = ctx.stats.heavy;
   const heavy = ctx.heavy;
   const h = ctx.hero;
   heavy.cd = Math.max(0, heavy.cd - ctx.dt);
+  if (h.down) heavy.mendT = 0;
   if (!spec || h.down || ctx.over) return;
   regrow(ctx);
+  mend(ctx, spec.drink);
   const echoes = heavy.echoT > 0;
   heavy.echoT = Math.max(0, heavy.echoT - ctx.dt);
   if (echoes && heavy.echoT < 1e-9) {
     heavy.echoT = 0;
     letGo(ctx, spec);
   }
-  if (!input.heavy || ctx.prevInput.heavy || heavy.cd > 0 || heavy.charges <= 0) return;
+  if (!input.heavy || ctx.prevInput.heavy || heavy.cd > 0 || heavy.charges <= 0 || isGhost(ctx)) return;
   heavy.charges -= 1;
   heavy.cd = spec.cooldown;
   const { heavyEcho } = ctx.stats.perks;
@@ -122,8 +135,18 @@ function letGo(ctx, spec) {
     reach = T.heavy.boltRange;
   } else if (spec.kind === 'cone') {
     fireCone(ctx, spec);
+  } else if (spec.kind === 'drink') {
+    ctx.heavy.mendT += spec.drink.over;
+    ctx.drunkTill = ctx.t + spec.drink.time;
+  } else if (spec.kind === 'rush') {
+    reach = T.rush.distance;
+    h.move = { kind: 'rush', t: 0, time: T.rush.time, dir: h.facing, speed: T.rush.distance / T.rush.time, struck: [], damage: spec.damage, knockback: spec.knockback };
+    h.slamming = false;
+    h.digT = 0;
+    h.invulnT = Math.max(h.invulnT, T.rush.time);
   } else {
-    addProjectile(ctx, { ...common, x: h.x, y: h.y, vx: 0, vy: 0, gravity: T.gravity, fuse: spec.fuse, life: spec.fuse + 1 });
+    const fuse = spec.snare > 0 ? T.heavy.trapLies : spec.fuse;
+    addProjectile(ctx, { ...common, x: h.x, y: h.y, vx: 0, vy: 0, gravity: T.gravity, fuse, snare: spec.snare, life: fuse + 1 });
   }
   emit(ctx, FX.HEAVY, flash.x, flash.y, { kind: spec.id, element: spec.element, r: reach, hero: ctx.heroId });
 }
@@ -274,7 +297,7 @@ export function stepAbility(ctx, input) {
     if (a.activeT <= 1e-9) a.activeT = 0;
     return;
   }
-  if (!input.ability || ctx.prevInput.ability || !abilityReady(ctx) || h.down || ctx.over) return;
+  if (!input.ability || ctx.prevInput.ability || !abilityReady(ctx) || h.down || ctx.over || isGhost(ctx)) return;
   a.activeT = spec.duration * (a.points < spec.chargeNeeded ? ctx.stats.perks.halfCharge.lasts : 1);
   a.points = 0;
   a.x0 = h.x;

@@ -82,7 +82,7 @@ export function weaponAt(base, ilvl) {
 export function heavyAt(base, ilvl) {
   const scale = itemScale(clampLevel(ilvl));
   const spec = base.heavy;
-  return { ...spec, damage: spec.damage * scale, pool: spec.pool ? { ...spec.pool, dps: spec.pool.dps * scale } : null };
+  return { ...spec, damage: spec.damage * scale, pool: spec.pool ? { ...spec.pool, dps: spec.pool.dps * scale } : null, drink: spec.drink && { ...spec.drink } };
 }
 
 /**
@@ -227,11 +227,14 @@ const MOVES = {
   sprint: ['sprint', `Dodge to run ${percent(TUNING.sprint.speed - 1)} faster for ${TUNING.sprint.time} s`],
   blink: ['blink', `Dodge to be ${TUNING.blink.distance} px further on at once`],
   stomp: ['stomp', 'Land on a head to hurt it and bounce back up'],
+  barge: ['barge', 'Dodge to go straight through them and throw them aside'],
+  dig: ['dig in', `Dodge to stand fast for ${TUNING.dig.time} s and take ${percent(TUNING.dig.guard)} less damage`],
   glide: ['glide', 'Hold jump to fall slowly'],
   airDash: ['air dash', 'Dodge in the air to dash'],
   hover: ['hover', `Hold jump to stay up for ${TUNING.hover.time} s`],
   updraft: ['updraft', `Jump in the air to go up higher still, every ${TUNING.updraft.rest} s`],
   dive: ['dive', 'Dodge in the air to dive at the ground and burst there'],
+  slates: ['slates', 'Dodge in the air to drop one on whoever is underneath'],
 };
 const move = (label) => (v) => (MOVES[v] ? `${label}: ${MOVES[v][0]}. ${MOVES[v][1]}` : `${label}: ${v}`);
 
@@ -360,6 +363,17 @@ const WORDING = {
   'perks.sharesBlow|perk': (v) => `The nearest enemy within arm's reach takes ${percent(v.share)} of every blow meant for you`,
   'perks.thornsAll|perk': (v) => `Being hit strikes everybody near you, for ${times(v.mult)} what your thorns do`,
   'perks.onTheEdge|perk': (v) => `Your health never rises above ${percent(v.cap)}, and counts as low. You take ${percent(v.guard)} less and deal ${percent(v.more)} more`,
+  'perks.gathersPace|perk': (v) => `${percent(v.each)} more move speed for every second you keep running one way, up to ${percent(v.most)}`,
+  'perks.leavesMud|perk': (v) => `A slide leaves mud: whoever walks into it is ${percent(1 - TUNING.mud.slow)} slower for ${plainNumber(v)} s`,
+  'perks.airKillJump|perk': () => 'Every kill while you are off the ground gives you an air jump back',
+  'perks.fullOfHoles|perk': () => 'Shots go straight through you while you are going up in a jump',
+  'perks.backCover|perk': (v) => `${percent(v)} less damage taken from behind`,
+  'perks.owes|perk': (v) => `Every blow is paid over ${plainNumber(v.time)} s. A sprint leaves what is still owed, and your dodge then rests ${plainNumber(v.rest)} s longer`,
+  'perks.leavesCard|perk': (v) => `Every ${plainNumber(v.every)} s a blink leaves a card. Enemies near it go for that for ${plainNumber(v.time)} s, then it goes off for ${percent(v.mult)} damage`,
+  'perks.ghostly|perk': (v) => `Nothing touches you while you glide, nor you anybody. Whoever is near where you land is dazed for ${plainNumber(v.time)} s`,
+  'perks.diveAgain|perk': (p) => `Dives hit ${times(p.mult)} as hard. One that kills sends you straight back up, with the next ready`,
+  'perks.rainyDay|perk': (v) => `For each heavy charge you hold: ${percent(v.more)} more damage, and lightning for ${percent(v.mult)} on whoever hits you`,
+  'perks.trapDraws|perk': (v) => `Before it snaps it draws in everybody near, and hurts and holds the lot. Snaps ${times(v.times)}`,
   'perks.fervorFrenzy|perk': (v) => `Every new step of Fervor doubles your attack speed for ${plainNumber(v.time)} s`,
 };
 

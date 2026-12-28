@@ -1313,6 +1313,19 @@ export const CLOSEUPS = [
       ],
     ],
   },
+  {
+    title: 'How you move, and what you carry',
+    rows: [
+      ...[[['cattlemarketboots', 'barge'], ['allotmentboots', 'dig'], ['downhillshoes', 'dodge'], ['unwipedboots', 'slide']], [['rooferscloak', 'idle'], ['dandelioncape', 'fall'], ['motheatencloak', 'jump'], ['tarpaulin', 'run']]].map((row, slot) => (
+        Object.values(CLASS).flatMap((classId, i) => [0, 1].map((n) => {
+          const [id, anim] = row[(i + n * 2) % 4];
+          return { label: `${classId}: ${id}`, zoom: 1.05, dx: -16, make: (t) => H(classId, { look: { ...LOOKS[classId], [slot ? 'cloak' : 'boots']: id }, anim: n || slot ? anim : 'idle', animT: 0.1 + t, vx: n && !slot && anim !== 'dig' ? 330 : 0, aim: -0.2 }) };
+        })))),
+      ['barge', 'dig', 'rush'].flatMap((anim) => [CLASS.FLETCHER, CLASS.WARDEN, CLASS.HEXER].slice(0, anim === 'rush' ? 3 : 2).map((classId) => ({ label: `${classId}: ${anim}`, zoom: 1, w: anim === 'rush' ? 1.5 : 1, dx: anim === 'rush' ? -44 : -16, make: (t) => H(classId, { anim, animT: t, vx: anim === 'dig' ? 0 : 900, aim: -0.1 }) }))),
+      [['chamberpot', { size: 9 }], ['largemousetrap', { vx: 0, y: 0 }], ['slate', { vx: 0, vy: 700, size: 10 }]].map(([kind, more]) => ({ label: kind, zoom: 1.8, dx: 10, make: () => proj(kind, null, more) }))
+        .concat([['mud', 60, { kind: 'pool', by: 'unwipedboots' }], ['a card', 110, { kind: 'card' }], ['a card, nearly', 110, { kind: 'card', ttl: 0.5 }]].map(([label, r, more]) => ({ label, zoom: 1.1, w: 1.4, make: () => ({ areas: [{ id: 2, x: 0, y: 0, r, ttl: 3, element: null, by: null, ...more }] }) }))),
+    ],
+  },
 ];
 
 // ---- the top of the tower ------------------------------------------------------------------------------------------

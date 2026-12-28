@@ -23,7 +23,7 @@ const isRecord = (value) => value !== null && typeof value === 'object' && !Arra
 const className = (classId) => (CLASSES[classId] ? CLASSES[classId].name : titleCase(classId));
 
 
-const MOVE_WORDS = { dash: 'Dash', slide: 'Slide', slam: 'Slam', none: 'None', glide: 'Glide', airDash: 'Air dash', sprint: 'Sprint', blink: 'Blink', stomp: 'Stomp', hover: 'Hover', updraft: 'Updraft', dive: 'Dive' };
+const MOVE_WORDS = { dash: 'Dash', slide: 'Slide', slam: 'Slam', none: 'None', glide: 'Glide', airDash: 'Air dash', sprint: 'Sprint', blink: 'Blink', stomp: 'Stomp', hover: 'Hover', updraft: 'Updraft', dive: 'Dive', dig: 'Dig in' };
 const PATH_WORDS = { straight: 'Straight', arc: 'Thrown in an arc', lob: 'Lobbed', swing: 'Swung', held: 'On a string', flail: 'Whirled and thrown', ring: 'All round you', beam: 'A beam', plant: 'Put down', lance: 'Held out in front' };
 const moveWord = (value) => MOVE_WORDS[value] || titleCase(value);
 const HOW = {
@@ -84,16 +84,20 @@ const ROWS = [
   row('primary.elementPower', 'Element power', (s) => (s.primary.element ? s.primary.elementPower : null), 'dec2', 1),
 
   row('heavy.id', 'Heavy weapon', (s) => (s.heavy ? baseName(s.heavy.id) || titleCase(s.heavy.id) : 'None'), 'text', 0),
-  row('heavy.damage', 'Heavy damage', heavy((x) => x.damage), 'dec1', 1, { part: 'heavy', head: true }),
+  row('heavy.damage', 'Heavy damage', heavy((x) => x.damage || null), 'dec1', 1, { part: 'heavy', head: true }),
   row('heavy.charges', 'Heavy charges', heavy((x) => x.charges), 'whole', 1, { part: 'heavy', head: true }),
   row('heavy.cooldown', 'Time between heavy attacks', heavy((x) => x.cooldown), 'secs', -1, { part: 'heavy' }),
   row('heavy.blastRadius', 'Heavy blast radius', heavy((x) => x.blastRadius), 'whole', 1, { part: 'heavy' }),
   row('heavy.stun', 'Heavy stun', heavy((x) => x.stun), 'secs', 1, { part: 'heavy' }),
+  row('heavy.snare', 'Heavy holds for', heavy((x) => x.snare || null), 'secs', 1, { part: 'heavy' }),
   row('heavy.knockback', 'Heavy knockback', heavy((x) => x.knockback), 'whole', 1, { part: 'heavy' }),
   row('heavy.fuse', 'Heavy fuse', heavy((x) => x.fuse), 'secs', 0, { part: 'heavy' }),
   row('heavy.pool.dps', 'Pool damage per second', heavy((x) => (x.pool ? x.pool.dps : null)), 'dec1', 1, { part: 'heavy' }),
   row('heavy.pool.duration', 'Pool lasts', heavy((x) => (x.pool ? x.pool.duration : null)), 'secs', 1, { part: 'heavy' }),
   row('heavy.pool.radius', 'Pool size', heavy((x) => (x.pool ? x.pool.radius : null)), 'whole', 1, { part: 'heavy' }),
+  row('heavy.drink.healPct', 'A drink mends', heavy((x) => (x.drink ? x.drink.healPct : null)), 'pct', 1, { part: 'heavy' }),
+  row('heavy.drink.haste', 'Faster after a drink', heavy((x) => (x.drink ? x.drink.haste : null)), 'pct', 1, { part: 'heavy' }),
+  row('heavy.drink.time', 'And for how long', heavy((x) => (x.drink ? x.drink.time : null)), 'secs', 1, { part: 'heavy' }),
   row('heavy.elementPower', 'Heavy element power', heavy((x) => (x.element ? x.elementPower : null)), 'dec2', 1, { part: 'heavy' }),
 
   row('blow', 'An ordinary hit, which abilities and moves go by', (s) => s.blow, 'dec1', 1),
@@ -148,6 +152,7 @@ const SPOKEN_FOR = new Set([
   'primary.chop', 'primary.barbs', 'primary.trail', 'primary.trail.duration', 'primary.trail.radius', 'primary.trail.share',
   'heavy.id', 'heavy.kind', 'heavy.damage', 'heavy.blastRadius', 'heavy.charges', 'heavy.cooldown', 'heavy.fuse', 'heavy.stun',
   'heavy.knockback', 'heavy.element', 'heavy.elementPower', 'heavy.pool.duration', 'heavy.pool.dps', 'heavy.pool.radius',
+  'heavy.snare', 'heavy.drink', 'heavy.drink.healPct', 'heavy.drink.over', 'heavy.drink.haste', 'heavy.drink.time',
   'ability.id', 'ability.power', 'ability.duration', 'ability.chargeNeeded',
   'primary', 'heavy', 'heavy.pool', 'ability', 'perks', 'look',
 ]);

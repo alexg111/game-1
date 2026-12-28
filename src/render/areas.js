@@ -1,10 +1,10 @@
 // Lingering areas: 'pool' (the heroes' own burning, frozen or blighted ground), 'hazard' (hostile fire left by a
 // molten elite), 'telegraph' (a blast about to happen), 'volley' (the stretch of ground the Fletcher's arrows are
 // landing on; the arrows themselves are projectiles), 'cataclysm' (the sky over the Hexer's storm), 'banner' (the Warden's
-// Bulwark) and 'whirl' (the Reaver's spin). Ground marks are drawn under the characters; warning rings, hostile flames and
+// Bulwark), 'card' (one a hero has left on the ground, to be seen by whoever is after them) and 'whirl' (the Reaver's spin). Ground marks are drawn under the characters; warning rings, hostile flames and
 // the whirl are drawn over them, so a crowd can never hide a warning.
 //
-// A pool of no element is bees. Three things can look like fire on the ground, and each has its own language: a friendly pool is low and golden, on
+// A pool of no element is bees, gravy or mud. Three things can look like fire on the ground, and each has its own language: a friendly pool is low and golden, on
 // singed turf; a hazard is tall and crimson, smoking, on ground burnt black and split by glowing cracks; a blast about
 // to happen is a sphere of red light with a burning rim and a "!" over it, filling from the middle as its time runs out.
 
@@ -13,6 +13,9 @@ import { BANNER_BOX, BANNER_FRAMES, banner } from './art/banner.js';
 import { rgb, rgba } from './art/color.js';
 import { bellShape } from './art/bellfounder.js';
 import { clockWeight } from './art/escapement.js';
+import { muck } from './art/items-outdoors.js';
+import { FONT, thread } from './art/items-parts.js';
+import { paint, poly, rrect } from './art/paint.js';
 import { clamp as within, fbm, smooth } from './art/rand.js';
 import { badFlame, bang, beeAt, billow, bubble, flame, haze, pixels, ramp, shard, snow, softSprite, twinkle, zap } from './bits.js';
 import { elementColor } from './palette.js';
@@ -170,13 +173,40 @@ function pool(g, a, id) {
   else if (el === 'frost') rising(g, x, y, r, 4, id, snow(g), k * 0.8);
 }
 
-/** What a pump leaves behind: gravy. */
+/** What a pump leaves behind, gravy, or a pair of boots, mud. */
 function puddle(g, a, id) {
   const k = clamp01(num(a.ttl, 9) / FADE);
-  const s = g.sprite('area|gravy', -48, -9, 48, 9, (c) => gravyPool(c, g.kit.K));
+  const s = a.by === 'unwipedboots' ? g.sprite('area|mud', -48, -9, 48, 9, (c) => mudPool(c, g.kit.K)) : g.sprite('area|gravy', -48, -9, 48, 9, (c) => gravyPool(c, g.kit.K));
   g.ctx.globalAlpha = k;
   g.blitXY(s, num(a.x), num(a.y) + 2 + (id % 3), ((id % 2 ? -1 : 1) * radius(a, 48)) / 48, 0.9);
   g.ctx.globalAlpha = 1;
+}
+
+const mudPool = (c, K) => muck(c, K, [[-46, 1], [-37, -3.6], [-26, -2.4], [-14, -5.4], [2, -4], [15, -6.2], [30, -3], [46, 0.6], [35, 4.6], [20, 3.4], [6, 6.6], [-10, 4.6], [-25, 6], [-39, 3.6]], [-46, -6.2, 46, 6.6]);
+
+/** Back in five minutes. A card on a little easel, and how far off it is not to be believed. */
+function card(g, a, id) {
+  const { ctx } = g;
+  const x = num(a.x);
+  const y = num(a.y);
+  const r = radius(a, 110);
+  const ttl = num(a.ttl, 9);
+  const l = light(g, '#ffe2a0');
+  ctx.globalAlpha = 0.5;
+  g.blitXY(l, x, y, (r / 88) * l.up, 0.7 * l.up);
+  g.world();
+  ctx.globalAlpha = 0.5 + 0.2 * Math.sin(g.t * 6);
+  ctx.strokeStyle = '#fff3cf'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.ellipse(x, y + 3, r, r * 0.055, 0, 0, TAU); ctx.stroke();
+  ctx.globalAlpha = 1;
+  const s = g.sprite('@area|card', -25, -44, 25, 4, (c) => { // ("@": it has words on it)
+    const { K } = g.kit;
+    for (const d of [-1, 1]) thread(c, K, [[d * 3, -30], [d * 13, 1]], K.pal.wood, 2);
+    thread(c, K, [[0, -30], [1, -1]], K.pal.woodDark, 1.6);
+    paint(c, K, rrect(-21, -41, 42, 27, 1.6), { col: '#fbf3dc', box: [-21, -41, 21, -14], kind: 'flat', face: [-0.2, -0.4], ao: 0.3, shade: 0.7, detail: (cx) => { cx.strokeStyle = 'rgba(150,44,34,0.9)'; cx.lineWidth = 1.2; cx.strokeRect(-19, -39, 38, 23); cx.fillStyle = 'rgba(40,28,30,0.95)'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.font = `900 8.4px ${FONT}`; cx.fillText('BACK IN', 0, -32.4, 34); cx.fillText('5 MINS', 0, -22.6, 34); } });
+    paint(c, K, poly([[-16, -14], [16, -14], [16, -12], [-16, -12]]), { col: K.pal.wood, box: [-16, -14, 16, -12], kind: 'cyl', axis: 'x', ao: 0.4 });
+  });
+  g.blitRot(s, x, y, ttl < 0.8 ? Math.sin(g.t * 46 + id) * 0.09 : 0); // it has begun to have doubts
 }
 
 /** What a beehive leaves behind: nothing on the ground, and a good deal in the air. */
@@ -505,6 +535,7 @@ export function createAreas() {
         else if (a.kind === 'telegraph') aboveGround(g, groundY, () => telegraphFill(g, a, progressOf(a)));
         else if (a.kind === 'volley') volleyMark(g, a, id);
         else if (a.kind === 'whirl') whirl(g, a, id, false);
+        else if (a.kind === 'card') card(g, a, id);
         else if (a.kind === 'banner') standard(g, { ...a, age: progressOf(a) * firstTtl.get(a.id) }, id);
         else if (a.kind === 'cataclysm') cataclysm(g, { ...a, age: progressOf(a) * firstTtl.get(a.id) }, id);
         else unknown(g, a);

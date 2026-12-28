@@ -159,13 +159,13 @@ test('classes: a new character starts with a primary and a heavy, so every butto
 
 // ------------------------------------------------------------------------------------------------ bases
 
-test('bases: 108 of them, 44 to fight with', () => {
-  assert.equal(BASES.length, 108);
-  assert.equal(new Set(BASES.map((b) => b.id)).size, 108, 'ids are unique');
-  assert.equal(new Set(BASES.map((b) => b.name)).size, 108, 'names are unique');
+test('bases: 120 of them, 44 to fight with', () => {
+  assert.equal(BASES.length, 120);
+  assert.equal(new Set(BASES.map((b) => b.id)).size, 120, 'ids are unique');
+  assert.equal(new Set(BASES.map((b) => b.name)).size, 120, 'names are unique');
   assert.deepEqual([...ITEM_SLOTS], ['primary', 'heavy', 'helm', 'armor', 'boots', 'cloak', 'trinket']);
   const per = Object.fromEntries(ITEM_SLOTS.map((slot) => [slot, count(BASES, (b) => b.slot === slot)]));
-  assert.deepEqual(per, { primary: 44, heavy: 8, helm: 12, armor: 12, boots: 6, cloak: 6, trinket: 20 });
+  assert.deepEqual(per, { primary: 44, heavy: 12, helm: 12, armor: 12, boots: 10, cloak: 10, trinket: 20 });
   for (const base of BASES) {
     assert.equal(BASE_BY_ID[base.id], base);
     assert.ok(/^[a-z]+$/.test(base.id), `${base.id}: ids are plain lower-case words`);
@@ -311,15 +311,18 @@ test('bases: bows, crossbows and the Fletcher\'s cutlery carry an edge in critic
   for (const base of PRIMARIES) assert.equal(adds(base, 'critChance') >= 0.05, base.classId === 'fletcher', base.id);
 });
 
-test('bases: eight heavies, two of each kind', () => {
+test('bases: twelve heavies, two or three of each kind that bursts and one of each that does not', () => {
   const heavies = BASES.filter((b) => b.slot === 'heavy');
-  assert.deepEqual(heavies.map((b) => b.heavy.kind).sort(), ['bolt', 'bolt', 'cone', 'cone', 'lob', 'lob', 'placed', 'placed']);
+  assert.deepEqual(heavies.map((b) => b.heavy.kind).sort(), ['bolt', 'bolt', 'cone', 'cone', 'drink', 'lob', 'lob', 'lob', 'placed', 'placed', 'placed', 'rush']);
   const byKind = Object.fromEntries(['firepot', 'ballistabolt', 'thunderhorn', 'powderkeg'].map((id) => [BASE_BY_ID[id].heavy.kind, BASE_BY_ID[id].heavy]));
   for (const base of heavies) {
     const h = base.heavy;
     assert.deepEqual(Object.keys(h).sort(), [...HEAVY_FIELDS].sort(), `${base.id} fills every HeavySpec field`);
     assert.equal(h.id, base.id);
-    assert.ok(h.damage > 10 && h.charges >= 1 && h.cooldown > 0, `${base.id} is a big attack with charges`);
+    assert.ok(h.charges >= 1 && h.cooldown > 0, `${base.id} has charges`);
+    assert.equal(h.damage > 10, h.kind !== 'drink', `${base.id} is a big attack, or a drink`);
+    assert.equal(h.drink !== null, h.kind === 'drink', `${base.id}: only a drink is one`);
+    assert.equal(h.snare > 0, base.id === 'largemousetrap', `${base.id}: only a trap waits to be trodden on`);
   }
   assert.ok(byKind.lob.pool && byKind.lob.pool.dps > 0 && byKind.lob.pool.duration > 0, 'the firepot leaves a pool');
   assert.equal(byKind.lob.element, ELEMENT.FIRE);
@@ -330,27 +333,31 @@ test('bases: eight heavies, two of each kind', () => {
   }
   assert.ok(byKind.placed.blastRadius > byKind.lob.blastRadius);
   for (const kind of ['bolt', 'cone', 'placed']) assert.equal(byKind[kind].pool, null);
-  for (const [id, element] of [['jarofjanuary', ELEMENT.FROST], ['lightningrod', ELEMENT.STORM], ['smithsbellows', ELEMENT.FIRE], ['beehive', null]]) {
-    assert.equal(BASE_BY_ID[id].heavy.element, element, `${id}: the second of its kind does something else`);
+  for (const [id, element] of [['jarofjanuary', ELEMENT.FROST], ['chamberpot', ELEMENT.BLIGHT], ['lightningrod', ELEMENT.STORM], ['smithsbellows', ELEMENT.FIRE], ['beehive', null]]) {
+    assert.equal(BASE_BY_ID[id].heavy.element, element, `${id}: another of its kind does something else`);
   }
-  // a second heavy is no better than the first: over all its charges, against one target
+  // none is much better than the first of its kind: over all its charges, against one target
   const worth = (h) => h.charges * (h.damage + (h.pool ? h.pool.dps * h.pool.duration : 0));
   for (const kind of Object.keys(byKind)) {
-    const [first, second] = heavies.filter((b) => b.heavy.kind === kind).map((b) => worth(b.heavy));
-    assert.ok(second < first * 2.6 && second > first * 0.6, `${kind}: ${second} against ${first}`);
+    const [first, ...others] = heavies.filter((b) => b.heavy.kind === kind).map((b) => worth(b.heavy));
+    for (const other of others) assert.ok(other < first * 2.6 && other > first * 0.6, `${kind}: ${other} against ${first}`);
   }
 });
 
-test('bases: boots carry the six ground moves and cloaks the six air moves', () => {
+test('bases: boots carry the eight ground moves, two of them twice, and seven cloaks a move for the air', () => {
   const setOf = (slot, stat) => BASES.filter((b) => b.slot === slot)
     .map((b) => b.mods.find((m) => m.stat === stat && m.op === 'set')?.value).filter(Boolean).sort();
-  assert.deepEqual(setOf('boots', 'groundMove'), ['blink', 'dash', 'slam', 'slide', 'sprint', 'stomp']);
-  assert.deepEqual(setOf('cloak', 'airMove'), ['airDash', 'dive', 'glide', 'hover', 'updraft']);
+  assert.deepEqual(setOf('boots', 'groundMove'), ['barge', 'blink', 'dash', 'dash', 'dig', 'slam', 'slide', 'slide', 'sprint', 'stomp']);
+  assert.deepEqual(setOf('cloak', 'airMove'), ['airDash', 'dive', 'glide', 'hover', 'slates', 'updraft']);
   const jumpers = BASES.filter((b) => b.slot === 'cloak' && b.mods.some((m) => m.stat === 'airJumps' && m.op === 'add' && m.value === 1));
   assert.equal(jumpers.length, 1, 'one cloak is a double jump: +1 air jump');
   for (const boots of BASES.filter((b) => b.slot === 'boots')) {
     assert.equal(count(boots.mods, (m) => m.stat === 'groundMove'), 1, `${boots.id} carries one ground move`);
   }
+  // a cloak that does something clever has given up the move for it
+  const without = BASES.filter((b) => b.slot === 'cloak' && !jumpers.includes(b) && !b.mods.some((m) => m.stat === 'airMove'));
+  assert.deepEqual(without.map((b) => b.id), ['dandelioncape', 'motheatencloak', 'tarpaulin']);
+  for (const cloak of without) assert.equal(cloak.mods.length, 1, `${cloak.id} does one thing instead`);
 });
 
 test('bases: each trinket has exactly one passive', () => {

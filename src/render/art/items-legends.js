@@ -1,4 +1,4 @@
-// The legendaries. Twenty-four of them are their ordinary base's picture with whatever makes them themselves painted on, in
+// The legendaries. Thirty of them are their ordinary base's picture with whatever makes them themselves painted on, in
 // the frame that picture was painted in (`upright` goes back to the box's); the loaf and the knuckle are pictures of their
 // own.
 
@@ -415,4 +415,90 @@ export function camelsback(c, K) {
   tube(c, K, [[-6, -2], [-7.4, -12], [2.6, -24.4], [12.6, -14], [11, 3]], () => 1.7, '#a8372a', { tex: MAT.linen });
   c.restore();
   glints(c, [[15, -25, 4], [-28, -15, 2.6]]);
+}
+
+/** Left by the back way, with the sideboard. */
+export function moonlightflit(c, K, upright) {
+  upright(() => {
+    c.save(); c.translate(22, -20); // somebody has been waiting for one of these
+    glow(c, 0, 0, 19, '#cfe0ff', 0.7);
+    paint(c, K, spline([[-1, -9.4], [5.4, -7.4], [9, -1], [6.8, 6], [0, 9.2], [-4.4, 8], [1.4, 4.6], [3.4, -1], [1, -6.4]], true, 0.6), { col: '#f4ecd2', box: [-4.4, -9.4, 9, 9.2], kind: 'ball', tex: MAT.stone, ao: 0.4, light: 1.4 });
+    c.restore();
+    // on tiptoe, and what has been brought
+    c.setLineDash([1.6, 2.4]); c.lineCap = 'round'; c.strokeStyle = 'rgba(206,222,255,0.95)'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(-30, -3); c.quadraticCurveTo(-22, -14, -14, -4); c.quadraticCurveTo(-8, -12, -2, -7); c.stroke(); c.setLineDash([]);
+    c.save(); c.translate(-20, -20); c.rotate(-0.3);
+    tube(c, K, [[-10, 11], [2, 1], [13, -8]], () => 2, '#a87a48', { tex: MAT.woodAcross });
+    paint(c, K, spline([[2, 0, 0.3], [9, -4], [13, 3], [10, 11], [1, 12], [-4, 6]], true, 0.6), { col: '#b8433a', box: [-4, -4, 13, 12], kind: 'ball', tex: MAT.linen, ao: 0.6, light: 1.3, detail: (g) => { g.fillStyle = 'rgba(255,240,214,0.9)'; for (let i = 0; i < 16; i++) { g.beginPath(); g.arc(-2 + (i % 4) * 4.2 + (i >> 2) % 2 * 2, -2 + (i >> 2) * 4, 0.8, 0, TAU); g.fill(); } } });
+    c.restore();
+  });
+}
+
+/** Since a week last Thursday. */
+export function backinfiveminutes(c, K, upright) {
+  upright(() => {
+    c.save(); c.translate(-12, -14); c.rotate(-0.1);
+    thread(c, K, [[-10, -4], [0, -14], [10, -4]], K.pal.linen, 0.9);
+    rivet(c, K, 0, -14.4, 1.7, K.pal.brass);
+    paint(c, K, rrect(-16, -4.6, 32, 18, 1.4), { col: '#fbf3dc', box: [-16, -4.6, 16, 13.4], kind: 'flat', face: [-0.3, -0.6], tex: MAT.linen, ao: 0.3, shade: 0.7, detail: (g) => { grime(g, [-16, -5, 16, 14], 0.35, 0.2, 4); g.strokeStyle = 'rgba(150,44,34,0.9)'; g.lineWidth = 0.9; g.strokeRect(-14.4, -3, 28.8, 14.8); g.fillStyle = 'rgba(40,28,30,0.95)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 6px ${FONT}`; g.fillText('BACK IN', 0, 1.2, 26); g.fillText('5 MINS', 0, 7.8, 26); } });
+    c.restore();
+    glints(c, [[-29, -16, 3], [6, -4, 2.6]]);
+  });
+}
+
+/** Whooo. */
+export function ghoststory(c, K) {
+  glow(c, 0, 0, 34, '#cfe6ff', 0.42);
+  // two holes, as described; the scissors are still about somewhere
+  for (const s of [-1, 1]) { c.fillStyle = '#1b1722'; c.beginPath(); c.ellipse(s * 5.4, -2.4, 3.4, 4.6, s * 0.12, 0, TAU); c.fill(); c.strokeStyle = 'rgba(120,108,96,0.9)'; c.lineWidth = 0.6; c.setLineDash([1.2, 1]); c.stroke(ellipse(s * 5.4, -2.4, 4.2, 5.4, s * 0.12)); c.setLineDash([]); glow(c, s * 5.4, -2, 3.4, '#bfe4ff', 0.9); }
+  c.fillStyle = '#1b1722'; c.beginPath(); c.ellipse(0, 8.4, 2.6, 4, 0, 0, TAU); c.fill();
+  c.lineCap = 'round'; for (const s of [-1, 1]) for (const [x, y, a] of [[25, -4, 0.8], [29, 6, 0.5]]) { c.strokeStyle = `rgba(214,234,255,${a})`; c.lineWidth = 1.5; c.beginPath(); c.moveTo(s * x, y - 5); c.quadraticCurveTo(s * (x + 3), y - 2, s * x, y + 1); c.quadraticCurveTo(s * (x - 3), y + 4, s * x, y + 7); c.stroke(); }
+}
+
+/** With the first still going down. */
+export function seconds(c, K) {
+  const C = K.pal;
+  // the tail of it
+  c.save(); c.translate(0, 9); c.rotate(0.24);
+  paint(c, K, spline([[-3, -4], [3, -4], [3.6, 4], [1.6, 9], [6.4, 14.4, 0.2], [0, 12.4], [-6.4, 14.4, 0.2], [-1.6, 9], [-3.6, 4]], true, 0.6), { col: '#8fb4c6', box: [-6.4, -4, 6.4, 14.4], kind: 'cyl', axis: 'y', tex: MAT.tin, gloss: 1, ao: 0.6, light: 1.4, detail: (g) => { g.strokeStyle = 'rgba(40,70,92,0.6)'; g.lineWidth = 0.5; for (let y = -2; y < 9; y += 2) for (const x of [-2, 0, 2]) { g.beginPath(); g.arc(x, y, 1.1, 0.3, Math.PI - 0.3); g.stroke(); } } });
+  c.restore();
+  // down, up, and down again
+  light(c, [[-28, -14], [-23, 16], [-19, 22], [-13, 8], [-7, -1]], '#7cc8f2', '#f4fbff', 0.9, true);
+  light(c, [[13, 26], [20, 6], [26, -4], [29, 10], [30, 24]], '#7cc8f2', '#f4fbff', 0.9, true);
+  c.fillStyle = '#f4fbff'; for (const [x, y, a] of [[-19, 23, Math.PI / 2], [30, 26, Math.PI / 2]]) { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(3.4, 0); c.lineTo(-2.4, -3); c.lineTo(-2.4, 3); c.closePath(); c.fill(); c.restore(); }
+  glints(c, [[-28, -16, 3], [26, -6, 3]], C.paper);
+}
+
+/** It has been in there since the spring. */
+export function rainyday(c, K, upright) {
+  upright(() => {
+    // the jar it is kept in, for as long as it stays
+    c.save(); c.translate(-15, 13); c.rotate(-0.12);
+    glow(c, 0, 0, 17, '#ffe45a', 0.6);
+    paint(c, K, spline([[-7, -9.4, 0.3], [-10.4, -5], [-10.4, 9], [-8, 12, 0.4], [8, 12, 0.4], [10.4, 9], [10.4, -5], [7, -9.4, 0.3]], true, 0.6), { col: '#5d7f92', box: [-10.4, -9.4, 10.4, 12], kind: 'ball', gloss: 1, ao: 0.6, light: 1.3, over: (g) => { g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 1.1; g.lineCap = 'round'; g.beginPath(); g.moveTo(-8, -3); g.quadraticCurveTo(-8.6, 3, -7.8, 7); g.stroke(); } });
+    light(c, [[2, -7], [-3, -1], [2, 1], [-2.6, 9]], '#ffd23a', '#ffffff', 0.9);
+    paint(c, K, rrect(-8, -13, 16, 4.6, 1.2), { col: K.pal.brass, box: [-8, -13, 8, -8.4], kind: 'cyl', axis: 'y', tex: MAT.tin, gloss: 1, ao: 0.4, light: 1.3 });
+    paperTag(c, K, 7, -10, -0.5, 13, 7.4, 'KEEP', 3.6);
+    c.restore();
+    // and what it is for
+    c.save(); c.translate(16, 20);
+    for (const [x, y, r] of [[-7, 0, 6], [7, 0.4, 6], [0, -3.4, 7.6]]) paint(c, K, ellipse(x, y, r, r * 0.8), { col: '#7a7f94', box: [x - r, y - r, x + r, y + r], kind: 'ball', ao: 0.4, light: 1.2 });
+    c.strokeStyle = 'rgba(170,204,236,0.95)'; c.lineWidth = 1; c.lineCap = 'round'; for (const x of [-9, -4, 1, 6]) { c.beginPath(); c.moveTo(x, 6); c.lineTo(x - 1.6, 10.4); c.stroke(); }
+    c.restore();
+  });
+}
+
+/** With the path. */
+export function bettermousetrap(c, K, upright) {
+  upright(() => {
+    // the smell of it, going round
+    for (const s of [-1, 1]) light(c, [[s * 5 + 8, -21], [s * 14 + 6, -27], [s * 22 + 4, -21], [s * 28 + 2, -26]], '#ffd76a', '#fffbe0', 0.62, true);
+    // first prize
+    c.save(); c.translate(-21, 17); c.rotate(-0.16);
+    for (const s of [-1, 1]) paint(c, K, poly([[0, 2], [s * 6, 2], [s * 8, 15], [s * 4.4, 12.4], [s * 1.4, 15.4]]), { col: '#8c2f2a', box: s < 0 ? [-8, 2, 0, 15.4] : [0, 2, 8, 15.4], kind: 'cyl', axis: 'y', tex: MAT.linen, ao: 0.5 });
+    paint(c, K, ellipse(0, 0, 8, 8), { col: K.pal.gold, box: [-8, -8, 8, 8], kind: 'ball', tex: MAT.tin, gloss: 1, ao: 0.6, light: 1.4, detail: (g) => { g.strokeStyle = 'rgba(110,70,14,0.75)'; g.lineWidth = 0.8; g.stroke(ellipse(0, 0, 6.2, 6.2)); g.fillStyle = 'rgba(92,56,12,0.95)'; g.font = `900 6px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1ST', 0, 0.5, 11); } });
+    c.restore();
+    glints(c, [[-27, 9, 3], [27, -8, 2.8]]);
+    // the queue
+    for (const [x, y, k] of [[8, 26, 1], [17, 24.6, 0.86], [25, 22.6, 0.74]]) { c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = '#4a3f44'; c.beginPath(); c.ellipse(0, 0, 4.6, 2.8, 0, 0, TAU); c.fill(); c.beginPath(); c.arc(-4, -1.4, 2, 0, TAU); c.fill(); c.fillStyle = '#d99a92'; c.beginPath(); c.arc(-3.4, -3.4, 1.2, 0, TAU); c.arc(-5.9, -1, 0.5, 0, TAU); c.fill(); c.strokeStyle = '#d99a92'; c.lineWidth = 0.8; c.lineCap = 'round'; c.beginPath(); c.moveTo(4.4, 0.6); c.quadraticCurveTo(8, 2.4, 9.6, -0.6); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(-4.6, -1.8, 0.4, 0, TAU); c.fill(); c.restore(); }
+  });
 }

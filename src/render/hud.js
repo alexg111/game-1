@@ -351,7 +351,8 @@ export function createHud() {
       ctx.globalAlpha = 1;
     }
     g.blitK(heartOf(g, 12.5, f > 0 ? undefined : null), LEFT + 13, 59.5 + jolt, 1 + beat + hurtJolt);
-    liveBar(g, 64, 49, 220, 20, f, shownHp, hp > maxHp ? GILT : low && beat > 0.08 ? '#e5573d' : BLOOD); // gilt: fed past full
+    // gilt: fed past full. The pale end is what has just gone, and what is still to be paid (the owes power)
+    liveBar(g, 64, 49, 220, 20, Math.min(1, Math.max(0, hp - num(hud.owed)) / maxHp), shownHp, hp > maxHp ? GILT : low && beat > 0.08 ? '#e5573d' : BLOOD);
     live(g, `${Math.ceil(hp)} / ${Math.round(maxHp)}`, 294, 64, 14);
 
     const step = Math.max(0, Math.min(5, num(hud.fervorStep) | 0));

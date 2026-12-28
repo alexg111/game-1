@@ -5,7 +5,7 @@ worse. Somebody rang a bell over the Barrowfields and the residents took it pers
 the crowd, open each gate its own way, and take whatever they drop back to camp.
 
 **Status:** a slice, for one player or up to four together. Four realms of five missions each, four classes (Fletcher, Reaver, Hexer and Warden), loot
-with twenty-six legendaries at the top of it, talents, a merchant, and saves that stay in your browser with a code to move
+with thirty-two legendaries at the top of it, talents, a merchant, and saves that stay in your browser with a code to move
 them. More content comes later.
 
 ## Play

@@ -367,7 +367,7 @@ export function millstoneboots(c, K) {
 // ---- cloaks ------------------------------------------------------------------------------------------------------
 
 /**
- * A cloak hanging from its collar at (0, -24), hem points given, folds down it. The painters of whole cloaks take a `part`:
+ * A cloak hanging from its collar at (0, -24), hem points given, folds down it, and holes in it if it has any. The painters of whole cloaks take a `part`:
  * 'back' for what hangs behind whoever wears it, 'front' for what is over the shoulders; without one they paint it all.
  */
 export function cloak(c, K, col, hem, o = {}) {
@@ -375,7 +375,9 @@ export function cloak(c, K, col, hem, o = {}) {
   const pts = [[-7, -24.6], [0, -22.6], [7, -24.6], [w, -20], ...hem.map(([x, y, t]) => [x, y, t ?? 0.3]), [-w, -20]];
   const box = boxOf(hem);
   box[1] = -25;
-  paint(c, K, spline(pts, true, 0.5), {
+  const P = spline(pts, true, 0.5);
+  for (const [x, y, r] of o.holes || []) { P.moveTo(x + r, y); P.arc(x, y, r, 0, TAU, true); } // the other way round, which leaves them out
+  paint(c, K, P, {
     col, box, kind: 'soft', tex: o.tex || MAT.wool, ao: 0.45, light: 1.1, shade: 0.9,
     detail: (g) => {
       if (o.under) o.under(g);

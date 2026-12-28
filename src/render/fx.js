@@ -289,6 +289,36 @@ export function createFx() {
       flash = Math.max(flash, 0.1);
       return;
     }
+    if (ev.kind === 'slate') { // off the roof, and in a good many pieces
+      spray('chip', x, y, some(5), r * 5, 0.6, 0.9, DEBRIS, 900, 0.8, 14);
+      spray('dust', x, y + 4, some(2), r * 1.8, 0.36, 0.9, PUFF);
+      ring(x, y, r * 0.25, r, 0.2, '#cfd6e2', 4);
+      shake(0.03);
+      return;
+    }
+    if (ev.kind === 'largemousetrap') { // and it is shut
+      emit('crit', x, y - 6, 0, 0, 0.22, 1.1, POP);
+      ring(x, y, r > 60 ? r : 8, r > 60 ? 16 : r, 0.24, r > 60 ? '#ffd76a' : '#ecd9ae', 6); // with company, it comes in from all round
+      spray('spark', x, y - 4, some(5), 340, 0.28, 1, DEBRIS, 500, 0.8);
+      spray('slat', x, y - 4, some(3), 300, 0.8, 0.8, DEBRIS, 900, 0.9, 12);
+      shake(0.1);
+      return;
+    }
+    if (ev.kind === 'card') { // it has been five minutes
+      emit('crit', x, y, 0, 0, 0.24, r / 60, POP);
+      ring(x, y, r * 0.2, r, 0.3, '#ffe2a0', 9);
+      spray('dust', x, y + 6, some(4), r * 2, 0.5, 1.4, PUFF);
+      spray('sliver', x, y, some(10), r * 4, 0.7, 1.4, DEBRIS, 600, 0.7, 16);
+      shake(0.12);
+      return;
+    }
+    if (ev.kind === 'ghost') { // whooo
+      ring(x, y, r * 0.15, r, 0.42, '#d6e8ff', 10);
+      ring(x, y, r * 0.1, r * 0.7, 0.54, '#ffffff', 5);
+      for (let i = 0; i < some(8); i++) { const a = rng.next() * Math.PI * 2; emit('twinkle', x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.4, Math.cos(a) * 90, Math.sin(a) * 60 - 30, 0.5, 0.9, POP); }
+      return;
+    }
+    if (ev.kind === 'chamberpot') spray('shard', x, y, some(4), r * 3.4, 0.7, 0.5, DEBRIS, 900, 0.8, 12); // and the pot
     if (ev.kind === 'remark') { // small, and to the point
       emit('crit', x, y, 0, 0, 0.22, r / 34, POP);
       ring(x, y, r * 0.3, r, 0.2, GOLD, 4);
@@ -524,6 +554,16 @@ export function createFx() {
         const family = familyOf(ev.kind);
         did(ev.hero, family);
         const h = heroOf(view, ev.hero);
+        if (family === 'drink') { // it goes down, and then it comes up again as a warm feeling
+          if (h) for (let i = 0; i < some(7); i++) emit('mote', num(h.x) + jitter() * 34, num(h.y) - 14 - rng.next() * 40, 0, -50 - rng.next() * 60, 0.8, 1, DEBRIS);
+          ring(x, y, 4, 34, 0.3, '#f0b860', 4);
+          break;
+        }
+        if (family === 'rush') { // everybody up
+          for (let i = 0; i < 5; i++) if (h) emit('earth', num(h.x) - num(h.facing, 1) * i * 10, num(h.y) - 4, -num(h.facing, 1) * (90 + rng.next() * 160), -20 - rng.next() * 40, 0.5, 0.7 + 0.2 * i, PUFF);
+          shake(0.12);
+          break;
+        }
         if (h && (family === 'bolt' || family === 'cone')) {
           const aim = num(h.aim, num(h.facing, 1) < 0 ? Math.PI : 0);
           const col = elementColor(ev.element);
@@ -567,9 +607,19 @@ export function createFx() {
           }
           break;
         }
+        if (ev.kind === 'dig') { // two heels, and a good deal of somebody's lawn
+          for (const d of [-1, 1]) { emit('earth', x + d * 14, y - 3, d * 130, -20, 0.45, 0.9, PUFF); for (let i = 0; i < 3; i++) emit('clod', x + d * 14, y - 5, d * (60 + rng.next() * 160), -160 - rng.next() * 140, 0.6, 0.8, DEBRIS, 900, 12); }
+          ring(x, y - 4, 10, 52, 0.24, '#d9b98a', 5);
+          break;
+        }
+        if (ev.kind === 'slates') { // there go some
+          for (let i = 0; i < 3; i++) emit('chip', x + jitter() * 30, y - 26, jitter() * 160, 60 + rng.next() * 120, 0.5, 0.8, DEBRIS, 900, 12);
+          emit('dust', x, y - 10, 0, 60, 0.3, 0.7, PUFF);
+          break;
+        }
         const dir = h ? (num(h.vx) < 0 ? -1 : num(h.vx) > 0 ? 1 : (num(h.facing, 1) < 0 ? -1 : 1)) : 1;
         for (let i = 0; i < 4; i++) fx.line(x - dir * 6, y - 10 - i * 15, -dir * (34 + rng.next() * 30), 0, 0.2 + rng.next() * 0.08);
-        for (let i = 0; i < 3; i++) emit('earth', x - dir * i * 9, y - 4, -dir * (60 + rng.next() * 120), -14 - rng.next() * 30, 0.42, 0.55 + 0.2 * i, PUFF);
+        for (let i = 0; i < (ev.kind === 'barge' ? 6 : 3); i++) emit('earth', x - dir * i * 9, y - 4, -dir * (60 + rng.next() * 120), -14 - rng.next() * 30, 0.42, 0.55 + 0.2 * i, PUFF);
         break;
       }
       case FX.LAND:
@@ -586,6 +636,9 @@ export function createFx() {
         } else if (ev.kind === 'bed') { // feathers
           ring(x, y - 26, 14, 74, 0.3, '#f4ecd8', 7);
           for (let i = 0; i < 8; i++) emit('feather', x + jitter() * 60, y - 34, jitter() * 160, -60 - rng.next() * 150, 1.1, 0.8, DEBRIS, 160, 6);
+        } else if (ev.kind === 'dive') { // up again, off whoever it was
+          ring(x, y - 4, 10, 60, 0.26, '#d8ecf6', 6);
+          for (let i = 0; i < 5; i++) fx.line(x + jitter() * 36, y - 8 - rng.next() * 24, 0, -(40 + rng.next() * 40), 0.22 + rng.next() * 0.1);
         } else if (ev.kind === 'stomp') {
           emit('crit', x, y, 0, 0, 0.2, 0.8, POP);
           for (const d of [-1, 1]) emit('dust', x, y, d * 150, 20, 0.3, 0.7, PUFF);

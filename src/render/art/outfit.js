@@ -1,5 +1,5 @@
-// What the heroes have on. The helms, coats, boots and cloaks are the paintings of items-worn.js, items-wardrobe.js and items-costume.js,
-// cut to each hero's size and hung on the parts he is made of, so that what is in the stash is what is on his back.
+// What the heroes have on. The helms, coats, boots and cloaks are the paintings of items-worn.js, items-wardrobe.js, items-costume.js
+// and items-outdoors.js, cut to each hero's size and hung on the parts he is made of, so that what is in the stash is what is on his back.
 //
 // A class draws itself as it always does, through a pen that knows what is worn (`dressed`): when the part a thing goes on
 // is drawn, the thing is drawn with it, or in place of it. Only a cloak has to be asked for (`cloakBehind`, `cloakFront`),
@@ -20,13 +20,14 @@
 import { rgba, mix, darken, lighten } from './color.js';
 import { MAT, pattern } from './tex.js';
 import { fold, paint, poly, spline } from './paint.js';
-import { rivet, strap, tube } from './items-parts.js';
+import { leaf, rivet, strap, tube } from './items-parts.js';
 import { RAD, limb } from './parts.js';
 import { clamp } from './rig.js';
 import { kettleHelm } from './props.js';
 import { bedsheetcloak, buckle, clog, dentedplate, grasshoppercape, mail, poachershood, quilt, quiltedcoat, ringmail, stripes, swallowtailcloak, tartan, tincirclet, wing } from './items-worn.js';
 import { beekeepersveil, duellistshat, gannetcape, goosedownmantle, herringbarrel, papercrown, pincushionvest, shoe, slipper, sweepscloak, undertakerscoat } from './items-wardrobe.js';
 import { DRAB, GOWN, SHEET, TIDE, WINE, bandmastershat, candlesnuffer, dressinggown, fairgroundmask, feastdaydoublet, freetraderscoat, horsehairvest, marketdaycoat, nightshirt, nightwatchmanscap, pinstripe, slashed, steeplejackscap, tallymanscap, tassels, ticking } from './items-costume.js';
+import { castor, dahlia, dandelioncape, motheatencloak, muck, rooferscloak, tarpaulin } from './items-outdoors.js';
 import { table } from '../util.js';
 
 // ---- helms -------------------------------------------------------------------------------------------------------
@@ -166,6 +167,8 @@ const sleeve = (coat, far, len, w0, w1, cuffed) => (ctx, K) => {
 
 // Feet are painted with the ankle at (0, 0), the toe to the left and the sole on y = 3.6.
 const brown = (K) => mix(K.pal.leatherDark, K.pal.leather, 0.5);
+const HIDE = '#a9743c';
+const MOULD = '#6d7c3f';
 
 /** The foot of a leather boot. */
 function foot(ctx, K, col, toe, far) {
@@ -210,6 +213,37 @@ const BOOTS = table({
       for (let x = -toe + 1; x < 3.4; x += 1.5) rivet(ctx, K, x, 3.9, 0.55, '#a9adb2');
     },
   },
+  cattlemarketboots: {
+    leg: () => HIDE, box: [-12, -5, 6, 6],
+    on: (ctx, K, w, far) => { for (const y of [0.9, 2.3]) tube(ctx, K, [[-w * 0.6, y], [0, y + 0.6], [w * 0.6, y]], () => 1.1, '#e2bf6c', { tex: MAT.linen, far }); tube(ctx, K, [[-w * 0.5, 1.6], [-w * 0.95, 0.2], [-w * 1.1, 2.4]], () => 0.8, '#e2bf6c', { tex: MAT.linen, far }); },
+    foot: (ctx, K, toe, far) => {
+      foot(ctx, K, HIDE, toe, far);
+      paint(ctx, K, spline([[-toe + 2.6, -0.7, 0.3], [-toe + 0.6, 0.4], [-toe - 0.5, 2], [-toe + 0.4, 3.5, 0.3], [-toe + 2.8, 3.4, 0.3]], true, 0.6), { col: K.pal.iron, box: [-toe - 0.5, -0.7, -toe + 2.8, 3.5], kind: 'ball', tex: MAT.iron, gloss: 0.8, ao: 0.6, far });
+      paint(ctx, K, poly([[-toe + 2.8, 2], [3.4, 1.4], [3.5, 3.5], [-toe + 2.8, 3.5]]), { col: K.pal.soil, box: [-toe + 2.8, 1.4, 3.5, 3.5], kind: 'flat', tex: MAT.earth, texUnit: 0.4, far, cast: false });
+    },
+  },
+  allotmentboots: {
+    leg: () => MOULD, box: [-13, -12, 7, 7],
+    on: (ctx, K, w, far) => paint(ctx, K, spline([[-w * 0.6, -1.2], [w * 0.6, -1.4], [w * 0.64, 1.8], [-w * 0.64, 2.1]], true, 0.4), { col: lighten(MOULD, 0.24), box: [-w * 0.64, -1.4, w * 0.64, 2.1], kind: 'cyl', axis: 'y', tex: MAT.leather, far, ao: 0.6 }),
+    foot: (ctx, K, toe, far) => { // some of the bed has come with them
+      foot(ctx, K, MOULD, toe, far);
+      if (!far) { tube(ctx, K, [[-3.4, 0], [-4.4, -3], [-3.8, -5.4]], () => 0.8, '#5e7c38', { tex: MAT.linen }); leaf(ctx, K, -4.2, -2.6, -2.7, 3.6, '#7ba048'); dahlia(ctx, K, -3.8, -6.6, 3.1); }
+      muck(ctx, K, [[-toe - 1.4, 3.6, 0.3], [-toe - 1.4, 1.6], [-toe + 2, 0.4], [-2, 1.4], [2, 0], [4.8, 1], [5, 3.6, 0.3]], [-toe - 1.4, 0, 5, 3.6], far);
+    },
+  },
+  downhillshoes: {
+    box: [-13, -8, 8, 7],
+    foot: (ctx, K, toe, far) => {
+      ctx.save(); ctx.translate(0, -1.7); foot(ctx, K, '#c08650', toe, far); ctx.restore();
+      paint(ctx, K, poly([[-toe - 0.8, 1.2], [4.4, 1.2], [4.4, 2.4], [-toe - 0.8, 2.4]]), { col: K.pal.wood, box: [-toe - 0.8, 1.2, 4.4, 2.4], kind: 'cyl', axis: 'x', tex: MAT.woodAcross, far, ao: 0.4 });
+      for (const x of [-toe + 1.4, 2.4]) castor(ctx, K, x, 2.9, 1.9, far);
+    },
+  },
+  unwipedboots: {
+    leg: () => '#7a5636', box: [-14, -7, 8, 8],
+    on: (ctx, K, w, far) => muck(ctx, K, [[-w * 0.62, 3.6], [-w * 0.2, 2.2], [w * 0.2, 3.4], [w * 0.62, 2.4], [w * 0.7, 9], [-w * 0.7, 9]], [-w * 0.7, 2.2, w * 0.7, 9], far),
+    foot: (ctx, K, toe, far) => { foot(ctx, K, '#7a5636', toe, far); muck(ctx, K, [[-toe - 2.6, 3.9, 0.3], [-toe - 2.4, 0.6], [-toe + 1, -1.4], [-toe * 0.4, -1.2], [-1, -3.4], [3.6, -3], [5.6, 0.4], [6, 3.9, 0.3], [1, 4.6], [-toe * 0.5, 4]], [-toe - 2.6, -3.4, 6, 4.6], far); },
+  },
 });
 
 // ---- cloaks ------------------------------------------------------------------------------------------------------
@@ -218,6 +252,7 @@ const BOOTS = table({
 const CLOAKS = table({
   grasshoppercape: [grasshoppercape, [-22, -2.5, 22, 48]], bedsheetcloak: [bedsheetcloak, [-20, -2.5, 20, 47]], swallowtailcloak: [swallowtailcloak, [-24, -2.5, 24, 48]],
   goosedownmantle: [goosedownmantle, [-22, -2.5, 22, 42]], sweepscloak: [sweepscloak, [-24, -13, 26, 47]], gannetcape: [gannetcape, [-30, -2.5, 30, 46]],
+  rooferscloak: [rooferscloak, [-22, -2.5, 22, 47]], dandelioncape: [dandelioncape, [-24, -2.5, 24, 48]], motheatencloak: [motheatencloak, [-22, -2.5, 22, 48]], tarpaulin: [tarpaulin, [-22, -2.5, 22, 47]],
 });
 
 /**

@@ -30,12 +30,15 @@ export const TUNING = Object.freeze({
   slide: Object.freeze({ distance: 340, time: 0.4 }),
   slam: Object.freeze({ speed: 1700, minHeight: 30, radius: 120, damageMult: 3, knockback: 520 }),
   sprint: Object.freeze({ time: 1.5, speed: 1.6 }),
+  barge: Object.freeze({ distance: 260, time: 0.26, damageMult: 0.8, knockback: 520 }),
+  dig: Object.freeze({ time: 1.2, guard: 0.7 }), // guard: the share of a blow that comes to nothing
   blink: Object.freeze({ distance: 240, step: 12 }),
   stomp: Object.freeze({ damageMult: 2.5, bounce: 0.85, pin: 0.5, immune: 0.2 }), // bounce: a share of a jump
   glide: Object.freeze({ fallSpeed: 110 }),
   hover: Object.freeze({ time: 1.6 }), // in all, until the ground is touched again
   bed: Object.freeze({ speedMult: 1.45, half: 46 }), // a jump from this near the middle of one starts this much faster, which is about twice as high
   updraft: Object.freeze({ speedMult: 1.25, rest: 4, radius: 150, knockback: 420 }),
+  slates: Object.freeze({ damageMult: 1.5, speed: 700, size: 10, radius: 60, knockback: 160 }),
   dive: Object.freeze({ speedX: 620, speedY: 900, time: 0.8, radius: 95, damageMult: 1.5, knockback: 320 }),
 
   // Barrels and hanging loads (sim/traps.js). Health and what a blast does are level-1 numbers, scaled like an enemy's health
@@ -76,6 +79,8 @@ export const TUNING = Object.freeze({
   // radius: heroes this near the banner take `cover` of any damage. draw: enemies this near it go for it. plant: how far the thump of planting it reaches
   bulwark: Object.freeze({ radius: 200, cover: 0.5, draw: 620, plant: 220, knockback: 420 }),
   pull: Object.freeze({ stop: 140, perPx: 2.6 }), // a harpoon leaves its target about this far away, clear of a burster's trigger
+  mud: Object.freeze({ lies: 4, every: 100, radius: 60, slow: 0.5 }), // what a slide in the wrong boots leaves: for how long, a patch every so many px, how far each reaches, and what is left of the speed of whoever walks into it
+  decoy: Object.freeze({ draw: 320 }), // enemies this near the leavesCard power's card go for it
   pin: Object.freeze({ rest: 2 }), // an enemy cannot be pinned again for this long
   chargeWiden: 0.6, // how much wider a full charge makes a blast or a cloud
   // near: whoever is this close is struck wherever the swing is aimed. extra: each projectile more than one makes a blow this much
@@ -99,7 +104,11 @@ export const TUNING = Object.freeze({
     boltHalfWidth: 14,
     coneHalfAngle: 35, // degrees
     poolTick: 0.5,
+    trapLies: 60, // something that waits to be trodden on is gone after this long
+    trapReach: 16, // px: how near its middle a foot has to come
+    trapElite: 0.4, // the share of the time that it holds an elite
   }),
+  rush: Object.freeze({ distance: 500, time: 0.5 }),
 
   closeRange: 120, // closeRangeBonus applies inside this distance
   farRange: 400, // and dmgFar beyond this one

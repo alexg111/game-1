@@ -116,15 +116,17 @@ export const FX = Object.freeze({
 /**
  * @typedef {Object} HeavySpec
  * @property {string} id
- * @property {'lob'|'bolt'|'cone'|'placed'} kind  lob: thrown, explodes; bolt: instant line through everything; cone: short-range blast in front; placed: dropped at the feet, explodes after `fuse`
+ * @property {'lob'|'bolt'|'cone'|'placed'|'drink'|'rush'} kind  lob: thrown, explodes; bolt: instant line through everything; cone: short-range blast in front; placed: dropped at the feet, explodes after `fuse`, or waits for somebody (`snare`); drink: does nothing to anybody but the hero (`drink`); rush: the hero goes TUNING.rush.distance forward, untouched, and `damage` is for everybody in the way
  * @property {number} damage
  * @property {number} blastRadius
  * @property {number} charges       maximum charges carried
  * @property {number} cooldown      seconds between uses
  * @property {number} fuse
  * @property {number} stun          seconds enemies are stunned
+ * @property {number} snare         > 0: a placed one lies there until somebody treads on it, and `damage` is for them alone; it holds them for this many seconds, as a pin does (TUNING.pin)
  * @property {number} knockback
  * @property {null|{duration:number, dps:number, radius:number}} pool  a lingering area left behind
+ * @property {null|{healPct:number, over:number, haste:number, time:number}} drink  mends this share of max health over so many seconds, and adds `haste` to attack speed and move speed for `time` seconds
  * @property {string|null} element
  * @property {number} elementPower
  */
@@ -148,8 +150,8 @@ export const FX = Object.freeze({
  * @property {number} moveSpeed        px/s
  * @property {number} jumpSpeed        px/s
  * @property {number} airJumps
- * @property {'dash'|'slide'|'slam'|'sprint'|'blink'|'stomp'} groundMove  what the boots do. dash, slide, sprint, blink: the dodge button, on the ground; slam: down, in the air; stomp: by itself, on coming down on a head. With the last two the dodge button dashes
- * @property {'none'|'glide'|'airDash'|'hover'|'updraft'|'dive'} airMove  what the cloak does. glide, hover: jump held in the air; updraft: jump pressed in the air, once there are no air jumps left; airDash, dive: the dodge button in the air
+ * @property {'dash'|'slide'|'slam'|'sprint'|'blink'|'stomp'|'barge'|'dig'} groundMove  what the boots do. dash, slide, sprint, blink, barge, dig: the dodge button, on the ground; slam: down, in the air; stomp: by itself, on coming down on a head. With the last two the dodge button dashes
+ * @property {'none'|'glide'|'airDash'|'hover'|'updraft'|'dive'|'slates'} airMove  what the cloak does. glide, hover: jump held in the air; updraft: jump pressed in the air, once there are no air jumps left; airDash, dive: the dodge button in the air
  * @property {number} dodgeCooldown    seconds
  * @property {number} critChance       0..1
  * @property {number} critMult
@@ -203,7 +205,7 @@ export const FX = Object.freeze({
  * @property {null|{every:number, mult:number, healPct:number}} rally  every `every` seconds a Bulwark's banner strikes whoever is near it for `mult` x the hero's blow, and gives the heroes near it healPct of max health
  * @property {boolean} seeking         every strike of Cataclysm falls on an enemy, and its kills charge the next one
  *
- * These come from ordinary helms, coats and trinkets (data/items.js).
+ * These come from ordinary helms, coats, boots, cloaks and trinkets (data/items.js).
  * @property {null|{after:number, more:number}} standFast  the primary deals this share more once the hero has stood still for `after` seconds
  * @property {null|{haste:number, speed:number}} fervorPace  each step of Fervor adds these shares of attack speed and of move speed
  * @property {null|{n:number}} killCharge  every nth kill gives back a heavy charge, as soon as there is room for one
@@ -216,6 +218,11 @@ export const FX = Object.freeze({
  * @property {boolean} abilityReload   the class ability gives back every heavy charge
  * @property {null|{radius:number, mult:number}} passesOn  whatever ails an enemy this hero kills goes to the nearest one within `radius`, for `mult` x the hero's blow each
  * @property {null|{each:number, most:number}} spotless  this share more damage for every second since the hero was last hit, up to `most`
+ * @property {null|{each:number, most:number}} gathersPace  this share more move speed for every second the hero has kept on running one way, up to `most`
+ * @property {number} leavesMud        a slide leaves mud behind it, and whoever walks into that is slowed (TUNING.mud) for this many seconds
+ * @property {boolean} airKillJump     a kill while off the ground gives back an air jump, one at a time
+ * @property {boolean} fullOfHoles     on the way up in a jump, hostile shots go through the hero
+ * @property {number} backCover        a blow from behind is this share less
  *
  * The rest come from legendary items (data/legendaries.js). `mult` is a share of what the shot deals where a shot sets it off, and of the hero's blow everywhere else.
  * @property {null|{n:number, radius:number, mult:number}} callDown  every nth primary shot brings lightning down on the first thing it meets
@@ -243,6 +250,12 @@ export const FX = Object.freeze({
  * @property {null|{radius:number, mult:number}} thornsAll  thorns strike everybody within `radius`, `mult` times as hard
  * @property {null|{cap:number, guard:number, more:number}} onTheEdge  health cannot rise above `cap` of its maximum, and counts as low; blows are `guard` less and everything deals `more`
  * @property {null|{time:number}} fervorFrenzy  each step of Fervor gained gives a shrine's Frenzy for `time` seconds
+ * @property {null|{time:number, rest:number}} owes  a blow is paid bit by bit over `time` seconds; a sprint leaves what is still owed unpaid, and the dodge then rests `rest` seconds longer
+ * @property {null|{time:number, every:number, radius:number, mult:number}} leavesCard  a blink leaves a card where the hero was, at most every `every` seconds: enemies near it (TUNING.decoy) go for it for `time` seconds, and then it goes off
+ * @property {null|{radius:number, time:number}} ghostly  nothing touches a gliding hero, who cannot attack either; whoever is within `radius` of where they come down is dazed for `time` seconds, as a pin does
+ * @property {null|{mult:number}} diveAgain  a dive hits `mult` times as hard, and one that kills sends the hero back up, with the next dive ready
+ * @property {null|{more:number, radius:number, mult:number}} rainyDay  for each heavy charge still held, `more` damage, and a bolt of lightning on whoever hits the hero
+ * @property {null|{radius:number, times:number, rest:number}} trapDraws  the heavy's snare draws in everybody this near before it snaps, and has them all; it snaps `times` times, `rest` seconds apart
  */
 
 /** HeroPerks with nothing switched on. */
@@ -255,6 +268,8 @@ export const NO_PERKS = Object.freeze({
   standFast: null, fervorPace: null, killCharge: null, mends: null, overfill: 0, crowdGuard: null, hurtHaste: null,
   critDaze: null, coinHaste: null, abilityReload: false, passesOn: null, spotless: null,
   fromBehind: null, halfCharge: null, sharesBlow: null, thornsAll: null, onTheEdge: null, fervorFrenzy: null,
+  gathersPace: null, leavesMud: 0, airKillJump: false, fullOfHoles: false, backCover: 0,
+  owes: null, leavesCard: null, ghostly: null, diveAgain: null, rainyDay: null, trapDraws: null,
 });
 
 /**
@@ -406,9 +421,9 @@ export const NO_PERKS = Object.freeze({
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
  * @property {{id:number, kind:'barrel'|'load'|'muster', x:number, y:number, vx:number, hp:number, state:'still'|'roll'|'fuse'|'hang'|'fall', flash:number}[]} traps  those not yet set off; hp 0..1, (x, y) as in the mission
  * @property {{id:number, kind:string, x:number, y:number, vx:number, vy:number, g:number, deflected:boolean}[]} shots  hostile projectiles; g is how fast one falls, px/s², 0 for all but what is thrown; kind names the look (a faction's own, 'bonearrow' or 'doorknob'; the Sexton's 'clod' and 'ripple'; the Pit Boss's 'cart'; a bolt thrower's 'hexbolt'; a mess orderly's 'loaf')
- * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), the ability id ('volley', 'cataclysm'), 'wave' for the shockwave perk, 'glowworm' for what a planted jar shoots, or 'orbitgold' for the coins of the orbitGold power
+ * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), the ability id ('volley', 'cataclysm'), 'wave' for the shockwave perk, 'slate' for the slates move, 'glowworm' for what a planted jar shoots, or 'orbitgold' for the coins of the orbitGold power
  * @property {{id:number, kind:string, x:number, y:number, amount:number, rarity:number, ttl:number}[]} pickups  this hero's own pickups; (x, y) is the centre of a 12 px box, so 6 px above what it rests on
- * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null, by:string|null}[]} areas  lingering areas; `by` is the base id of the weapon a pool is from, null for anything else. 'telegraph' (a blast about to happen; `by` is 'weight' for one of the Great Escapement's weights, 'pendulum' for where it will swing lowest itself, 'pour' for where bronze will run, 'bell' for one of the Bellfounder's bells, and 'lob' for where something thrown will land) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly; one without an element is a swarm of bees, or, by the gravypump, gravy) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'banner': the foot of a Bulwark's pole, and how far from it heroes are covered. 'volley' and 'cataclysm': the middle of the strip at ground height, r is half its length
+ * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null, by:string|null}[]} areas  lingering areas; `by` is the base id of the weapon a pool is from, null for anything else. 'telegraph' (a blast about to happen; `by` is 'weight' for one of the Great Escapement's weights, 'pendulum' for where it will swing lowest itself, 'pour' for where bronze will run, 'bell' for one of the Bellfounder's bells, and 'lob' for where something thrown will land) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly; one without an element is a swarm of bees, or, by the gravypump, gravy, or, by the unwipedboots, mud) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'banner': the foot of a Bulwark's pole, and how far from it heroes are covered. 'card': the leavesCard power's, standing at (x, y), and how far it will go off. 'volley' and 'cataclysm': the middle of the strip at ground height, r is half its length
  * @property {{id:number, x:number, y:number, open:boolean}[]} chests  open: by this hero
  * @property {{id:number, x:number, y:number, gives:string, used:boolean}[]} shrines
  * @property {FxEvent[]} events   everything that happened since the previous view() call
@@ -425,7 +440,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} vy
  * @property {number} facing    1 or -1
  * @property {number} aim       radians, 0 is right, positive is down
- * @property {'idle'|'run'|'jump'|'fall'|'dodge'|'slide'|'slam'|'glide'|'down'} anim
+ * @property {'idle'|'run'|'jump'|'fall'|'dodge'|'slide'|'slam'|'glide'|'barge'|'dig'|'rush'|'down'} anim
  * @property {number} animT     seconds in the current anim
  * @property {number} hp
  * @property {number} maxHp
@@ -505,6 +520,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} hp
  * @property {number} maxHp
  * @property {number} hpMost       as far as healing goes: maxHp, but for a power that says otherwise
+ * @property {number} owed         health still to be paid for blows already taken (the owes power)
  * @property {number} fervorStep   0..5
  * @property {number} fervorFill   0..1 progress to the next step
  * @property {number} ability      0..1 charge

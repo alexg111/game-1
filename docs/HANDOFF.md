@@ -32,7 +32,7 @@ A slice for one player, or for up to four together, playable from title to camp 
 - 44 primary weapons that each play their own way: swung, shot, thrown and come back, whirled, sprayed, held on a string, put down
   to shoot by themselves, hidden behind, or run at people with
   (`docs/DECISIONS.md`, 80 to 88);
-- loot (108 item bases, each with its own painting, 40 bonuses and 26 legendaries), a merchant, a camp with loadout, talents,
+- loot (120 item bases, each with its own painting, 40 bonuses and 32 legendaries), a merchant, a camp with loadout, talents,
   merchant and save tabs;
 - saves in the browser, with export and import codes;
 - playing together online, each on their own device, from a link or a five-letter code (`docs/ARCHITECTURE.md`, "Playing together";
@@ -102,7 +102,7 @@ plan doc's Build briefs tab.
 4. The balance pass is built (`docs/decisions-balance.md`): by end game any primary weapon should be a fair choice, and by measurement it is. With it everything
    Brief 4 asks for is there. The owner found the game too easy with it, and enemies hit harder since (`docs/DECISIONS.md`, 144).
 5. Online co-op (Brief 5) wants one more thing: a mission finished by two people on different networks.
-6. More items, and weapons for anybody (Brief 6), comes in four batches. The first, what you wear (`docs/DECISIONS.md`, 146 to 154), is built, measured and looked at, and nobody but a bot has played it. Next is batch B, then C, which also gives the first twenty
+6. More items, and weapons for anybody (Brief 6), comes in four batches. The first two, what you wear (`docs/DECISIONS.md`, 146 to 154) and how you move and what you carry (155 to 167), are built, measured and looked at, and nobody but a bot has played them. Next is batch C, which also gives the first twenty
    legendaries new numbers, then D.
 
 ## Balance, as it stands
@@ -172,4 +172,5 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
 - The final name is still to decide (see the plan).
 - What a person makes of Deepwarren, of the Foundry and of the Long Siege, on a phone above all, and of the harder tiers.
 - Whether it is hard enough now, or too hard: the first mission above all, and whether the later realms and the harder tiers keep up with it (`docs/DECISIONS.md`, 144).
+- Three of the four newest cloaks give up the air move, as the item list has them (`docs/DECISIONS.md`, 157): whether that is a price or a punishment is for the owner's own hands to say.
 - The level cap: it is 30, and heroes leave the Long Siege at about 29 (`docs/decisions-tiers.md`, 3).

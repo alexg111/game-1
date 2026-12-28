@@ -13,6 +13,7 @@ import { smallStar } from './bits.js';
 import { familyOf, heldAs } from './names.js';
 import { clamp, clamp01, easeOut, frac, idNum, list, num, table } from './util.js';
 import { rgba } from './art/color.js';
+import { pew } from './art/items-household.js';
 import * as FLETCHER from './art/fletcher.js';
 import * as HEXER from './art/hexer.js';
 import { wearOf } from './art/outfit.js';
@@ -221,7 +222,7 @@ export function stand(h, info, m, clock) {
   if (m) {
     if (m.anim !== anim || jumped < m.jumped) { m.from = m.last; m.at = clock; m.anim = anim; }
     m.jumped = jumped;
-    const over = anim === 'dodge' || anim === 'slam' || anim === 'jump' ? 0.04 : 0.09;
+    const over = anim === 'dodge' || anim === 'barge' || anim === 'slam' || anim === 'jump' ? 0.04 : 0.09;
     if (m.from) {
       const k = clamp01((clock - m.at) / over);
       if (k < 1) pose = between(m.from, pose, k * k * (3 - 2 * k)); else m.from = null;
@@ -253,6 +254,7 @@ export function paintHero(ctx, kit, h, act) {
 export function warmHero(g, hero) {
   const jobs = [];
   const base = BASE_BY_ID[hero.look && hero.look.primary];
+  const boots = BASE_BY_ID[hero.look && hero.look.boots];
   const swung = !!base && !!base.weapon && (base.weapon.path === 'swing' || base.weapon.chop > 0);
   const add = (more, sinceShot = 0.3, info = {}) => jobs.push(() => {
     const s = stand({ ...hero, id: 0, vx: 0, animT: 1, firing: true, ...more }, { ...NO_INFO, swung, sinceShot, ...info }, null, more.clock || 0);
@@ -269,7 +271,7 @@ export function warmHero(g, hero) {
     }
     for (const way of [1, -1]) {
       for (let i = 0; i < 12; i++) add({ anim: 'run', facing, aim: at(0), vx: way * facing * 330, animT: i * 0.036 });
-      for (const anim of ['dodge', 'slide']) for (const t of [0.03, 1]) add({ anim, facing, aim: at(0), vx: way * facing * 800, animT: t });
+      for (const anim of ['dodge', 'slide', ...(boots && boots.groundMove === 'barge' ? ['barge'] : [])]) for (const t of [0.03, 1]) add({ anim, facing, aim: at(0), vx: way * facing * 800, animT: t });
     }
     for (const anim of ['jump', 'fall']) for (const t of [0, 0.1, 0.15, 1]) for (const firing of [true, false]) add({ anim, facing, aim: at(0), animT: t, firing }, firing ? 0.3 : 99);
     for (const charge of [0.35, 0.7, 1]) add({ anim: 'idle', facing, aim: at(0), charge });
@@ -509,14 +511,15 @@ export function drawHero(g, h, info = NO_INFO, isMe = true, mission = null) {
   const turned = face > 0 ? -1 : 1;
   const hurt = num(info.sinceHurt, 99) < 0.09;
   const glow = !down && (h.invuln || (h.ability && h.ability !== 'bulwark')); // the banner glows for itself
-  const direct = !isMe && m && !hurt && !glow && !(anim === 'dodge' || anim === 'slide' || anim === 'slam');
+  const quick = anim === 'dodge' || anim === 'slide' || anim === 'barge' || anim === 'rush';
+  const direct = !isMe && m && !hurt && !glow && !(quick || anim === 'slam');
   const floor = floorUnder(mission, x, y);
   let tip = null;
   if (m) m.rest = direct ? 0.15 : 0.045;
   if (!direct || (floor && shadowDue(g, m))) { pen.begin(cls.id, turned); tip = cls.draw(pen, pose, s.act); }
 
   if (floor) shade(g, fig, x, y, s, floor, m);
-  if (anim === 'dodge' || anim === 'slide') smear(g, fig, x, y, s.vx < 0 ? -1 : 1, 0);
+  if (quick) smear(g, fig, x, y, s.vx < 0 ? -1 : 1, 0);
   else if (anim === 'slam') smear(g, fig, x, y, 0, 1);
   if (glow) halo(g, s.whirl ? null : fig, x, y, h.invuln ? '#fff6dc' : '#ffc65a', h.invuln ? 0.6 + 0.25 * Math.sin(g.t * 26) : 0.62 + 0.1 * Math.sin(g.t * 9), m);
   if (hurt) { // white for a frame or two
@@ -534,6 +537,7 @@ export function drawHero(g, h, info = NO_INFO, isMe = true, mission = null) {
     tip = cls.draw(pen, pose, s.act);
     g.dirty();
   } else g.blit(fig, x, y);
+  if (anim === 'rush') g.blit(g.sprite('hero|pew', -50, -34, 50, 20, (c) => pew(c, g.kit.K, 78)), x + (s.vx < 0 ? -26 : 26), y - 30);
   const hand = { x: x - tip[0] * face, y: y + tip[1] }; // where his shots leave him
   if (m) m.hand = hand;
 

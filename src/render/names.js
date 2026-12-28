@@ -13,7 +13,7 @@ const own = (table, key) => (table && typeof key === 'string' && has.call(table,
 
 /**
  * The family of an item base id: 'shortbow', 'longbow', 'crossbow', 'handaxe', 'greataxe' for primaries, and the
- * heavy's kind ('lob', 'bolt', 'cone', 'placed') for heavies. An id the data does not know is its own family.
+ * heavy's kind ('lob', 'bolt', 'cone', 'placed', 'drink', 'rush') for heavies. An id the data does not know is its own family.
  */
 export function familyOf(id) {
   const base = own(BASE_BY_ID, id);

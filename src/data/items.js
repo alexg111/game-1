@@ -1,4 +1,4 @@
-// The 108 item bases. Every item is one of these plus a rarity plus rolled bonuses (data/affixes.js).
+// The 120 item bases. Every item is one of these plus a rarity plus rolled bonuses (data/affixes.js).
 // Numbers are for item level 1. game/modifiers.js scales them: weapon damage, heavy damage and pool damage by
 // itemScale(ilvl); a modifier marked scale 'item' the same way; scale 'pct' gently (2% of itself a level); the rest not at all.
 // Names and flavour lines are in the narrator's voice: dry, understated, one or two short sentences.
@@ -32,8 +32,8 @@ const weapon = (id, fields) => ({
 
 /** A HeavySpec with every field filled. */
 const heavy = (id, fields) => ({
-  id, kind: 'lob', damage: 40, blastRadius: 0, charges: 2, cooldown: 1, fuse: 0, stun: 0, knockback: 200,
-  pool: null, element: null, elementPower: 0, ...fields,
+  id, kind: 'lob', damage: 40, blastRadius: 0, charges: 2, cooldown: 1, fuse: 0, stun: 0, snare: 0, knockback: 200,
+  pool: null, drink: null, element: null, elementPower: 0, ...fields,
 });
 
 const primary = (id, classId, family, name, style, flavor, fields, mods) => (
@@ -264,6 +264,20 @@ export const BASES = deepFreeze([
     'Put it down gently. Do not hum.',
     { kind: 'placed', damage: 60, blastRadius: 120, charges: 2, cooldown: 1, fuse: 0.7, knockback: 160,
       pool: { duration: 5, dps: 28, radius: 130 } }),
+  siege('chamberpot', 'Chamber Pot',
+    'Emptied from an upstairs window, as is traditional.',
+    { kind: 'lob', damage: 35, blastRadius: 110, charges: 3, cooldown: 1.5, knockback: 160,
+      pool: { duration: 4, dps: 12, radius: 110 }, element: ELEMENT.BLIGHT, elementPower: 1.2 }),
+  siege('largemousetrap', 'Mousetrap, Large',
+    'For a mouse of about your height.',
+    { kind: 'placed', damage: 140, charges: 2, cooldown: 0.6, snare: 4, knockback: 0 }),
+  // and two that are not for throwing
+  siege('medicinalbrandy', 'Medicinal Brandy',
+    'For medicinal purposes. The purposes vary.',
+    { kind: 'drink', damage: 0, charges: 2, cooldown: 3, knockback: 0, drink: { healPct: 0.3, over: 3, haste: 0.25, time: 5 } }),
+  siege('churchpew', 'Church Pew',
+    'Takes six to carry. You have momentum.',
+    { kind: 'rush', damage: 140, charges: 1, cooldown: 1, knockback: 620 }),
 
   // ------------------------------------------------------------------ helms: offense and utility
   worn('kettlehelm', 'helm', 'Kettle Helm',
@@ -364,8 +378,20 @@ export const BASES = deepFreeze([
   worn('hobnailboots', 'boots', 'Hobnail Boots',
     'Forty nails to a sole, and every one gets a turn.',
     [{ stat: 'groundMove', op: 'set', value: 'stomp' }, { stat: 'jumpSpeed', op: 'pct', value: 0.03, scale: 'pct' }]),
+  worn('cattlemarketboots', 'boots', 'Cattle Market Boots',
+    'Made for getting cattle to move. People are easier.',
+    [{ stat: 'groundMove', op: 'set', value: 'barge' }]),
+  worn('allotmentboots', 'boots', 'Allotment Boots',
+    'Once they are in, they are in. Ask the dahlias.',
+    [{ stat: 'groundMove', op: 'set', value: 'dig' }]),
+  worn('downhillshoes', 'boots', 'Downhill Shoes',
+    'Fine once they get going. The trouble is stopping.',
+    [{ stat: 'groundMove', op: 'set', value: 'dash' }, { stat: 'perks.gathersPace', op: 'perk', value: { each: 0.04, most: 0.4 } }]),
+  worn('unwipedboots', 'boots', 'Unwiped Boots',
+    'Whatever you walked through, you are sharing it.',
+    [{ stat: 'groundMove', op: 'set', value: 'slide' }, { stat: 'perks.leavesMud', op: 'perk', value: 3 }]),
 
-  // ------------------------------------------------------------------ cloaks: each carries an air move
+  // ------------------------------------------------------------------ cloaks: each carries an air move, or something else in its place
   worn('grasshoppercape', 'cloak', 'Grasshopper Cape',
     'One more jump than gravity had planned for.',
     [{ stat: 'airJumps', op: 'add', value: 1 }]),
@@ -384,6 +410,18 @@ export const BASES = deepFreeze([
   worn('gannetcape', 'cloak', 'Gannet Cape',
     'After a bird that goes in head first and works out the rest later.',
     [{ stat: 'airMove', op: 'set', value: 'dive' }]),
+  worn('rooferscloak', 'cloak', 'Roofer\'s Cloak',
+    'Carries a few slates up with it. They come down separately.',
+    [{ stat: 'airMove', op: 'set', value: 'slates' }]),
+  worn('dandelioncape', 'cloak', 'Dandelion Cape',
+    'One puff and it is off again.',
+    [{ stat: 'perks.airKillJump', op: 'perk', value: true }]),
+  worn('motheatencloak', 'cloak', 'Moth-Eaten Cloak',
+    'Mostly holes. The arrows keep finding them.',
+    [{ stat: 'perks.fullOfHoles', op: 'perk', value: true }]),
+  worn('tarpaulin', 'cloak', 'Tarpaulin',
+    'Keeps the weather off your back. Lately the weather has had axes.',
+    [{ stat: 'perks.backCover', op: 'perk', value: 0.4 }]),
 
   // ------------------------------------------------------------------ trinkets: one passive each
   worn('sixthbutton', 'trinket', 'Sixth Button',

@@ -28,14 +28,18 @@ export function setState(e, state) {
   e.stateT = 0;
 }
 
-/** Who, or what, an enemy goes for: a banner planted near it before anybody, else the hero who is nearest or has asked for it. */
+/** Who, or what, an enemy goes for: a banner planted near it, or a card left there, before anybody, else the hero who is nearest or has asked for it. */
 function targetOf(H, e) {
   let best = null;
-  let bestD = T.bulwark.draw;
+  let bestD = Infinity;
+  const consider = (it, draw) => {
+    if (!it) return;
+    const d = Math.hypot(it.x - e.x, it.y - e.y);
+    if (d < draw && d < bestD) { bestD = d; best = it; }
+  };
   for (const s of H.heroes) { // the banner of a hero who is down still stands
-    if (!s.banner) continue;
-    const d = Math.hypot(s.banner.x - e.x, s.banner.y - e.y);
-    if (d < bestD) { bestD = d; best = s.banner; }
+    consider(s.banner, T.bulwark.draw);
+    consider(s.decoy, T.decoy.draw);
   }
   if (best) return best;
   const living = H.living;
