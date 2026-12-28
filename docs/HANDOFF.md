@@ -108,7 +108,7 @@ plan doc's Build briefs tab.
    Brief 4 asks for is there. The owner found the game too easy with it, and enemies hit harder since (`docs/DECISIONS.md`, 144).
 5. Online co-op (Brief 5) wants one more thing: a mission finished by two people on different networks.
 6. More items, and weapons for anybody (Brief 6), comes in four batches. The first three are built, measured and looked at, and nobody but a bot has played them: what you wear (`docs/DECISIONS.md`, 146 to 154), how you move and what you carry (155 to 167),
-   and what you hold, with new numbers for the first twenty legendaries (168 to 179). Nine of those twenty still fall short, and a hero in eight legendaries hardly ever goes down (171 and 172): both are for the owner to decide. Next is batch D.
+   and what you hold, with new numbers for the first twenty legendaries (168 to 179). Seven of those twenty still fall short, and a hero in the eight safest goes down once in 30 missions (171 and 172): both are for the owner to decide. Next is batch D.
 
 ## Balance, as it stands
 

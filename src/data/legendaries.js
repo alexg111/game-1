@@ -49,7 +49,7 @@ export const LEGENDARIES = deepFreeze([
     'riposte', { mult: 4 }),
   legendary('closingtime', 'taverndarts', 'Closing Time',
     'Every so often, everybody throws at once.',
-    'nthShotFan', { n: 2, more: 12, spread: 60 }),
+    'nthShotFan', { n: 2, more: 20, spread: 60 }),
   legendary('amereformality', 'longbow', 'A Mere Formality',
     'It was decided some time ago. The arrow is only a formality.',
     'drawnAgain', { n: 2 }),
@@ -78,7 +78,7 @@ export const LEGENDARIES = deepFreeze([
   // ------------------------------------------------------------------ heavies
   legendary('bottomlesskeg', 'powderkeg', 'Bottomless Keg',
     'It was empty a minute ago. Nobody likes to look.',
-    'heavyRegrow', { every: 2 }),
+    'heavyRegrow', { every: 1 }),
   legendary('encore', 'thunderhorn', 'Encore',
     'Nobody asked for one.',
     'heavyEcho', { delay: 1.8 }),
