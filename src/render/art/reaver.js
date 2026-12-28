@@ -11,7 +11,7 @@ import { axe, greatAxe, hammer } from '../weapon-art.js';
 import { cloakBehind, cloakFront, dressed } from './outfit.js';
 import { freeHand } from './poses.js';
 import { table } from '../util.js';
-import { clapper, flailHandle, flask, gong, gongStick, pump, torch } from './arsenal.js';
+import { ANYBODYS, clapper, flailHandle, flask, gong, gongStick, inHand, pump, torch } from './arsenal.js';
 
 export const BUILD = Object.freeze({ leg: 29, ankle: 3.6, hip: 31.8, settle: -0.6, stance: [9.6, -10.2], tall: 74 });
 const THIGH = 15;
@@ -361,7 +361,7 @@ export function reaver(plain, p, act) {
   bone(pen, 'armF', shF, elbowF, UPPER, 5, upperArm(0.3));
   const over = act.whirl || p.low > 0.5 || ready < 0.5 || Math.abs(act.swing) < 100; // thrown forward the arm comes across his chest; drawn back it is behind him
   const spray = act.family === 'spray' && p.low < 0.5 && !act.whirl;
-  const throwing = () => { if (act.loaded) hold(pen, HELD[act.held] ? act.held : act.family, handF, haft); if (act.held === 'fireeatersflask' && spray) pen.part('flask', handF, lerp(60, 8 + nod, ready), [-15, -8, 11, 12], flask); bone(pen, 'foreF', elbowF, handF, FORE, 4.6, forearm, over); };
+  const throwing = () => { if (act.family === 'anybody' && !act.whirl) inHand(pen, ANYBODYS[act.held], act, handF, ready); else if (act.loaded) hold(pen, HELD[act.held] ? act.held : act.family, handF, haft); if (act.held === 'fireeatersflask' && spray) pen.part('flask', handF, lerp(60, 8 + nod, ready), [-15, -8, 11, 12], flask); bone(pen, 'foreF', elbowF, handF, FORE, 4.6, forearm, over); };
   if (!over) throwing();
   bone(pen, 'armN', shN, elbowN, UPPER, 5, upperArm(0));
 

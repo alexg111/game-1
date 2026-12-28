@@ -346,3 +346,80 @@ Everything here was measured over 120 missions each way unless it says otherwise
 177. **Hearsay grows as it is passed on.** At 150% each time the eighth to hear of it gets 26 times what the first did, but it takes eight different people within reach of each other, and by then most of them are gone. At 120% it is worth 6% where this is worth 10%.
 178. **Unfinished Business does not lift anybody above what Camel's Back allows.** It stood its wearer up on a quarter of the bar whatever else they wore; at three quarters that would have gone past the 40% that Camel's Back says health never rises above, so it now stops there.
 179. **One test names a number that has changed:** `test/game-items.test.js` said that Stormcaller's String calls on every fifth arrow, and now says every third. The rest of what changed in the tests is counts and lists.
+
+## Weapons for anybody (Brief 6, batch D)
+
+Four primaries that belong to no class, and two legendaries on them. Every figure here is from `main` as it stood at 9343fd0, which holds batches A to C, with this batch on top. **The harder game was not on `main` then, so they are due to be taken again once it is.** Measured with
+`node tools/measure-weapons.mjs 3 all all strict 3`: a finished hero at tier 3 in epics, 60 missions with each weapon in each pair of hands, the class's own weapons in the same run.
+
+180. **Of eight primaries that drop, five are for the class being played, one is for anybody and two are for another class** (`PRIMARY_SHARES` in `src/game/items.js`), as the brief has it. So three in four can still be used, and each of the four turns up about half as often as any one of a class's own ten or twelve. The merchant follows the same rule.
+181. **Three of the drafted names gave way:** Garden Rake is Rake in the Grass, The Big Cheese is A Growing Concern, and Slow Learners is Every Single Time. All three are in use elsewhere, the first with the same joke. Alternative: any the owner likes better; a name is one line in `src/data`, but an item's id is in people's saves for good.
+182. **All four are fair in all four pairs of hands, so none was cut.** The brief's measure is a pace of 0.78 to 1.24, where 1 is what the class's own weapons usually take, and being finished about as often as they are. Finished out of 60, and pace:
+
+   | | Fletcher | Reaver | Hexer | Warden |
+   | --- | --- | --- | --- | --- |
+   | Wheel of Cheese | 59, 1.04 | 57, 1.00 | 53, 1.14 | 59, 1.15 |
+   | Rake in the Grass | 55, 1.04 | 60, 0.85 | 53, 0.98 | 60, 0.96 |
+   | Stockpot | 56, 1.13 | 56, 1.05 | 55, 1.06 | 60, 1.13 |
+   | Pig's Bladder | 60, 1.09 | 55, 1.20 | 50, 1.16 | 60, 1.03 |
+   | The class's own: least, mean, most | 49, 57, 59 | 55, 57, 60 | 52, 55, 57 | 55, 58, 60 |
+   | The class's own: pace | 0.76 to 1.27 | 0.84 to 1.16 | 0.80 to 1.12 | 0.77 to 1.20 |
+
+   The ball in a Hexer's hands is the weakest pairing: 50 of 60 here and 55 of 60 in the run before it, on the same numbers. That is about how far chance moves one cell.
+   With the much weaker stand-in, 20 missions a cell, they finished 13 to 20 where the classes' own finished 10 to 20, at a pace of 0.86 to 1.29 where those ran from 0.76 to 1.43.
+   Two of the classes' own weapons are just outside the measure, both the Fletcher's and both as they were: the Longbow at 0.76 and the Champion Conker at 1.27. They are not this batch's to change.
+   *On the first evening three of them are slow.* In the first realm, with half the slots empty (`2 1,3,5 all strict 1`, six missions a cell), everybody finished everything without a knock-out, with these four as with any other weapon. But the rake, the pot and the ball took 1.0 to 1.6 times as long over graves and champions, and the wheel 0.8 to 1.1; the class's own weapons run from 0.8 to 1.4 there, and the Barn Door is at 1.9. They come into their own with crowds, and there are few of those yet.
+183. **No mission is closed to any of them.** All 20 were tried at tier 3 with each of the four in each pair of hands. The hardest is the Barrowfields' Belfry for the Hexer: ten tries got through it four times with the wheel, five with the rake, three with the pot and four with the ball, and between two and nine times with the class's own weapons. A bell in the air and a grave on a ledge can be reached by all four (184). On the way the stand-in with a wheel turned out to be standing in front of a block in Deepwarren until the time ran out, jumping down to bowl at a grave behind it; that was the stand-in's fault, and it now stays up and throws.
+184. **What each needed beyond its draft.** The wheel can be thrown (it leaves the hand in an arc and rolls once it is down), or nothing it cannot roll to could ever be hit: a flyer, a bell, a grave on a ledge. A rake lies where it is thrown and is used up by the first foot; what flies over it has the handle as well, and a rake thrown at a bell or a grave strikes it, because neither will ever come and tread on it. No shield helps against a rake: it comes from below. The ball comes back off whoever it hits towards the hero who booted it, if they are near enough; without that it was a ball for somebody else to fetch.
+185. **What the classes do with a weapon that was not written for them.** Nearly everything a class has works by the blow, the shot or the kill, and goes with these as it does with its own. The rest was looked at:
+   - *What is written for an element* has nothing to work on: the Hexer's trait and Slow Burner stand idle, unless a bonus gives the weapon an element. That is the price of leaving the wand at home, and the figures in 182 have it in them.
+   - *An extra projectile* is one more wheel, pot or ball at a time, or one more rake a throw with room for as many more to lie about.
+   - *More pierce* lets a rake trip that many more at once, and lets a ball go through somebody instead of bouncing off.
+   - *What comes back* (Many Happy Returns) brings back a wheel that has rolled its way, and a rake that has been trodden on.
+   - *Attack speed* makes a ball fly and fall faster, so that it lands where it did; otherwise the next kick would wait for the same ball.
+186. **Cataclysm with a weapon that has no element is a thunderstorm** of an ordinary strength. The ability's text says so. Before, it was the same strikes with no element. Three ways were tried with the four in a Hexer's hands, 240 missions each:
+
+   | What comes down | Finished | Pace: wheel, rake, pot, ball | Knock-outs a mission |
+   | --- | --- | --- | --- |
+   | Plain strikes, as before | 215 | 1.20, 1.03, 0.98, 1.23 | 0.75 |
+   | **Lightning** | 217 | 1.14, 0.99, 1.00, 1.18 | 0.66 |
+   | Fire, frost and lightning by turns | 209 | 1.17, 1.02, 1.00, 1.14 | 0.79 |
+
+   They are close, and all three are fair. Lightning is the simplest to say and to see, and it keeps the wheel and the ball inside the measure with room to spare. Arcana does not strengthen the storm's element, as it does a weapon's own: that would be a reason to put the wand away.
+187. **The Stockpot mends 1.5% of the bar a second,** to any hero who stands in what it has ladled out, in ticks of one a second as the Warden's banner does (which gives more). The plan says that nothing regenerates and that food is the only healing. This is food, and the banner and what heals on a hit or a kill are exceptions already; but it is a small one, and it has to be stood in. At 0.6%, the first number, nobody would have noticed it, and 3% gained next to nothing (230 of 240 finished for 226, 0.33 knock-outs for 0.35). Nor does it pay to be patient: a stand-in made to stop between fights and stand in its own stew until it was well finished 211 of 240, with 0.61 knock-outs a mission, because the horde does not wait.
+188. **What the two legendaries are worth,** over 240 missions each way, against the same weapon as an epic. Time is what a finished mission takes with the lost attempts in it, as in 156:
+
+   | Legendary | As first built | As it is | Finished | Time | Knock-outs a mission |
+   | --- | --- | --- | --- | --- | --- |
+   | A Growing Concern | 25% harder and 12% larger with each one it goes through, up to eight times | 50% and 12%, and the next wheel sets out as it ended | 238, for 228 | 16% less | 0.18, for 0.35 |
+   | Every Single Time | stays where it is, and hits 25% harder each time, up to eight times | 50%, and five more may lie about | 238, for 232 | 9% less | 0.11, for 0.33 |
+
+   So the first saves a sixth of the time and nearly halves the knock-outs, and the second brings them down to a third. Neither saves more than 22% in any one class.
+
+189. **A Growing Concern has a career.** The item list says only that it grows. At first a wheel grew within one roll, and that was worth nothing at 25% a head or at 100%: by the time it was large it was at the wall. Now the next wheel sets out as large as the last one got, until one of them meets nobody at all. So there is something to look after, and a throw to regret.
+190. **Every Single Time lets five more rakes lie about.** As first built it saved 5% of the time and hardly any knock-outs (0.42, for 0.46): a rake that stays is only worth something where people are still coming, and the oldest is moved on by the next throw. With more of them out, those left behind go on working while the hero lays the next.
+191. **In the safest set that can be worn** (172), a finished hero goes down as seldom with these two as with the same weapons as epics, so it is the set that does it and not them. All four classes, 320 missions each way, knock-outs a mission:
+
+   | Coat, with the other six of 172 | A Growing Concern, for an epic wheel | Every Single Time, for an epic rake |
+   | --- | --- | --- |
+   | Unfinished Business | 0.03, for 0.02 | 0.02, for 0.02 |
+   | Do Not Disturb | 0.02, for 0.05 | 0.03, for 0.03 |
+
+   Batch C's weapons made it 0.03 with either coat. Whether that is too seldom is still with the owner (172).
+192. **Ordinary gear is no stronger as a whole.** Forty campaigns of all 20 missions with each stand-in, before and after (`node tools/measure-campaign.mjs 10 strict all`, and `weak`):
+
+   | | A person, before | after | Somebody weaker, before | after |
+   | --- | --- | --- | --- | --- |
+   | First attempts finished, of 800 | 775 | 780 | 716 | 731 |
+   | Knock-outs a mission | 0.26 | 0.25 | 0.57 | 0.52 |
+   | Time | | the same | | the same |
+   | Items found a campaign, and legendaries | 238, 1.95 | 231, 1.50 | 262, 1.43 | 259, 1.95 |
+
+   All of it is within a twentieth but the weaker one's knock-outs, a tenth fewer; that one also happened to find a third more legendaries.
+193. **The stand-ins have learned to use them,** since none of the four is a gun. With a wheel in its hands a stand-in goes to the ledge that somebody is on, or throws it at them; it lays rakes where it stands and lets people come; it runs to meet the ball. It stands in its own stew only by accident. With any other weapon it plays as it did: the 44 over three missions print the same as before, to the letter.
+194. **Three new ways for a weapon to travel** (`strew`, `roll` and `ball` in `src/sim/projectiles.js`), and one new thing a pool can do. Each is one small branch where the others are, and `docs/ARCHITECTURE.md` says how they work.
+195. **What changed in tests that were there.** Counts and lists, and the drop rule, on purpose: `test/game-data.test.js`, `test/game-items.test.js`, `test/game-drops.test.js`, `test/game-merchant.test.js`, `test/audio.test.js`, `test/render-heroes.test.js`. Besides those:
+   - `test/game-stats.test.js` allows a weapon more gravity (4000, for 3000), since the ball's rises with attack speed (185), and tries what anybody can hold in all four classes.
+   - `test/sim-shrines.test.js` and `test/touch-shoot.test.js` go through every weapon there is, and now say how a rake and a ball are used.
+   - `test/touch-aim.test.js` has a case for the ball, which the thumb's aim lifts a little, as a person would.
+196. **Two new sounds** (`punt` and `slop`). The wheel and the rake use what was there.

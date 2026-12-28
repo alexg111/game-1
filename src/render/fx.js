@@ -377,6 +377,21 @@ export function createFx() {
       shake(0.1);
       return;
     }
+    if (ev.kind === 'rakeinthegrass') { // there it is
+      emit('rake', x, y - 14, 0, 0, 0.3, 1, POP);
+      emit('crit', x, y - 44, 0, 0, 0.22, 0.9, POP);
+      ring(x, y - 44, 6, 26, 0.2, ev.element ? elementColor(el)[1] : '#ecd9ae', 4);
+      if (!busy()) for (let i = 0; i < 3; i++) emit('twinkle', x + jitter() * 50, y - 52 - rng.next() * 20, 0, -30, 0.6, 0.8, POP);
+      shake(0.03);
+      return;
+    }
+    if (ev.kind === 'stockpot') { // dinner is served
+      ring(x, y, r * 0.25, r, 0.26, ev.element ? elementColor(el)[1] : '#f0cf8c', 5);
+      spray('steam', x, y - 6, some(5), r * 1.4, 0.7, 1.4, PUFF, -60);
+      spray(ev.element ? `ember|${el}` : 'crust', x, y, some(4), r * 3.4, 0.6, 0.7, DEBRIS, 900, 0.9, 12);
+      shake(0.05);
+      return;
+    }
     if (ev.kind === 'card') { // it has been five minutes
       emit('crit', x, y, 0, 0, 0.24, r / 60, POP);
       ring(x, y, r * 0.2, r, 0.3, '#ffe2a0', 9);

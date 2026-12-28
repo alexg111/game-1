@@ -139,6 +139,13 @@ export const SOUNDS = {
     { hz: [620, 1050], q: 2.2, decay: 0.36, attack: 0.09 },
     { hz: [1900, 1300], q: 1.2, decay: 0.3, attack: 0.08, level: 0.45 },
   ] },
+  punt: { level: 0.2, max: 1, layers: [ // a boot, and something with a good deal of air in it
+    { hz: [230, 115], decay: 0.13 }, { hz: [900, 420], q: 0.8, decay: 0.05, attack: 0.003, level: 0.7 }, { hz: [410, 300], decay: 0.16, at: 0.01, level: 0.3 },
+  ] },
+  slop: { level: 0.2, max: 1, layers: [ // dinner, going and arriving
+    { hz: [700, 260], q: 0.7, decay: 0.12, attack: 0.004, level: 0.9 }, { hz: [190, 130], decay: 0.09, level: 0.6 },
+    { hz: [620, 940], decay: 0.05, strikes: 5, over: 0.24, at: 0.06, stray: 0.4, level: 0.45 },
+  ] },
   lid: { level: 0.16, max: 1, layers: [ // tin, thrown with a clear conscience
     { hz: 690, decay: 0.32, level: 0.6 }, { hz: 1130, decay: 0.28, level: 0.55 }, { hz: 1840, decay: 0.2, level: 0.4 }, { hz: 2970, decay: 0.12, level: 0.3 },
     { hz: [700, 1300], q: 1.2, decay: 0.26, attack: 0.04, level: 0.7 },
@@ -349,6 +356,10 @@ const HEARD = {
   [`${FX.SHOT}:bottleddraught`]: 'gale',
   [`${FX.SHOT}:dustbinlid`]: 'lid',
   [`${FX.SHOT}:barndoor`]: 'sweep',
+  [`${FX.SHOT}:wheelofcheese`]: 'hammer',
+  [`${FX.SHOT}:rakeinthegrass`]: 'axe',
+  [`${FX.SHOT}:stockpot`]: 'slop',
+  [`${FX.SHOT}:pigsbladder`]: 'punt',
   [`${FX.SHOT}:cart`]: 'cart',
   [`${FX.EXPLODE}:escapement`]: 'weight',
   [`${FX.EXPLODE}:bellfounder`]: 'dong',
@@ -387,6 +398,8 @@ const HEARD = {
   [`${FX.EXPLODE}:slate`]: 'shove',
   [`${FX.EXPLODE}:largemousetrap`]: 'snap',
   [`${FX.EXPLODE}:card`]: 'shove',
+  [`${FX.EXPLODE}:rakeinthegrass`]: 'snap',
+  [`${FX.EXPLODE}:stockpot`]: 'slop',
   [`${FX.EXPLODE}:ghost`]: 'whooo',
   [`${FX.HEAVY}:drink`]: 'swig',
   [`${FX.HEAVY}:rush`]: 'sweep',

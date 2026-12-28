@@ -1,6 +1,6 @@
 // The things in arsenal.js as they lie in the stash: larger, and with whatever came along with them.
 
-import { darken, lighten, rgba } from './color.js';
+import { darken, lighten, mix, rgba } from './color.js';
 import { MAT } from './tex.js';
 import { ellipse, glow, paint, poly, rrect, spline, strand } from './paint.js';
 import { grime, paperTag, thread, tube } from './items-parts.js';
@@ -130,4 +130,33 @@ export function wheelbarrow(c, K) {
   }
   c.restore();
   put(c, K, A.barrow(1), 32, 23, 1.15);
+}
+
+export function wheelofcheese(c, K) {
+  const C = K.pal;
+  put(c, K, A.cheese, -3, -2, 1.35, -0.3);
+  // what came off it, and what took it off
+  paint(c, K, poly([[8, 27], [27, 21], [29, 14], [10, 19]]), { col: '#d79a3a', box: [8, 14, 29, 27], kind: 'soft', tex: MAT.leather, ao: 0.5 });
+  paint(c, K, poly([[10, 19], [29, 14], [20, 10.4]]), { col: '#f3dc96', box: [10, 10.4, 29, 19], kind: 'flat', face: [-0.2, -0.8], ao: 0.3, light: 1.2, detail: (g) => { g.fillStyle = 'rgba(176,122,46,0.55)'; for (const [x, y, r] of [[18, 15, 1.3], [23, 13.6, 0.9], [15, 17, 0.8]]) { g.beginPath(); g.ellipse(x, y, r, r * 0.7, 0, 0, TAU); g.fill(); } } });
+  for (const [x, y, k] of [[-24, 25, 1], [-14, 27, 0.7]]) { c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = '#6f625c'; c.beginPath(); c.ellipse(0, 0, 4.4, 2.7, 0, 0, TAU); c.fill(); c.beginPath(); c.arc(4, -1, 2, 0, TAU); c.fill(); c.fillStyle = C.flesh; c.beginPath(); c.arc(3.4, -3, 1.2, 0, TAU); c.fill(); c.strokeStyle = C.flesh; c.lineWidth = 0.8; c.lineCap = 'round'; c.beginPath(); c.moveTo(-4, 0.6); c.quadraticCurveTo(-8, 2.2, -9.4, -1); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(4.7, -1.4, 0.4, 0, TAU); c.fill(); c.restore(); } // interested parties
+}
+
+export function rakeinthegrass(c, K) {
+  const C = K.pal;
+  const tuft = (x, y, n, h) => { c.lineCap = 'round'; for (let i = 0; i < n; i++) { const a = (i / (n - 1) - 0.5) * 1.5; c.strokeStyle = mix(C.grassDark, C.grass, (i % 3) / 2); c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + i * 1.6 - n * 0.8, y); c.quadraticCurveTo(x + i * 1.6 - n * 0.8 + a * 3, y - h * 0.6, x + i * 1.6 - n * 0.8 + a * h * 0.7, y - h * (0.8 + 0.2 * (i % 2))); c.stroke(); } };
+  tuft(-16, 12, 9, 16); tuft(8, 17, 9, 15);
+  put(c, K, A.rake, 27, 21, 1.22, 0.46);
+  tuft(-22, 24, 9, 17); tuft(-4, 25, 10, 12); tuft(18, 27, 11, 13);
+  for (const [x, y] of [[-26, 6], [13, 8]]) { c.fillStyle = '#fbf6e4'; for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU; c.beginPath(); c.ellipse(x + Math.cos(a) * 2, y + Math.sin(a) * 2, 1.4, 0.8, a, 0, TAU); c.fill(); } c.fillStyle = C.gold; c.beginPath(); c.arc(x, y, 1.2, 0, TAU); c.fill(); } // nothing to see here
+}
+
+export function stockpot(c, K) {
+  put(c, K, A.pot, 0, -24, 1.75);
+  paint(c, K, spline([[14, 26], [16, 20], [22, 18], [29, 20], [30, 26, 0.3], [22, 28]], true, 0.6), { col: '#c98a45', box: [14, 18, 30, 28], kind: 'ball', tex: [['pits', 0.12, 'multiply', 0.5]], ao: 0.5, light: 1.2 }); // and there is bread
+}
+
+export function pigsbladder(c, K) {
+  const C = K.pal;
+  put(c, K, A.bladder, 0, -3, 1.95, 0.1);
+  for (const [x, y, r] of [[-24, 24, 2], [-17, 27, 1.3], [22, 25, 1.7]]) paint(c, K, ellipse(x, y, r * 1.5, r), { col: C.soil, box: [x - r * 1.5, y - r, x + r * 1.5, y + r], kind: 'ball', tex: MAT.earth, ao: 0.4 });
 }

@@ -78,6 +78,13 @@ test('what is put down and shoots by itself is thrown towards somebody it cannot
   assert.equal(createThumbAim()(view([enemy(1, 1500)]), jar, null, 0).aimX, 1500);
 });
 
+test('a ball is booted a little above whoever it is for, since it drops on the way', () => {
+  const ball = { primary: { mode: 'auto', path: 'ball', speed: 900, life: 2.5, size: 14, gravity: 1300, boot: { more: 0.2, most: 5 } } };
+  const { aimX, aimY } = createThumbAim()(view([enemy(1, 1300)]), ball, null, 0);
+  assert.equal(aimX, 1300);
+  assert.ok(aimY < 560, `${aimY}`);
+});
+
 test('a shield turns to the arrow that will arrive first, while the thumb is off Shoot and only then', () => {
   const DOOR = { ...BOW, shield: { arc: 55 } };
   const arrow = (x, vx, more = {}) => ({ id: 1, kind: 'bonearrow', x, y: 570, vx, vy: 0, deflected: false, ...more });

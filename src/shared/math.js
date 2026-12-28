@@ -22,7 +22,7 @@ export const upClose = (w) => w.path === 'swing' || w.path === 'ring' || w.path 
 
 /** How far a weapon throws at level ground, or swings, px: something lobbed comes down before its time is up. @param {import('./contracts.js').WeaponSpec} w */
 export function weaponReach(w) {
-  if (w.path === 'lob' || w.path === 'plant') return (w.speed * w.speed) / w.gravity;
+  if (w.path === 'lob' || w.path === 'plant' || w.path === 'strew' || w.path === 'ball') return (w.speed * w.speed) / w.gravity;
   if (w.path === 'ring') return w.blastRadius;
   return w.speed * w.life + (w.path === 'swing' || w.path === 'lance' ? w.size : 0);
 }

@@ -31,10 +31,10 @@ A slice for one player, or for up to four together, playable from title to camp 
 - helms, armor, boots and cloaks that show on whoever wears them (`docs/decisions-render.md`, 50 and 51);
 - four classes (Fletcher, Reaver, Hexer, Warden), each with a trait, an ability, three or four families of weapon and three
   branches of talents;
-- 44 primary weapons that each play their own way: swung, shot, thrown and come back, whirled, sprayed, held on a string, put down
-  to shoot by themselves, hidden behind, or run at people with
-  (`docs/DECISIONS.md`, 80 to 88);
-- loot (120 item bases, each with its own painting, 40 bonuses and 40 legendaries), a merchant, a camp with loadout, talents,
+- 48 primary weapons that each play their own way: swung, shot, thrown and come back, whirled, sprayed, held on a string, put down
+  to shoot by themselves, hidden behind, or run at people with (`docs/DECISIONS.md`, 80 to 88). Ten or twelve are for each class, and four are for anybody:
+  one rolls, one lies in wait, one feeds whoever stands in it, and one is a ball to be kept in play (180 to 196);
+- loot (124 item bases, each with its own painting, 40 bonuses and 42 legendaries), a merchant, a camp with loadout, talents,
   merchant and save tabs;
 - saves in the browser, with export and import codes;
 - playing together online, each on their own device, from a link or a five-letter code (`docs/ARCHITECTURE.md`, "Playing together";
@@ -110,15 +110,16 @@ plan doc's Build briefs tab.
 4. The balance pass is built (`docs/decisions-balance.md`): by end game any primary weapon should be a fair choice, and by measurement it is. With it everything
    Brief 4 asks for is there. The owner found the game too easy with it, and enemies hit harder since (`docs/DECISIONS.md`, 144).
 5. Online co-op (Brief 5) wants one more thing: a mission finished by two people on different networks.
-6. More items, and weapons for anybody (Brief 6), comes in four batches. The first three are built, measured and looked at, and nobody but a bot has played them: what you wear (`docs/DECISIONS.md`, 146 to 154), how you move and what you carry (155 to 167),
-   and what you hold, with new numbers for the first twenty legendaries (168 to 179). Seven of those twenty still fall short, and a hero in the eight safest goes down once in 30 missions (171 and 172): both are for the owner to decide. Next is batch D.
+6. More items, and weapons for anybody (Brief 6), came in four batches. All four are built, measured and looked at, and nobody but a bot has played them: what you wear (`docs/DECISIONS.md`, 146 to 154), how you move and what you carry (155 to 167),
+   and what you hold, with new numbers for the first twenty legendaries (168 to 179). Seven of those twenty still fall short, and a hero in the eight safest goes down once in 30 missions (171 and 172): both are for the owner to decide.
+   The fourth is four primaries that anybody can hold and two legendaries on them (180 to 196). Its figures are from before the game was made harder again, if it has been since: take them again then, with the two tools below.
 
 ## Balance, as it stands
 
 The balance pass is built (`docs/decisions-balance.md` has what was decided, the numbers before and after, and what was left alone on purpose). To know before changing any of it:
 
-- **Two tools.** `node tools/measure-weapons.mjs 1 all all mild 3` (about three minutes on four cores) puts every weapon in a finished hero's hands at tier 3 and says how often it got through and its pace
-  (1 is the usual weapon in the same encounter, 2 takes twice as long). Without a tier its heroes go with half their slots empty, which nobody does in the later realms: it is for comparing weapons, not for saying whether a mission can be won.
+- **Two tools.** `node tools/measure-weapons.mjs 1 all all mild 3` (about ten minutes on four cores) puts every weapon in a finished hero's hands at tier 3 and says how often it got through and its pace
+  (1 is the class's usual weapon in the same encounter, 2 takes twice as long). What anybody can hold is tried in all four classes; `stockpot:hexer` is one of them, and `hexer` is all that a Hexer can hold. Without a tier its heroes go with half their slots empty, which nobody does in the later realms: it is for comparing weapons, not for saying whether a mission can be won.
   `node tools/measure-campaign.mjs` plays the realms in order. Both take `mild` unless told otherwise: it aims at what it sees and fires 60% of the time, and is the measure of how hard the game should be with a mouse. `strict` and `weak` are clumsier, and nearer to somebody on a phone. Compare a weapon with the others of its class,
   within about a quarter either way, and not with everybody's.
 - **What a hero wears decides more than the mission does.** At tier 3 "Kindly Stop Ringing" was finished 31 times of 44 in one set of epics and 44 of 44 in the next. One seed says nothing about a mission.
@@ -160,7 +161,8 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
   a button twice in quick succession.
 - `node tools/measure-campaign.mjs` also says what became of the shrines, keys, chests and thieves. To compare one mission before and
   after a change, give both the same character: over a campaign, whoever loses a mission more often comes to the next one stronger.
-- A new primary has to play like no other of its class: `test/game-data.test.js` checks. `node tools/measure-weapons.mjs`
+- A new primary has to play like no other of its class, and one for anybody like no other at all: `test/game-data.test.js` checks. One for anybody is held in every class's hands
+  by a row in `ANYBODYS` (`src/render/art/arsenal.js`), and has to be a fair choice in all four. `node tools/measure-weapons.mjs`
   says how it does. One that is swung is drawn in the hand by its family, or by itself if it is in `OWN_LOOK`
   (`src/render/names.js`). A new way of using one is a `path` or a field of WeaponSpec: `src/sim/arsenal.js` has those that are
   neither shot nor swung, `projectiles.js` what becomes of the things that fly.

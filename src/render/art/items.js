@@ -34,6 +34,7 @@ const PLACED = {
   bellclapper: [-0.4, 2.1, 1.05], dinnergong: [6.1, -0.7, 0.93], fireeatersflask: [-5.9, 3.4, 0.82], gravypump: [1.1, 5.6, 0.93],
   burningglass: [2.9, -0.1, 0.96], stainedglass: [-0.1, -6.5, 0.9], glowwormjar: [0.0, -1.5, 1.13], bottleddraught: [-6.1, -10.0, 0.75],
   dustbinlid: [-0.1, -0.3, 0.97], barndoor: [-1.6, 0.3, 1.01], curtainpole: [0.3, -2.0, 0.97], wheelbarrow: [0.1, -3.1, 0.86],
+  wheelofcheese: [0, 0, 0.96], rakeinthegrass: [-1, 2, 0.98], stockpot: [2, 1, 0.98], pigsbladder: [0, -1, 1.02],
   firepot: [0.7, -0.9, 0.94], ballistabolt: [-2.2, 2.6, 0.92], thunderhorn: [-2.2, 1.4, 0.97], powderkeg: [0.7, -1.1, 0.97],
   poachershood: [-1.1, 2, 0.93], tincirclet: [-0.2, -4.4, 1.12], kettlehelm: [-3.8, -1, 1.03],
   quiltedcoat: [-0.2, 3.5, 0.99], ringmail: [-0.2, 1.2, 0.99], dentedplate: [-0.2, 0.9, 0.97],

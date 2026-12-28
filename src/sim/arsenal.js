@@ -11,12 +11,13 @@ import { bankEntry, segmentBoxEntry, surfaceBelow } from './level.js';
 import { addProjectile, pushOf } from './projectiles.js';
 
 const T = TUNING;
+const OVERHEAD = 110; // px over the ground: a rake aimed higher than this goes by where it is aimed, not down to what is under it
 
 /** What this hero has out of the things there may only be so many of. */
 export const outThere = (ctx) => ctx.projectiles.filter((p) => p.counts);
 
-/** How many planted things may stand at once: an extra projectile is one more of them. */
-export const plantRoom = (spec) => spec.out + Math.max(1, spec.count) - 1;
+/** How many planted things may stand at once: an extra projectile is one more of them. Things that are strewn go several at a time, and with the staysPut power there may be more. */
+export const plantRoom = ({ primary: spec, perks }) => (spec.path === 'strew' ? spec.out * Math.max(1, spec.count) + (perks.staysPut ? perks.staysPut.room : 0) : spec.out + Math.max(1, spec.count) - 1);
 
 const sound = (ctx, more) => {
   const { primary: spec } = ctx.stats;
@@ -148,13 +149,18 @@ export function letFly(ctx, spawn, how) {
     const n = Math.max(1, spec.count);
     for (let i = 0; i < n; i++) spawn(ctx, from.x, from.y, h.aim, how, { held: true, slot: i - (n - 1) / 2, life: 99 });
   } else {
-    const room = plantRoom(spec);
+    const room = plantRoom(ctx.stats);
     const old = outThere(ctx).sort((a, b) => a.id - b.id);
-    for (let i = 0; i <= old.length - room; i++) old[i].life = 0;
-    const x = ctx.aimX + [0, 28, -28][old.length % 3]; // not one on top of another
-    const ground = surfaceBelow(ctx.level, x, Math.min(ctx.aimY, ctx.level.groundY)); // it is to stand under where they aim, not to go through there
-    const v = lobVelocity(from.x, from.y, x, ground, spec.speed, spec.gravity);
-    spawn(ctx, from.x, from.y, Math.atan2(v.vy, v.vx), how, { sentry: spec.sentry, blastRadius: 0 });
+    const strewn = spec.path === 'strew';
+    const n = strewn ? Math.max(1, spec.count) : 1;
+    for (let i = 0; i < old.length + n - room; i++) old[i].life = 0;
+    for (let i = 0; i < n; i++) {
+      const x = ctx.aimX + [0, 28, -28][(old.length + i) % 3]; // not one on top of another
+      const ground = surfaceBelow(ctx.level, x, Math.min(ctx.aimY, ctx.level.groundY)); // it is to stand under where they aim, not to go through there
+      const y = strewn && ground - ctx.aimY > OVERHEAD ? ctx.aimY : ground; // a rake can be thrown at what hangs in the air
+      const v = lobVelocity(from.x, from.y, x, y, spec.speed, spec.gravity);
+      spawn(ctx, from.x, from.y, Math.atan2(v.vy, v.vx), i > 0 ? { ...how, calls: null } : how, { sentry: spec.sentry, ...(strewn ? { strewn } : { blastRadius: 0 }) });
+    }
   }
   sound(ctx);
 }

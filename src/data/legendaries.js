@@ -1,8 +1,8 @@
-// The forty legendaries. Each is one of the ordinary bases (data/items.js) with a name and a line of its own, three
+// The forty-two legendaries. Each is one of the ordinary bases (data/items.js) with a name and a line of its own, three
 // rolled bonuses like an epic, and a power nothing else has. The power is written like everything else an item does, as
 // modifiers (game/modifiers.js), nearly always one HeroPerks behaviour; its plain wording comes from there too.
 //
-// Four of every kind of item, and four primaries for each class. No base has two.
+// Four of every kind of item, four primaries for each class, and two that anybody can hold. No base has two.
 
 const deepFreeze = (value) => {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -74,6 +74,12 @@ export const LEGENDARIES = deepFreeze([
   legendary('onehundredandeighty', 'wardarts', 'One Hundred and Eighty',
     'Three in the same bed. The room goes quiet, then loud.',
     'dartBurst', { n: 3, radius: 80, mult: 1.8 }),
+  legendary('agrowingconcern', 'wheelofcheese', 'A Growing Concern',
+    'It started small. It has been promoted over a great many people.',
+    'snowballs', { more: 0.5, wider: 0.12, most: 8 }),
+  legendary('everysingletime', 'rakeinthegrass', 'Every Single Time',
+    'They have trodden on it before. They will tread on it again.',
+    'staysPut', { more: 0.5, most: 8, room: 5 }),
 
   // ------------------------------------------------------------------ heavies
   legendary('bottomlesskeg', 'powderkeg', 'Bottomless Keg',

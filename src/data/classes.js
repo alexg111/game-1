@@ -107,7 +107,7 @@ export const CLASSES = deepFreeze(Object.assign(Object.create(null), {
     blurb: 'Reads a great deal. Sets fire to most of it.',
     growth: { might: 2, guard: 2, haste: 3, arcana: 5 },
     traits: { attackWhileDodging: false, airJumps: 0, closeRangeBonus: 1, elementLast: 1.5, shield: null, text: 'Elemental effects last 50% longer.' },
-    ability: { id: 'cataclysm', name: 'Cataclysm', text: 'For 3 seconds your weapon\'s element comes down all over the screen.', power: 1, duration: 3, chargeNeeded: 100 },
+    ability: { id: 'cataclysm', name: 'Cataclysm', text: 'For 3 seconds your weapon\'s element comes down all over the screen, or lightning if it has none.', power: 1, duration: 3, chargeNeeded: 100 },
     blow: 12,
     starterPrimary: 'hazelwand',
     starterGear: ['hazelwand', 'thunderhorn'],

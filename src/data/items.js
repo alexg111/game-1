@@ -1,4 +1,4 @@
-// The 120 item bases. Every item is one of these plus a rarity plus rolled bonuses (data/affixes.js).
+// The 124 item bases. Every item is one of these plus a rarity plus rolled bonuses (data/affixes.js).
 // Numbers are for item level 1. game/modifiers.js scales them: weapon damage, heavy damage and pool damage by
 // itemScale(ilvl); a modifier marked scale 'item' the same way; scale 'pct' gently (2% of itself a level); the rest not at all.
 // Names and flavour lines are in the narrator's voice: dry, understated, one or two short sentences.
@@ -26,7 +26,7 @@ const weapon = (id, fields) => ({
   id, mode: 'auto', path: 'straight', damage: 10, interval: 0.22, count: 1, spread: 0, speed: 1100, gravity: 0, life: 0.8,
   pierce: 0, ricochet: 0, size: 4, knockback: 60, burstCount: 1, burstGap: 0, chargeTime: 0, chargeMult: 1,
   blastRadius: 0, grow: 0, pull: 0, pin: 0, chill: 0, chop: 0, barbs: 0, trail: null,
-  seek: 0, again: 0, out: 0, homeward: false, hops: 0, orbit: 0, ramp: 0, braces: 0, carry: false, swats: false, sentry: null,
+  seek: 0, again: 0, out: 0, homeward: false, hops: 0, orbit: 0, ramp: 0, braces: 0, carry: false, swats: false, sentry: null, boot: null, feeds: 0,
   element: null, elementPower: 0, ...fields,
 });
 
@@ -58,7 +58,7 @@ const worn = (id, slot, name, flavor, mods) => ({ id, slot, classId: null, famil
  * @typedef {Object} ItemBase
  * @property {string} id
  * @property {string} slot        one of ITEM_SLOTS
- * @property {string|null} classId  set for primaries, null otherwise
+ * @property {string|null} classId  for a primary, the class it is for, or null if anybody can hold it; null for everything else
  * @property {string} family      weapon family for primaries, the kind for heavies, the slot otherwise
  * @property {string} name
  * @property {string} flavor
@@ -235,6 +235,21 @@ export const BASES = deepFreeze([
   primary('wheelbarrow', CLASS.WARDEN, 'charge', 'Wheelbarrow', 'Scoops them up and takes them with you',
     'One wheel, two handles, and no plan for the far end.',
     { path: 'lance', ...sent(120, 400), size: 16, damage: 13.8, interval: 0.15, spread: 110, again: 0.15, pierce: 12, carry: true, knockback: 0 }, body({ health: 0.36, guard: 0.2, speed: 0.04 })),
+
+  // ------------------------------------------------------------------ primaries anybody can hold
+  // Four that no class has a claim to, each a way of fighting that none of them has. They have to be fair in all four pairs of hands.
+  primary('wheelofcheese', null, 'anybody', 'Wheel of Cheese', 'Rolls through everybody, and faster downhill',
+    'Rolled downhill once a year for sport. This is not sport.',
+    { path: 'roll', ...sent(1200, 700), gravity: 1800, damage: 30, interval: 0.8, pierce: 12, size: 20, knockback: 120 }, body({ health: 0.18, guard: 0.08, speed: -0.04 })),
+  primary('rakeinthegrass', null, 'anybody', 'Rake in the Grass', 'Lies there until somebody treads on it',
+    'Teeth up, handle down. Somebody always finds it.',
+    { path: 'strew', speed: 760, gravity: 1700, life: 3, damage: 60, interval: 0.36, spread: 10, out: 5, size: 10, knockback: 120, pin: 0.8, sentry: { life: 40, every: 0.8, range: 34 } }, body({ health: 0.24, guard: 0.14, speed: 0.04 })),
+  primary('stockpot', null, 'anybody', 'Stockpot', 'Scalds them where it lands, and feeds you there',
+    'On the boil since the spring. Everybody gets some, wanted or not.',
+    { path: 'lob', speed: 760, gravity: 1700, life: 2, damage: 20, interval: 0.6, size: 12, knockback: 40, blastRadius: 95, trail: { duration: 2.5, radius: 85, share: 0.5 }, feeds: 0.015 }, body({ health: 0.15, guard: 0.04, speed: -0.03 })),
+  primary('pigsbladder', null, 'anybody', 'Pig\'s Bladder', 'One ball: get to it, and boot it on harder',
+    'The whole village against the next one, once a year. This is the ball.',
+    { path: 'ball', speed: 900, gravity: 1300, life: 2.2, damage: 58, interval: 0.3, out: 1, size: 14, knockback: 220, boot: { more: 0.25, most: 6 } }, body({ health: 0.24, guard: 0.12, speed: 0.08 })),
 
   // ------------------------------------------------------------------ heavies: siege gear anyone can carry
   siege('firepot', 'Firepot',

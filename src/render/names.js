@@ -32,7 +32,7 @@ export const BLESSING_WORDS = Object.freeze({
 /** Bases that look like nothing else in their family in the hand, and swing: the rest are held as their family is. */
 const OWN_LOOK = new Set(['boathook', 'toastingfork', 'overduebook']);
 /** Families that have a use in common and not a shape: each of them is a thing of its own. */
-const ALL_SORTS = new Set(['string', 'bird', 'peal', 'spray', 'glass', 'jar', 'door', 'charge']);
+const ALL_SORTS = new Set(['string', 'bird', 'peal', 'spray', 'glass', 'jar', 'door', 'charge', 'anybody']);
 /** What a weapon is drawn as in the hand: a family, or the base itself. */
 export const heldAs = (id) => (OWN_LOOK.has(id) || ALL_SORTS.has(familyOf(id)) ? id : familyOf(id));
 

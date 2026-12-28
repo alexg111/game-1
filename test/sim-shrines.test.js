@@ -210,13 +210,14 @@ test('splitshot is worth having with every primary there is, whichever way it is
     }
     const aim = (over) => rig.aim(over, far, -40);
     press(rig);
-    rig.run(4, (t) => aim({ fire: w.mode === 'charge' ? rig.view.heroes[0].charge < 1 : w.path === 'plant' ? t % 4 < 2 : true }));
+    rig.run(4, (t) => aim({ fire: w.mode === 'charge' ? rig.view.heroes[0].charge < 1 : w.path === 'plant' || w.path === 'strew' ? t % 4 < 2 : true }));
     return ids.reduce((n, id) => n + 1e6 - rig.enemy(id).hp, 0);
   };
   for (const base of Object.values(BASE_BY_ID).filter((b) => b.slot === 'primary')) {
     const save = { ...newSave({ seed: 1 }) };
+    const who = save.characters[base.classId || 'fletcher'];
     save.stash = [...save.stash, { uid: 'x', base: base.id, slot: 'primary', classId: base.classId, rarity: 0, ilvl: 1, affixes: [], legendary: null, name: base.name }];
-    const character = { ...save.characters[base.classId], equipped: { ...save.characters[base.classId].equipped, primary: 'x' } };
+    const character = { ...who, equipped: { ...who.equipped, primary: 'x' } };
     const with_ = { ...computeHeroStats(character, save), critChance: 0 };
     assert.equal(with_.primary.id, base.id);
     const more = hurt(with_, BLESSING.SPLITSHOT) / hurt(with_, BLESSING.MIDAS);

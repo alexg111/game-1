@@ -102,6 +102,7 @@ export const TUNING = Object.freeze({
   seek: Object.freeze({ range: 460 }),
   hops: Object.freeze({ reach: 300 }),
   flail: Object.freeze({ turn: 11, flat: 0.4 }), // radians a second round the hero, seen a little from above
+  ball: Object.freeze({ reach: 90 }), // from the hero's chest: near enough to be booted on
   barbs: Object.freeze({ time: 3, max: 6 }), // how long they stay in, counted from the last, and how many count
   chillWeight: Object.freeze([0.4, 2]), // a hit chills by how heavy it is against the hero's blow, between these
 

@@ -71,9 +71,10 @@ export const STAT_LIMITS = deepFreeze({
     life: [0.1, 10], pierce: [0, 12], ricochet: [0, 5], size: [1, 60], knockback: [0, 2000], burstCount: [1, 6],
     burstGap: [0, 0.5], chargeTime: [0, 2], chargeMult: [1, 10], blastRadius: [0, 400],
     grow: [0, 400], pull: [0, 2000], pin: [0, 3], chill: [0, 1], chop: [0, 300], barbs: [0, 3], elementPower: [0, 5],
-    seek: [0, 720], again: [0, 3], out: [0, 8], hops: [0, 8], orbit: [0, 250], ramp: [0, 3], braces: [0, 0.9],
+    seek: [0, 720], again: [0, 3], out: [0, 8], hops: [0, 8], orbit: [0, 250], ramp: [0, 3], braces: [0, 0.9], feeds: [0, 0.05],
     trail: { duration: [0.5, 10], radius: [10, 300], share: [0, 3] },
-    sentry: { life: [1, 60], every: [0.1, 5], range: [50, 800] },
+    sentry: { life: [1, 60], every: [0.1, 5], range: [10, 800] },
+    boot: { more: [0, 2], most: [1, 20] },
   },
   heavy: {
     damage: [0, 1000000], blastRadius: [0, 600], charges: [1, 6], cooldown: [0.2, 10], fuse: [0, 5], stun: [0, 6], snare: [0, 6],
@@ -256,9 +257,10 @@ export function computeHeroStats(character, save) {
   if (primary.sentry) primary.sentry.every /= speed;
   // The next one waits for what has to come home, and what fends for itself strikes as often as it gets round: they fly by attack speed too.
   const quicker = drawn.interval / primary.interval;
-  if (primary.homeward) {
+  if (primary.homeward || primary.boot) {
     primary.speed *= quicker;
     primary.life /= quicker;
+    primary.gravity *= quicker * quicker; // and what falls lands where it did
   } else if (primary.seek > 0 && primary.again > 0) {
     primary.speed *= quicker;
     primary.seek *= quicker;

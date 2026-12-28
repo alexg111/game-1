@@ -1,6 +1,6 @@
 // The heavy weapon (six HeavySpec kinds, limited charges) and the class abilities (volley, whirl, cataclysm, bulwark).
 
-import { FX, PICKUP } from '../shared/contracts.js';
+import { ELEMENT, FX, PICKUP } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
 import { segmentBoxEntry, surfaceBelow } from './level.js';
 import { emit } from './fx.js';
@@ -229,6 +229,7 @@ function stepCataclysm(ctx, spec) {
   const a = ctx.ability;
   const C = T.cataclysm;
   const { stats, hero } = ctx;
+  const { element, elementPower: power } = stats.primary.element ? stats.primary : { element: ELEMENT.STORM, elementPower: 1 }; // of what the weapon is, or else simply bad weather
   a.debt += C.strikesPerSecond * ctx.dt;
   while (a.debt >= 1) {
     a.debt -= 1;
@@ -250,8 +251,8 @@ function stepCataclysm(ctx, spec) {
       damage: blowOf(stats) * spec.power * (crit ? stats.critMult : 1),
       crit,
       blastRadius: C.splash,
-      element: stats.primary.element,
-      power: stats.primary.elementPower,
+      element,
+      power,
       cause: 'blast',
     });
   }

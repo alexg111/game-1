@@ -10,7 +10,7 @@ import { boathook, darts, harpoonHeld, javelin } from '../weapon-art.js';
 import { cloakBehind, cloakFront, dressed } from './outfit.js';
 import { freeHand } from './poses.js';
 import { table } from '../util.js';
-import { barnDoor, barrow, curtainPole, lid } from './arsenal.js';
+import { ANYBODYS, barnDoor, barrow, curtainPole, inHand, lid } from './arsenal.js';
 
 export const BUILD = Object.freeze({ leg: 31, ankle: 3.6, hip: 33.8, settle: -0.4, stance: [9.4, -9.8], tall: 78 });
 const THIGH = 16;
@@ -224,7 +224,8 @@ export function warden(plain, p, act) {
   cloakFront(pen, act, neck, tilt, FIT);
   pen.part('plait', turn(headC, nod, 4.6, 4.6), -6 - p.wind * 22 + p.lift * 40 - lean * 0.5, [-4, -2, 4, 24], plait, true);
   pen.part(p.low > 0.5 ? 'headOut' : 'head', headC, nod, [-12.5, -12, 13, 8], head(p.low > 0.5), true);
-  if (act.loaded && p.low < 0.5 && !wheels) pen.part(part, [handF[0] - along[0] * grip, handF[1] - along[1] * grip], point, box, draw);
+  if (act.family === 'anybody' && p.low < 0.5) inHand(pen, ANYBODYS[act.held], act, handF, ready);
+  else if (act.loaded && p.low < 0.5 && !wheels) pen.part(part, [handF[0] - along[0] * grip, handF[1] - along[1] * grip], point, box, draw);
   bone(pen, 'foreF', elbowF, handF, FORE, 4.4, forearm, true);
 
   // the door goes in front of everything: up and out when it is wanted, back by her hip while she throws

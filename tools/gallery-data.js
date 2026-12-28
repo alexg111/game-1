@@ -1385,6 +1385,19 @@ export const CLOSEUPS = [
       ],
     ],
   },
+  {
+    title: 'What anybody can hold',
+    rows: [
+      ...[CLASS.FLETCHER, CLASS.REAVER, CLASS.HEXER, CLASS.WARDEN].map((classId) => ['wheelofcheese', 'rakeinthegrass', 'stockpot', 'pigsbladder'].flatMap((primary) => [
+        { label: primary, zoom: 1.1, dx: -20, make: () => H(classId, { look: { ...LOOKS[classId], primary }, aim: 0 }) },
+        { label: 'in use', zoom: 1.1, dx: -20, make: () => H(classId, { look: { ...LOOKS[classId], primary }, aim: -0.2, firing: true }) },
+      ])),
+      [
+        ...[['wheelofcheese', { size: 20 }], ['wheelofcheese', { size: 39 }], ['rakeinthegrass', { size: 10 }], ['rakeinthegrass', { size: 10, vx: 0, vy: 0, y: 0 }], ['stockpot', { size: 12 }], ['pigsbladder', { size: 14 }]].map(([kind, more], i) => ({ label: `${kind}${['', ': promoted', '', ': waiting', ': a helping', ''][i]}`, zoom: 1.4, make: () => proj(kind, null, more) })),
+        { label: 'pool: stew', zoom: 1.2, w: 1.3, make: () => ({ areas: [{ id: 2, kind: 'pool', x: 0, y: 0, r: 85, ttl: 2, element: null, by: 'stockpot' }] }) },
+      ],
+    ],
+  },
 ];
 
 // ---- the top of the tower ------------------------------------------------------------------------------------------

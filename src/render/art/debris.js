@@ -2,6 +2,7 @@
 // its own middle at the size it has on its owner (one unit is one pixel), and light enough to be turned as it tumbles:
 // the effects bake several headings of each, every one lit from the same side.
 
+import { rakeUp } from './arsenal.js';
 import { bellShape } from './bellfounder.js';
 import { dial } from './clockwork.js';
 import { RED, STRAW, drum, kettle, loaf, snail, stick } from './soldier.js';
@@ -303,6 +304,6 @@ export const DEBRIS = Object.freeze({
   oddsock: [11, oddSock, 3], spoon: [12, spoon], teacup: [10, teacup], knob: [9, knob], cosy: [10, cosy, 3], potlid: [12, potLid], slat: [14, slat, 2], bowler: [24, bowler], rosette: [16, rosette], fluff: [4, fluff, 3],
   cog: [8, cog, 3], coil: [13, coil], nut: [6, nut, 2], key: [14, looseKey], wig: [11, wig], glove: [9, lostGlove], hand: [14, clockHand], dial: [14, lostDial], cover: [20, dishCover], brick: [10, brick, 2],
   kettle: [15, kettleHat], tabard: [12, tabard], pikehead: [16, pikeHead], crust: [10, crust, 2], wheel: [15, woodenWheel], drum: [15, lostDrum], stick: [12, lostStick], crownbell: [32, crownBell], canvas: [10, canvas, 2],
-  collar: [11, collar], note: [17, note],
+  collar: [11, collar], note: [17, note], rake: [32, rakeUp],
   paperGold: [7, paper('#dba638')], paperRed: [7, paper('#b0402c')], paperCream: [7, paper('#efe2c0')],
 });

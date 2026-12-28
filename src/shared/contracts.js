@@ -74,13 +74,16 @@ export const FX = Object.freeze({
  * @typedef {Object} WeaponSpec
  * @property {string} id            base id, used for drawing and naming
  * @property {'auto'|'charge'|'burst'} mode  auto: fires every `interval` while held; charge: hold up to chargeTime, release to fire; burst: burstCount shots burstGap apart, then `interval`
- * @property {'straight'|'arc'|'lob'|'swing'|'held'|'flail'|'ring'|'beam'|'plant'|'lance'} path   straight: no gravity; arc: thrown, light gravity; lob: heavy gravity, lands; swing: nothing leaves the hand: whoever is in front, as far as speed x life + size and `spread` degrees wide, is struck at once, the nearest first, `pierce` more than one;
+ * @property {'straight'|'arc'|'lob'|'swing'|'held'|'flail'|'ring'|'beam'|'plant'|'lance'|'strew'|'roll'|'ball'} path   straight: no gravity; arc: thrown, light gravity; lob: heavy gravity, lands; swing: nothing leaves the hand: whoever is in front, as far as speed x life + size and `spread` degrees wide, is struck at once, the nearest first, `pierce` more than one;
  *   held: on a string, as long as speed x life: it goes where the aim is while fire is held, and home when it is let go;
  *   flail: goes round the hero, `orbit` px out, while it is charged, stopping hostile shots, and flies out when it is let go;
  *   ring: strikes everybody within blastRadius of the hero, whichever way they aim, and draws them in if it has any pull;
  *   beam: a line that arrives at once, as far as speed x life or the first wall;
  *   plant: lobbed, stays where it lands and shoots by itself (`sentry`);
- *   lance: lowered while fire is held, it strikes whoever is in front and does more the faster the hero is going, dodging included
+ *   lance: lowered while fire is held, it strikes whoever is in front and does more the faster the hero is going, dodging included;
+ *   strew: lobbed, lies where it lands until somebody treads on it, who has it through any shield (`sentry`);
+ *   roll: rolls along the ground the way the hero faces, quicker down a slope than up one, off the end of a ledge and on below, up to the first wall;
+ *   ball: bounces off the ground, off walls and off whoever it hits; the hero who gets to it with fire held sends it on again (`boot`)
  * @property {number} damage        per projectile, before crits and multipliers
  * @property {number} interval      seconds between shots (auto) or between bursts / charge shots
  * @property {number} count         projectiles per shot; for a swing, each one more than the first makes the blow harder (TUNING.swing.extra)
@@ -106,7 +109,7 @@ export const FX = Object.freeze({
  * @property {null|{duration:number, radius:number, share:number}} trail  what a projectile leaves on the ground where its flight ends, dealing this share of its damage a second
  * @property {number} seek          degrees a second a projectile turns by, towards the nearest enemy
  * @property {number} again         > 0: seconds after which it strikes the same one again; a projectile with it is not used up by what it hits
- * @property {number} out           > 0: how many may be out at once (counting `count` together as one); of what is planted, the oldest makes room
+ * @property {number} out           > 0: how many may be out at once (counting `count` together as one); of what is planted or strewn, the oldest makes room
  * @property {boolean} homeward     a projectile comes back to the hand at the end of its flight, striking again on the way
  * @property {number} hops          how many more enemies a projectile goes on to, from one to the next
  * @property {number} orbit         flail: how far out it goes round, px
@@ -114,7 +117,9 @@ export const FX = Object.freeze({
  * @property {number} braces        > 0: while it is held back a shield is up in front, this share of any blow from there is kept off, and every blow winds the charge up
  * @property {boolean} carry        lance: whoever is struck is taken along
  * @property {boolean} swats        a projectile that turns hostile shots round
- * @property {null|{life:number, every:number, range:number}} sentry  plant: how long it stands, how often it shoots and how far
+ * @property {null|{life:number, every:number, range:number}} sentry  plant: how long it stands, how often it shoots and how far; strew: how long it lies, how soon one that is not used up can be trodden on again, and how near a foot has to come
+ * @property {null|{more:number, most:number}} boot  ball: each time it is sent on it hits this share harder than it did at first, up to so many times
+ * @property {number} feeds         what it leaves on the ground (`trail`) gives any hero standing in it this share of their max health a second
  * @property {string|null} element  one of ELEMENT or null
  * @property {number} elementPower  strength of the element's status effect; 1 is the baseline
  */
@@ -270,6 +275,8 @@ export const FX = Object.freeze({
  * @property {boolean} keepsHeat       a beam that moves to another target is as hot as it was
  * @property {null|{radius:number, most:number}} tipsOut  what a lowered weapon has dealt goes off in front of the hero when they let go of it, or once it is `most` x the hero's blow
  * @property {null|{n:number, radius:number, mult:number}} dartBurst  every nth primary projectile in the same enemy, none of them older than what barbs last, bursts
+ * @property {null|{more:number, wider:number, most:number}} snowballs  with each enemy a primary projectile has gone through it hits this share harder and is this share larger than it was at first, up to so many times; the next one sets out as it ended, until one has met nobody
+ * @property {null|{more:number, most:number, room:number}} staysPut  something strewn is not used up when it is trodden on, and hits this share harder each time than it did at first, up to so many times; so many more may lie about
  */
 
 /** HeroPerks with nothing switched on. */
@@ -284,7 +291,7 @@ export const NO_PERKS = Object.freeze({
   fromBehind: null, halfCharge: null, sharesBlow: null, thornsAll: null, onTheEdge: null, fervorFrenzy: null,
   gathersPace: null, leavesMud: 0, airKillJump: false, fullOfHoles: false, backCover: 0,
   owes: null, leavesCard: null, ghostly: null, diveAgain: null, rainyDay: null, trapDraws: null,
-  drawnAgain: null, callsMore: null, fallsOn: null, whirlsHard: null, finishesFrozen: null, keepsHeat: false, tipsOut: null, dartBurst: null,
+  drawnAgain: null, callsMore: null, fallsOn: null, whirlsHard: null, finishesFrozen: null, keepsHeat: false, tipsOut: null, dartBurst: null, snowballs: null, staysPut: null,
 });
 
 /**
@@ -327,7 +334,7 @@ export const NO_PERKS = Object.freeze({
  * @property {string} uid       unique within a save once the save has taken the item in ('i1', 'i2', ...); a drop, a chest item or a merchant item carries a temporary id until then
  * @property {string} base      base id from data/items
  * @property {string} slot      'primary'|'heavy'|'helm'|'armor'|'boots'|'cloak'|'trinket'
- * @property {string|null} classId  set for primaries, null otherwise
+ * @property {string|null} classId  for a primary, the class it is for, or null if anybody can hold it; null for everything else
  * @property {number} rarity    index into RARITY
  * @property {number} ilvl      item level, 1..30
  * @property {{id:string, value:number}[]} affixes  rolled bonuses

@@ -44,8 +44,8 @@ export function createThumbAim() {
     const eyeY = me.y - TUNING.hero.muzzleY;
     const turn = resting && stats.shield ? incoming(view.shots, me.x, eyeY) : null;
     if (turn) return turn;
-    const drop = weapon.path === 'arc' ? weapon.gravity : 0; // (something lobbed is aimed at where it is to land, and the simulation does the rest)
-    const thrown = weaponReach(weapon) * (drop > 0 ? 0.75 : 0.92) + (weapon.sentry ? weapon.sentry.range * 0.6 : 0); // what stands about reaches further by itself
+    const drop = weapon.path === 'arc' || weapon.path === 'ball' ? weapon.gravity : 0; // (something lobbed is aimed at where it is to land, and the simulation does the rest)
+    const thrown = weaponReach(weapon) * (drop > 0 ? 0.75 : 0.92) + (weapon.path === 'plant' ? weapon.sentry.range * 0.6 : 0); // what stands about reaches further by itself
     const range = upClose(weapon) ? TURN_TO : Math.min(MAX_RANGE, Math.max(TURN_TO, thrown));
     const ahead = weapon.path === 'lance' && drag === null ? Math.sign(moveX) : 0; // nobody turns their back on where they are running with one of those
 

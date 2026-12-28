@@ -88,10 +88,10 @@ const HERO_BOUNDS = {
   elementLast: [1, 3], taunt: [0, 1000],
 };
 const WEAPON_BOUNDS = {
-  damage: [3, 1e5], interval: [0.05, 2], count: [1, 12], spread: [0, 200], speed: [300, 3000], gravity: [0, 3000], life: [0.15, 9],
+  damage: [3, 1e5], interval: [0.05, 2], count: [1, 12], spread: [0, 200], speed: [300, 3000], gravity: [0, 4000], life: [0.15, 9],
   pierce: [0, 12], ricochet: [0, 5], size: [2, 60], knockback: [0, 2000], burstCount: [1, 6], burstGap: [0, 0.5],
   chargeTime: [0, 2], chargeMult: [1, 10], blastRadius: [0, 400], grow: [0, 400], pull: [0, 2000], pin: [0, 3], chill: [0, 1], chop: [0, 300], barbs: [0, 3], elementPower: [0, 5],
-  seek: [0, 720], again: [0, 3], out: [0, 8], hops: [0, 8], orbit: [0, 250], ramp: [0, 3], braces: [0, 0.9],
+  seek: [0, 720], again: [0, 3], out: [0, 8], hops: [0, 8], orbit: [0, 250], ramp: [0, 3], braces: [0, 0.9], feeds: [0, 0.05],
 };
 const HEAVY_BOUNDS = {
   damage: [0, 1e6], blastRadius: [0, 600], charges: [1, 6], cooldown: [0.2, 10], fuse: [0, 5], stun: [0, 6], snare: [0, 6], knockback: [0, 3000], elementPower: [0, 5],
@@ -134,13 +134,14 @@ function assertComplete(stats, where) {
 
   const p = stats.primary;
   assert.deepEqual(Object.keys(p).sort(), WEAPON_FIELDS, `${where}: exactly the WeaponSpec fields`);
-  assertNumbers(p, WEAPON_BOUNDS, `${where}.primary`, ['id', 'mode', 'path', 'element', 'trail', 'homeward', 'carry', 'swats', 'sentry']);
+  assertNumbers(p, WEAPON_BOUNDS, `${where}.primary`, ['id', 'mode', 'path', 'element', 'trail', 'homeward', 'carry', 'swats', 'sentry', 'boot']);
   for (const flag of ['homeward', 'carry', 'swats']) assert.equal(typeof p[flag], 'boolean', `${where}.primary.${flag}`);
-  if (p.sentry !== null) assertNumbers(p.sentry, { life: [1, 60], every: [0.1, 5], range: [50, 800] }, `${where}.primary.sentry`);
+  if (p.sentry !== null) assertNumbers(p.sentry, { life: [1, 60], every: [0.1, 5], range: [10, 800] }, `${where}.primary.sentry`);
+  if (p.boot !== null) assertNumbers(p.boot, { more: [0.01, 2], most: [1, 20] }, `${where}.primary.boot`);
   if (p.trail !== null) assertNumbers(p.trail, { duration: [0.5, 10], radius: [20, 300], share: [0.1, 3] }, `${where}.primary.trail`);
   assert.equal(typeof p.id, 'string');
   assert.ok(['auto', 'charge', 'burst'].includes(p.mode));
-  assert.ok(['straight', 'arc', 'lob', 'swing', 'held', 'flail', 'ring', 'beam', 'plant', 'lance'].includes(p.path));
+  assert.ok(['straight', 'arc', 'lob', 'swing', 'held', 'flail', 'ring', 'beam', 'plant', 'lance', 'strew', 'roll', 'ball'].includes(p.path));
   assert.ok(p.element === null || Object.values(ELEMENT).includes(p.element), `${where}: element ${p.element}`);
   assert.equal(p.element === null, p.elementPower === 0, `${where}: element power goes with an element`);
 
@@ -568,7 +569,7 @@ test('stats: Haste and attack speed quicken bursts and charges as well as the in
 });
 
 test('stats: attack speed quickens the flight of what has to be back first, and takes nothing off how far it goes', () => {
-  for (const [classId, id] of [['fletcher', 'coathanger'], ['reaver', 'bellclapper'], ['warden', 'dustbinlid']]) {
+  for (const [classId, id] of [['fletcher', 'coathanger'], ['reaver', 'bellclapper'], ['warden', 'dustbinlid'], ['hexer', 'pigsbladder']]) {
     const plain = statsWith(classId, 20, [item(id, 20)]).primary;
     const quick = statsWith(classId, 20, [item(id, 20, [['attackSpeed', 0.1]])]).primary;
     assertClose(plain.life / quick.life, 1.1, `${id}: a tenth sooner at the end of its flight`);
@@ -587,7 +588,7 @@ test('stats: a projectile more is worth the same on every weapon, however many i
   const inAll = (w) => w.damage * w.count;
   const more = [['extraProjectile', 1]];
   for (const base of BASES.filter((b) => b.weapon && !ONE_BLOW.has(b.weapon.path) && b.weapon.path !== 'plant')) {
-    const [plain, generous] = [[], more].map((affixes) => statsWith(base.classId, 20, [item(base.id, 20, affixes)]));
+    const [plain, generous] = [[], more].map((affixes) => statsWith(base.classId || 'warden', 20, [item(base.id, 20, affixes)]));
     assert.equal(generous.primary.count, plain.primary.count + 1, base.id);
     assertClose(inAll(generous.primary) / inAll(plain.primary), 1 + TUNING.swing.extra, `${base.id}: one more of them`);
     assertClose(generous.blow, plain.blow, `${base.id}: and what abilities go by is as it was`);
@@ -750,10 +751,11 @@ test('scaling: ordinary enemies outgrow a plain weapon until level 21, and the b
 });
 
 test('stats: what abilities and moves go by keeps pace with a brute, whatever is in the hand', () => {
-  for (const base of BASES.filter((b) => b.slot === 'primary')) {
+  const hands = BASES.filter((b) => b.slot === 'primary').flatMap((base) => (base.classId ? [base.classId] : CLASS_IDS).map((classId) => [base, classId]));
+  for (const [base, classId] of hands) {
     for (let level = 1; level <= 30; level++) {
-      const { blow } = statsWith(base.classId, level, [item(base.id, level)]);
-      assertClose(blow, statsWith(base.classId, level, [item(CLASSES[base.classId].starterPrimary, level)]).blow, `${base.id}: no different from the first weapon`);
+      const { blow } = statsWith(classId, level, [item(base.id, level)]);
+      assertClose(blow, statsWith(classId, level, [item(CLASSES[classId].starterPrimary, level)]).blow, `${base.id}: no different from the first weapon`);
       const hits = hitsFor(200 * bigHealthScale(level), blow);
       assert.ok(hits >= 14 && hits <= 32, `${base.id} at level ${level}: ${hits} ordinary hits for a brute`);
     }
