@@ -3,18 +3,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ENEMY, FX, MISSION_STATE } from '../src/shared/contracts.js';
 import { MISSIONS } from '../src/data/missions/index.js';
-import { defaultHeroStats } from '../src/game/stats.js';
 import { atTier } from '../src/game/tiers.js';
 import { hurtHero } from '../src/sim/hero-body.js';
 import { createCrew } from '../src/sim/partykit.js';
 import { partyBot } from '../src/sim/party-bot.js';
 import { testHeroStats } from '../src/sim/session.js';
 import { arenaMission, flatMission, makeInput } from '../src/sim/testkit.js';
+import { dressed } from './fixtures/heroes.js';
 
 const LINE = { delayMs: 60, jitterMs: 30 };
 const pair = (id, { tier = 1, ...more } = {}) => {
   const mission = atTier(MISSIONS[id], tier, MISSIONS[id].level);
-  return createCrew({ mission, wire: LINE, heroes: ['fletcher', 'warden'].map((classId, i) => ({ id: `h${i + 1}`, stats: defaultHeroStats(classId, MISSIONS[id].level + 2) })), ...more });
+  return createCrew({ mission, wire: LINE, heroes: ['fletcher', 'warden'].map((classId, i) => ({ id: `h${i + 1}`, stats: dressed(classId, MISSIONS[id].level + 2) })), ...more });
 };
 const bots = (c) => partyBot(c.view, c.stats);
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a} and ${b}`);
@@ -23,8 +23,9 @@ const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}
 function handOver(crew, to) {
   const next = crew.client(to);
   crew.host = to;
+  crew.step(bots, 1); // it only looks round, and may hear of somebody new
   next.events.length = 0;
-  crew.step(bots, 2); // in the first it only looks round
+  crew.step(bots, 1);
   const before = structuredClone(next.side.horde()); // the last it has read of the other's, and what it went by
   return { before, after: structuredClone(crew.horde.debug.pub), events: next.events };
 }
@@ -172,9 +173,10 @@ test('handover: a host who leaves while somebody is down does not lose the missi
   const crew = createCrew({ heroes: ['h1', 'h2', 'h3'].map((id) => ({ id, stats: testHeroStats('fletcher') })), quiet: true, wire: LINE });
   const [, up, fallen] = crew.clients;
   crew.run(0.5);
-  fallen.ctx.hero.invulnT = 0;
-  hurtHero(fallen.ctx, 1e6, fallen.ctx.hero.x - 10, 0);
+  Object.assign(fallen.ctx.hero, { hp: 1, invulnT: 0 });
+  hurtHero(fallen.ctx, 10, fallen.ctx.hero.x - 10, 0);
   crew.run(0.5);
+  assert.equal(fallen.ctx.hero.down, true);
   crew.leave('h1', 'h2');
   crew.run(0.5);
   assert.equal(crew.horde.debug.state, MISSION_STATE.PLAYING);

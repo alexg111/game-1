@@ -182,8 +182,8 @@ export const CLAPPER = Object.freeze({
   held: 'You have its clapper.',
 });
 
-/** What a harder tier (a row of data/tiers.js) comes to, plainly. How hard they hit is against enemies of the hero's own level. */
-export const tierLine = ({ tier, above, elites, mods }) => `Tier ${tier}: enemies ${spoken(above)} levels above whoever is going, who hit ${enemyDamageScale(1 + above).toFixed(1)} times as hard. ${elites === 2 ? 'Twice' : titleCase(`${spoken(elites)} times`)} as many elites, with ${spoken(mods)} modifiers each. Whatever they drop is rare or better.`;
+/** What a harder tier (a row of data/tiers.js) comes to, plainly, for a mission that is at `level` there. How hard they hit is against enemies without those levels. */
+export const tierLine = ({ tier, above, elites, mods }, level) => `Tier ${tier}: enemies ${spoken(above)} levels above whoever is going, who hit ${(enemyDamageScale(level) / enemyDamageScale(level - above)).toFixed(1)} times as hard. ${elites === 2 ? 'Twice' : titleCase(`${spoken(elites)} times`)} as many elites, with ${spoken(mods)} modifiers each. Whatever they drop is rare or better.`;
 /** Said when a realm's bell is broken for the first time at a tier: what that opens. */
 export const tierWon = (realm, tier) => [
   `Somebody has already hung the bell back up. Tier 2 of ${realmName(realm)} is open.`,

@@ -10,6 +10,7 @@ import { spawnPickup } from '../src/sim/pickups.js';
 const GROUND = 600;
 const stats = (over = {}) => ({ ...testHeroStats('fletcher'), maxHealth: 100, damageReduction: 0, ...over });
 const shotAt = (rig, damage = 10, dx = 60) => rig.horde.spawnShot({ x: rig.h.x + dx, y: GROUND - 30, vx: -380, vy: 0, damage });
+const fell = (rig) => { rig.h.hp = 1; shotAt(rig); };
 
 test('health: a hit hurts, knocks the hero back a little and makes them immune for half a second', () => {
   const rig = createRig({ stats: stats() });
@@ -37,6 +38,20 @@ test('health: damage reduction comes from the hero stats', () => {
   shotAt(rig, 10);
   rig.run(0.5);
   assert.equal(rig.h.hp, 94);
+});
+
+test('health: one blow takes less than half of a full bar at most, however hard it is', () => {
+  const rig = createRig({ stats: stats({ maxHealth: 300 }) });
+  const blow = () => { shotAt(rig, 5000); rig.run(1); };
+  const most = 300 * TUNING.hero.hurtMost;
+  blow();
+  assert.equal(rig.h.hp, 300 - most, 'nobody goes down from a full bar in one');
+  assert.equal(rig.fx(FX.HERO_HURT)[0].value, most, 'and what is shown is what it took');
+  rig.h.hp = 300 * TUNING.secondWind.healthPct;
+  blow();
+  assert.ok(rig.h.hp > 0 && !rig.h.down, 'nor does whoever has just got up again');
+  blow();
+  assert.ok(rig.h.down, 'but nobody stands everything');
 });
 
 test('health: food heals a quarter of max health and is left alone at full health', () => {
@@ -75,7 +90,7 @@ test('health: going down, two second winds, then failure', () => {
   const rig = createRig({ stats: stats() });
   assert.equal(rig.side.result(), null);
 
-  shotAt(rig, 500);
+  fell(rig);
   rig.run(0.5);
   assert.equal(rig.view.heroes[0].down, true);
   assert.equal(rig.view.heroes[0].anim, 'down');
@@ -93,7 +108,7 @@ test('health: going down, two second winds, then failure', () => {
   assert.equal(rig.fx(FX.REVIVE).length, 1);
 
   rig.run(TUNING.secondWind.immune);
-  shotAt(rig, 500);
+  fell(rig);
   rig.run(3);
   assert.equal(rig.view.heroes[0].down, false);
   assert.equal(rig.view.hud.secondWinds, 0);
@@ -101,7 +116,7 @@ test('health: going down, two second winds, then failure', () => {
   assert.equal(rig.side.result(), null);
 
   rig.run(TUNING.secondWind.immune);
-  shotAt(rig, 500);
+  fell(rig);
   rig.run(1);
   assert.equal(rig.view.heroes[0].down, true);
   assert.equal(rig.view.hud.state, MISSION_STATE.FAILED, 'every hero is down with no second winds left');
@@ -123,7 +138,7 @@ test('health: the score is gold collected minus 150 per down, never below zero, 
     if (gold > 0) spawnPickup(rig.ctx, PICKUP.GOLD, rig.h.x + 20, GROUND - 10, gold);
     rig.run(1);
     for (let i = 0; i < downs; i++) {
-      shotAt(rig, 500);
+      fell(rig);
       rig.run(2.5 + TUNING.secondWind.immune);
     }
     rig.run(3, () => rig.aim({ moveX: 1 }));
@@ -150,7 +165,7 @@ test('health: the score is gold collected minus 150 per down, never below zero, 
 
 test('health: enemies leave a downed hero alone', () => {
   const rig = createRig({ stats: stats() });
-  shotAt(rig, 500);
+  fell(rig);
   rig.run(0.3);
   assert.equal(rig.view.heroes[0].down, true);
   const id = rig.spawn('rusher', rig.h.x + 200, GROUND);

@@ -123,7 +123,7 @@ async function people() {
   await shot(bob, '4-out-there-phone');
 
   // Bob goes down, and Ann gets him up.
-  await bob.evaluate(async () => { const { hurtHero } = await import('/src/sim/hero-body.js'); const { debug } = window.__bb.run.hero; debug.hero.invulnT = 0; hurtHero(debug, 1e6, debug.hero.x - 10, 0); });
+  await bob.evaluate(async () => { const { hurtHero } = await import('/src/sim/hero-body.js'); const { debug } = window.__bb.run.hero; Object.assign(debug.hero, { hp: 1, invulnT: 0 }); hurtHero(debug, 10, debug.hero.x - 10, 0); });
   await until(ann, 'Ann sees Bob go down', (s) => s.heroes.some((h) => h.classId === 'warden' && h.down));
   await ann.evaluate(() => { const other = window.__bb.view.heroes.find((h) => h.down); window.__bb.run.hero.debug.hero.x = other.x - 30; });
   await until(ann, 'and is asked to do something about it', (s) => s.use === 'ally');

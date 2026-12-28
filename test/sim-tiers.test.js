@@ -79,7 +79,7 @@ test('tiers in play: everything that hurts a hero hurts as much as its level say
       assert.ok(Math.abs(cost(tier, 12 + above, bring) / plain - more) < 1e-6, `${name} at tier ${tier}: ${cost(tier, 12 + above, bring)}, where the first tier's costs ${plain}`);
     }
   }
-  assert.ok(enemyDamageScale(18) / enemyDamageScale(12) > 1.5 && enemyDamageScale(36) / enemyDamageScale(30) > 1.5, 'and that is a good deal harder at the third');
+  assert.ok(enemyDamageScale(18) / enemyDamageScale(12) > 1.5 && enemyDamageScale(36) / enemyDamageScale(30) > 1.4, 'and that is a good deal harder at the third');
 });
 
 test('two modifiers: both count, whichever comes first, and both cross the link', () => {

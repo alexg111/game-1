@@ -154,3 +154,38 @@ The owner asked for menu sounds and background music, and for nothing more parti
 141. **A full stash sells its weakest, at the owner's request,** by rarity, then power, whether it was there before or has just arrived. It used to sell only what had just arrived, so a stash full of commons sold a new legendary at the door. Buying, taking off and handing over do the same, and never sell the thing itself; the message says what went. Alternative: refuse those three, as before, which would be most of the time in a stash that keeps itself full.
 142. **Anything can be marked to be kept, and is then never sold:** not to make room, not with the rest, not by its own Sell button until the mark is off. If all 80 are marked, whatever is found is sold, and buying is refused. The mark is in the save and in the export code; old saves and codes read as they did. Alternative: a mark that only guards against the first two.
 143. **"Sell everything weaker" takes the place of "Sell every Common", at the owner's request.** Weaker is by the power number the stash is sorted by, against what the hero being played has on; a trinket has to be weaker than both, nothing is weaker than an empty slot, and a weapon of another class is held against that class's own. Legendaries are never among them, since a power is not in the number. It asks first, and says how many of each rarity. Alternative: against all four heroes, which keeps nearly everything for whoever has never been played.
+
+## How hard it is
+
+144. **Enemies hit harder, from the first mission on, after the owner's "It's too easy now, starting from level 1".** They hit 1.6 times as hard as they did at level 1, twice as hard at level 11, and between 2.2 and 2.4 times from level 15 to 30. Nothing else
+   about them has changed, and there are no more of them: the owner has twice asked for fewer (21, 31). It is one line, `enemyDamageScale` in `src/shared/scaling.js`, with a number for the first missions and one for everything after them.
+   How far to go was read off the stand-ins, set to play the first mission of older versions as a Fletcher and as a Reaver, against what the owner had said about each:
+
+   | The first mission when the owner said | Health lost a minute, by encounter | A person: finished, downs a run | A much weaker one |
+   | --- | --- | --- | --- |
+   | "too hard especially for level 1" | 64%, 125%, 123% | 5 of 20, 2.50 | 0 of 20, 3.00 |
+   | "Difficulty better" | 36%, 68%, 68% | 39 of 40, 0.30 | 16 of 40, 2.35 |
+   | "too easy now" | 24%, 53%, 61% | 40 of 40, 0.05 | 36 of 40, 0.82 |
+   | now | 36%, 95%, 106% | 38 of 40, 0.53 | 12 of 40, 2.42 |
+
+   So it is somewhat above "better", for an owner who has practised since. Nobody had set out to make it easier: archers that take turns (32) did some of it, the batch with shrines, chests and two kinds of enemies who hurt nobody (96 to 104) most of it,
+   and the new arenas (`decisions-ground.md`) the rest. `test/sim-danger.test.js` now plays the first mission with all four classes and fails if it slides again, either way.
+   The climb is steep at first and levels off, because that is how heroes grow: by the end of the first realm they have something in every slot, and are hit little more than half as often. As it is, a hero loses about as much health a minute in every realm. At a steady
+   10% a level the first realm stayed the hardest of the four.
+
+   | First attempts finished, downs a run | A person, before | now | A much weaker one, before | now |
+   | --- | --- | --- | --- | --- |
+   | New heroes, all four realms in order | 319 of 320, 0.01 | 312 of 320, 0.24 | 317 of 320, 0.12 | 272 of 320, 0.77 |
+   | Straight on in the Barrowfields, tier 2 | 76 of 80, 0.23 | 68 of 80, 0.71 | 79 of 80, 0.15 | 52 of 80, 1.48 |
+   | and tier 3 | 75 of 80, 0.26 | 66 of 80, 0.78 | 68 of 80, 0.70 | 57 of 80, 1.29 |
+   | Finished heroes, all 20 missions at tier 3 | 855 of 880, 0.26 | 818 of 880, 0.47 | 789 of 880, 0.57 | 688 of 880, 1.04 |
+   | Two in a party, all four realms in fine gear | | 38 of 40 | 39 of 40 | 34 of 40 |
+   | and four | | 40 of 40 | 40 of 40 | 39 of 40 |
+
+   Everybody gets through all four realms in the end, a person in 329 attempts at 320 missions and a much weaker one in 394. The bell towers are where most of it happens: in fine gear of the mission's own level, with each of the 44 weapons, a person finishes 696 of
+   704 other missions at the first attempt and 140 of 176 towers. No weapon has fallen far behind: at tier 3 a person gets through at least 16 times in 20 with any of them (`decisions-balance.md`, 1).
+   Alternatives, if it is still too easy: more enemies at a time, which is the owner's to say (the first encounter has about two on the screen at once), less food, or one second wind instead of two. If it is too hard: the two numbers, down.
+145. **One blow takes 45% of a full bar at most,** however hard it is (`hurtMost` in `src/data/tuning.js`), and a raised shield or a friend's banner still takes its share of that. So nobody goes down in one, whoever has just got up again stands one as well,
+   and three fell anybody. It came with 144: without it a charge took more than all of a lightly dressed hero's bar in the last two realms, one knock-out in five came from half a bar or more, and with the Bread Knives a finished hero
+   got through tier 3 at the first attempt 11 times in 20 at best. From the Foundry on, nearly everything big (a boss's blow, a blast, a charge) is at that limit for the usual hero, and what still tells heroes apart is how they stand the small ones.
+   Alternative: no limit and a gentler climb, which leaves the later realms as easy as the owner found them.

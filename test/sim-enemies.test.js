@@ -2,12 +2,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ENEMY, FX } from '../src/shared/contracts.js';
+import { enemyDamageScale } from '../src/shared/scaling.js';
 import { ENEMIES } from '../src/data/enemies.js';
 import { createRig, flatMission } from '../src/sim/testkit.js';
 import { testHeroStats } from '../src/sim/session.js';
 
 const GROUND = 600;
 const stats = (over = {}) => ({ ...testHeroStats('fletcher'), maxHealth: 100, damageReduction: 0, critChance: 0, ...over });
+const hit = (damage) => damage * enemyDamageScale(1); // what that number in data/enemies.js comes to at level 1
 
 /** Step until `done(rig)` or `seconds` pass. Returns how long it took. */
 function until(rig, seconds, done, input = null) {
@@ -25,7 +27,7 @@ const seenStates = (rig, id, seconds, input = null) => {
   return states;
 };
 
-test('rusher: runs at the hero at 150 to 190 px/s, winds up briefly and swings for 8', () => {
+test('rusher: runs at the hero at 150 to 190 px/s, winds up briefly and swings', () => {
   const rig = createRig({ stats: stats() });
   const id = rig.spawn(ENEMY.RUSHER, rig.h.x + 500, GROUND);
   rig.run(1);
@@ -40,8 +42,8 @@ test('rusher: runs at the hero at 150 to 190 px/s, winds up briefly and swings f
   });
   assert.ok(states.windup >= 12 && states.windup <= 18, `a quarter-second wind-up before the swing: ${states.windup} ticks`);
   assert.ok(states.attack >= 1, 'then the swing');
-  assert.equal(rig.h.hp, 92);
-  assert.equal(rig.fx(FX.HERO_HURT)[0].value, 8);
+  assert.equal(rig.h.hp, 100 - hit(8));
+  assert.equal(rig.fx(FX.HERO_HURT)[0].value, hit(8));
 });
 
 test('rusher: jumps up to a hero on a platform', () => {
@@ -109,7 +111,7 @@ test('shooter: at the end of the world the screen shows more to one side, and it
   assert.ok(rig.fx(FX.SHOT).length > 0 && rig.enemy(id).x - rig.h.x > 450, `from ${rig.enemy(id).x - rig.h.x} px`);
 });
 
-test('shooter: fires a slow, visible shot about every 3.2 s after a 0.4 s tell, for 10 damage', () => {
+test('shooter: fires a slow, visible shot about every 3.2 s after a 0.4 s tell', () => {
   const rig = createRig({ stats: stats() });
   const id = rig.spawn(ENEMY.SHOOTER, rig.h.x + 420, GROUND);
   const def = ENEMIES[ENEMY.SHOOTER];
@@ -132,8 +134,8 @@ test('shooter: fires a slow, visible shot about every 3.2 s after a 0.4 s tell, 
   assert.ok(Math.abs(speed - def.shotSpeed) < 1, `shot speed ${speed}`);
   const hurt = rig.fx(FX.HERO_HURT);
   assert.ok(hurt.length >= 2, 'a hero who stands still gets hit');
-  assert.equal(hurt[0].value, 10);
-  assert.equal(rig.h.hp, 100 - 10 * hurt.length);
+  assert.equal(hurt[0].value, hit(10));
+  assert.equal(rig.h.hp, Math.max(0, 100 - hit(10) * hurt.length));
 });
 
 test('shooter: a crowd of them takes turns, so more archers do not mean more arrows', () => {
@@ -184,7 +186,7 @@ test('flyer: stays in the air, ignores platforms, and swoops down to hurt on con
     return rig.h.hp < 100;
   });
   assert.ok(above && below, 'it flew straight through a solid platform');
-  assert.equal(rig.h.hp, 94, `a swoop does 6 (took ${took} s)`);
+  assert.equal(rig.h.hp, 100 - hit(6), `a swoop does its damage (took ${took} s)`);
   assert.ok(lowestWhileCruising < GROUND - 100, `between swoops it keeps its height, lowest feet at ${lowestWhileCruising}`);
   const states = seenStates(rig, id, 0.1);
   assert.ok(states.attack >= 1, 'it is in its dive when it hits');
@@ -213,7 +215,7 @@ test('burster: sprints in, burns a half-second fuse and explodes, hurting heroes
   rig.run(0.3);
   const boom = rig.fx(FX.EXPLODE)[0];
   assert.equal(boom.r, 120);
-  assert.equal(rig.h.hp, 75);
+  assert.equal(rig.h.hp, 100 - hit(25));
   assert.equal(rig.enemy(id), null);
   assert.equal(rig.enemy(bystander), null, '30 to other enemies kills a rusher');
   assert.ok(Math.abs(rig.enemy(brute).maxHp - rig.enemy(brute).hp - 24) < 1e-9, 'a brute shrugs off a fifth of it');
@@ -233,8 +235,8 @@ test('burster: explodes when it is killed, and one blast sets off the next', () 
   assert.equal(rig.h.hp, 100, 'killed at range, it hurts nobody on our side');
 });
 
-test('brute: winds up for 0.8 s, then charges at 520 px/s for 30 damage and a hard knockback', () => {
-  const rig = createRig({ stats: stats() });
+test('brute: winds up for 0.8 s, then charges at 520 px/s and knocks hard', () => {
+  const rig = createRig({ stats: stats({ maxHealth: 1000 }) });
   const id = rig.spawn(ENEMY.BRUTE, rig.h.x + 330, GROUND);
   let windup = 0;
   let chargeSpeed = 0;
@@ -242,11 +244,11 @@ test('brute: winds up for 0.8 s, then charges at 520 px/s for 30 damage and a ha
     const e = rig.enemy(id);
     if (e.state === 'windup') windup++;
     if (e.state === 'charge') chargeSpeed = Math.max(chargeSpeed, Math.abs(e.vx));
-    return rig.h.hp < 100;
+    return rig.h.hp < 1000;
   });
   assert.ok(windup >= 46 && windup <= 50, `0.8 s wind-up: ${windup} ticks`);
   assert.equal(chargeSpeed, ENEMIES[ENEMY.BRUTE].chargeSpeed);
-  assert.equal(rig.h.hp, 70);
+  assert.equal(rig.h.hp, 1000 - hit(30));
   assert.ok(Math.abs(rig.h.vx) > 400, `sent flying at ${rig.h.vx} px/s`);
   const before = rig.enemy(id).x;
   rig.run(0.2);
@@ -338,6 +340,7 @@ test('enemies go for the nearest living hero', () => {
   const id = rig.spawn(ENEMY.RUSHER, 1450, GROUND);
   rig.run(1.5);
   assert.ok(rig.enemy(id).x < 1300, 'it runs at the hero 450 px away, not the one 550 px away');
+  rig.h.hp = 1;
   rig.horde.spawnShot({ x: rig.h.x + 40, y: GROUND - 30, vx: -380, vy: 0, damage: 500 });
   rig.run(0.4);
   assert.equal(rig.h.down, true);

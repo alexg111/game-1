@@ -76,6 +76,7 @@ async function game() {
   check(await page.evaluate(() => window.__bb.ui.screen) === 'camp' && (await t.focus()).action === 'start-mission', 'A plays, and the camp opens on the way out');
   await press(A);
   await page.waitForFunction(() => window.__bb.view, null, { timeout: 60000 });
+  await page.evaluate(() => { window.__bb.run.stats.damageReduction = 0.9; }); // this is about buttons: nobody is to be knocked out half way through
   await wait(300);
   await inputs();
 

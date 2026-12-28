@@ -5,14 +5,14 @@ import { DT, ENEMY } from '../src/shared/contracts.js';
 import { MISSIONS, MISSION_ORDER } from '../src/data/missions/index.js';
 import { createSession } from '../src/sim/session.js';
 import { botInput } from '../src/sim/bot.js';
-import { defaultHeroStats } from '../src/game/stats.js';
+import { dressed } from './fixtures/heroes.js';
 
 const PAIRS = [['reaver', 'fletcher'], ['warden', 'hexer']];
 
 MISSION_ORDER.filter((id) => MISSIONS[id].realm === 'foundry').forEach((id, n) => {
   test(`two heroes over a 15 Hz link with 150 ms delay and 5% loss finish ${id}, and every side counts the same deaths`, (t) => {
     const mission = MISSIONS[id];
-    const heroes = PAIRS[n % 2].map((classId, i) => ({ id: `h${i + 1}`, stats: defaultHeroStats(classId, mission.level + 1) }));
+    const heroes = PAIRS[n % 2].map((classId, i) => ({ id: `h${i + 1}`, stats: dressed(classId, mission.level + 1) }));
     const session = createSession({ mission, heroes, link: { rateHz: 15, delayMs: 150, loss: 0.05 }, seed: 5 });
     const sides = heroes.map((h) => session.hero(h.id));
     const views = sides.map((s) => s.view());

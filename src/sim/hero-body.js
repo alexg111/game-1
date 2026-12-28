@@ -335,7 +335,7 @@ export function hurtHero(ctx, amount, fromX, knock = T.hero.hurtKnockX) {
   const h = ctx.hero;
   if (h.down || h.invulnT > 0 || ctx.over || (ctx.blessing && ctx.blessing.kind === BLESSING.STONESKIN) || warded(ctx)) return false;
   const braced = ctx.bracing && (fromX - h.x) * h.facing > 0;
-  const damage = amount * (1 - ctx.stats.damageReduction) * ctx.help.taken * (braced ? 1 - ctx.stats.primary.braces : 1);
+  const damage = Math.min(amount * (1 - ctx.stats.damageReduction), h.maxHp * T.hero.hurtMost) * ctx.help.taken * (braced ? 1 - ctx.stats.primary.braces : 1);
   h.hp -= damage;
   h.invulnT = T.hero.hurtImmune;
   h.vx = (h.x >= fromX ? 1 : -1) * knock * (braced ? T.brace.knock : 1);

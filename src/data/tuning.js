@@ -21,6 +21,7 @@ export const TUNING = Object.freeze({
     airJumpMult: 0.92,
     dropThrough: 0.22, // one-way platforms are ignored this long after down + jump
     hurtImmune: 0.5,
+    hurtMost: 0.45, // of a full bar, by one blow: nobody goes down in one, and whoever has just got up again stands one as well
     hurtKnockX: 240,
     hurtKnockY: 220,
   }),

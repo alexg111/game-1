@@ -108,7 +108,7 @@ export function missionsTab(camp) {
     const faction = enemies.FACTIONS ? enemies.FACTIONS[mission.faction] : null;
     const goals = Array.isArray(mission.stars) ? mission.stars.filter((n) => Number.isFinite(n)) : [];
     const facts = [
-      tier > 1 ? tierLine(tierOf(tier)) : '',
+      tier > 1 ? tierLine(tierOf(tier), mission.level) : '',
       encounterLine(missionLocks(mission), mission.type, faction),
       faction ? `Against ${faction.name}. ${factionLine(faction)}`.trim() : '',
       goals.length > 0 ? `Stars at a score of ${sentenceList(goals.map((n) => whole(n)))}. Score is the gold you pick up, less ${whole(TUNING.score.downPenalty)} each time you go down.` : '',

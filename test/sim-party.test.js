@@ -13,7 +13,7 @@ import { flatMission, makeInput } from '../src/sim/testkit.js';
 
 const LINE = { delayMs: 60, jitterMs: 30 };
 const two = (more = {}) => createCrew({ heroes: [{ id: 'h1', stats: testHeroStats('fletcher') }, { id: 'h2', stats: testHeroStats('reaver') }], quiet: true, wire: LINE, ...more });
-const fell = (client) => { client.ctx.hero.invulnT = 0; hurtHero(client.ctx, 1e6, client.ctx.hero.x - 10, 0); };
+const fell = (client) => { Object.assign(client.ctx.hero, { hp: 1, invulnT: 0 }); hurtHero(client.ctx, 10, client.ctx.hero.x - 10, 0); };
 const hold = makeInput({ interact: true, aimX: 9999 });
 const seesDown = (client, id) => client.view.heroes.find((h) => h.id === id).down;
 
@@ -125,7 +125,8 @@ test('party: none of this is so in a session with two heroes, which goes by seco
   session.horde.setSpawning(false);
   for (let i = 0; i < 30; i++) session.step({}, DT);
   const { debug } = session.hero('h2');
-  hurtHero(debug, 1e6, debug.hero.x - 10, 0);
+  debug.hero.hp = 1;
+  hurtHero(debug, 10, debug.hero.x - 10, 0);
   for (let i = 0; i < 60 * (TUNING.secondWind.delay + 0.1); i++) session.step({ h1: hold }, DT);
   assert.equal(debug.hero.down, false);
   assert.equal(debug.hero.secondWinds, TUNING.secondWind.count - 1);

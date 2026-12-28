@@ -260,7 +260,8 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Director | Build 25 s, Toll (a wave from both sides), Breather 10 s with food; each cycle's Build is 15% shorter, floor 10 s |
 | Food | heals 25% of max health; 4.5% drop chance |
 | Second winds | 2 per mission: up after 2 s at 50% health, briefly immune |
-| Enemy and item scaling | 8% a level for what items give, 9% for how hard enemies hit; their health a little more than items (`src/shared/scaling.js`) |
+| One blow | takes 45% of a full bar at most, before a raised shield or a banner has its share of that; then immune for 0.5 s |
+| Enemy and item scaling | 8% a level for what items give, and a little more for enemies' health; enemies hit for the damage above times 1.6 at level 1, 2.1 at 5, 4.6 at 11, 12 at 20 and 27 at 30 (`src/shared/scaling.js`) |
 
 ## Tests and commands
 

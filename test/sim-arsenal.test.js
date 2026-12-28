@@ -218,18 +218,19 @@ test('hops: it goes from one to the next, each of them once, and then home', () 
 
 test('braces: held back it is a shield that takes most of a blow from in front, and every blow winds it up', () => {
   const door = { path: 'swing', mode: 'charge', speed: 500, life: 0.2, spread: 140, chargeTime: 4, chargeMult: 5, braces: 0.7 };
-  const hurt = (primary, side) => {
+  const hurt = (primary, side, blow = 8) => {
     const rig = rigWith(primary, { classId: 'warden' });
     settle(rig);
     hold(rig, 0.5);
     const { hp } = rig.h;
-    hurtHero(rig.ctx, 8, rig.h.x + side * 44);
+    hurtHero(rig.ctx, blow, rig.h.x + side * 44);
     rig.step(rig.aim({ fire: true }), 1);
     return { lost: hp - rig.h.hp, charge: rig.view.heroes[0].charge };
   };
   const [open, braced, behind] = [hurt({ ...door, braces: 0 }, 1), hurt(door, 1), hurt(door, -1)];
   assert.ok(open.lost > 0 && Math.abs(braced.lost - open.lost * 0.3) < 0.01, `${braced.lost} of ${open.lost}`);
   assert.equal(behind.lost, open.lost, 'not from behind');
+  assert.ok(Math.abs(hurt(door, 1, 1e6).lost - hurt(door, -1, 1e6).lost * 0.3) < 0.01, 'however hard it is');
   assert.ok(braced.charge > open.charge + 0.15);
   const rig = rigWith(door, { classId: 'warden' });
   settle(rig);

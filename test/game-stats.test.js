@@ -611,7 +611,7 @@ test('stats: enemies hit harder as gear gets better, so that nobody in rare gear
   }, 0);
   for (const level of [10, 15, 20, 25, 30]) {
     const share = stands(level) / stands(5);
-    assert.ok(share > 0.45 && share < 1.05, `level ${level}: ${share.toFixed(2)} times as many as at level 5`); // before any talents
+    assert.ok(share > 0.3 && share < 1.05, `level ${level}: ${share.toFixed(2)} times as many as at level 5`); // before any talents
   }
 });
 

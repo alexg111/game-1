@@ -14,10 +14,12 @@ export const itemScale = (ilvl) => Math.pow(1.08, ilvl - 1);
 export const enemyHealthScale = (level) => Math.pow(1.08, level - 1) * (1 + 0.028 * (level - 1));
 
 /**
- * Enemy damage at `level` relative to level 1: 9% a level, one more than items, since a hero with better gear is also done with them sooner.
- * Enemies of a harder tier hit harder by their levels and nothing else (data/tiers.js), so this is what makes it dangerous.
+ * Enemy damage at `level`, as times the numbers in data/enemies.js. This is how dangerous the whole game is: the 1.6 sets the first missions,
+ * the 0.03 everything after them. It climbs steeply at first and levels off, as heroes do: by the end of the first realm they have something in
+ * every slot and are hit little more than half as often. At so many per cent a level the first realm was the hardest of all.
+ * Enemies of a harder tier hit harder by their levels and nothing else (data/tiers.js).
  */
-export const enemyDamageScale = (level) => Math.pow(1.09, level - 1);
+export const enemyDamageScale = (level) => 1.6 + 0.03 * (level - 1) ** 2;
 
 /** Gold and XP value of an enemy at `level` relative to level 1. */
 export const rewardScale = (level) => 1 + 0.15 * (level - 1);

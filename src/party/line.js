@@ -6,6 +6,7 @@ import { MISSIONS } from '../data/missions/index.js';
 import { TIERS } from '../data/tiers.js';
 import { TUNING } from '../data/tuning.js';
 import { hash32 } from '../shared/rng.js';
+import { enemyDamageScale, MAX_LEVEL } from '../shared/scaling.js';
 
 /** The relay at Cloudflare (relay/worker.js). */
 const RELAY = 'wss://bellbreakers-relay.bellbreakers.workers.dev';
@@ -17,7 +18,7 @@ const ADDRESS = LOCAL ? location.origin.replace(/^http/, 'ws') : RELAY;
 export const reachable = ADDRESS !== '' && typeof WebSocket === 'function';
 
 /** What this game is made of, as a short word: two pages that differ in it cannot play together. Nobody has to remember to change it. */
-export const version = hash32(JSON.stringify([MISSIONS, ENEMIES, FACTIONS, SPAWNER, TIERS, TUNING, BASES])).toString(36);
+export const version = hash32(JSON.stringify([MISSIONS, ENEMIES, FACTIONS, SPAWNER, TIERS, TUNING, BASES, enemyDamageScale(MAX_LEVEL)])).toString(36);
 
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so that no room is ever a word
 /** `n` letters or digits out of `from`, that nobody could have guessed. */

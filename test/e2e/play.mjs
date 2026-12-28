@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { MISSIONS, MISSION_ORDER, REALMS } from '../../src/data/missions/index.js';
+import { TALENT_TREES } from '../../src/data/talents.js';
 import { generateItem } from '../../src/game/items.js';
 import { xpToNext } from '../../src/game/progression.js';
-import { applyMissionResult, equip, newSave, switchClass } from '../../src/game/save.js';
+import { applyMissionResult, equip, newSave, rankUpTalent, switchClass } from '../../src/game/save.js';
 import { createRng } from '../../src/shared/rng.js';
 
 const require = createRequire(import.meta.url);
@@ -31,8 +32,8 @@ mkdirSync(outDir, { recursive: true });
 const url = (query = '') => `http://localhost:${port}/${query}`;
 const SAVE_KEY = 'bellbreakers.save';
 
-/** A save as a player has it on arriving at mission `id`: everything before it done, of the mission's level, and wearing what that brings. */
-function savedAt(id) {
+/** A save as a player has it on arriving at mission `id`: everything before it done, of the mission's level, and wearing what that brings. `ready` for a harder tier is in epics, with the talent points spent. */
+function savedAt(id, ready = false) {
   const before = MISSION_ORDER.slice(0, MISSION_ORDER.indexOf(id));
   const rng = createRng(41);
   let save = switchClass(newSave({ seed: 5 }), classId).save;
@@ -40,10 +41,11 @@ function savedAt(id) {
     let xp = 0;
     for (let level = save.characters[classId].level; level < MISSIONS[MISSION_ORDER[n + 1]].level; level++) xp += xpToNext(level);
     const { level: ilvl } = MISSIONS[done];
-    const items = ['primary', 'heavy', 'helm', 'armor', 'boots', 'cloak', 'trinket'].map((slot) => generateItem({ ilvl: ilvl + 1, classId, rng, slot, rarity: 1 }));
+    const items = ['primary', 'heavy', 'helm', 'armor', 'boots', 'cloak', 'trinket'].map((slot) => generateItem({ ilvl: ilvl + 1, classId, rng, slot, rarity: ready ? 3 : 1 }));
     save = applyMissionResult(save, { missionId: done, state: 'complete', time: 400, kills: 300, gold: 2000, xp, downs: 1, score: 2000, stars: 2, items, fervorPeak: 4 }, []).save;
     for (const item of save.stash.slice(-items.length)) { const worn = equip(save, item.uid); if (worn.ok) save = worn.save; }
   });
+  if (ready) for (const { talents } of TALENT_TREES[classId]) for (const { id: talent } of talents) for (let up = rankUpTalent(save, talent); up.ok; up = rankUpTalent(save, talent)) save = up.save;
   return save;
 }
 
@@ -168,7 +170,7 @@ try {
 
     // 5. A realm's tower again, at the tier that opens once it has been climbed.
     const hard = await newPage();
-    await hard.addInitScript(([key, save]) => localStorage.setItem(key, save), [SAVE_KEY, JSON.stringify(savedAt('deepwarren-1'))]);
+    await hard.addInitScript(([key, save]) => localStorage.setItem(key, save), [SAVE_KEY, JSON.stringify(savedAt('deepwarren-5', true))]);
     await hard.goto(url(`?bot=1&speed=${speed}&seed=2&class=${classId}&mission=barrowfields-5&tier=2`));
     let elite = null;
     let over = false;

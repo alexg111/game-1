@@ -238,6 +238,7 @@ test('ward: one hit does nothing, throws back whoever is near, and is then a whi
 test('lastStand: once a mission, on the way down, the hero stays up with the ability ready', () => {
   const rig = createRig({ stats: stats({ lastStand: { healPct: 0.25 } }) });
   const blow = () => { rig.horde.spawnShot({ x: rig.h.x + 60, y: GROUND - 30, vx: -380, vy: 0, damage: 900 }); rig.run(0.5); };
+  rig.h.hp = 1;
   blow();
   assert.equal(rig.h.down, false);
   assert.equal(rig.h.hp, rig.h.maxHp * 0.25);

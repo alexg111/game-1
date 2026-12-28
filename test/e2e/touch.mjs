@@ -84,6 +84,7 @@ async function phone(name, width, height) {
   check(await page.evaluate(() => document.querySelector('.bb-title-controls').getBoundingClientRect().bottom <= innerHeight), 'and all of it fits on the screen');
   await t.shot('title');
   await t.start();
+  await page.evaluate(() => { window.__bb.run.stats.damageReduction = 0.9; }); // this is about fingers: nobody is to be knocked out half way through
   check(await t.shown(), 'controls in the mission');
   await inputs();
   const [sx, sy] = await centre('.shoot');

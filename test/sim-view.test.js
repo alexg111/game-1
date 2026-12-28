@@ -176,7 +176,8 @@ test('view: matches the contract field for field through a busy fight, and every
   run(0.8);
   spawnPickup(rig.ctx, PICKUP.FOOD, rig.h.x + 20, GROUND - 10, 0);
   run(1.2);
-  rig.horde.spawnShot({ x: rig.h.x + 80, y: GROUND - 30, vx: -380, vy: 0, damage: 5000 });
+  rig.h.hp = 1;
+  rig.horde.spawnShot({ x: rig.h.x + 80, y: GROUND - 30, vx: -380, vy: 0, damage: 20 });
   run(4.5);
   // sit through a Toll, shooting at what comes from the grave's side; then break the spawner in two goes and walk out
   run(24, () => rig.aim({ fire: true, jump: rig.ticks % 90 < 20 }, -300, 0));
