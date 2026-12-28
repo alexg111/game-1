@@ -374,6 +374,14 @@ const WORDING = {
   'perks.diveAgain|perk': (p) => `Dives hit ${times(p.mult)} as hard. One that kills sends you straight back up, with the next ready`,
   'perks.rainyDay|perk': (v) => `For each heavy charge you hold: ${percent(v.more)} more damage, and lightning for ${percent(v.mult)} on whoever hits you`,
   'perks.trapDraws|perk': (v) => `Before it snaps it draws in everybody near, and hurts and holds the lot. Snaps ${times(v.times)}`,
+  'perks.drawnAgain|perk': (v) => `When a full draw kills, the next ${v.n === 2 ? 'two' : v.n} are ready at once`,
+  'perks.callsMore|perk': (v) => `Every kill by a goose calls another for ${plainNumber(v.time)} s, up to ${v.most} at once`,
+  'perks.fallsOn|perk': (v) => `Whoever a swing fells falls on the one behind for the same again, and so on, up to ${times(v.n)}`,
+  'perks.whirlsHard|perk': (v) => `Every pass of the whirl hits ${v.share === 1 ? 'as hard as a throw' : `for ${percent(v.share)} of a throw`}`,
+  'perks.finishesFrozen|perk': (v) => `A swing finishes whoever is frozen. Elites, champions and cold bosses take ${times(v.mult)} the damage`,
+  'perks.keepsHeat|perk': () => 'The beam keeps its heat when it moves to a new target',
+  'perks.tipsOut|perk': (v) => `What it does on the way is tipped out in front when you let go, or at ${percent(v.most)} damage`,
+  'perks.dartBurst|perk': (v) => `Every ${ORDINALS[v.n]} dart in the same enemy bursts for ${percent(v.mult)} damage`,
   'perks.fervorFrenzy|perk': (v) => `Every new step of Fervor doubles your attack speed for ${plainNumber(v.time)} s`,
 };
 

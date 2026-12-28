@@ -256,6 +256,14 @@ export const FX = Object.freeze({
  * @property {null|{mult:number}} diveAgain  a dive hits `mult` times as hard, and one that kills sends the hero back up, with the next dive ready
  * @property {null|{more:number, radius:number, mult:number}} rainyDay  for each heavy charge still held, `more` damage, and a bolt of lightning on whoever hits the hero
  * @property {null|{radius:number, times:number, rest:number}} trapDraws  the heavy's snare draws in everybody this near before it snaps, and has them all; it snaps `times` times, `rest` seconds apart
+ * @property {null|{n:number}} drawnAgain  a charge weapon let go at full charge, and that kills, is at full charge again at once for the next `n`
+ * @property {null|{time:number, most:number}} callsMore  whoever a primary projectile kills, another of the same comes for by itself, for `time` seconds, at most `most` of them at once
+ * @property {null|{n:number, reach:number}} fallsOn  whoever a swing kills falls on the nearest enemy behind them within `reach`, for the same damage, and so does that one, `n` times in all
+ * @property {null|{share:number}} whirlsHard  a whirled weapon hits, going round, for this share of what its full charge adds to a throw
+ * @property {null|{mult:number}} finishesFrozen  a swing finishes whoever is frozen, whatever they have left; an elite or a champion takes `mult` times the blow, and so does a boss, which is never frozen, while it is as cold as it gets
+ * @property {boolean} keepsHeat       a beam that moves to another target is as hot as it was
+ * @property {null|{radius:number, most:number}} tipsOut  what a lowered weapon has dealt goes off in front of the hero when they let go of it, or once it is `most` x the hero's blow
+ * @property {null|{n:number, radius:number, mult:number}} dartBurst  every nth primary projectile in the same enemy, none of them older than what barbs last, bursts
  */
 
 /** HeroPerks with nothing switched on. */
@@ -270,6 +278,7 @@ export const NO_PERKS = Object.freeze({
   fromBehind: null, halfCharge: null, sharesBlow: null, thornsAll: null, onTheEdge: null, fervorFrenzy: null,
   gathersPace: null, leavesMud: 0, airKillJump: false, fullOfHoles: false, backCover: 0,
   owes: null, leavesCard: null, ghostly: null, diveAgain: null, rainyDay: null, trapDraws: null,
+  drawnAgain: null, callsMore: null, fallsOn: null, whirlsHard: null, finishesFrozen: null, keepsHeat: false, tipsOut: null, dartBurst: null,
 });
 
 /**

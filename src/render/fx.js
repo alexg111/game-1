@@ -261,7 +261,7 @@ export function createFx() {
       shake(0.05);
       return;
     }
-    if (family === 'hammer' || family === 'peal' || ev.kind === 'dive') { // something heavy, arriving
+    if (family === 'hammer' || family === 'peal' || ev.kind === 'dive' || ev.kind === 'wheelbarrow') { // something heavy, arriving
       if (ev.element) fx.blast(x, y, r * 0.7, el);
       ring(x, y, r * 0.25, r, 0.26, ev.element ? elementColor(el)[1] : '#ecd9ae', 5 + r / 20);
       emit('hit', x, y, 0, 0, 0.16, 0.8 + r / 90, POP);

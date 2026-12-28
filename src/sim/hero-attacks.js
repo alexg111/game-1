@@ -5,8 +5,8 @@ import { TUNING } from '../data/tuning.js';
 import { emit } from './fx.js';
 import { circleHitsFeetBox, clamp, feetBoxOverlap, weaponReach } from '../shared/math.js';
 import { bounce, isGhost } from './hero-body.js';
-import { blastAt, blowOf, dealDamage, eachTargetInCircle, isLow, plainReport } from './hero-damage.js';
-import { beam, letFly, outThere, plantRoom, ring, stepLance, whirl } from './arsenal.js';
+import { WORD_BACK, blastAt, blowOf, dealDamage, eachTargetInCircle, isLow, plainReport } from './hero-damage.js';
+import { beam, letFly, outThere, plantRoom, ring, stepLance, tip, whirl } from './arsenal.js';
 import { DEG, PIERCE_ALL, chest, harder, inFront, lobVelocity, muzzle, roll } from './blows.js';
 import { addPool } from './pools.js';
 import { addProjectile, pushOf, setOff, splitOff } from './projectiles.js';
@@ -17,12 +17,12 @@ const SCATTER = 0.04; // random scatter of a fanned shot, as a share of its spre
 const FALLS = new Set(['arc', 'lob', 'plant']);
 const BY_THE_DOZEN = new Set(['straight', 'arc', 'lob']); // what a dodge burst can throw a ring of
 const SPLINTER = { speed: 1000, size: 4 }; // what the splitOnHit perk throws off the first thing a swing strikes
-const DIVE_KILLS = 0.35; // s: how long the word of a dive's kill may take to come back
+const COLD = 0.8; // a boss is never frozen: chilled this far, it counts as frozen for the finishesFrozen power
 const LEFT_SPINNING = 20; // px: the size of what the lingers power leaves in the air after a swing
 
 /** Fresh weapon state for a hero. */
 export function createWeapon() {
-  return { cd: 0, charge: 0, charging: false, burstLeft: 0, burstT: 0, shots: 0, firing: false, holding: false, fresh: false, pace: 1, back: null, struck: new Map(), focus: { id: 0, t: 0 } };
+  return { cd: 0, charge: 0, charging: false, burstLeft: 0, burstT: 0, shots: 0, firing: false, holding: false, fresh: false, pace: 1, back: null, struck: new Map(), focus: { id: 0, t: 0 }, drawn: 0, load: 0 };
 }
 
 /**
@@ -74,8 +74,35 @@ export function spawnPrimary(ctx, x, y, angle, { charge = 0, blast = null, calls
     skips: perks.skips,
     hearsay: perks.hearsay,
     lingers: perks.lingers,
+    darts: perks.dartBurst,
+    felled: (perks.drawnAgain && charge >= 1 && (() => drawAgain(ctx))) || (perks.callsMore && ((death) => callMore(ctx, death))) || null,
     ...more,
   });
+}
+
+/** Power drawnAgain: the shot after one that killed is ready. */
+function drawAgain(ctx) {
+  ctx.weapon.drawn = ctx.stats.perks.drawnAgain.n;
+  ctx.weapon.cd = 0;
+}
+
+/** Power callsMore: another one, where somebody has just gone. It does not count as one of those the hero has out. */
+function callMore(ctx, { x, y }) {
+  const { time, most } = ctx.stats.perks.callsMore;
+  if (ctx.projectiles.filter((p) => p.called).length >= most) return;
+  spawnPrimary(ctx, x, y, -Math.PI / 2, {}, { life: time, counts: false, called: true });
+  emit(ctx, FX.SHOT, x, y, { kind: ctx.stats.primary.id, element: ctx.stats.primary.element, hero: ctx.heroId });
+}
+
+/** Power fallsOn: whoever has just gone falls on the nearest one behind them, and so on, `left` times. */
+function fallOn(ctx, death, dir, damage, how, left) {
+  let next = null;
+  let best = ctx.stats.perks.fallsOn.reach;
+  for (const e of ctx.seen.enemies) {
+    const d = Math.hypot(e.x - death.x, e.y - e.h / 2 - death.y);
+    if (d < best && (e.x - death.x) * dir > 0 && e.type !== ENEMY.PILE) { best = d; next = e; }
+  }
+  if (next) dealDamage(ctx, next, damage, { ...how, cause: 'shove', fromX: death.x, felled: left > 1 ? (d) => fallOn(ctx, d, dir, damage, how, left - 1) : null });
 }
 
 /**
@@ -91,9 +118,16 @@ function swing(ctx, reach, arc, { charge = 0, blast = null, mult = 1, back = fal
   const shared = { kind: spec.id, element: spec.element, power: hit.power, chill: hit.chill, barbs: spec.barbs, crit: hit.crit, cause: 'hit', knockback: spec.knockback };
   const struck = inFront(ctx, reach, arc).slice(0, all ? undefined : 1 + hit.pierce).map(([, e]) => e);
   let { damage } = hit;
+  const { fallsOn, finishesFrozen } = perks;
   for (const e of struck) {
-    dealDamage(ctx, e, damage, {
+    const worth = damage;
+    const boss = Boolean(e.def && e.def.noFreeze); // (a grave has no def, and no frost)
+    const frozen = finishesFrozen && e.frost >= (boss ? COLD : 1);
+    const finish = frozen && !e.elite && !e.champion && !boss;
+    dealDamage(ctx, e, frozen ? damage * finishesFrozen.mult : damage, {
       ...shared, pin: spec.pin, fromX: h.x, knockX: pushOf(ctx, { vx: e.x - h.x, pull: spec.pull, knockback: spec.knockback }, e),
+      ...(finish && { finish, cause: 'shove' }), // no shield stops that
+      felled: fallsOn && ((death) => fallOn(ctx, death, e.x < h.x ? -1 : 1, worth, shared, fallsOn.n)),
     });
     damage *= 1 + perks.pierceGrowth;
   }
@@ -223,7 +257,7 @@ export function stepMoves(ctx) {
   if (ctx.dived) {
     const { diveAgain: harder } = stats.perks;
     blastAt(ctx, h.x, h.y - 10, T.dive.radius, blowOf(stats) * T.dive.damageMult * slamPower(stats) * (harder ? harder.mult : 1), { knockback: T.dive.knockback, kind: 'dive' });
-    ctx.diveTill = ctx.t + DIVE_KILLS;
+    ctx.diveTill = ctx.t + WORD_BACK;
   }
   if (h.move && h.move.struck) ram(ctx, h.move);
   if (h.move && h.move.kind === 'slide' && stats.perks.leavesMud > 0) layMud(ctx, h.move);
@@ -339,6 +373,7 @@ export function stepPrimary(ctx, input) {
   if (spec.path === 'lance') {
     w.firing = fire;
     if (fire) stepLance(ctx);
+    if (ctx.stats.perks.tipsOut) tip(ctx, fire);
     return;
   }
   const free = !(spec.out > 0) || (spec.path === 'plant' ? w.fresh || outThere(ctx).length < plantRoom(spec) : outThere(ctx).length <= (spec.out - 1) * Math.max(1, spec.count)); // is one to be had, or are they all out? One more of what stands about takes the place of the oldest, but only when it is asked for
@@ -352,11 +387,12 @@ export function stepPrimary(ctx, input) {
     if (fire && w.cd <= EPS) {
       w.charging = true;
       w.firing = true;
-      w.charge = Math.min(1, w.charge + step / spec.chargeTime);
+      w.charge = w.drawn > 0 ? 1 : Math.min(1, w.charge + step / spec.chargeTime);
       if (spec.path === 'flail') whirl(ctx);
     } else if (w.charging) {
       if (can) shoot(ctx, w.charge);
       w.charging = false;
+      w.drawn = Math.max(0, w.drawn - 1);
       w.charge = 0;
       w.cd = spec.interval;
     }

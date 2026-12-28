@@ -254,6 +254,15 @@ test('lastStand: once a mission, on the way down, the hero stays up with the abi
   assert.equal(rig.h.down, true, 'and only once');
 });
 
+test('lastStand: nobody stands up with more health than they may ever have', () => {
+  const rig = createRig({ stats: stats({ lastStand: { healPct: 0.75 }, onTheEdge: { cap: 0.4, guard: 0, more: 0 } }) });
+  rig.h.hp = 1;
+  rig.horde.spawnShot({ x: rig.h.x + 60, y: GROUND - 30, vx: -380, vy: 0, damage: 900 });
+  rig.run(0.5);
+  assert.equal(rig.h.down, false);
+  assert.equal(rig.h.hp, rig.h.maxHp * 0.4);
+});
+
 // ---------------------------------------------------------------- boots and cloaks
 
 test('slamWave: a slam sends a wave both ways, a shove does not, and it adds to the Juggernaut\'s', () => {

@@ -6,7 +6,7 @@ import { clamp, weaponReach } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { DEG, chest, harder, inFront, lobVelocity, muzzle, roll } from './blows.js';
 import { emit } from './fx.js';
-import { blastAt, dealDamage } from './hero-damage.js';
+import { blastAt, blowOf, dealDamage } from './hero-damage.js';
 import { bankEntry, segmentBoxEntry, surfaceBelow } from './level.js';
 import { addProjectile, pushOf } from './projectiles.js';
 
@@ -41,7 +41,7 @@ export function ring(ctx, { charge = 0, blast = null, mult = 1, back = false } =
 export function beam(ctx, blast) {
   const h = ctx.hero;
   const w = ctx.weapon;
-  const { primary: spec } = ctx.stats;
+  const { primary: spec, perks } = ctx.stats;
   const from = chest(h);
   const long = weaponReach(spec);
   const count = Math.max(1, spec.count);
@@ -67,7 +67,7 @@ export function beam(ctx, blast) {
       const { focus } = w;
       if (id === focus.id && id !== 0) focus.t = Math.min(T.beam.hold, focus.t + spec.interval);
       else if (id === 0) focus.t = Math.max(0, focus.t - 3 * spec.interval);
-      else w.focus = { id, t: 0 };
+      else w.focus = { id, t: perks.keepsHeat ? focus.t : 0 };
     }
     const hit = roll(ctx, { mult: 1 + spec.ramp * w.focus.t });
     for (const [t, e] of struck) {
@@ -96,6 +96,7 @@ export function stepLance(ctx) {
     struck.set(e.id, ctx.t + spec.again / ctx.weapon.pace);
     const hit = roll(ctx, { mult: pace * more });
     more *= 1 + perks.pierceGrowth;
+    ctx.weapon.load += hit.damage;
     dealDamage(ctx, e, hit.damage, {
       element: spec.element, power: hit.power, chill: hit.chill, crit: hit.crit, pin: spec.pin, barbs: spec.barbs, cause: 'hit', fromX: h.x,
       knockX: spec.carry ? h.vx * 1.25 : pushOf(ctx, { vx: e.x - h.x, pull: spec.pull, knockback: spec.knockback * pace }, e),
@@ -106,16 +107,28 @@ export function stepLance(ctx) {
   if (struck.size > 80) for (const [id, t] of struck) if (t < ctx.t) struck.delete(id);
 }
 
+/** Power tipsOut: what the lance has dealt goes off in front of the hero once it is let go of, or full. */
+export function tip(ctx, lowered) {
+  const { hero: h, weapon: w } = ctx;
+  const { primary: spec, perks } = ctx.stats;
+  const { radius, most } = perks.tipsOut;
+  const full = blowOf(ctx.stats) * most;
+  if (w.load <= 0 || (lowered && w.load < full)) return;
+  const damage = Math.min(full, w.load);
+  w.load = 0;
+  blastAt(ctx, h.x + (h.facing * weaponReach(spec)) / 2, h.y - h.h / 2, radius, damage, { element: spec.element, power: spec.elementPower, knockback: T.shockwave.knockback, kind: spec.id });
+}
+
 /** flail: it goes round overhead for as long as it is wound up. */
 export function whirl(ctx) {
-  const { primary: spec } = ctx.stats;
+  const { primary: spec, perks: { whirlsHard } } = ctx.stats;
   const going = ctx.projectiles.find((p) => p.whirls);
   if (going) {
     going.life = 0.05;
     return;
   }
   const h = ctx.hero;
-  const rolled = { mult: harder(spec) };
+  const rolled = { mult: harder(spec) * (whirlsHard ? 1 + (spec.chargeMult - 1) * whirlsHard.share : 1) };
   const { crit, damage } = roll(ctx, rolled);
   addProjectile(ctx, {
     kind: spec.id, x: h.x, y: h.y, orbit: 0, reach: spec.orbit, turn: T.flail.turn, flat: T.flail.flat, whirls: true, life: 0.05, size: spec.size,

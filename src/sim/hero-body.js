@@ -372,7 +372,7 @@ function stands(ctx) {
   if (!lastStand || ctx.stood) return false;
   const h = ctx.hero;
   ctx.stood = true;
-  h.hp = h.maxHp * lastStand.healPct;
+  h.hp = Math.min(h.maxHp * lastStand.healPct, mostHealth(ctx.stats));
   h.invulnT = T.secondWind.immune;
   ctx.ability.points = ctx.stats.ability.chargeNeeded;
   emit(ctx, FX.REVIVE, h.x, h.y, { hero: ctx.heroId, value: h.hp });

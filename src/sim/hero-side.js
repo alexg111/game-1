@@ -133,6 +133,9 @@ function onDeath(ctx, death, was) {
   if (pyre) blastAt(ctx, death.x, death.y, pyre.radius, blowOf(stats) * pyre.mult, { element: ELEMENT.FIRE, power: 1, knockback: 0, kind: 'pyre' });
   if (stats.perks.airKillJump && !h.onGround) h.airJumpsLeft = Math.min(h.airJumpsLeft + 1, Math.max(1, stats.airJumps));
   diveAgain(ctx, death);
+  const felled = ctx.felled.get(death.enemyId);
+  ctx.felled.delete(death.enemyId);
+  if (felled && ctx.t < felled.till && death.cause === 'hit') felled.then(death);
   if (stats.perks.passesOn) passOn(ctx, death, was && was.enemies.find((e) => e.id === death.enemyId));
   // a radiant kill can leave a small healing mote; the roll is seeded per death and hero
   if (death.element === ELEMENT.RADIANT && death.power > 0) {
@@ -323,6 +326,8 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     cardAt: 0, // and when there may be another
     diveTill: 0, // the diveAgain power: until when a kill is the last dive's
     drunkTill: 0, // and until when what was drunk has the hero hurrying
+    felled: new Map(), // enemy id -> what becomes of it if the last blow of the primary's kills, and until when that may be heard of (powers drawnAgain, callsMore, fallsOn)
+    darts: new Map(), // enemy id -> how many are in it, and until when (the dartBurst power)
     stood: false, // the lastStand power has been used
     gifts: createRollingList(T.link.rollWindow), // food shared with the other heroes (sharedFood)
     giftReaders: new Map(), // hero id -> reader of what that hero shares

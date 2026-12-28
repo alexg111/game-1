@@ -346,6 +346,7 @@ const HEARD = {
   [`${FX.EXPLODE}:bellclapper`]: 'shove',
   [`${FX.EXPLODE}:dinnergong`]: null, // it has been heard
   [`${FX.EXPLODE}:dive`]: 'shove',
+  [`${FX.EXPLODE}:wheelbarrow`]: 'shove',
   [`${FX.EXPLODE}:ward`]: 'shove',
   [`${FX.EXPLODE}:remark`]: null,
   [`${FX.EXPLODE}:slate`]: 'shove',

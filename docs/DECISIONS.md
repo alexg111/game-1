@@ -272,3 +272,71 @@ A legendary was measured over 120 missions each way, so luck alone can move it b
 165. **A dive's kill is a kill by a blast within 0.35 s of landing.** What dies of something else in that moment counts as well: the horde side reports deaths by cause and not by weapon, and nobody will complain. Alternative: a mark on every blow, for this alone.
 166. **Three new sounds** (a snap, a swig and a whooo), and so three more may sound at once at the very most (30, for 27), as with every new sound before. The other new moves and heavies use what was there.
 167. **`test/sim-handover.test.js` allows for a zone's last grave falling in the very tick it compares.** It was a coincidence of its seed that never came up before; the test is as strict as it was about everything else.
+
+## What you hold (Brief 6, batch C)
+
+Eight legendaries on class weapons, two for each class, and new numbers for the first twenty: 40 legendaries, on the same 120 bases. The stand-ins, the finished heroes and "played for it" are those of the two sections above, and time is again what a finished mission takes with the lost attempts in it.
+Everything here was measured over 120 missions each way unless it says otherwise, so luck alone can move it by about three hundredths in time and seven hundredths of a knock-out.
+
+168. **Two of the drafted names were in use elsewhere** and gave way: Timber is Mind Your Backs, and Dog Days is Hosepipe Ban. The other six had no namesake worth the name. Alternative: any the owner likes better; a name is one line in `src/data`, but an id is in people's saves once it is on `main`.
+169. **What the eight are worth,** and what was changed to get there:
+
+   | Legendary | As drafted | As built | Against the same base as an epic: time, and knock-outs a mission |
+   | --- | --- | --- | --- |
+   | A Mere Formality | a full draw that kills is ready again at once | the next two are | 5% less time; 0.08 and 0.36 |
+   | The Whole Gaggle | another goose for 8 s, up to six | for 12 s, up to ten | 11% less; 0.05 and 0.06 |
+   | Mind Your Backs | falls on the one behind for the same again, five times | the same | 13% less; 0.47 and 0.99 |
+   | Still Going | every pass of the whirl hits as hard as a throw | the same | 22% less for somebody who keeps it going and walks into people with it; 0.49 and 0.82 |
+   | Final Notice | finishes whoever is frozen; elites and bosses take three times the blow | five times | 14% less; 0.89 and 1.17 |
+   | Hosepipe Ban | the beam keeps its heat | the same | 11% less; 0.41 and 0.59 |
+   | Fly-Tipping | what it did on the way is tipped out at the end | and when it is full, at ten blows | 21% less; 0.39 and 0.62 |
+   | One Hundred and Eighty | the third dart in the same enemy bursts for 180% | the same, if it comes within the 3 s that barbs last | 12% less; 0.03 and 0.07 |
+
+   For the usual stand-in, which throws the Bell Clapper as soon as it can, Still Going is worth 2% (60 missions each way).
+170. **The first twenty have new numbers, and nothing else about them is new.** An item knows only which legendary it is, so those that people already have take the new numbers the moment this is on `main`; nothing in a save changes, and nothing gets worse. (The old numbers were measured over 60 missions each way.)
+
+   | Legendary | Numbers before | Now | Worth before: time, knock-outs | Worth now |
+   | --- | --- | --- | --- | --- |
+   | Stormcaller's String | every 5th shot, 150%, over 80 px | every 3rd, 500%, 160 px | 8% less; 0.30 and 0.28 | 11% less; 0.09 and 0.30 |
+   | Second Thoughts | none to change | | 5% less; 0.18 and 0.17 | 7% less; 0.15 and 0.22 |
+   | Knock Knock | twice more, 60% | the same | 19% less; 0.25 and 0.52 | 21% less; 0.23 and 0.52 |
+   | Revolving Door | 1 s, 35% | 1.5 s, 50% | 7% less; 0.37 and 0.68 | 14% less; 0.36 and 0.74 |
+   | Hearsay | 3 times, 70% each, 240 px | 8 times, 150% each, 420 px | 1% more; 0.43 and 0.48 | 10% less; 0.32 and 0.43 |
+   | Plughole | reaches 50% further | 150% further | 4% less; 0.45 and 0.58 | 7% less; 0.34 and 0.53 |
+   | Right of Reply | 120% | 400% | 3% less; 0.22 and 0.25 | 6% less; 0.19 and 0.28 (behind the shield) |
+   | Closing Time | every 4th throw, 6 more | every 3rd, 12 more | 6% less; 0.07 and 0.15 | 8% less; 0.04 and 0.13 |
+   | Bottomless Keg | a charge every 15 s | every 2 s | 2% more; 0.53 and 0.57 | 9% less; 0.36 and 0.57 (used as fast as it comes) |
+   | Encore | 1.8 s later | the same | | the same time; 0.49 and 0.49 (used as fast as it comes) |
+   | Unearned Confidence | none to change | | 2% less; 0.48 and 0.47 | 3% less; 0.47 and 0.53 |
+   | Sharp Remark | 50%, 75 px | 400%, 240 px | 1% more; 0.35 and 0.45 | 11% less; 0.31 and 0.46 |
+   | Do Not Disturb | every 15 s, 200%, 150 px | the same | 4% less; 0.17 and 0.35 | 7% less; 0.21 and 0.46 |
+   | Unfinished Business | up again on 25% health | on 75% | 1% more; 0.25 and 0.33 | 3% less; 0.17 and 0.42 |
+   | Quarryman's Boots | 200% | 400% | 4% less; 0.15 and 0.32 | 8% less; 0.23 and 0.35 (slams on purpose) |
+   | Stepping Stones | 50% harder, four times | 300% harder, four times | the same time; 0.42 and 0.50 | 2% more; 0.39 and 0.45 (stomps on purpose) |
+   | Cinder Cloak | 3 s, 80% a second, 110 px | 5 s, 200%, 150 px | 11% less; 0.22 and 0.32 | 20% less; 0.21 and 0.42 (jumps over crowds) |
+   | The Long Weekend | 60% faster | 150% faster | 11% more; 0.95 and 0.75 | 11% less; 0.93 and 0.92 (hovers whenever it can) |
+   | The Last Loaf | heals you by 50% more | 200% more | 3% less; 0.15 and 0.30 | 6% less; 0.21 and 0.34 |
+   | Miser's Knuckle | 5 s, up to 8 coins, 60%, 72 px | 12 s, up to 12, 200%, 80 px | 8% less; 0.33 and 0.43 | 17% less; 0.31 and 0.47 |
+
+171. **Nine of the twenty still fall short of the measure in 146,** and for the owner to say what becomes of them. A number cannot do more for any of them; what each does would have to change.
+   - *Worth next to nothing:* Encore, whose one number is how much later it goes off (0.6 s, 1.8 s and 2.1 s were tried); Stepping Stones, which is one enemy at a time however hard it hits (up to 13 times as hard was tried); Unearned Confidence, which has no number.
+   - *Worth something, and short of a tenth of the time or half the knock-outs:* Second Thoughts (no number either), Plughole (reaching 200% further is no better), Right of Reply (800% is no better), Bottomless Keg, Quarryman's Boots (600% is no better) and The Last Loaf. Plughole, Right of Reply and Bottomless Keg at least do what nothing else does.
+172. **In the safest eight legendaries that can be worn, a finished hero hardly ever goes down,** and no number of this batch can change that. Each class with each of its four weapons, 60 missions each and 960 for a row, with seven other legendaries on: Rainy Day, Out of Season, Moonlight Flit, Ghost Story, Camel's Back, Drum Roll and the coat named.
+
+   | Coat | Weapon | Knock-outs a mission |
+   | --- | --- | --- |
+   | Chain Letter | an ordinary epic | 0.12, as in 158 |
+   | Chain Letter | a legendary | 0.08, once in 12 missions |
+   | Do Not Disturb | a legendary | 0.04, once in 26 |
+   | Unfinished Business, as it was | an ordinary epic | 0.04, once in 28: so before this batch |
+   | Unfinished Business, as it is | a legendary | 0.02, once in 60 |
+
+   A legendary weapon takes a third off it. The rest is the coat: a hero this safe has at most one fall in a mission, and that is the one it catches. Standing up on 10% health instead of 75% makes it 0.03. The much weaker stand-in goes down 0.09 times with that coat and 0.16 with Chain Letter. Heroes who fight from far off (a goose, darts, a javelin) are at 0.00 to 0.02 in such a set with an ordinary weapon too.
+   What would bring it back is a number of batch A's, which this batch was to leave alone: Camel's Back without the 25% it takes off every blow makes it 0.15. Or Unfinished Business could charge for what it does. For the owner to decide.
+173. **Ordinary gear is not touched.** With the old table of legendaries in the new code, `node tools/measure-campaign.mjs 2 strict all` prints the same as before, to the letter. With the new table it differs from the first legendary found onward, and only by chance: 154 of 160 first attempts finished, for 153, and 0.31 knock-outs a mission, for 0.33.
+174. **A boss counts as frozen for Final Notice while it is as cold as a boss gets.** None of them can be frozen, and the item list wants them to take the blow. Everybody else has to be frozen solid. No shield stops a swing that finishes somebody, and a burster finished that way still goes off.
+175. **A kill is this weapon's if the enemy dies of a blow within 0.35 s of being struck by it,** the time 165 gives a dive. What burns to death or is blown up does not count, so an arrow, a goose or an axe has to do it itself (A Mere Formality, The Whole Gaggle, Mind Your Backs).
+176. **Smaller calls on the eight.** Geese that are called do not count as the hero's own two. Whoever falls, falls on the nearest one behind within 150 px, and nobody's shield helps against that. The Bell Clapper could always be whirled for as long as Shoot is held, so what is new is only how hard it hits. The barrow is tipped when it is let go of or full, not on turning round, which would tip it out of the hero's hands every time somebody got behind.
+177. **Hearsay grows as it is passed on.** At 150% each time the eighth to hear of it gets 26 times what the first did, but it takes eight different people within reach of each other, and by then most of them are gone. At 120% it is worth 6% where this is worth 10%.
+178. **Unfinished Business does not lift anybody above what Camel's Back allows.** It stood its wearer up on a quarter of the bar whatever else they wore; at three quarters that would have gone past the 40% that Camel's Back says health never rises above, so it now stops there.
+179. **One test names a number that has changed:** `test/game-items.test.js` said that Stormcaller's String calls on every fifth arrow, and now says every third. The rest of what changed in the tests is counts and lists.

@@ -591,7 +591,7 @@ export const FX_SPOTS_5 = [
   ['a mallet lands', 5190], ['an anvil lands', 5320], ['dive', 5470], ['a hive is opened', 5630], ['blink', 5770], ['updraft', 5920], ['stomp', 6020], ['heavy: bellows', 6110],
 ];
 export const FX_SPOTS_6 = [
-  ['a legendary lands', 6570], ['picked up', 6700], ['lightning (legendary)', 6830], ['a remark', 6960], ['the ward', 7080], ['gold in orbit', 7280],
+  ['a legendary lands', 6570], ['picked up', 6700], ['lightning (legendary)', 6830], ['a remark', 6960], ['the ward', 7080], ['gold in orbit', 7280], ['a barrow, tipped', 7480],
 ];
 export const FX_SPOTS_7 = [
   ['a coin taken', 8120], ['got away', 8240], ['caught', 8370], ['names read out', 8560], ['a clerk goes', 8750], ['a chest', 8860], ['a shrine', 9000], ['a key', 9110],
@@ -693,7 +693,7 @@ function fxScene(frame, page = 0) {
     events.push({ type: FX.HEAVY, x: 6100 + 30, y: y - 40, kind: 'smithsbellows', element: ELEMENT.FIRE, r: 230, hero: 'h15' });
     events.push({ type: FX.TREASURE, x: 6570, y, value: 4, hero: 'h1' });
     events.push({ type: FX.PICKUP, x: 6700, y, kind: PICKUP.ITEM, value: 4, hero: 'h1' });
-    for (const [x, kind, r, element] of [[6830, 'lightning', 80, ELEMENT.STORM], [6960, 'remark', 75, null], [7080, 'ward', 150, null]]) events.push({ type: FX.EXPLODE, x, y: y - 26, r, kind, element, hero: 'h1' });
+    for (const [x, kind, r, element] of [[6830, 'lightning', 80, ELEMENT.STORM], [6960, 'remark', 75, null], [7080, 'ward', 150, null], [7480, 'wheelbarrow', 130, null]]) events.push({ type: FX.EXPLODE, x, y: y - 26, r, kind, element, hero: 'h1' });
     events.push({ type: FX.SNATCH, x: 8120, y, value: 12, hero: 'h1' }, { type: FX.ESCAPE, x: 8240, y, value: 36, hero: 'h1' }, { type: FX.KILL, x: 8370, y, kind: ENEMY.THIEF }, { type: FX.CHEER, x: 8560, y: y - 25, r: 260 }, { type: FX.KILL, x: 8750, y, kind: ENEMY.SUPPORT }, { type: FX.CHEST, x: 8860, y, hero: 'h1' }, { type: FX.PICKUP, x: 9110, y, kind: PICKUP.KEY, value: 0, hero: 'h1' });
     if (shown === 7) { // its own and nobody else's: there is only so much that may be in the air at once
       events.length = 0;
