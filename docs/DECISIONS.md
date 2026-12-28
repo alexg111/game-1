@@ -320,9 +320,11 @@ Everything here was measured over 120 missions each way unless it says otherwise
    | Miser's Knuckle | 5 s, up to 8 coins, 60%, 72 px | 12 s, up to 12, 200%, 80 px | 9% less; 0.18 and 0.50 | 12% less; 0.23 and 0.47 |
 
 171. **Seven of the twenty still fall short of the measure in 146,** and it is for the owner to say what becomes of them. No number that was tried does more for them; what each does would have to change.
-   - *Worth next to nothing:* Encore, whose one number is how much later it goes off (0.6 s, 1.8 s and 2.1 s were tried); Stepping Stones, which is one enemy at a time however hard it hits; Unearned Confidence, which has no number.
-   - *Worth something, and short of a tenth of the time or half the knock-outs:* Second Thoughts (no number either), Plughole (reaching 200% further is no better), Right of Reply (800% is no better) and The Last Loaf (nor is 400%: it gives back three quarters of a bar as it is). Plughole and Right of Reply at least do what nothing else does.
+   All seven help, by 5% of the time at most and by a sixth to two fifths of the knock-outs, and none of them reaches a tenth of the time or half the knock-outs.
+   - *No number to raise:* Second Thoughts; Unearned Confidence, and a hit costs little Fervor since 78; and Encore, whose one number is how much later it goes off (0.6 s, 1.8 s and 2.1 s were tried).
+   - *A higher number is no better:* Stepping Stones, which is one enemy at a time however hard it hits; Plughole (200% further was tried); Right of Reply (800%); and The Last Loaf (400%: it gives back three quarters of a bar as it is), which was only measured with heroes on their own.
 
+   Plughole and Right of Reply do what nothing else does, so by the third part of the measure they could be let off.
    Quarryman's Boots only just passes: 17 knock-outs in 120 missions, for 32.
 172. **In the safest eight legendaries that can be worn, a finished hero goes down about once in 30 missions,** and that was once in 24 before this batch. Each class with each of its four legendary weapons or the same bases as epics, 40 missions each and 640 for a row (320 where it says so), with seven other legendaries on: Rainy Day, Out of Season, Moonlight Flit, Ghost Story, Camel's Back, Drum Roll and the coat named.
 
