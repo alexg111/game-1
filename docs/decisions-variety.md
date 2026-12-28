@@ -24,7 +24,8 @@ included. Add a lot more variety including biome specific enemies and biome mech
    rest. It covers one or two encounters of a mission, and all of Deepwarren's Vigil. Alternative: a dark the horde uses, which would be unfair before it was interesting.
 6. **Great-aunt cannot be hit most of the time,** and the HUD says so the first time she is seen. Nothing locks on to what cannot be hit: neither a thumb on a phone nor what flies after people by itself.
    Alternative: half damage while she fades, which a player would take for a fault.
-7. **The new ones replace some of the old in every mix, they are not on top.** How many there are at once is settled (the owner's), and is what it was. Alternative: none that is open.
+7. **The new ones replace some of the old in every mix, they are not on top.** How many there are at once is what it was.
+   This set out to make the realms different and not harder. Alternative: more of them, which is a question of how hard the game should be, and belongs with that.
 8. **All twenty missions were laid out again,** with their names, locks, champions, levels and lengths as they were, and star scores by the same rule. Anybody's stars are kept, by what they were given for.
    Alternative: new missions beside the old ones, which leaves the old ones as they were complained of.
 9. **It is as hard as it was, by measurement.** Four campaigns a class through all twenty, the stand-in for a person, first attempts finished of 320: 305 before and 308 after, going down 0.30 and 0.31 times a run. One at a time:
