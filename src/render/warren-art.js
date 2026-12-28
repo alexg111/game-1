@@ -252,7 +252,11 @@ const drawPitBoss = (ctx, f, kit) => pitboss(ctx, kit.KBIG, f < PIT.WALK_N ? pit
 // ---- the short cut: the same poses as the mob's, with a candle on his head and a pick --------------------------------------------
 
 const MOLE_KIT = { hat: candleHat, face: bottleEyes, near: pickaxe, back: coil, cloth: '#5c5648', stripe: '#8a7a55', seed: 13 };
-const drawMole = (ctx, f, kit) => gob(ctx, kit.KF, f < MOB.RUN_N ? { ...mobRun(f), tool: 6 + 6 * Math.sin((f / MOB.RUN_N) * TAU) } : f === MOB.STUN ? { ...DAZED, armN: [30, 118], armF: [50, 140], tool: 62, lean: 6 } : f === MOB.IDLE ? { ...MOB_POSE[f], armN: [14, 60], tool: 6 } : MOB_POSE[f], MOLE_KIT);
+const MOLE_CLIMBING = { ...MOLE_KIT, near: null, back: stowed(pickaxe) }; // he needs both hands, too
+const drawMole = (ctx, f, kit) => {
+  if (f >= MOB.CLIMB) { gob(ctx, kit.KF, mobClimb(f - MOB.CLIMB), MOLE_CLIMBING); return; }
+  gob(ctx, kit.KF, f < MOB.RUN_N ? { ...mobRun(f), tool: 6 + 6 * Math.sin((f / MOB.RUN_N) * TAU) } : f === MOB.STUN ? { ...DAZED, armN: [30, 118], armF: [50, 140], tool: 62, lean: 6 } : f === MOB.IDLE ? { ...MOB_POSE[f], armN: [14, 60], tool: 6 } : MOB_POSE[f], MOLE_KIT);
+};
 
 // ---- the ordinary gentleman ---------------------------------------------------------------------------------------------------
 
@@ -290,7 +294,7 @@ export const WARREN_ART = [
   { name: 'teagob', as: 'support', F: TEA, stride: 28, box: [-44, -86, 44, 12], h: 62, w: 18, foot: 13, frames: 16, gear: [-12, -20, 0.85], draw: drawTea },
   tally('tally', false), tally('tally-laden', true),
   { name: 'pitboss', as: 'pitboss', F: PIT, stride: PIT_STRIDE, box: [-170, -270, 120, 70], h: 178, w: 46, foot: 34, frames: 29, draw: (c, f, aim, kit) => drawPitBoss(c, f, kit) },
-  { name: 'mole', as: 'mole', F: MOB, stride: 38, box: [-46, -96, 44, 12], h: 60, w: 16, foot: 13, frames: 16, gear: [-12, -20, 0.9], draw: (c, f, aim, kit) => drawMole(c, f, kit) },
+  { name: 'mole', as: 'mole', F: MOB, stride: 38, box: [-46, -96, 44, 12], h: 60, w: 16, foot: 13, frames: 20, gear: [-12, -20, 0.9], draw: (c, f, aim, kit) => drawMole(c, f, kit) },
   { name: 'coat', as: 'coat', F: COAT, stride: 42, box: [-104, -156, 60, 12], h: 108, w: 19, foot: 16, frames: 17, gear: [-14, -44, 1.1], draw: (c, f, aim, kit) => drawCoat(c, f, kit) },
 ];
 export const WARREN = { MOB: [0, 1, 2, 3], SLINGER: 4, BAT: 5, BOILER: 6, MOVER: 7, TEA: 8, TALLY: 9, TALLY_LADEN: 10, PITBOSS: 11, MOLE: 12, COAT: 13 };

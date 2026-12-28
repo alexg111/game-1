@@ -6,6 +6,7 @@ import { ENEMIES } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
 import { FX } from '../shared/contracts.js';
 import { floorUnder, isTower } from '../shared/view.js';
+import { darken, lighten } from './art/color.js';
 import { HEAD, PIVOT, PLATE, ROD, anvil, beltBed, beltPlate, grasp, plot, portal, press, signal, slingArm, slingFrame } from './art/machines.js';
 import { aura } from './art/marks.js';
 import { haze, softSprite } from './bits.js';
@@ -92,6 +93,7 @@ export function createMachines() {
 
     /** What lies on the ground, behind everybody. */
     under(g, view, left, right) {
+      const { ctx } = g;
       const mission = view.mission || {};
       const at = (x0, x1) => x1 > left && x0 < right;
       if (view !== seen) {
@@ -102,6 +104,11 @@ export function createMachines() {
       list(mission.rails).forEach((rail, i) => {
         for (const x of [rail.x0, rail.x1]) if (at(x - 80, x + 80)) g.blit(portalOf(g), x, rail.y + 2);
         const lit = comingOn(view, i);
+        if (isTower(mission)) { // elsewhere they are in the ground already (world.js)
+          g.world();
+          ctx.fillStyle = darken(g.kit.K.pal.iron, 0.35); ctx.fillRect(rail.x0, rail.y - 3, rail.x1 - rail.x0, 4);
+          ctx.fillStyle = lighten(g.kit.K.pal.iron, 0.35); ctx.fillRect(rail.x0, rail.y - 3, rail.x1 - rail.x0, 1.2);
+        }
         for (const x of signalsOn(rail)) if (at(x - 50, x + 50)) g.blit(signalOf(g, lit && frac(g.t * 2.4) < 0.62), x, rail.y + 1);
       });
       for (const b of list(mission.belts)) if (at(b.x, b.x + b.w)) belt(g, b);

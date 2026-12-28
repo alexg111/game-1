@@ -177,7 +177,8 @@ const stride = (e, id, len, n) => Math.floor(frac((num(e.facing, -1) * num(e.x))
 /** Standing about: mostly still, and now and then the other thing it does. */
 const idle = (g, st, id, F) => F.IDLE + (st !== 'frozen' && frac(g.t * 0.31 + id * 0.37) < 0.3 ? 1 : 0);
 
-function frameOf(g, k, e, id, sc) {
+/** Which of its frames somebody is in. Exported for its test. */
+export function frameOf(g, k, e, id, sc) {
   const st = e.state;
   const stT = num(e.stateT);
   const still = Math.abs(num(e.vx)) < 6 || st === 'frozen';

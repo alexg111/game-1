@@ -1,6 +1,6 @@
 # Handoff: where the work stands
 
-Written on 27 December 2026 for whoever continues, human or model. The public page is https://alexg111.github.io/game-1/,
+Written on 27 December 2026, and brought up to date on the 28th, for whoever continues, human or model. The public page is https://alexg111.github.io/game-1/,
 served by GitHub Pages from `main`. Read `CLAUDE.md` first, then this file. For anything visual, read
 `docs/art/README.md` (the look) and `docs/art/HOW.md` (how it is made). Private links (the plan doc, the playable
 preview, the design canvas) are not in this repository: they are in the plan doc's Build briefs tab, under "Handoff".
@@ -20,6 +20,8 @@ A slice for one player, or for up to four together, playable from title to camp 
 - the Long Siege, the fourth realm: five more, opened by the Foundry's clapper, against an army that has been outside a castle for eleven
   years and was never told to stop. Some of them carry doors, the cooks throw bread over things, and the Bellfounder himself is at the top of the keep
   (`docs/decisions-siege.md`). It is on `main` at the owner's word, and only bots have played it;
+- in each of the four, two enemies, a ground, a kind of Toll and a shape of layout that no other realm has: hands in fresh earth, carts and the dark, belts and presses,
+  slings and stones over the wall (`docs/decisions-variety.md`);
 - three difficulty tiers for every realm: breaking its bell opens the next. Enemies a few levels above whoever is going, who hit harder, more elites with two
   modifiers each, and better odds of something rare (`docs/decisions-tiers.md`). They are on `main` at the owner's word, and only bots have played them;
 - shrines that bless for 20 seconds, chests that want a key, and two more kinds of trouble: a parish clerk who has the others
@@ -78,6 +80,9 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
    players should reach each other, the owner chose **a relay at Cloudflare**. Built, the relay is up, and all of it is on `main` at the owner's word (`docs/decisions-coop.md`).
 14. "Can you make it so gear you equip shows up on your character", "And there is no menu sounds / background music", then "Add slider and merge to main".
    Done: `docs/decisions-render.md`, 50 and 51, and `docs/DECISIONS.md`, 135 to 138.
+15. "Levels are too similar. Add more variety. Same with enemies. Each new biome appears as a reskin of the last, enemies included. Add a lot more variety including biome
+   specific enemies and biome mechanics". Done: two enemies, a ground, a kind of Toll and a shape of layout that belong to each realm, and all twenty missions laid out again
+   (`docs/decisions-variety.md`). It replaces the plan's "seven behaviours, re-skinned". Measured and looked at; nobody but a bot has played it, and it is on its branch, not on `main`.
 
 ## Next steps, in order
 
@@ -121,8 +126,8 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
 - **Damage slows or speeds a weapon less than expected** once one blow fells a foot soldier. How often it strikes, how far it reaches and how many it strikes at once move it more.
 - **Hardest, for the weaker stand-in:** the bell towers; at tier 3 whatever works close up without much to stand behind (the Overdue Book, the Bread Knives, the Dinner Gong and the Toasting Fork: one first attempt in two, where all 44 together
   finish nearly four in five); and the Barrowfields' Belfry at tier 2 and 3 for a hero who goes straight on: one first attempt in four, and about five before it is done. A person's stand-in gets through it two times in five.
-- **The stand-in has a fault left:** on its way to a grave on a ledge far ahead, with nobody near, it can turn round for ever at the foot of a hill, since `climbTo` (`src/sim/bot.js`) does not know that a hill can be walked over.
-  2 runs of 1,760 ran out of time that way, both in "Service Not Included". Mending it changes every run, so do it before the next measuring and not in the middle of one.
+- **The numbers in `docs/decisions-balance.md` are from before the missions were laid out again** and before the stand-in learnt hills (it used to turn round for ever at the foot of one).
+  All four realms were played through again since (`docs/decisions-variety.md`, 9); the 44 weapons one by one were not.
 
 ## Known rough edges in the art
 
@@ -152,6 +157,8 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
   says how it does. One that is swung is drawn in the hand by its family, or by itself if it is in `OWN_LOOK`
   (`src/render/names.js`). A new way of using one is a `path` or a field of WeaponSpec: `src/sim/arsenal.js` has those that are
   neither shot nor swung, `projectiles.js` what becomes of the things that fly.
+- A new enemy needs a picture for every state it can be in, or the game stops when it gets there: `test/render-enemies.test.js` asks for each. A new sound needs a row in `test/audio.test.js` and one in `test/e2e/sound.mjs`.
+  Whatever aims by itself has to ask `isHidden` first.
 - A new item base needs a row in `src/data/items.js`, a painter named after its id in one of `src/render/art/items-*.js`,
   and a line in `PLACED` in `art/items.js`. In play it looks and sounds like its family, unless `projectiles.js` and
   `sounds.js` say otherwise.
@@ -172,5 +179,8 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
 - The final name is still to decide (see the plan).
 - What a person makes of Deepwarren, of the Foundry and of the Long Siege, on a phone above all, and of the harder tiers.
 - Whether it is hard enough now, or too hard: the first mission above all, and whether the later realms and the harder tiers keep up with it (`docs/DECISIONS.md`, 144).
+- What a person makes of the new enemies and of what the ground does (`docs/decisions-variety.md`): the dark stretches of Deepwarren on a phone out of doors, whether being held by the ankles is funny or a nuisance,
+  and whether the carts and presses can be read in time.
+- The plan doc still says the enemies are seven behaviours re-skinned for each faction, which is no longer so.
 - Three of the four newest cloaks give up the air move, as the item list has them (`docs/DECISIONS.md`, 157): whether that is a price or a punishment is for the owner's own hands to say.
 - The level cap: it is 30, and heroes leave the Long Siege at about 29 (`docs/decisions-tiers.md`, 3).

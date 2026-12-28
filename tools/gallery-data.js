@@ -1360,6 +1360,7 @@ export const CLOSEUPS = [
         { label: 'mole: about', zoom: 1.9, make: (t) => folk(ENEMY.MOLE, walk(t, 140)) },
         { label: 'mole: swings', zoom: 1.9, make: () => folk(ENEMY.MOLE, { state: 'attack', stateT: 0.05 }) },
         { label: 'mole: down again', zoom: 1.9, make: () => folk(ENEMY.MOLE, { state: 'dig', stateT: 0.4 }) },
+        { label: 'mole: up a wall', zoom: 1.9, make: () => folk(ENEMY.MOLE, { state: 'climb', stateT: 0.4 }) },
         { label: 'coat', zoom: 1.3, make: (t) => folk(ENEMY.COAT, walk(t, 100)) },
         { label: 'coat: tell', zoom: 1.3, make: () => folk(ENEMY.COAT, { state: 'windup', stateT: 0.4 }) },
         { label: 'coat: umbrella', zoom: 1.3, dx: 20, make: () => folk(ENEMY.COAT, { state: 'attack', stateT: 0.15 }) },
