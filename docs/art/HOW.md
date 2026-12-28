@@ -65,7 +65,8 @@ two knives take turns. What is in the hand is painted by family, and by itself f
 
 The things in `art/arsenal.js` (a goose, a gong, a wheelbarrow) are painted once for the hand and for the air, and again, larger
 and with company, for the stash in `art/items-arsenal.js`. The families in `ALL_SORTS` have a use in common and not a shape, so each
-base in them is drawn as itself. Whether something thrown is still out comes from the view (`out` in `scene.js`): the hand is empty
+base in them is drawn as itself. The four that anybody can hold are told once, in `ANYBODYS`, and all four classes put them in their
+hands with `inHand`. Whether something thrown is still out comes from the view (`out` in `scene.js`): the hand is empty
 until it is back, and its string or chain is drawn from there (`tether` in `projectiles.js`). A beam is an event ten times a second;
 `drawBeams` in `fx.js` keeps it shining in between, out of the glass. Small hits that come that fast are added up into one number
 four times a second, and no enemy flashes white more than about three times a second.
