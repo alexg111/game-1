@@ -250,7 +250,7 @@ test('escapement: out of the hero\'s sight it does nothing but come closer, in a
     const b = rig.boss();
     b.hp = b.maxHp * share;
     b.x = 1400;
-    rig.run(3, rig.stand()); // whatever it was in the middle of
+    rig.run(def.chimeAt + def.tock + def.fuse + 0.2, rig.stand()); // whatever it was in the middle of
     b.stunT = 0;
     b.state = 'move';
     b.x = 1400;

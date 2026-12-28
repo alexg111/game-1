@@ -42,5 +42,5 @@ included. Add a lot more variety including biome specific enemies and biome mech
 
 14. **The camp's words about each realm, the bosses, the legendaries and the three ways a gate opens are as they were.** Alternative: a boss each who uses his own ground, which is the first of the suggestions below.
 
-Not built, and suggestions only: a boss who uses his realm's ground (the Sexton in fresh earth, the Escapement with presses); a second light for the dark, to carry or to set down; levers that stop a belt or a press;
+Not built, and suggestions only: a boss who uses his realm's ground (the Sexton in fresh earth; the Escapement has its presses now: `docs/DECISIONS.md`, 205); a second light for the dark, to carry or to set down; levers that stop a belt or a press;
 and a weather for the Barrowfields.

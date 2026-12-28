@@ -228,14 +228,14 @@ export const ENEMIES = Object.freeze({
     w: 52, h: 130, hitW: 84, hitH: 184, health: 1000, toughness: 0.2, noFreeze: true, speedMin: 80, speedMax: 120, accel: 900,
     rest: Object.freeze([1.6, 1.35, 1.1]), // seconds between one thing and the next, by phase
     damage: 22, opens: 1.65, reach: 150, reachUp: 56, reachDown: 30, inView: 50, windup: 0.9, attackTime: 0.5, swingWindow: 0.2, heroKnock: 560, pad: 8, // both sides of it: there is no getting behind a pendulum
-    strikes: Object.freeze([3, 4, 5]), strikeAt: 0.55, beat: 0.55, fuse: 0.95, weightRadius: 100, weightHero: 5, // weights, by phase: the first after `strikeAt`, one every `beat`, each on a spot it has marked for `fuse`
+    strikes: Object.freeze([3, 4, 5]), strikeAt: 0.55, beat: 0.55, fuse: 0.95, weightRadius: 89, weightHero: 3.5, // weights, by phase: the first after `strikeAt`, one every `beat`, each on a spot it has marked for `fuse`
     grip: 0.95, swingTime: 1.2, swingNear: 200, swingFar: 280, swingHigh: 190, swingLow: 12, swingH: 76, swingMark: 150, settle: 0.8, // on the beam overhead: how far it goes to either side of where it is lowest, how high it ends up, how much of it there is to run into, and how much of the floor it had better have to itself
-    chimeAt: 0.7, tock: 1.15, chimeTime: 2.4, stripe: 200, runDown: 1.9, // tick, and `tock` later the other half of the floor; then somebody has to wind it
+    chimeAt: 0.7, tock: 1.35, chimeTime: 2.4, stripe: 178, runDown: 1.9, // tick, and `tock` later the other half of the floor; then somebody has to wind it
     // what can be broken off it, how high over its feet each of them is, and its `bit` in EnemyView.broken. Each has this share of its health; losing one dazes it for
     // `partDaze` seconds, and it rests `sooner` times as long from then on. The last one cannot be broken: with that it does
     // more. Left with its pendulum it rests `swingRest` times as long again; with its weights it drops `strikesLeft` pairs of them, `besides` px apart; with its key it has run down for `runDownLeft`
     breakable: Object.freeze([{ id: 'pendulum', bit: 1, high: 65 }, { id: 'weights', bit: 2, high: 112 }, { id: 'key', bit: 4, high: 158 }].map(Object.freeze)),
-    partHealth: 0.15, partDaze: 1.5, sooner: 0.8, swingRest: 0.3, strikesLeft: 4, besides: 260, runDownLeft: 1.4,
+    partHealth: 0.15, partDaze: 1.5, sooner: 0.8, swingRest: 0.3, strikesLeft: 3, besides: 260, runDownLeft: 1.4,
     pressed: Object.freeze({ daze: 1.5, again: 8 }), // a press that comes down on it, and how long it is before another counts
     gold: 120, xp: 120, killPoints: 30, flies: false,
   }),

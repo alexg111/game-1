@@ -93,7 +93,7 @@ export default {
       x0: 0,
       x1: WIDTH,
       floor: FLOOR[4],
-      lock: { type: 'slay', enemy: 'escapement', elite: null, healthMult: 5.6, scale: 1, name: 'the Great Escapement' },
+      lock: { type: 'slay', enemy: 'escapement', elite: null, healthMult: 7, scale: 1, name: 'the Great Escapement' },
       spawners: [
         { x: 230, y: FLOOR[4], phase: 1 }, { x: 1380, y: FLOOR[4], phase: 1 },
         { x: 575, y: FLOOR[4] - 120, phase: 2 }, { x: 1025, y: FLOOR[4] - 120, phase: 2 },
