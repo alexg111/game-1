@@ -1261,7 +1261,6 @@ export const CLOSEUPS = [
       [['reaches up', 0, () => ({ state: 'reach', stateT: 0.2 })], ['swings', 0, () => ({ state: 'swing', stateT: 0.6, y: -12 })], ['tick', 0, () => ({ state: 'chime', stateT: 1 })], ['tock', 0, () => ({ state: 'chime', stateT: 2.1 })]]
         .map(([label, lift, make]) => ({ label, lift, zoom: 0.72, make: (t) => host(ENEMY.ESCAPEMENT, { champion: true, hp: 0.6, ...make(t) }) }))
         .concat([['marked', 0.6], ['here it comes', 0.08]].map(([label, ttl], i) => ({ label, zoom: 0.8, w: 1.2, make: () => ({ mission: WORKS, areas: [{ id: 40 + i, kind: 'telegraph', x: 0, y: -60, r: 100, ttl, element: null, by: 'weight' }] }) }))),
-      [['no pendulum', 1], ['no weights', 2], ['no key', 4], ['only the key', 3], ['only the weights', 5], ['only the pendulum', 6]].map(([label, broken]) => ({ label, zoom: 0.92, make: (t) => host(ENEMY.ESCAPEMENT, { champion: true, hp: 0.6, broken, ...walk(t, 95) }) })),
       [0, 1, 2, 'closed'].map((stage) => ({ label: `forge: ${stage === 'closed' ? stage : `stage ${stage}`}`, zoom: 1.2, w: 1.2, make: () => ({ mission: WORKS, spawners: [spawnerOf(3, 0, stage === 'closed' ? 0 : 1 - stage / 3, stage === 'closed' ? 2 : stage, { y: 0, dead: stage === 'closed' })] }) }))
         .concat([0, 2].map((stage) => ({ label: `on a gantry: stage ${stage}`, zoom: 1.2, w: 1.2, make: () => ({ mission: { ...WORKS, groundY: 240 }, spawners: [spawnerOf(4, 0, 1 - stage / 3, stage, { y: 0 })] }) }))),
     ],
@@ -1398,6 +1397,14 @@ export const CLOSEUPS = [
         { label: 'pool: stew', zoom: 1.2, w: 1.3, make: () => ({ areas: [{ id: 2, kind: 'pool', x: 0, y: 0, r: 85, ttl: 2, element: null, by: 'stockpot' }] }) },
       ],
     ],
+  },
+  {
+    title: 'The Great Escapement, and what is left of it',
+    light: 'furnace',
+    rows: [
+      [['no pendulum', 1], ['no weights', 2], ['no key', 4], ['only the key', 3], ['only the weights', 5], ['only the pendulum', 6]],
+      [['run down, no pendulum', 1], ['run down, no weights', 2], ['run down, no key', 4], ['tick, tock', 3], ['strikes', 5], ['sweeps', 6]],
+    ].map((row, lower) => row.map(([label, broken]) => ({ label, zoom: 1.3, dx: broken === 6 ? -40 * lower : 0, make: (t) => host(ENEMY.ESCAPEMENT, { champion: true, hp: 0.6, broken, ...(lower ? { 3: { state: 'chime', stateT: 1 }, 5: { state: 'strike', stateT: 0.2 }, 6: { state: 'attack', stateT: 0.3 } }[broken] || { state: 'stun', stateT: 0.4 } : walk(t, 95)) }) }))),
   },
 ];
 

@@ -51,7 +51,7 @@ Shapes and constants live in `src/shared/contracts.js`. Read both before writing
 
 - **Latest-state-wins.** Each side publishes one plain JSON-able state object several times a second. A newer state replaces an older one. States can arrive late or not at all.
 - **Things that must arrive ride as rolling lists.** Damage reports, deaths, enemy shots, explosions: each entry has a sequence number, and each published state repeats the recent entries (about 1 second's worth). The receiver applies every sequence number once.
-- **Shooter-side hits.** A hero's projectiles are simulated hero-side against the enemies that hero currently sees. A hit becomes a damage report `{enemyId, damage, element, elementPower, knockX, cause, crit, last, chill, pin, barbs}` (and where it came from and how long it stuns). The horde side applies it and decides deaths.
+- **Shooter-side hits.** A hero's projectiles are simulated hero-side against the enemies that hero currently sees. A hit becomes a damage report `{enemyId, damage, element, elementPower, knockX, cause, crit, last, chill, pin, barbs}` (and where it came from, how long it stuns, and which of a boss's parts it landed on). The horde side applies it and decides deaths.
 - **Victim-side damage.** The hero side decides whether an enemy swing, shot or explosion hurt its own hero, from what it sees. The horde side decides *that* an enemy swings (an attack counter on the enemy), fires (a shot entry) or explodes (an explosion entry).
 - **Per-hero loot.** When a hero side sees a death, it calls its `DropRoller` and spawns its own pickups. Every hero gets their own drops from every death.
 - **Heroes help each other through their states** (`src/sim/allies.js`). A hero publishes its auras, how far it taunts and its banner while one stands. Every hero side works out what that means for its own hero (damage, haste, cover, mending), its own auras and banner included, so nothing about them is different alone. The horde side reads the banner and the taunt when an enemy picks a target. Food shared by The Last Loaf goes to the other heroes as a rolling list, `gifts`, like everything that must arrive once.
@@ -154,6 +154,17 @@ after an encounter elites come to, nothing within reach of anything else.
 The Sexton, the Pit Boss, the Great Escapement and the Bellfounder are enemies like the others (`src/data/enemies.js`) with their behaviour in
 `src/sim/sexton.js`, `pitboss.js`, `escapement.js` and `bellfounder.js`. They are sent over the link like any enemy; their phase is not, because both
 sides can read it off their health.
+
+What the four have in common is in `src/sim/boss.js`, and `isBoss` (`src/data/enemies.js`) says who is one: a champion that is an ordinary enemy made larger is not.
+
+- **Dazed**, whoever or whatever brought it about, a boss takes `TUNING.boss.dazed` times the damage. A hero can daze one for a fifth of the time at most (`dazeFor`).
+- **Between two phases** nothing hurts or holds a boss. A blow stops at the health where the next phase begins; the boss is `safe`, which is published, until it has been
+  opening the new phase for `opens` seconds (`isDue`, `openPhase`). A boss's own file only says what it opens a phase with.
+- **Parts.** A boss with `breakable` in its numbers can lose what is listed there, all but the last. The hero side says in its report which parts a hit landed on (`parts`, bits): a blast has
+  every part in its circle, anything else the one nearest to the height it strikes at. The horde side takes the damage off the boss once and wears each of those parts by as much
+  (`wearParts`), and publishes which are `broken`. A hero side that sees another bit of it set raises `FX.PART`, so everybody sees the same one go. How far a part is worn is not published.
+  `partAt` is the part a hero at a given height aims at, for a thumb (`src/touch/aim.js`) and for the stand-in.
+- **A press** dazes a boss that has `pressed` in its numbers (`pressBoss`), as often as that says.
 
 Anything may **mark** a spot before something comes down on it (`src/sim/marks.js`): the horde side puts where, how wide and how long
 from now on a rolling list, `marks`, every hero side shows it as a 'telegraph' area and counts it down by its own clock, and what
@@ -282,7 +293,8 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Warren-folk twist | up any wall in the way at 260 px/s; 40% of the rushers from the sides come along the roof, hang 0.5 s over a mark, and drop; no swing for 0.4 s after |
 | The Pit Boss | 1000 health before the mission's sixfold; a prop, 22 damage after 0.8 s; a cart, 14, at 430 px/s, to the wall and back; from two thirds a drop from the roof, 22 over 120 px after a mark of 0.85 s; from one third a whistle for 3 more |
 | Clockwork twist | 85% of its pace at first; from 3 s on it winds up to 135%, over 15 s; champions and hasted elites do not wind; a Tinker mends 60 instead of 30 |
-| The Great Escapement | 1000 health before the mission's four and a half times; the pendulum, 22 damage after 0.9 s, 150 px to both sides and 56 up; weights, 14 over 100 px after a mark of 0.95 s, one every 0.55 s, 3 / 4 / 5 by phase; from two thirds a swing along the beam, 22, up to 280 px to either side of its mark; from one third every other 200 px of the floor and 1.15 s later the rest, then 1.9 s run down |
+| Any boss | dazed, twice the damage; a hero dazes it for one second in five at most; between two phases nothing hurts it for 1.1 to 1.65 s |
+| The Great Escapement | 1000 health before the mission's 5.6 times; the pendulum, 22 damage after 0.9 s, 150 px to both sides and 56 up; weights, 5 over 100 px after a mark of 0.95 s, one every 0.55 s, 3 / 4 / 5 by phase; from two thirds a swing along the beam, 22, up to 280 px to either side of its mark; from one third every other 200 px of the floor and 1.15 s later the rest, then 1.9 s run down. Three parts, each with 15% of its health: one that breaks dazes it for 1.5 s, and every rest is a fifth shorter from then on. A press dazes it for 1.5 s, once in 8 s |
 | Standing Army twist | 20% of rushers carry a door: nothing from in front until a shove, a blast or a hit from behind; loaves are 1.3 s in the air and burst over 54 px on a marked spot; the cavalry's charge gains or loses up to 90% of a slope's steepness |
 | The Bellfounder | 1000 health before the mission's fourfold; the ladle, 22 damage in front of him after 0.8 s, 138 px; bronze, 8 a touch, 560 px along the floor from 0.9 s, 0.6 s in any one place, then he is busy for 1.4 s; a row of bells, 14 over 74 px after a mark of 0.95 s, one every 0.2 s and 172 px, with one missing; from two thirds 2 small bells at a time, 26 health, a pikeman every 5 s each |
 | Roof | 470 px above the ground; in Deepwarren's shaft, 480 above each floor; none in the Foundry or the keep, whose floors are 500 apart |
@@ -306,6 +318,7 @@ node test/e2e/pad.mjs             # a controller: title to fight and back, every
 node test/e2e/coop.mjs            # playing together: three pages by hand, from the invitation to coming back in, a beginner at a harder tier, and four bots. Takes --only people|tiers|bots
 node test/e2e/sound.mjs           # sound: every effect and a whole mission by numbers, mute, volume, going out of sight
 node tools/measure-campaign.mjs   # the realms played in order by a stand-in for a person: completion, length, downs, scores. Takes [seeds] [mild|strict|weak] [classes, or class:branch, with commas] [last mission] [tiers]
+node tools/measure-bosses.mjs     # each boss fought again and again by whoever got that far: won, how long, how much of it dazed, which part went first. Takes [seeds] [times] [bot, and what it has in mind: mild+dazed+lead] [classes] [tiers] [missions] [floor|tower] [file to keep the characters in]
 node tools/measure-weapons.mjs    # every primary weapon by itself, plain, played by the stand-in. Takes [seeds] [missions: 1,3,5, ids, or all] [a class, family, base or base:class, with commas; what anybody can hold is tried by each class] [mild|strict|weak] [tier: then the heroes are finished ones]
 node tools/measure-legendaries.mjs # what each legendary's power changes in one mission. Takes [seeds] [mission] [ids, with commas]
 node tools/measure-party.mjs      # every mission played by a party: completion, length, downs, and whether they counted the same dead. Takes [players] [seeds] [mild|strict|weak] [missions]
