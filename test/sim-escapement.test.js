@@ -415,7 +415,7 @@ test('escapement: left with its pendulum it sweeps and swings by turns; with its
   key.until('move');
   key.until('chime');
   key.until('stun');
-  assert.ok(key.boss().stunT < def.runDown - 0.4, 'and it is wound up again sooner');
+  assert.ok(def.runDownLeft < def.runDown && Math.abs(key.boss().stunT - def.runDownLeft) < 0.05, 'and it is wound up again sooner');
 });
 
 test('escapement: what is broken stays broken when another player takes over the horde', () => {
