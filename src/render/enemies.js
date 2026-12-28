@@ -34,7 +34,13 @@ const HANDS = 226;
 const HANG_TIME = FACTIONS.warren.climbs.tell;
 /** Off the ground and staying there, or on the way down again: nothing for a shadow to fall from. */
 const ALOFT = new Set(['cling', 'hang', 'leap', 'drop', 'swing']);
+/** Whose wind-up has a mark over it. A brute's always has. */
+const TELLS = new Set(['shooter', 'support', 'flyer', 'hound', 'ghost', 'coat', 'musicbox', 'balloon', 'ballista']);
 const DIG_TIME = ENEMIES[ENEMY.THIEF].dig;
+const BOX = ENEMIES[ENEMY.MUSICBOX];
+const SIEGE_BOW = ENEMIES[ENEMY.BALLISTA];
+/** Not there to be hit, or not there at all: what each kind that hides is doing while it does (the simulation's own list). */
+const hidden = (e) => { const def = ENEMIES[e.type]; return !!(def && def.hides && def.hides.includes(e.state)); };
 
 // What a figure is dressed as (3 bits in a set's key): nothing, an elite of some kind, or a shielded one with no shield.
 const SKIN = table({ shielded: 1, molten: 2, splitting: 3, hasted: 4, leeching: 5 });
@@ -251,6 +257,43 @@ function frameOf(g, k, e, id, sc) {
       if (st === 'dig') return F.DIG + (Math.floor(stT * 9) & 1);
       if (st === 'stun') return F.STUN;
       return still ? idle(g, st, id, F) : F.RUN + step(F.RUN_N);
+    case 'hound':
+      if (st === 'spawn') return F.RISE + rising;
+      if (st === 'windup') return F.CROUCH;
+      if (st === 'attack') return F.SPRING + (stT < 0.3 ? 0 : 1);
+      if (st === 'stun') return F.STUN;
+      return still ? idle(g, st, id, F) : F.RUN + step(F.RUN_N);
+    case 'ghost':
+      if (st === 'windup') return F.DRAW + (stT < 0.35 ? 0 : 1);
+      if (st === 'attack') return F.SAY + (Math.floor(stT * 14) & 1);
+      if (st === 'stun') return F.STUN;
+      if (st === 'move') return F.SULK + (Math.floor(g.t * 2.6 + id) & 1);
+      return F.FLOAT + (Math.floor(g.t * 3 + id) % F.FLOAT_N);
+    case 'coat':
+      if (st === 'spawn') return F.RISE + rising;
+      if (st === 'windup') return F.WIND + (stT < 0.25 ? 0 : 1);
+      if (st === 'attack') return F.SWING + (stT < 0.1 ? 0 : 1);
+      if (st === 'stun') return F.STUN;
+      return still ? idle(g, st, id, F) : F.WALK + step(F.WALK_N);
+    case 'trolley':
+      if (st === 'turn') return F.TURN + (stT < 0.3 ? 0 : 1);
+      if (st === 'stun') return F.STUN;
+      return F.ROLL + step(F.ROLL_N);
+    case 'musicbox':
+      if (st === 'windup') return F.OPEN + part(BOX.tell, F.OPEN_N);
+      if (st === 'play') return F.PLAY + (Math.floor((stT / BOX.bar) * 2) % F.PLAY_N);
+      if (st === 'stun') return F.STUN;
+      return still || st === 'spawn' ? F.IDLE : F.WALK + step(F.WALK_N);
+    case 'balloon':
+      if (st === 'windup') return F.HOLD;
+      if (st === 'attack') return F.DROP;
+      if (st === 'stun') return F.STUN;
+      return F.DRIFT + (st === 'frozen' ? 0 : Math.floor(g.t * 1.7 + id) % F.DRIFT_N);
+    case 'ballista':
+      if (st === 'windup') return F.WIND + (stT >= SIEGE_BOW.tell - SIEGE_BOW.sets ? 2 : Math.floor(stT * 5) & 1);
+      if (st === 'attack') return F.LOOSE;
+      if (st === 'stun') return F.STUN;
+      return still || st === 'spawn' ? F.IDLE : F.WALK + step(F.WALK_N);
     case 'pile': // breathes; rattles before it gets back up
       return lookOf(id) * PILE.FRAMES + (stT > 1.4 ? PILE.RATTLE + (Math.floor(g.t * 11 + id) & 1) : frac(g.t * 0.6 + id * 0.37) < 0.45 ? 1 : 0);
     default:
@@ -277,7 +320,7 @@ const GRASS = 23; // how far the ground comes toward us before it is cut away
 
 /** @param {{prewarm?: boolean}} [options] prewarm: when a kind turns up that has not been baked, bake the rest of its poses a few a frame (the game does; the gallery's close-ups do not) */
 export function createEnemies(options = {}) {
-  const rows = [[], [], [], [], []]; // back to front: brutes, three depth rows of walkers, flyers
+  const rows = [[], [], [], [], []]; // back to front: brutes and engines, three depth rows of walkers, flyers
   const picks = []; // one record per enemy drawn this frame, used again every frame
   let used = 0;
   const champions = [];
@@ -386,6 +429,7 @@ export function createEnemies(options = {}) {
   function shadow(g, o, groundY) {
     const ctx = g.ctx;
     const s = o.s.plain;
+    if (hidden(o.e)) return;
     if (o.art.flies) { // a faint smudge on the ground says how high it is
       const h = groundY - num(o.e.y);
       if (h < 0 || h > 260 || o.rise < 1) return;
@@ -470,11 +514,57 @@ export function createEnemies(options = {}) {
     g.blit(g.sprite('ov|trolley', -20, -12, 20, 12, (c) => { const { K } = g.kit; c.fillStyle = K.pal.ironDark; c.fillRect(-15, -4, 30, 9); for (const wx of [-10, 10]) { c.fillStyle = K.pal.iron; c.beginPath(); c.arc(wx, -4, 5.4, 0, Math.PI * 2); c.fill(); c.fillStyle = K.pal.brass; c.beginPath(); c.arc(wx, -4, 2, 0, Math.PI * 2); c.fill(); } }), x, top);
   }
 
+  /** Somebody going along underneath: the earth lifts over him and settles again behind; and where it has stopped going along, it shakes. */
+  function mound(g, o) {
+    const { e, id } = o;
+    const heap = g.sprite('ov|earth1.0', -30, -12, 30, 8, (c) => earth(c, g.kit.K));
+    const y = o.y + 1;
+    if (e.state === 'fuse') {
+      const p = clamp01(num(e.stateT) / ENEMIES[ENEMY.MOLE].fuse);
+      const jog = Math.sin(g.t * 70 + id) * (1 + 2.4 * p);
+      for (const d of [-1, 1]) g.blitK(heap, o.x + d * (12 + 12 * p) - jog * 0.6, y, 0.5 + 0.35 * p);
+      g.blitK(heap, o.x + jog, y - 2 * p, 0.85 + 0.75 * p);
+      const crumb = mote(g, g.kit.K.pal.soil, 'soil');
+      for (let i = 0; i < 5; i++) { const q = frac(g.t * 2.6 + i / 5); g.blitK(crumb, o.x + (i - 2) * (7 + 9 * q), y - 6 - Math.sin(q * Math.PI) * (12 + 18 * p), 0.9); }
+      return;
+    }
+    const back = o.right ? -1 : 1;
+    const gait = num(e.x) * 0.09;
+    for (const [d, k] of [[34, 0.4], [18, 0.62]]) g.blitK(heap, o.x + back * d, y, k * (1 + 0.1 * Math.sin(gait + d)));
+    g.blitK(heap, o.x, y, 0.86 + 0.12 * Math.sin(gait * 2));
+  }
+
+  /** Where the ballista is pointing, for as long as it is. For the last of it, it has stopped moving, and so might anybody on it. */
+  function firingLine(g, o) {
+    const { e } = o;
+    if (!Number.isFinite(e.aim)) return;
+    const { ctx } = g;
+    const set = num(e.stateT) >= SIEGE_BOW.tell - SIEGE_BOW.sets;
+    const from = [o.x + Math.cos(e.aim) * 46, o.y - SIEGE_BOW.muzzle + Math.sin(e.aim) * 46];
+    const to = [o.x + Math.cos(e.aim) * 1150, o.y - SIEGE_BOW.muzzle + Math.sin(e.aim) * 1150];
+    const f = ctx.createLinearGradient(from[0], from[1], to[0], to[1]);
+    const a = set ? 0.7 + 0.25 * Math.sin(g.t * 38) : 0.2 + 0.35 * clamp01(num(e.stateT) / (SIEGE_BOW.tell - SIEGE_BOW.sets));
+    f.addColorStop(0, `rgba(255, 92, 60, ${a})`); f.addColorStop(0.6, `rgba(255, 92, 60, ${a * 0.8})`); f.addColorStop(1, 'rgba(255, 92, 60, 0)');
+    g.world();
+    ctx.strokeStyle = f;
+    ctx.lineWidth = set ? 3.4 : 2.2;
+    if (!set) { ctx.setLineDash([14, 10]); ctx.lineDashOffset = -g.t * 60; }
+    ctx.beginPath(); ctx.moveTo(from[0], from[1]); ctx.lineTo(to[0], to[1]); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
   function body(g, o, fx) {
     const { e, art, s, x, y } = o;
     const st = e.state;
     const stT = num(e.stateT);
     let up = s.up; // 1 unless this pose was baked smaller than it is drawn
+    if (art.as === 'mole' && hidden(e)) { mound(g, o); return; }
+    if (art.as === 'ghost' && hidden(e)) { // as much of her as she cares to show: enough to see her coming
+      g.ctx.globalAlpha = 0.27 + 0.07 * Math.sin(g.t * 2.3 + o.id);
+      g.blitK(s, x, y, up);
+      g.ctx.globalAlpha = 1;
+      return;
+    }
     if (o.rise < 1) {
       const p = o.rise;
       if (art.flies) g.blitK(s, x, y, Math.max(0.05, easeOutBack(p)) * up);
@@ -492,9 +582,10 @@ export function createEnemies(options = {}) {
       return;
     }
     if (st === 'dig') { // earth going up behind him, and then he goes down after it
-      const p = clamp01((stT / DIG_TIME - 0.5) * 2);
+      const time = num(ENEMIES[e.type] && ENEMIES[e.type].dig, DIG_TIME);
+      const p = clamp01((stT / time - 0.5) * 2);
       g.blitRise(s, x, y, 1 - p * p * 0.9, up);
-      g.blitK(g.sprite('ov|earth1.0', -30, -12, 30, 8, (c) => earth(c, g.kit.K)), x, y + 1, 0.7 + 0.6 * Math.min(1, stT / DIG_TIME) + 0.05 * Math.sin(stT * 40));
+      g.blitK(g.sprite('ov|earth1.0', -30, -12, 30, 8, (c) => earth(c, g.kit.K)), x, y + 1, 0.7 + 0.6 * Math.min(1, stT / time) + 0.05 * Math.sin(stT * 40));
       return;
     }
     if (art.as === 'escapement' && (st === 'reach' || st === 'swing')) chainUp(g, x, y, o.at);
@@ -563,7 +654,7 @@ export function createEnemies(options = {}) {
 
   /** Whether anything is drawn over this one at all: most have nothing. */
   const marked = (o) => o.skin || num(o.e.wound) > WOUND_FROM || o.art.as === 'brute' || o.e.champion === true || o.e.state === 'stun' || o.e.state === 'frozen' || o.e.state === 'hang' || o.e.cheered === true ||
-    (o.e.state === 'windup' && (o.art.as === 'shooter' || o.art.as === 'support' || o.art.flies)) ||
+    (o.e.state === 'windup' && TELLS.has(o.art.as)) ||
     num(o.e.burn) > 0.05 || num(o.e.frost) > 0.05 || num(o.e.shock) > 0.05 || num(o.e.blight) > 0.05 || num(o.e.barbs) > 0;
 
   function healthBar(g, x, top, w, h, hp) {
@@ -583,6 +674,8 @@ export function createEnemies(options = {}) {
     const w = art.w * sc;
     const t = g.t;
     if (st === 'spawn' && num(e.stateT) < SPAWN_TIME * 0.7) return;
+    if (hidden(e)) return;
+    if (as === 'ballista' && st === 'windup') firingLine(g, o);
     const ahead = o.right ? 1 : -1;
 
     if (st === 'frozen') {
@@ -682,7 +775,7 @@ export function createEnemies(options = {}) {
       if (skin) g.blit(eliteStud(g, SKIN_NAME[skin], skin === SPENT), champion ? x + bw / 2 + 11 : x - bw / 2 - 7, top + bh / 2);
       if (under) g.blit(eliteStud(g, SKIN_NAME[under], false), champion ? x + bw / 2 + 30 : x + bw / 2 + 7, top + bh / 2);
     } else if (e.cheered === true) g.blitK(tick(g), x + w * 0.5, top - 5, 0.95 + 0.12 * Math.sin(t * 9 + id)); // present, and correct
-    if ((st === 'windup' && as !== 'rusher') || st === 'reach' || (as === 'escapement' && st === 'chime' && num(e.stateT) < CLOCK.chimeAt) || (st === 'pour' && num(e.stateT) < FOUND.pourAt) || (st === 'peal' && num(e.stateT) < FOUND.pealAt)) {
+    if ((st === 'windup' && as !== 'rusher' && as !== 'mole') || st === 'reach' || (as === 'escapement' && st === 'chime' && num(e.stateT) < CLOCK.chimeAt) || (st === 'pour' && num(e.stateT) < FOUND.pourAt) || (st === 'peal' && num(e.stateT) < FOUND.pealAt)) {
       const big = as === 'brute' || as === 'sexton' || as === 'pitboss' || as === 'escapement' || as === 'bellfounder' ? 1.5 : 1;
       g.blitK(bang(g), x, top - 14 * big, big * (1 + 0.14 * Math.sin(t * 26)));
     }
@@ -726,8 +819,8 @@ export function createEnemies(options = {}) {
         const x = num(e.x, NaN);
         if (!(x > left && x < right)) continue;
         if (e.champion === true) champions.push(e);
-        if (e.type === ENEMY.FLYER) rows[4].push(e);
-        else if (e.type === ENEMY.BRUTE || e.type === ENEMY.SEXTON || e.type === ENEMY.PITBOSS || e.type === ENEMY.ESCAPEMENT) rows[0].push(e);
+        if (e.type === ENEMY.FLYER || e.type === ENEMY.GHOST || e.type === ENEMY.BALLOON) rows[4].push(e);
+        else if (e.type === ENEMY.BRUTE || e.type === ENEMY.SEXTON || e.type === ENEMY.PITBOSS || e.type === ENEMY.ESCAPEMENT || e.type === ENEMY.TROLLEY || e.type === ENEMY.BALLISTA) rows[0].push(e);
         else rows[1 + (e.type === ENEMY.BURSTER ? 2 : (((idNum(e.id) * 7) % 3) + 3) % 3)].push(e);
       }
       for (const e of champions) spotlight(g, e);

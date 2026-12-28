@@ -3,6 +3,7 @@
 // art/bellfounder.js. They move like men who have done this every day for eleven years, and were not in a hurry the first time.
 
 import { bellfounder } from './art/bellfounder.js';
+import { ballista, balloon, glass, sandbag } from './art/engines.js';
 import { cavalry } from './art/horse.js';
 import { pigeon } from './art/pigeon.js';
 import { armed, breadBasket, clerkly, colours, cookCap, drum, farStick, feathered, keg, kettle, kitBag, ledger, mop, nasal, nest, pike, pitCap, soldier, spade, stamp, stick, straw, washing, whites } from './art/soldier.js';
@@ -209,6 +210,40 @@ const FOUNDER_POSE = {
 };
 const drawFounder = (ctx, f, kit) => bellfounder(ctx, kit.KBIG, f < FOUNDER.WALK_N ? founderWalk(f) : FOUNDER_POSE[f]);
 
+// ---- the observation balloon, and whoever drew the short straw ----------------------------------------------------------------------
+
+export const BALLOON = { DRIFT: 0, DRIFT_N: 4, HOLD: 4, DROP: 5, STUN: 6 };
+const IN_BASKET = { legN: [4, -2], legF: [-4, -6] };
+const balloonDrift = (f) => { const s = Math.sin((f / BALLOON.DRIFT_N) * TAU); return { list: 2.4 * s, man: { ...IN_BASKET, lean: 10, head: -6 + 4 * s, look: -1, armN: [64, 122], armF: [40, 70], tool: 152 }, near: glass }; };
+const heldOut = (ctx, K) => { ctx.save(); ctx.rotate(Math.PI); ctx.translate(0, 8); sandbag(ctx, K); ctx.restore(); };
+const BALLOON_POSE = {
+  [BALLOON.HOLD]: { list: -5, holds: true, man: { ...IN_BASKET, lean: 24, head: 6, look: -1, jaw: 14, armN: [66, 74], armF: [30, 40], tool: 106 }, near: heldOut },
+  [BALLOON.DROP]: { list: 5, holds: true, man: { ...IN_BASKET, lean: 20, head: 10, look: -1, jaw: 30, armN: [74, 86], armF: [20, 120], tool: 0 } }, // he watches it all the way
+  [BALLOON.STUN]: { list: 11, sag: 0.8, man: { ...IN_BASKET, lean: -8, head: -16, jaw: 36, armN: [150, 176], armF: [130, 166], tool: 0 } },
+};
+const drawBalloon = (ctx, f, kit) => balloon(ctx, kit.KF, f < BALLOON.DRIFT_N ? balloonDrift(f) : BALLOON_POSE[f]);
+
+// ---- the ballista, and the two it takes ---------------------------------------------------------------------------------------------
+
+export const BALLISTA = { WALK: 0, WALK_N: 8, IDLE: 8, WIND: 9, WIND_N: 3, LOOSE: 12, STUN: 13 };
+const HEAVE = { lean: 30, head: -20, jaw: 12, armN: [74, 86], armF: [66, 88] };
+function ballistaWalk(f) {
+  const ph = (f / BALLISTA.WALK_N) * TAU;
+  return { spin: f / BALLISTA.WALK_N, aim: 6 + 2 * Math.sin(ph * 2), front: { ...walking(ph + 1, 14, 28, 34), lean: 18, head: -10, armN: [-20, 10], armF: [-34, -6], tool: 0 }, rear: { ...walking(ph, 14, 28, 34), ...HEAVE } };
+}
+const STANDS = { legN: [8, -2], legF: [-8, -12] };
+/** `aim` degrees above level; the last of the three is him saying so. */
+const ballistaWind = (n, aim) => ({ aim, crank: n * 0.33, drawn: 0.6 + 0.2 * n, front: { ...STANDS, lean: 6 + aim * 0.06, head: -aim * 0.4, look: n === 2 ? 1 : 0, jaw: n === 2 ? 30 : 4, armN: n === 2 ? [150, 172] : [50 + aim * 0.5, 92 + aim], armF: [-10, 40] }, rear: { ...STANDS, lean: n === 2 ? 14 : 18 - 10 * n, head: -8, jaw: 10, armN: [60 + 26 * n, 96 + 14 * n], armF: [50 - 20 * n, 88 - 16 * n] } });
+const BALLISTA_POSE = {
+  [BALLISTA.IDLE]: { aim: 4, front: { ...STANDS, lean: 2, head: 6, armN: [-10, 20], armF: [-6, 12] }, rear: { ...STANDS, lean: 8, head: 0, armN: [50, 100], armF: [30, 80] } },
+  [BALLISTA.STUN]: { aim: -14, drawn: 0.2, loaded: false, front: { ...DAZED, tool: 0 }, rear: { ...DAZED, lean: -14 } },
+};
+const drawBallista = (ctx, f, aim, kit) => {
+  const up = (aim / TAU) * 360;
+  const n = f - BALLISTA.WIND;
+  ballista(ctx, kit.KF, f < BALLISTA.WALK_N ? ballistaWalk(f) : n >= 0 && n < BALLISTA.WIND_N ? ballistaWind(n, up) : f === BALLISTA.LOOSE ? { ...ballistaWind(2, up), drawn: 0, loaded: false } : BALLISTA_POSE[f]);
+};
+
 // ---- all of them ---------------------------------------------------------------------------------------------------------------
 
 const pikeman = (name, look, h) => ({ name, as: 'rusher', F: PIKEMAN, stride: 50, box: [-78, -116, 60, 10], h, w: 15, foot: 12, frames: 16, door: true, gear: [-13, -24, 0.9], draw: (c, f, aim, kit) => drawPikeman(c, f, look, kit) });
@@ -223,5 +258,7 @@ export const ARMY_ART = [
   { name: 'sapper', as: 'burster', F: SAPPER, stride: 42, glow: '#ffb060', box: [-46, -96, 44, 12], h: 68, w: 20, foot: 14, frames: 14, gear: [-15, -22, 1], draw: (c, f, aim, kit) => drawSapper(c, f, kit) },
   { name: 'cavalry', as: 'brute', F: CAVALRY, stride: CAVALRY_STRIDE, box: [-160, -230, 102, 16], h: 158, w: 50, foot: 48, frames: 19, spare: [CAVALRY.SLAM, CAVALRY.SLAM + 1], gear: [-44, -58, 2.3], draw: (c, f, aim, kit) => drawCavalry(c, f, kit) },
   { name: 'bellfounder', as: 'bellfounder', F: FOUNDER, stride: FOUNDER_STRIDE, box: [-190, -290, 150, 40], h: 218, w: 50, foot: 34, frames: 26, draw: (c, f, aim, kit) => drawFounder(c, f, kit) },
+  { name: 'balloon', as: 'balloon', F: BALLOON, box: [-60, -150, 60, 8], h: 136, w: 36, flies: true, frames: 7, gear: [-12, -10, 0.9], draw: (c, f, aim, kit) => drawBalloon(c, f, kit) },
+  { name: 'ballista', as: 'ballista', F: BALLISTA, stride: 40, box: [-72, -96, 82, 24], h: 74, w: 38, foot: 38, frames: 14, aimed: [BALLISTA.WIND, BALLISTA.LOOSE], gear: [-16, -26, 1.2], draw: drawBallista },
 ];
-export const ARMY = { PIKEMAN: [0, 1, 2, 3], ORDERLY: 4, DRUMMER: 5, QUARTER: 6, QUARTER_LADEN: 7, PIGEON: 8, SAPPER: 9, CAVALRY: 10, FOUNDER: 11 };
+export const ARMY = { PIKEMAN: [0, 1, 2, 3], ORDERLY: 4, DRUMMER: 5, QUARTER: 6, QUARTER_LADEN: 7, PIGEON: 8, SAPPER: 9, CAVALRY: 10, FOUNDER: 11, BALLOON: 12, BALLISTA: 13 };

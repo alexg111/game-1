@@ -164,7 +164,7 @@ export function createRenderer(canvas) {
     g.scale(S * ZOOM);
     g.origin(lbx - Math.round(camera.x * g.S) + shx, lby - Math.round(camera.y * g.S) + shy);
     world.draw(g, v, camera, dt, day);
-    scene.draw(g, v, left, right, fx, floor);
+    scene.draw(g, v, left, right, fx, floor, world.lamps(mission, left, right));
     fx.draw(g, left, right, camera.y + VIEW_H / ZOOM / 2);
 
     g.scale(S);

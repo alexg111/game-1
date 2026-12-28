@@ -423,3 +423,38 @@ export function waistcoat(ctx, K, p) {
   const s = p.lean * 0.1;
   paint(ctx, K, spline([[-5.8, -12.4, 0.3], [-1, -11.4, 0.3], [1.4, -6], [1.6 + s, 0.8, 0.3], [-3 + s, 2.8, 0.3], [-8.6, 0.6, 0.3], [-8.2, -7]], true, 0.5), { col: '#4c3f57', box: [-8.8, -12.4, 1.8, 2.8], kind: 'cyl', axis: 'y', tex: MAT.wool, ao: 0.6, detail: (c) => { for (const y of [-9, -5.6, -2.2]) { c.fillStyle = K.pal.brass; c.beginPath(); c.arc(-6.4, y, 0.7, 0, TAU); c.fill(); } c.strokeStyle = K.pal.brass; c.lineWidth = 0.5; c.beginPath(); c.moveTo(-6, -4); c.quadraticCurveTo(-3, -1.4, 0.4, -4); c.stroke(); } });
 }
+
+// ---- the one who goes underneath ----------------------------------------------------------------------------------------
+
+/** A pudding basin with a candle stuck to the front of it: how he sees where he is going. */
+export function candleHat(ctx, K) {
+  hatShadow(ctx, K);
+  paint(ctx, K, spline([[-8.4, -3.4, 0.3], [-7.4, -9], [-2.6, -12.4], [3, -12.4], [7.4, -9], [8.2, -3, 0.3]], true, 0.6), {
+    col: '#e9e0cb', box: [-8.5, -12.6, 8.3, -3], kind: 'ball', tex: MAT.tin, gloss: 0.5, ao: 0.6, light: 1.15,
+    detail: (c) => { c.strokeStyle = '#4b76a8'; c.lineWidth = 1.1; for (const y of [-5.6, -7.4]) { c.beginPath(); c.moveTo(-9, y - 0.4); c.quadraticCurveTo(0, y + 0.8, 9, y); c.stroke(); } c.globalAlpha = 0.7; c.fillStyle = pattern(c, 'grime', 0.12, 9, 3); c.fillRect(-9, -13, 18, 11); },
+  });
+  paint(ctx, K, rrect(-9.6, -4.8, 18.8, 2.1, 1), { col: '#e9e0cb', box: [-9.6, -4.8, 9.2, -2.7], kind: 'cyl', axis: 'x', tex: MAT.tin, gloss: 0.4, ao: 0.4 });
+  paint(ctx, K, rrect(-8.6, -14, 3, 7.4, 0.8), { col: '#f3ead0', box: [-8.6, -14, -5.6, -6.6], kind: 'cyl', axis: 'y', tex: MAT.linen, ao: 0.4, light: 1.2 });
+  paint(ctx, K, ellipse(-6.8, -7, 2.6, 1.2), { col: '#efe4c4', box: [-9.4, -8.2, -4.2, -5.8], kind: 'ball', ao: 0.3 }); // it has run
+  glow(ctx, -7.1, -16.4, 11, '#ffb84a', 0.6, 'source-over');
+  ctx.fillStyle = '#ffdf7a'; ctx.beginPath(); ctx.moveTo(-7.1, -20.6); ctx.quadraticCurveTo(-5.2, -16.4, -7.1, -14.2); ctx.quadraticCurveTo(-9, -16.4, -7.1, -20.6); ctx.fill();
+  ctx.fillStyle = '#fff8dc'; ctx.beginPath(); ctx.ellipse(-7.1, -15.7, 0.7, 1.3, 0, 0, TAU); ctx.fill();
+}
+/** The bottoms of two bottles, on a strap. */
+export function bottleEyes(ctx, K) {
+  ctx.save(); ctx.strokeStyle = K.pal.leatherDark; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-3, -2.4); ctx.quadraticCurveTo(3, -3.4, 7.8, -1.6); ctx.stroke(); ctx.restore();
+  for (const [x, r] of [[-7.4, 2], [-3.9, 2.7]]) {
+    paint(ctx, K, ellipse(x, -1.9, r + 0.6, r + 0.8), { col: K.pal.brass, box: [x - r - 0.6, -1.9 - r - 0.8, x + r + 0.6, -1.9 + r + 0.8], kind: 'ball', gloss: 0.8, ao: 0.4 });
+    paint(ctx, K, ellipse(x, -1.9, r - 0.2, r), { col: '#5f9a6c', box: [x - r, -1.9 - r, x + r, -1.9 + r], kind: 'ball', gloss: 1, ao: 0.5, cast: false, over: (c) => { c.strokeStyle = rgba('#d9ffd8', 0.7); c.lineWidth = 0.4; c.beginPath(); c.arc(x, -1.9, r * 0.5, 0, TAU); c.stroke(); } });
+  }
+}
+/** A pick, held low on the handle at (0, 0), running up -y. */
+export function pickaxe(ctx, K) {
+  const C = K.pal;
+  paint(ctx, K, rrect(-1.1, -25, 2.2, 29, 1), { col: C.wood, box: [-1.1, -25, 1.1, 4], kind: 'cyl', axis: 'y', tex: MAT.wood, ao: 0.5 });
+  paint(ctx, K, spline([[-13, -18.6, 0.2], [-6.4, -24.6], [0, -26.2], [6.4, -24.6], [12, -18, 0.2], [5.6, -21.6], [0, -22.4], [-6, -21.4]], true, 0.6), { col: C.iron, box: [-13, -26.2, 12, -18], kind: 'cyl', axis: 'x', tex: MAT.iron, gloss: 0.7, ao: 0.5, light: 1.2, detail: (c) => { c.globalAlpha = 0.6; c.fillStyle = pattern(c, 'rust', 0.1, 2, 6); c.fillRect(-5, -27, 10, 8); } });
+}
+/** A coil of rope and a shovelful of somewhere else, on his back. */
+export function coil(ctx, K) {
+  for (const [r, y] of [[5.4, -8], [5, -6.4], [5.2, -4.8]]) { ctx.save(); ctx.translate(7.4, y); ctx.scale(0.62, 1); const P = new Path2D(); P.arc(0, 0, r, 0, TAU); strand(ctx, K, P, '#b49765', 1.7, { dark: '#7d6440', light: '#d8bd8a' }); ctx.restore(); }
+}

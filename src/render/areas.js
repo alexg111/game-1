@@ -12,6 +12,7 @@ import { gravyPool } from './art/arsenal.js';
 import { BANNER_BOX, BANNER_FRAMES, banner } from './art/banner.js';
 import { rgb, rgba } from './art/color.js';
 import { bellShape } from './art/bellfounder.js';
+import { boulder } from './art/siege.js';
 import { clockWeight } from './art/escapement.js';
 import { muck } from './art/items-outdoors.js';
 import { FONT, thread } from './art/items-parts.js';
@@ -480,6 +481,10 @@ const BELL_FALL = 0.24; // seconds of the mark it is seen coming down in, then h
 const BELL_STAYS = 0.4;
 const BELL_GOES = 0.35;
 
+/** One of the stones that come over the wall, the middle of it at (0, 0). It is addressed. */
+const boulderOf = (g) => g.sprite('@area|boulder', -40, -40, 40, 40, (c) => { c.scale(0.74, 0.74); c.translate(0, 33); boulder(c, g.kit.KF); });
+const BOULDER_FALL = 0.42; // seconds of the mark it is seen coming down in, from up and to one side
+
 export function createAreas() {
   const bells = new Map(); // area id -> { x, y, at }: the same, for the Bellfounder's row of them
   const weights = new Map(); // area id -> { x, y, at }: where a weight comes down, and when (by g.t); it is wound up again after
@@ -507,6 +512,16 @@ export function createAreas() {
       g.ctx.globalAlpha = 1 - gone;
       g.blitRot(fallenOf(g), b.x, b.y - (t < 0 ? (1 - (1 + t / BELL_FALL) ** 2) * 620 : 0), t > 0 ? 0.13 * Math.exp(-t * 6) * Math.sin(t * 34) : 0);
       g.ctx.globalAlpha = 1;
+    }
+  }
+
+  /** The stones: each comes down in the last moment of its mark, turning. What is left of it is the effects' business. */
+  function drawBoulders(g, all) {
+    for (const a of all) {
+      if (!a || a.kind !== 'telegraph' || a.by !== 'boulder' || !(num(a.ttl, 9) < BOULDER_FALL)) continue;
+      const u = num(a.ttl) / BOULDER_FALL;
+      const side = idNum(a.id) % 2 ? 1 : -1;
+      g.blitRot(boulderOf(g), num(a.x) + side * 170 * u, num(a.y) - 18 - 620 * u * (0.7 + 0.3 * u), side * u * 5);
     }
   }
 
@@ -543,7 +558,7 @@ export function createAreas() {
     },
     /** Warnings, hostile flames and the near side of the whirl, drawn after the characters. */
     over(g, areas, left, right, groundY) {
-      aboveGround(g, groundY, () => { drawWeights(g, list(areas)); drawBells(g, list(areas)); });
+      aboveGround(g, groundY, () => { drawWeights(g, list(areas)); drawBells(g, list(areas)); drawBoulders(g, list(areas)); });
       for (const a of list(areas)) {
         if (!a) continue;
         const r = num(a.r, 60);
