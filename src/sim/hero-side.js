@@ -8,7 +8,7 @@ import { enemyDamageScale, enemyHealthScale } from '../shared/scaling.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMIES, SPAWNER, kindsOf } from '../data/enemies.js';
 import { tierOf } from '../data/tiers.js';
-import { roofOver } from '../shared/view.js';
+import { HOLE, roofOver } from '../shared/view.js';
 import { createLevel } from './level.js';
 import { createRollingList, createRollingReader } from './rolling.js';
 import { emit } from './fx.js';
@@ -24,6 +24,7 @@ import { addShot, onExplosion, stepHazards, stepMarked, stepShots, stepSwings } 
 import { litterOf, payBack, rollDrops, spawnPickup, stepPickups, stepThieves } from './pickups.js';
 import { createChests, stepBlessing, stepUse } from './use.js';
 import { stepMachines } from './machines.js';
+import { fitRoom, ownRoom } from './roof.js';
 import { blendSeen, createSeen, receiveHeroes, receiveHorde } from './seen.js';
 import { blastAt, blowOf, dealDamage, isLow } from './hero-damage.js';
 import { buildView, ownAreas } from './hero-view.js';
@@ -40,7 +41,14 @@ function wallsOf(mission, shut) {
   const walls = shut.map((zone) => barrier(mission.zones[zone])).filter(Boolean);
   if (mission.roof) { // (between the floors of a tower the hatches see to it)
     const y1 = roofOver(mission, mission.zones.at(-1).floor);
-    walls.push({ x0: -100000, x1: 100000, y0: y1 - 100000, y1 });
+    const rock = (x0, x1, up) => walls.push({ x0, x1, y0: y1 - 100000, y1: y1 - up });
+    let from = -100000;
+    for (const hole of mission.holes || []) { // up to the edge of each, and over all of them
+      if (from < 0) rock(-100000, 100000, HOLE);
+      rock(from, hole.x0, 0);
+      from = hole.x1;
+    }
+    rock(from, 100000, 0);
   }
   return walls;
 }
@@ -166,6 +174,7 @@ function onHordeState(ctx, state, was) {
     ctx.stolen.delete(e.enemyId);
   });
 
+  if (fitRoom(ctx, state.props)) for (const p of ctx.pickups) p.onGround = false; // what lay there comes to lie on top
   // closed gates stop heroes
   ctx.walls = wallsOf(ctx.mission, state.gates.filter((g) => !g.open).map((g) => g.zone));
   if (!was) return;
@@ -185,7 +194,7 @@ function onHordeState(ctx, state, was) {
   }
   for (const e of state.enemies) { // a part that has gone since, or something that has got hold of a boss
     const before = (e.broken || e.caught) && was.enemies.find((o) => o.id === e.id);
-    if (before && e.caught && !before.caught) emit(ctx, FX.CAUGHT, e.x, e.y, { kind: e.caught });
+    if (before && e.caught && e.caught !== before.caught) emit(ctx, FX.CAUGHT, e.x, e.y, { kind: e.caught });
     if (before && e.broken) for (const p of ctx.seen.kinds[e.type].breakable) if (e.broken & ~before.broken & p.bit) emit(ctx, FX.PART, e.x, e.y - p.high, { kind: p.id });
   }
   state.shrines.forEach((s, i) => { if (s.left !== null && was.shrines[i].left === null) emit(ctx, FX.SHRINE, s.x, s.y, { kind: s.gives }); });
@@ -288,7 +297,8 @@ function makeResult(ctx) {
  *   `result` is null until the mission is over for this hero. `abandon` leaves the mission early: it ends as a
  *   failure for this hero, keeping what was collected. `debug` is the side's internal state, for tests and tools only
  */
-export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, seed, party = false, at = null }) {
+export function createHeroSide({ heroId, stats, mission: built, endpoint, dropRoller, seed, party = false, at = null }) {
+  const mission = ownRoom(built);
   const level = createLevel(mission);
   const ctx = {
     heroId, mission, level, endpoint, dropRoller, seed, party,

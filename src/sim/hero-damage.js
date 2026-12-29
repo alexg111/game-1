@@ -26,7 +26,7 @@ export const blowOf = (stats) => (stats.blow === undefined ? stats.primary.damag
  * @property {string|null} element
  * @property {number} elementPower
  * @property {number} knockX         px/s pushed into the target, signed
- * @property {string} cause          'hit' | 'blast' | 'fire' | 'status' | 'shove'; and what is no damage: 'struck' (the enemy hit this hero), 'robbed' (the thief has a coin of theirs), 'pray' (enemyId is a shrine)
+ * @property {string} cause          'hit' | 'blast' | 'fire' | 'status' | 'shove' | 'cart' (one that was sent back); and what is no damage: 'struck' (the enemy hit this hero), 'robbed' (the thief has a coin of theirs), 'pray' (enemyId is a shrine)
  * @property {boolean} crit
  * @property {number} fromX          where the damage came from, to tell front from behind
  * @property {number} stun           seconds

@@ -44,8 +44,8 @@ export function dazeFor(H, e, time) {
 /** A hit that has just taken `lost` off a boss landed on these of its parts (bits). Each of them has had as much; the last one left does not break. */
 export function wearParts(H, e, bits, lost) {
   const { breakable, partHealth, partDaze } = e.def;
-  breakable.forEach(({ bit }, i) => {
-    if (!(bits & bit) || e.broken & bit || partsLeft(e.def, e.broken).length < 2) return;
+  breakable.forEach(({ bit, stays }, i) => {
+    if (stays || !(bits & bit) || e.broken & bit || partsLeft(e.def, e.broken).length < 2) return;
     e.worn[i] += lost;
     if (e.worn[i] < partHealth * e.maxHp) return;
     e.broken |= bit;

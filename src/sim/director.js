@@ -7,7 +7,7 @@ import { BEAT, ENEMY, PICKUP, VIEW_W } from '../shared/contracts.js';
 import { clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { SPAWNER } from '../data/enemies.js';
-import { ceilingOver } from '../shared/view.js';
+import { ceilingOver, holeOver } from '../shared/view.js';
 import { standY } from './level.js';
 
 const D = TUNING.director;
@@ -141,7 +141,7 @@ function spawnArrival(H, zone, side, from, rank = null) {
   }
   const ground = arrivalY(H, zone, x);
   const { climbs } = H.faction;
-  if (climbs && H.mission.roof && type === ENEMY.RUSHER && !onScreen && H.rng.next() < (toll.way === 'roof' ? toll.share : climbs.overhead)) {
+  if (climbs && H.mission.roof && type === ENEMY.RUSHER && !onScreen && !holeOver(H.mission, x, ground) && H.rng.next() < (toll.way === 'roof' ? toll.share : climbs.overhead)) {
     return H.spawn(type, x, ceilingOver(H.mission, x, ground) + H.kinds[type].h, { state: 'cling', from, zone: H.director.zone });
   }
   const flying = H.kinds[type].flies && !onScreen;

@@ -25,7 +25,7 @@ const HOLD_COUNT = 4;
 const CORNERED = 230; // this close to a wall, backing away stops being an option
 const TOO_HIGH = 260; // a grave further up than this is climbed to before it is shot at (a heavy axe is not thrown even that high)
 const HARMLESS_NEAR = new Set([ENEMY.SHOOTER, ENEMY.FLYER, ENEMY.SUPPORT, ENEMY.THIEF, ENEMY.TROLLEY, ENEMY.MUSICBOX, ENEMY.BALLOON, ENEMY.BALLISTA]); // there is no need to back away from these
-const COMES_DOWN = new Set(['weight', 'pendulum', 'bell', 'lob', 'boulder']); // marks to be out from under
+const COMES_DOWN = new Set(['weight', 'pendulum', 'bell', 'lob', 'boulder', 'roof']); // marks to be out from under
 const ERRAND = 900; // how far it goes out of its way for a shrine or a chest
 const STEP_UP = 150; // the most one plain jump climbs, with a little to spare
 const STEP_ACROSS = 150;
@@ -184,9 +184,10 @@ function climbTo(mission, me, onGround, x, y) {
  * @param {import('../shared/contracts.js').ViewState} view
  * @param {import('../shared/contracts.js').HeroStats} [stats]  the hero's stats, if known: the bot then allows
  *   for its weapon's speed, range and drop. Without them it assumes a fast, straight-shooting bow.
- * @param {{leave?:string, spend?:'now'|'dazed', lead?:boolean, earth?:boolean, bells?:boolean}} [plan]  what it has in mind for a boss. leave: the part that is to be left at the end.
+ * @param {{leave?:string, spend?:'now'|'dazed', lead?:boolean, earth?:boolean, bells?:boolean, passes?:boolean}} [plan]  what it has in mind for a boss. leave: the part that is to be left at the end.
  *   spend: it uses its heavy weapon and its ability on him as well, as soon as it has them, or only while he is dazed. lead: it goes where he has to come
  *   under a press to get to it. earth: it waits for the Sexton on earth he has left, for him to come up there. bells: it hits the rope he is ringing at.
+ *   passes: it lets the Pit Boss's carts go by, and sends none back.
  *   Left out, it breaks whatever is nearest to its own height, and keeps the other two for crowds.
  * @returns {import('../shared/contracts.js').HeroInput}
  */
@@ -389,7 +390,7 @@ export function botInput(view, stats, plan = {}) {
   // ---- hostile shots close enough to bat away (dodging the rest is decided once the bot knows where it is going)
   let batAt = null;
   for (const s of view.shots) {
-    if (s.deflected) continue;
+    if (s.deflected || (plan.passes && s.kind === 'cart')) continue;
     const dx = s.x - me.x;
     if (dx * s.vx >= 0) continue; // going away
     if (Math.abs(dx) < 88 && Math.abs(s.y - (me.y - 28)) < 80) batAt = s;
@@ -408,7 +409,8 @@ export function botInput(view, stats, plan = {}) {
   // ---- somewhere something is about to come down: out from under it, to whichever side has less of it
   for (const a of view.areas) {
     if (a.kind !== 'telegraph' || !COMES_DOWN.has(a.by) || Math.abs(a.x - me.x) > a.r + 40) continue;
-    runFrom(Math.abs(a.x - me.x) < 20 ? -Math.sign(me.vx) || 1 : a.x - me.x, 4);
+    const shut = a.x - a.r < 30 ? -1 : a.x + a.r > mission.width - 30 ? 1 : 0; // (there is no way out on that side)
+    runFrom(shut || (Math.abs(a.x - me.x) < 20 ? -Math.sign(me.vx) || 1 : a.x - me.x), 4);
   }
 
   // ---- what the place itself has going: a cart to be jumped, a press to be out from under, earth that has hold of its feet
@@ -509,6 +511,7 @@ export function botInput(view, stats, plan = {}) {
     // press on to the middle, where the champion appears; then let it come, and keep out of its charge
     if (!champion) wish = 1;
     else if (brawler || champion.type === ENEMY.SUPPORT) wish = band(champion.x, 0, range * 0.7); // (he hits nobody, and does not come)
+    else if (view.props.some((p) => p.left === 0) && shotBlocked(mission, me.x, eyeY, champion.x, champion.y - 60)) wish = Math.sign(champion.x - me.x); // a heap is in the way: over it
     else if (Math.abs(champion.x - me.x) < Math.min(CHAMPION_NEAR, range * 0.8)) wish = champion.x > me.x ? -1 : 1;
   } else if (target && !target.spawner && target.d < 300) {
     wish = 0; // finish what is in front first
