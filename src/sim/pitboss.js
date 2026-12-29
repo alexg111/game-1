@@ -16,7 +16,7 @@ import { onScreen, setState, walk } from './enemy-ai.js';
 import { crowdCap } from './director.js';
 
 const PROP = 1; // its bit in `broken`
-const AT_IT = 30; // px from a prop that he can take hold of it, once he has pulled up
+const AT_IT = 6; // px from a prop that he can take hold of it, once he has pulled up
 const { blastRadius: WIDE } = TUNING.roof;
 const REPERTOIRE = [['cart'], ['cart', 'leap'], ['cart', 'leap', 'whistle']]; // by phase; the prop is always to hand
 
@@ -41,6 +41,9 @@ const isClear = (H, e, x) => H.props.every((p, i) => { const { x0, x1 } = H.miss
 
 /** Is there a heap between him and `x`, or one that he is on? A cart would get no further. */
 const heapBetween = (H, e, x) => H.level.ramps.some((r) => r.base !== undefined && r.x < Math.max(e.x, x) && r.x + r.w > Math.min(e.x, x));
+
+/** Has a piece of the roof between him and `x` come down? He looks before he goes up, and not after. */
+const brokenRoof = (H, e, x) => (H.mission.holes || []).some((o) => o.x0 < Math.max(e.x, x) && o.x1 > Math.min(e.x, x));
 
 /** The next shift: as many of them as there is room for, along the roof, round about whoever he is after; up through the floor where there is none. */
 function callShift(H, e, target) {
@@ -74,7 +77,7 @@ export function pitboss(H, e, target) {
   }
   const dx = target.x - e.x;
   const next = nextProp(H, e);
-  const atIt = next >= 0 && Math.abs(H.mission.props[next].x - e.x) <= AT_IT;
+  const atIt = next >= 0 && Math.abs(H.mission.props[next].x - e.x) <= AT_IT + (e.vx * e.vx) / (2 * def.accel);
   /** The next prop is as good as his, and what it held up as good as down. */
   const take = () => {
     begin('wrench');
@@ -98,8 +101,8 @@ export function pitboss(H, e, target) {
     case 'cart':
       walk(H, e, 0, 0);
       once(def.cartAt, sendCart);
-      if (e.stateT < def.cartTime) return false;
-      if (atIt) take(); else rest();
+      if (e.sent && e.done) take(); // that should keep whoever it is busy
+      else if (e.stateT >= def.cartTime) rest();
       return false;
     case 'wrench':
       walk(H, e, 0, 0);
@@ -165,7 +168,7 @@ export function pitboss(H, e, target) {
       if (e.cd > 0) return false;
       if (!(e.broken & PROP) && e.last !== 'windup' && Math.abs(dx) <= def.reach * 0.85 && Math.abs(target.y - e.y) <= def.reachUp) { begin('windup'); return false; }
       const choice = REPERTOIRE[phase].filter((s) => (s !== e.last || REPERTOIRE[phase].length === 1) && (seen || s === 'leap')
-        && !(s === 'leap' && holeOver(H.mission, e.x, floor)) && !(s === 'cart' && heapBetween(H, e, target.x)));
+        && !(s === 'leap' && brokenRoof(H, e, target.x)) && !(s === 'cart' && heapBetween(H, e, target.x)));
       if (choice.length > 0) begin(H.rng.pick(choice));
       return false;
     }

@@ -183,7 +183,7 @@ export const TUNING = Object.freeze({
   }),
   // a quarter of the roof with nothing left to hold it up (sim/roof.js). It comes down `falls` seconds after its prop is out, on whoever is within blastRadius
   // of a spot `over` px over the middle of its floor, and dazes a boss for `daze`; the heap it leaves is `high`, and goes down to nothing over `run` px to either side
-  roof: Object.freeze({ falls: 1.5, over: 80, blastRadius: 200, blastHero: 24, blastEnemy: 135, blastGrave: 0, daze: 2.5, high: 60, run: 100 }),
+  roof: Object.freeze({ falls: 1.5, over: 80, blastRadius: 200, blastHero: 24, blastEnemy: 750, blastGrave: 0, daze: 2.5, high: 60, run: 100 }),
   tower: Object.freeze({
     hatch: 24, // how thick a closed hatch is
     forget: 40, // an enemy within this many px of a whole storey below the lowest hero is out of the fight: it would only take up room in the crowd

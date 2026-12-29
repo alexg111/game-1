@@ -1,6 +1,6 @@
 // The fight with each realm's boss: plays the campaign as measure-campaign.mjs does, keeps each class as it was when it first came to
 // each bell tower, and sends it up to the boss `times` times. Reports how many fights were won, the seconds a won one took (the middle one,
-// and all but the tenth at either end), how much of that the boss was dazed and how much of its health it lost meanwhile;
+// and all but the tenth at either end), what it cost (healths lost, and times down), how much of that the boss was dazed and how much of its health it lost meanwhile;
 // of a boss with parts, which went first and which was left; of the Sexton, how often his own earth had him and his bells came down; and of the
 // Pit Boss, how many props he got through, what came down on him, and whether anybody was ever stuck in what had fallen.
 // usage: node tools/measure-bosses.mjs [seeds] [times] [bot] [who] [tiers] [missions] [floor|tower] [characters.json]
@@ -9,7 +9,8 @@
 //   bot: mild (the default), strict, weak or plain, as in measure-campaign.mjs. What it has in mind for the boss can follow: mild+dazed+lead saves its
 //   heavy weapon and its ability for when he is dazed, and leads him under a press; now uses both as soon as it can; pendulum, weights or key is the
 //   part it leaves for last; earth waits for the Sexton on earth he has left, and bells hits the rope he is ringing at;
-//   himself goes for the Pit Boss's prop from wherever it is, prop never does, and passes sends no cart of his back.
+//   himself goes for the Pit Boss's prop from wherever it is, prop never does, passes sends no cart of his back,
+//   and roof waits for the one he sends from the next prop.
 //   tiers: 1 (the default), 2 or 3: that many of them. missions: ids with commas, or all.
 //   floor (the default) is the boss's floor and the way up to it; tower the whole mission, for how many finish that.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -37,7 +38,7 @@ const BOTS = {
 function standIn(name) {
   const [hands, ...ideas] = name.split('+');
   const plan = {};
-  for (const idea of ideas) Object.assign(plan, idea === 'now' || idea === 'dazed' ? { spend: idea } : ['lead', 'earth', 'bells', 'passes'].includes(idea) ? { [idea]: true } : { leave: idea });
+  for (const idea of ideas) Object.assign(plan, idea === 'now' || idea === 'dazed' ? { spend: idea } : ['lead', 'earth', 'bells', 'passes', 'roof'].includes(idea) ? { [idea]: true } : { leave: idea });
   return BOTS[hands]((view, stats) => botInput(view, stats, plan));
 }
 const MAX_MINUTES = 20;
@@ -57,18 +58,19 @@ function topOf(mission) {
 }
 
 const PATIENCE = 10; // seconds that somebody with somewhere to go can be in one place at a heap before they are stuck there
-/** How many, hero or enemy, are inside a heap just now, or have just been at one for longer than that without getting any nearer to anybody. */
-function stuckIn(view, still) {
+/** How many, hero or enemy, have been inside a heap for as long as it takes to notice, or at one for longer than that without getting any nearer to anybody. Whoever guards a grave stands where it is. */
+function stuckIn(view, still, horde) {
   const heaps = view.mission.ramps.filter((r) => r.base !== undefined);
   const near = (e, by) => heaps.filter((r) => e.x > r.x - by && e.x < r.x + r.w + by && Math.abs(r.base - e.y) < 70);
   let n = 0;
   for (const e of [...view.heroes, ...view.enemies]) {
-    if (near(e, 0).some((r) => e.y > heightOn(r, e.x) + 12)) n += 1;
     const hero = 'classId' in e;
     const was = still.get(e.id);
-    const waits = hero || e.type === ENEMY.PILE || e.state !== 'move' || Math.min(...view.heroes.map((h) => Math.abs(h.x - e.x))) < 160;
-    if (!was || waits || Math.abs(was.x - e.x) > 30 || near(e, 40).length === 0) still.set(e.id, { x: e.x, t: view.t });
-    else if (view.t - was.t > PATIENCE) { n += 1; still.set(e.id, { x: e.x, t: view.t }); }
+    const inside = near(e, 0).some((r) => e.y > heightOn(r, e.x) + 12) ? (was ? was.inside : 0) + DT : 0;
+    if (inside > 0.25 && inside - DT <= 0.25) n += 1;
+    const waits = hero || e.type === ENEMY.PILE || horde.byId.get(e.id)?.guard || e.state !== 'move' || Math.min(...view.heroes.map((h) => Math.abs(h.x - e.x))) < 160;
+    if (!was || waits || Math.abs(was.x - e.x) > 30 || near(e, 40).length === 0) still.set(e.id, { x: e.x, t: view.t, inside });
+    else if (view.t - was.t > PATIENCE) { n += 1; still.set(e.id, { x: e.x, t: view.t, inside }); } else was.inside = inside;
   }
   return n;
 }
@@ -85,9 +87,11 @@ function fight(save, id, tier, seed, bot, whole) {
   let view = side.view();
   let hp = 1;
   const parts = kindsOf(mission.faction)[kind].breakable || [];
-  const row = { gone: [], left: null, id: recordId(id, tier), who: character.classId, weapon: stats.primary.id, met: false, beaten: false, sec: 0, dazed: 0, paid: 0, longest: 0, dug: 0, earth: 0, bell: 0, ropes: 0, rang: 0, props: 0, fell: 0, roof: 0, cart: 0, hole: 0, stuck: 0 };
+  const row = { gone: [], left: null, id: recordId(id, tier), who: character.classId, weapon: stats.primary.id, met: false, beaten: false, sec: 0, dazed: 0, paid: 0, longest: 0, dug: 0, earth: 0, bell: 0, ropes: 0, rang: 0, props: 0, fell: 0, roof: 0, cart: 0, hole: 0, stuck: 0, hurt: 0, downs: 0 };
   let daze = 0;
   let doing = null;
+  let health = 0;
+  let fallen = false;
   const still = new Map();
   for (let tick = 0; !side.result() && tick < MAX_MINUTES * 3600; tick++) {
     session.step({ h1: think(view, stats) }, DT);
@@ -95,8 +99,11 @@ function fight(save, id, tier, seed, bot, whole) {
     if (view.events.some((e) => e.type === FX.KILL && e.kind === kind)) row.beaten = true;
     if (row.beaten) { if (whole) continue; break; }
     for (const e of view.events) if (e.type === FX.CAUGHT) row[e.kind] += 1; else if (e.type === FX.EXPLODE && e.kind === 'bell') row.ropes += 1; else if (e.type === FX.EXPLODE && e.kind === ENEMY.SEXTON) row.dug += 1; else if (e.type === FX.EXPLODE && e.kind === 'roof') row.fell += 1; else if (e.type === FX.PART && e.kind === 'prop') row.props += 1;
-    if (row.fell) row.stuck += stuckIn(view, still);
+    if (row.fell) row.stuck += stuckIn(view, still, session.horde.debug);
     const boss = view.enemies.find((e) => e.type === kind);
+    const me = view.heroes[0];
+    if (row.met) { row.hurt += Math.max(0, health - me.hp) / me.maxHp; if (me.down && !fallen) row.downs += 1; }
+    [health, fallen] = [me.hp, me.down];
     if (!boss) continue;
     row.met = true;
     row.sec += DT;
@@ -156,7 +163,7 @@ if (!isMainThread) {
     const won = met.filter((r) => r.beaten);
     const sec = won.map((r) => r.sec);
     const share = (of) => `${Math.round(100 * mean(won.map(of)))}%`;
-    console.log(`${name.padEnd(16)} ${how === 'tower' ? `finished ${all.filter((r) => r.finished).length}/${all.length}, ` : ''}won ${won.length}/${met.length} (${Math.round((100 * won.length) / Math.max(1, met.length))}%), seconds ${at(sec, 0.5).toFixed(0)} (${at(sec, 0.1).toFixed(0)} to ${at(sec, 0.9).toFixed(0)}), under 20: ${sec.filter((s) => s < 20).length}; dazed ${share((r) => r.dazed / r.sec)}, at most ${at(met.map((r) => r.longest), 1).toFixed(1)} s at once, for ${share((r) => r.paid)} of its health`);
+    console.log(`${name.padEnd(16)} ${how === 'tower' ? `finished ${all.filter((r) => r.finished).length}/${all.length}, ` : ''}won ${won.length}/${met.length} (${Math.round((100 * won.length) / Math.max(1, met.length))}%), seconds ${at(sec, 0.5).toFixed(0)} (${at(sec, 0.1).toFixed(0)} to ${at(sec, 0.9).toFixed(0)}), under 20: ${sec.filter((s) => s < 20).length}, at the cost of ${mean(won.map((r) => r.hurt)).toFixed(1)} and ${mean(won.map((r) => r.downs)).toFixed(1)}; dazed ${share((r) => r.dazed / r.sec)}, at most ${at(met.map((r) => r.longest), 1).toFixed(1)} s at once, for ${share((r) => r.paid)} of its health`);
   };
   const count = (list) => Object.entries(list.reduce((n, id) => ({ ...n, [id]: (n[id] || 0) + 1 }), {})).map(([id, n]) => `${id} ${n}`).join(', ') || 'none';
   for (const { id, tier } of ids) {

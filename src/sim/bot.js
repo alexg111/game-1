@@ -77,6 +77,13 @@ function ropeFor(view, kinds) {
   return he && view.traps.filter((p) => p.kind === 'rope').sort((a, b) => Math.abs(a.x - he.x) - Math.abs(b.x - he.x))[0];
 }
 
+/** The prop that the Pit Boss is off to with nothing in his hands, or has his arms round. */
+function propFor(view) {
+  const he = view.enemies.find((e) => e.type === ENEMY.PITBOSS);
+  const props = he ? view.props.filter((p) => (he.state === 'wrench' ? p.left > TUNING.roof.falls : he.broken & 1 && p.left === null)) : [];
+  return props.length > (he && he.state === 'wrench' ? 0 : 1) ? props.sort((a, b) => Math.abs(a.x - he.x) - Math.abs(b.x - he.x))[0] : undefined;
+}
+
 /** The ramp the hero is standing on, or null. */
 const rampUnder = (mission, me) => (mission.ramps || []).find((r) => me.x >= r.x && me.x <= r.x + r.w && Math.abs(heightOn(r, me.x) - me.y) < 2) || null;
 
@@ -184,10 +191,11 @@ function climbTo(mission, me, onGround, x, y) {
  * @param {import('../shared/contracts.js').ViewState} view
  * @param {import('../shared/contracts.js').HeroStats} [stats]  the hero's stats, if known: the bot then allows
  *   for its weapon's speed, range and drop. Without them it assumes a fast, straight-shooting bow.
- * @param {{leave?:string, spend?:'now'|'dazed', lead?:boolean, earth?:boolean, bells?:boolean, passes?:boolean}} [plan]  what it has in mind for a boss. leave: the part that is to be left at the end.
+ * @param {{leave?:string, spend?:'now'|'dazed', lead?:boolean, earth?:boolean, bells?:boolean, passes?:boolean, roof?:boolean}} [plan]  what it has in mind for a boss. leave: the part that is to be left at the end.
  *   spend: it uses its heavy weapon and its ability on him as well, as soon as it has them, or only while he is dazed. lead: it goes where he has to come
  *   under a press to get to it. earth: it waits for the Sexton on earth he has left, for him to come up there. bells: it hits the rope he is ringing at.
  *   passes: it lets the Pit Boss's carts go by, and sends none back.
+ *   roof: it waits on the floor for the cart he sends from the next prop, as far off as it takes for that to be back while he is at it.
  *   Left out, it breaks whatever is nearest to its own height, and keeps the other two for crowds.
  * @returns {import('../shared/contracts.js').HeroInput}
  */
@@ -482,11 +490,14 @@ export function botInput(view, stats, plan = {}) {
     }
   }
   if (climb && prey && prey.d < 150) climb = null; // whoever is in the way first
+  const fetched = plan.roof && !climb && !(prey && prey.d < 150 && !prey.part) ? propFor(view) : undefined;
   const lure = plan.lead && !climb && champion && kinds[champion.type].pressed && champion.state !== 'stun' && !(prey && prey.d < 150) ? beyondPress(view, me, floor, champion.x, brawler ? 110 : 230) : null;
   if (climb) {
     wish = climb.dir;
   } else if (bait !== null) {
     wish = Math.abs(bait - me.x) < 20 ? 0 : Math.sign(bait - me.x);
+  } else if (fetched) {
+    wish = band(fetched.x, 230, 420);
   } else if (rope && !brawler) {
     wish = band(rope.x, 0, range * 0.7);
   } else if (food) {
@@ -579,6 +590,7 @@ export function botInput(view, stats, plan = {}) {
     else if (under) move = me.x - under.x < under.x + under.w - me.x ? -1 : 1;
   }
 
+  if (fetched && away === 0 && onGround && me.y < floor - 60) drop = true;
   if ((brawler || rolls) && !prey && onGround && goalSpawner && goalSpawner.y > me.y + 30 && Math.abs(goalSpawner.x - me.x) <= (rolls ? standOff + 90 : 60) && (objective.lock === 'graves' || objective.lock === 'bell')) {
     const under = standingOn(mission, me);
     const between = rolls && tallWall(mission, { x: me.x, y: goalSpawner.y }, Math.sign(goalSpawner.x - me.x), Math.abs(goalSpawner.x - me.x)); // from down there it would only meet that
@@ -592,7 +604,7 @@ export function botInput(view, stats, plan = {}) {
 
   // ---- dodge shots: if the plan walks into one, look for a small change that does not
   let hop = false;
-  if (view.shots.length > 0 && shotWouldHit(view, me, onGround, move * 330, leap)) {
+  if (view.shots.length > 0 && !(fetched && view.shots.some((s) => s.kind === 'cart')) && shotWouldHit(view, me, onGround, move * 330, leap)) {
     const options = [[move, true], [-move || 1, false], [-move || 1, true], [0, false], [0, true], [move || -1, false]];
     for (const [m, j] of options) {
       if ((m < 0 && roomLeft < 40) || (m > 0 && roomRight < 40)) continue;
@@ -621,6 +633,8 @@ export function botInput(view, stats, plan = {}) {
     input.shove = press;
     input.aimX = batAt.x; // face the shot to bat it
     input.aimY = batAt.y;
+  } else if (fetched) { // it has a use for that in a moment
+    input.shove = false;
   } else if (breakShield || (!brawler && (frontHug >= 2 || (hugging >= 2 && frontHug >= 1)))) {
     input.shove = press;
   } else if (hugging >= 2 && !brawler) {

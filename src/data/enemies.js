@@ -225,7 +225,7 @@ export const ENEMIES = Object.freeze({
     // what he fights with is a pit prop. It breaks as the Escapement's parts do (below), for whoever hits as high as that; what `stays` is the rest of him. Without one his rests are
     // `sooner` times as long, and he is off at `hurry` to the nearest that stands, for `wrenchTime`; out from under what that held up he goes at `clear`, whatever slows him
     breakable: Object.freeze([{ id: 'prop', bit: 1, high: 125 }, { id: 'himself', bit: 2, high: 60, stays: true }].map(Object.freeze)),
-    partHealth: 0.1, partDaze: 0, sooner: 0.8, hurry: 220, wrenchTime: 1, clear: 170,
+    partHealth: 0.1, partDaze: 0, sooner: 0.8, hurry: 220, wrenchTime: 1, clear: 104,
     carted: 1, slipped: 1.8, // seconds that he is dazed for by a cart of his own that comes back, and by coming off the roof where it stops
     gold: 90, xp: 90, killPoints: 30, flies: false,
   }),

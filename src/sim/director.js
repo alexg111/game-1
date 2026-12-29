@@ -8,7 +8,7 @@ import { clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { SPAWNER } from '../data/enemies.js';
 import { ceilingOver, holeOver } from '../shared/view.js';
-import { standY } from './level.js';
+import { standY, surfaceBelow } from './level.js';
 
 const D = TUNING.director;
 const PACK_GAP = 46; // px from one of a pack to the next
@@ -52,7 +52,7 @@ export function resetDirector(H, zone) {
 }
 
 /** Where something that arrives at `x` stands: on its encounter's own floor in a tower, elsewhere on the ground. */
-export const arrivalY = (H, zone, x) => (zone.floor === undefined ? standY(H.level, x) : zone.floor);
+export const arrivalY = (H, zone, x) => (zone.floor === undefined ? standY(H.level, x) : surfaceBelow(H.level, x, zone.floor));
 
 /** How many enemies may be alive at once: TUNING.crowd.base for one hero, perExtraHero more for each extra hero still in the fight. */
 export function crowdCap(H) {

@@ -7,7 +7,9 @@ import { HOLE, ceilingOver } from '../src/shared/view.js';
 import { ENEMIES } from '../src/data/enemies.js';
 import { TUNING } from '../src/data/tuning.js';
 import tower from '../src/data/missions/deepwarren-5.js';
+import { arrivalY } from '../src/sim/director.js';
 import { heightOn } from '../src/sim/level.js';
+import { botInput } from '../src/sim/bot.js';
 import { createRig, flatMission, makeInput } from '../src/sim/testkit.js';
 import { testHeroStats } from '../src/sim/session.js';
 
@@ -78,8 +80,9 @@ test('props: without one he has no blow up close, sends a cart, and goes to the 
   assert.ok(took < 3, `he is at it after ${took} s`);
   assert.ok(Math.abs(rig.boss().x - 900) < 16, `at the one that was nearest: ${rig.boss().x}`);
   assert.deepEqual(states.filter((s) => s !== 'move'), ['cart'], 'a cart first, and never a blow, with somebody right in front of him');
-  assert.equal(rig.fx(FX.SHOT).filter((e) => e.kind === 'cart').length, 1);
-  rig.step(stay(rig, 1000)(), 2);
+  rig.step(stay(rig, 1000)(), 3);
+  const cart = rig.view.shots.filter((s) => s.kind === 'cart').at(-1); // (he had sent one before the test began)
+  assert.ok(Math.abs(cart.x - 900) < 90, `he is at it before the cart is anywhere: ${cart.x}`);
   assert.ok(rig.view.props[2].left > T.falls, 'every hero side is told');
   rig.run(def.wrenchTime + 0.05, stay(rig, 300));
   assert.equal(rig.boss().broken, 0, 'he has one in his hands again');
@@ -135,6 +138,24 @@ test('props: whoever dazes him meanwhile brings it down on him: dazed for two an
   assert.ok(rig.boss().hp < hp);
   const dazed = until(rig, 4, stay(rig, 300), () => rig.boss().state !== 'stun');
   assert.ok(Math.abs(dazed - 2.5) < 0.15, `${dazed} s`);
+});
+
+test('props: the cart he sends first comes back while he is at it, for a hero who stands off and sends it back, and the roof has him', () => {
+  for (const [off, share] of [[260, 0.05], [420, 0.05]]) {
+    const rig = meet({ x: 900 });
+    strike(rig, def.partHealth);
+    const shove = () => {
+      rig.place(900 - off); rig.h.facing = 1;
+      const cart = rig.view.shots.find((s) => s.kind === 'cart' && !s.deflected);
+      return rig.aim({ shove: cart !== undefined && cart.x < rig.h.x + 80 });
+    };
+    until(rig, 4, shove, () => rig.boss().state === 'wrench');
+    const hp = rig.boss().hp;
+    until(rig, 4, shove, () => rig.H.props[2].left === 0);
+    rig.run(0.05, shove);
+    assert.deepEqual(caught(rig), ['cart', 'roof'], `from ${off} px off`);
+    assert.ok(hp - rig.boss().hp > share * rig.boss().maxHp, `it is worth the trouble: ${(hp - rig.boss().hp) / rig.boss().maxHp}`);
+  }
 });
 
 test('props: a cart that is sent back dazes him for about a second, and nobody else', () => {
@@ -194,6 +215,14 @@ test('props: he does not go up under a hole; if he comes to one on the way he fa
   assert.equal(b.state, 'stun');
   rig.run(0.2, stay(rig, 500));
   assert.ok(b.y > GROUND - T.high - 1, `on the floor: ${b.y}`);
+  // nor does he set out along a roof that stops before it gets him to anybody
+  const far = meet({ x: 900, down: [1] });
+  const over = far.boss();
+  far.run(0.05, stay(far, 300));
+  over.opened = 1; far.H.zones[0].phase = 1;
+  const seen = new Set();
+  far.run(12, () => { seen.add(over.state); over.x = 900; far.place(300); return null; });
+  assert.ok(!seen.has('leap'), [...seen].join(' '));
   // right under one there is nothing for him to jump to
   const low = meet({ x: 520, down: [1] });
   const him = low.boss();
@@ -283,6 +312,26 @@ test('props: nobody of his is shut in either, nor is a grave under it', () => {
   for (const s of tower.zones.flatMap((z) => (z.floor === top ? z.spawners : []))) {
     if (s.y === top) assert.ok(heaps.every(([a, b]) => s.x + 42 <= a || s.x - 42 >= b), `the tunnel at ${s.x}`);
   }
+});
+
+test('props: whoever arrives where a heap is, arrives on top of it', () => {
+  const rig = meet({ down: [0, 1, 2] });
+  const zone = { floor: GROUND };
+  assert.equal(arrivalY(rig.H, zone, tower.props[1].heap), GROUND - T.high);
+  assert.equal(arrivalY(rig.H, zone, tower.props[1].heap + T.run + 20), GROUND);
+});
+
+test('props: a stand-in that waits for the cart he sends from the next prop brings the roof down on him, and one that lets carts go by does not', () => {
+  const fight = (plan) => {
+    const rig = meet({ x: 1000 });
+    rig.place(560);
+    strike(rig, def.partHealth);
+    until(rig, 6, () => botInput(rig.view, rig.ctx.stats, { leave: 'himself', ...plan }), () => rig.H.props.some((p) => p.left === 0));
+    rig.run(0.05);
+    return caught(rig);
+  };
+  assert.deepEqual(fight({ roof: true }), ['cart', 'roof']);
+  assert.deepEqual(fight({ passes: true }), []);
 });
 
 test('props: a room with nothing holding it up is the mission itself, untouched; one with props is each side\'s own', () => {
