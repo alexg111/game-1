@@ -558,7 +558,7 @@ async function hoist() {
       window.__ago = ago;
     };
     window.__left = Infinity;
-    window.__falls = 0;
+    window.__falls = new Set(); // a slow page plays several ticks a frame, and has the same event in each of them
     const step = session.step.bind(session);
     session.step = (inputs, dt) => {
       if (window.__left <= 0) return;
@@ -567,7 +567,7 @@ async function hoist() {
       step(inputs, dt);
       const him = horde.debug.byId.get(window.__him);
       if (him && !window.__went) window.__went = him.caught || (window.__ago && him.broken) || null;
-      window.__falls += window.__bb.run.hero.debug.events.filter((e) => e.type === 'heroHurt' && e.kind === 'bronze').length;
+      for (const e of window.__bb.run.hero.debug.events) if (e.type === 'heroHurt' && e.kind === 'bronze') window.__falls.add(e);
     };
   });
   await page.locator('#touch .shoot').waitFor(); // it comes with the next frame
@@ -589,18 +589,20 @@ async function hoist() {
     check(went === what, `without a drag, ${name} (${went})`);
   }
   // and from here on the game only moves while a gesture is being played
-  await page.evaluate((o) => { window.__left = 0; window.__falls = 0; window.__meet(o); }, { x: 800, off: -200, up: 0, ago: 0, floor, hp: 1e6 });
+  await page.evaluate((o) => { window.__left = 0; window.__falls.clear(); window.__meet(o); }, { x: 800, off: -200, up: 480, ago: 0, floor, hp: 1e6 });
   const play = async (ms) => { await page.evaluate((n) => { window.__left = n; }, Math.ceil(ms * 0.06)); await page.waitForFunction(() => window.__left === 0, null, { timeout: 60000, polling: 16 }); };
   const now = () => page.evaluate(() => { const { view } = window.__bb; return { y: view.heroes[0].y, next: view.bronze && view.bronze.next, wet: view.bronze ? view.bronze.y : Infinity }; });
+  await play(100); // the bronze of the last scene is gone, and then the hero may go down
+  await page.evaluate((y) => Object.assign(window.__bb.run.hero.debug.hero, { y, vy: 0 }), floor);
   for (let i = 0; i < 90; i++) {
     const { y, next, wet } = await now();
     if (y > Math.min(wet, next || Infinity) - 40) { await fingers('touchStart', [1, 100, 250]); await fingers('touchMove', [1, 100, 195]); await play(480); await fingers('touchEnd'); }
     await play(320);
   }
   const { y, wet } = await now();
-  const falls = await page.evaluate(() => window.__falls);
+  const falls = await page.evaluate(() => window.__falls.size);
   await t.shot('climbed');
-  check(floor - wet > 350 && y < wet && falls <= 1, `a thumb gets up out of the bronze all the way (${floor - y} px, over ${floor - wet} of it, and in it ${falls} times)`);
+  check(floor - wet > 350 && y < wet && falls === 0, `a thumb gets up out of the bronze all the way (${floor - y} px, over ${floor - wet} of it, in it ${falls} times)`);
   check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
 }
 
