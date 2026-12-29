@@ -102,7 +102,7 @@ function ringerUnder(H, p) {
 /** One of the small ones comes down on whoever hung it. Between two phases he does not notice. */
 function founderUnder(H, p) {
   const e = p.owner;
-  if (e.dead || isSafe(H, e) || !feetBoxOverlap(p.x, p.y, p.w, p.h, e.x, e.y, e.w, e.h)) return false;
+  if (e.dead || isSafe(H, e) || !feetBoxOverlap(p.x, p.y, p.w, p.h, e.x, e.y, e.def.hitW, e.def.hitH)) return false;
   setState(e, 'stun');
   Object.assign(e, { stunT: p.def.daze, caught: 'muster' });
   return true;

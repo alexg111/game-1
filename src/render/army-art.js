@@ -208,7 +208,10 @@ const FOUNDER_POSE = {
   [FOUNDER.STUN]: { bob: 12, lean: 22, footN: [-26, 0], footF: [28, 0], ladle: [-50, -32, -14], full: 0, handF: [18, -60], head: [12, 4], ring: 18, jaw: 22, out: true },
   [FOUNDER.STUN + 1]: { bob: 12, lean: 20, footN: [-26, 0], footF: [28, 0], ladle: [-50, -32, -14], full: 0, handF: [18, -60], head: [8, 4], ring: -18, jaw: 26, out: true },
 };
-const drawFounder = (ctx, f, kit) => bellfounder(ctx, kit.KBIG, f < FOUNDER.WALK_N ? founderWalk(f) : FOUNDER_POSE[f]);
+/** What he only ever does with his ladle, and what he does not do up on his hoist. */
+const NEEDS_LADLE = [...Array(FOUNDER.WALK_N).keys(), FOUNDER.WIND, FOUNDER.WIND + 1, FOUNDER.WIND + 2, FOUNDER.SWEEP, FOUNDER.SWEEP + 1, FOUNDER.POUR, FOUNDER.POUR + 1, FOUNDER.POUR + 2, FOUNDER.POUR + 3, FOUNDER.MUSTER, FOUNDER.MUSTER + 1];
+const drawFounder = (ctx, f, kit, bare) => bellfounder(ctx, kit.KBIG, { ...(f < FOUNDER.WALK_N ? founderWalk(f) : FOUNDER_POSE[f]), bare });
+const founder = (name, bare) => ({ name, as: 'bellfounder', F: FOUNDER, stride: FOUNDER_STRIDE, box: [-190, -290, 150, 40], h: 218, w: 50, foot: 34, frames: 26, ...(bare && { spare: NEEDS_LADLE }), draw: (c, f, aim, kit) => drawFounder(c, f, kit, bare) });
 
 // ---- the observation balloon, and whoever drew the short straw ----------------------------------------------------------------------
 
@@ -257,8 +260,9 @@ export const ARMY_ART = [
   { name: 'pigeon', as: 'flyer', F: PIGEON, box: [-44, -60, 44, 32], h: 36, w: 20, flies: true, frames: 16, gear: [-9, -8, 0.62], draw: (c, f, aim, kit) => drawPigeon(c, f, kit) },
   { name: 'sapper', as: 'burster', F: SAPPER, stride: 42, glow: '#ffb060', box: [-46, -96, 44, 12], h: 68, w: 20, foot: 14, frames: 14, gear: [-15, -22, 1], draw: (c, f, aim, kit) => drawSapper(c, f, kit) },
   { name: 'cavalry', as: 'brute', F: CAVALRY, stride: CAVALRY_STRIDE, box: [-160, -230, 102, 16], h: 158, w: 50, foot: 48, frames: 19, spare: [CAVALRY.SLAM, CAVALRY.SLAM + 1], gear: [-44, -58, 2.3], draw: (c, f, aim, kit) => drawCavalry(c, f, kit) },
-  { name: 'bellfounder', as: 'bellfounder', F: FOUNDER, stride: FOUNDER_STRIDE, box: [-190, -290, 150, 40], h: 218, w: 50, foot: 34, frames: 26, draw: (c, f, aim, kit) => drawFounder(c, f, kit) },
+  founder('bellfounder', false),
   { name: 'balloon', as: 'balloon', F: BALLOON, box: [-60, -150, 60, 8], h: 136, w: 36, flies: true, frames: 7, gear: [-12, -10, 0.9], draw: (c, f, aim, kit) => drawBalloon(c, f, kit) },
   { name: 'ballista', as: 'ballista', F: BALLISTA, stride: 40, box: [-72, -96, 82, 24], h: 74, w: 38, foot: 38, frames: 14, aimed: [BALLISTA.WIND, BALLISTA.LOOSE], gear: [-16, -26, 1.2], draw: drawBallista },
+  founder('bellfounder-bare', true),
 ];
-export const ARMY = { PIKEMAN: [0, 1, 2, 3], ORDERLY: 4, DRUMMER: 5, QUARTER: 6, QUARTER_LADEN: 7, PIGEON: 8, SAPPER: 9, CAVALRY: 10, FOUNDER: 11, BALLOON: 12, BALLISTA: 13 };
+export const ARMY = { PIKEMAN: [0, 1, 2, 3], ORDERLY: 4, DRUMMER: 5, QUARTER: 6, QUARTER_LADEN: 7, PIGEON: 8, SAPPER: 9, CAVALRY: 10, FOUNDER: [11, 14], BALLOON: 12, BALLISTA: 13 };

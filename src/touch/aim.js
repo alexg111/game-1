@@ -2,8 +2,8 @@
 // No drag: the nearest enemy. Dragging: the enemy nearest the drag's
 // direction, or the bare direction when nobody is there. Off Shoot, a hero
 // with a shield turns it to the next arrow instead. A boss with parts is
-// shot at the part nearest to the hero's own height, and one who is ringing
-// at a rope by way of the rope.
+// shot at the part nearest to the hero's own height, one who is ringing at a
+// rope by way of the rope, and one under a bell of his own by way of the bell.
 import { ENEMIES, SPAWNER, bodyHeight, isHidden, partAt } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMY } from '../shared/contracts.js';
@@ -16,6 +16,7 @@ const MAX_RANGE = 760;
 const TURN_TO = 340; // it turns to whoever is this close, before a short weapon can reach them
 
 const WARNING = 0.9; // seconds before it arrives that a shot is worth turning a shield to
+const UNDER = 50; // px to either side of a hanging bell that it would still come down on him
 const BODY = 60; // px above or below the hero's eyes that a shot still counts as coming at them
 
 /** Which way the hostile shot is that will reach the hero first, as a point to aim at; null when none is on its way. */
@@ -69,8 +70,9 @@ export function createThumbAim() {
       consider(e.id, e.x, e.y - (part ? part.high : (bodyHeight(e.type, e.state) * e.scale) / 2), e.vx);
     }
     for (const p of view.traps) {
-      const rung = p.state === 'taut' && (!upClose(weapon) || Math.hypot(p.x - me.x, Math.max(0, eyeY - p.y)) < weaponReach(weapon)); // the end of it, which hangs over a hero's head
-      if (drag !== null || p.kind === 'muster' || rung) consider(`trap${p.id}`, p.x, p.y - TUNING.traps[p.kind].h / 2, 0, rung); // barrels and loads only for whoever means it
+      const ripe = p.state === 'taut' || (p.kind === 'muster' && p.state === 'hang' && view.enemies.some((e) => e.type === ENEMY.BELLFOUNDER && Math.abs(e.x - p.x) < UNDER && e.y > p.y));
+      const first = ripe && (!upClose(weapon) || Math.hypot(p.x - me.x, Math.max(0, eyeY - p.y)) < weaponReach(weapon)); // the end of it, which hangs over a hero's head
+      if (drag !== null || p.kind === 'muster' || first) consider(`trap${p.id}`, p.x, p.y - TUNING.traps[p.kind].h / 2, 0, first); // barrels and loads only for whoever means it
     }
     for (const s of view.spawners) if (!s.dead) consider(`grave${s.id}`, s.x, s.y - SPAWNER.h / 2, 0);
 

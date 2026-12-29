@@ -116,7 +116,7 @@ export function bellfounder(H, e, target) {
       if (e.done === 0 && e.stateT >= def.musterAt) {
         e.done = 1;
         const n = def.musters[phase];
-        if (!musterBells(H)) for (let i = 0; i < n; i++) hang(H, 'muster', left + ((i + 1) * (right - left)) / (n + 1), floor - def.musterHigh, e);
+        if (!musterBells(H)) for (let i = 0; i < n; i++) hang(H, 'muster', (left + right) / 2 + (i - (n - 1) / 2) * def.musterApart, floor - def.musterHigh, e);
       }
       if (e.stateT >= def.musterTime) rest();
       return;

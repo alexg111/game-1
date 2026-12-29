@@ -47,10 +47,10 @@ const ashore = (rig) => () => {
   return makeInput({ moveX: at === undefined || Math.abs(at - rig.h.x) < 6 ? 0 : Math.sign(at - rig.h.x), aimX: rig.h.x + 100, aimY: rig.h.y });
 };
 
-test('bronze: it comes up in three steps to about 360 px in about 40 seconds, each of them marked first, and runs off again', () => {
+test('bronze: it comes up in three steps to about 360 px in half a minute, each of them marked first, and runs off again', () => {
   const at = (t, down = null) => bronzeOn({ at: 100, down }, t);
   assert.equal(T.steps.length, 3);
-  assert.ok(Math.abs(TOP - 360) <= 20 && Math.abs(WHEN_UP - 40) <= 4, `${TOP} px in ${WHEN_UP} s`);
+  assert.ok(Math.abs(TOP - 360) <= 20 && Math.abs(WHEN_UP - 32) <= 3, `${TOP} px in ${WHEN_UP} s`);
   let was = at(100);
   let moved = 0;
   let marked = 0;
@@ -67,6 +67,14 @@ test('bronze: it comes up in three steps to about 360 px in about 40 seconds, ea
   assert.equal(at(300, 120).up < at(120).up, true);
   assert.equal(at(300, 120).up, 0, 'until there is a floor again');
   assert.ok(at(120.5, 120).up > 0, 'which takes a moment');
+});
+
+test('bronze: each step of it can be heard coming as well, once, as soon as it is marked', () => {
+  const rig = meet({ ago: 0, x: 575, up: 480, stats: tank() });
+  const heard = [];
+  rig.run(WHEN_UP + 3, () => { for (const e of rig.view.events) if (e.type === FX.MACHINE && e.kind === 'bronze') heard.push(rig.ticks / 60); return null; });
+  assert.equal(heard.length, 3);
+  heard.forEach((t, n) => assert.ok(Math.abs(t - heard[0] - n * T.every) < 0.1, `${heard}`));
 });
 
 test('bronze: a hero who is in it loses 15% of a bar, whatever they wear, and is thrown clear', () => {

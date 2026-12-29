@@ -55,7 +55,7 @@ export const TUNING = Object.freeze({
       w: 38, h: 48, health: 30, fuse: 0.4, blastRadius: 150, blastHero: 0, blastEnemy: 67, blastGrave: 100,
       push: 320, friction: 90, downhill: 1100, // px/s a shove gives it; px/s^2 it loses on the level, and gains on a slope as steep as it is long
     }),
-    muster: Object.freeze({ w: 36, h: 44, health: 26, every: 5, blastRadius: 90, blastHero: 0, blastEnemy: 60, blastGrave: 0, daze: 1.5 }), // the Bellfounder's: it rings for another of them every so often, and has him dazed for that long if it comes down on him
+    muster: Object.freeze({ w: 36, h: 44, health: 8, every: 7.5, blastRadius: 90, blastHero: 0, blastEnemy: 400, blastGrave: 0, daze: 1.5 }), // the Bellfounder's: it rings for another of them every so often, and has him dazed for that long if it comes down on him
     basket: Object.freeze({ w: 44, h: 36, health: 1, blastRadius: 100, blastHero: 0, blastEnemy: 90, blastGrave: 40 }), // what is left of a balloon
     // the Sexton's: anything that hits the rope while he is ringing at it brings the bell down. `h` is the rope with the bell at the top. It dazes him for `daze` seconds
     rope: Object.freeze({ w: 34, h: 150, health: 1 }),
@@ -187,7 +187,7 @@ export const TUNING = Object.freeze({
   // the bronze that comes up over the last floor of the siege (sim/bronze.js): how high each step of it goes, one `every` so many seconds, marked for `warn` and `rise` on the way;
   // and how fast it runs off again. Whoever steps in it loses `share` of a full bar, and is thrown `throws` px over it; who is down lands on a ledge at least `dry` over it,
   // `edge` px or more from the end, having gone `over` px higher than that
-  bronze: Object.freeze({ steps: Object.freeze([130, 250, 370]), every: 13.3, warn: 5, rise: 7, sinks: 95, share: 0.15, throws: 230, dry: 40, edge: 24, over: 40 }),
+  bronze: Object.freeze({ steps: Object.freeze([130, 250, 370]), every: 10.5, warn: 4.5, rise: 6, sinks: 95, share: 0.15, throws: 230, dry: 40, edge: 24, over: 40 }),
   tower: Object.freeze({
     hatch: 24, // how thick a closed hatch is
     forget: 40, // an enemy within this many px of a whole storey below the lowest hero is out of the fight: it would only take up room in the crowd

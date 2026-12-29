@@ -6,9 +6,10 @@
 // Nobody stands on it. It throws a living hero back up, for a share of their health but never the last of it, and one who is down onto the
 // nearest ledge that is clear of it. His people sink, tents and all. What has been dropped floats.
 
-import { ENEMY } from '../shared/contracts.js';
+import { ENEMY, FX } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
 import { hoist } from './bellfounder.js';
+import { emit } from './fx.js';
 import { bounce, scald } from './hero-body.js';
 
 const T = TUNING.bronze;
@@ -83,6 +84,9 @@ export function stepBronze(ctx) {
   if (!bronze) return;
   flood(ctx, bronze, ctx.clock);
   const h = ctx.hero;
+  const { next } = bronzeOn(bronze, ctx.clock);
+  if (next !== ctx.marked && next > 0) emit(ctx, FX.MACHINE, h.x, ctx.mission.bronze.floor, { kind: 'bronze' });
+  ctx.marked = next;
   if (!inBronze(ctx.level, h)) return;
   h.onGround = false;
   if (h.down) { washUp(ctx); return; }

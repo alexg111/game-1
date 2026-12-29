@@ -17,8 +17,8 @@ const BRONZE = '#b98a3e';
 const HOT = '#ffd06a';
 const T2 = 2.2; // everything on him is about this much coarser than on anybody else
 
-/** What a pose leaves out, it takes from here. ladle: [x, y, degrees] of where his near hand is on it (0: it lies level, bowl forward); full 0..1; handF; head: [nod, sink]; ring: how far the bell is swinging, degrees; jaw */
-const STAND = { x: 0, bob: 0, lean: 3, footN: [-22, 0], footF: [24, 0], ladle: [-40, -88, 26], full: 1, handF: [30, -92], head: [0, 0], ring: 0, jaw: 0, small: false, out: false };
+/** What a pose leaves out, it takes from here. ladle: [x, y, degrees] of where his near hand is on it (0: it lies level, bowl forward); full 0..1; handF; head: [nod, sink]; ring: how far the bell is swinging, degrees; jaw; bare: he has no ladle any more */
+const STAND = { x: 0, bob: 0, lean: 3, footN: [-22, 0], footF: [24, 0], ladle: [-40, -88, 26], full: 1, handF: [30, -92], head: [0, 0], ring: 0, jaw: 0, small: false, out: false, bare: false };
 
 /** The ladle: the handle runs back from the hand at (0, 0), and the bowl is on the end of it, 74 forward. It keeps itself level, until it is told. */
 function dipper(ctx, K, full, tip) {
@@ -123,7 +123,7 @@ export function bellfounder(ctx, K, pose) {
   });
   // the ladle, then the arm that has it
   const [lx, ly, la] = [p.ladle[0] + p.x, p.ladle[1], p.ladle[2]];
-  frame(ctx, [lx, ly], la, () => dipper(ctx, K, p.full, p.pour ? -la * RAD - 1.15 : -la * RAD));
+  if (!p.bare) frame(ctx, [lx, ly], la, () => dipper(ctx, K, p.full, p.pour ? -la * RAD - 1.15 : -la * RAD));
   if (p.pour) { const [bx, by] = [lx - 84 * Math.cos(la * RAD), ly - 84 * Math.sin(la * RAD)]; ctx.save(); ctx.translate(bx - 22, by + 6); stream(ctx, -(by + 6) - 2); ctx.restore(); }
   arm([-4, -143], [lx, ly], 0, -1);
   paw([lx, ly], 0, false);

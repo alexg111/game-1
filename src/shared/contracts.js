@@ -50,7 +50,7 @@ export const FX = Object.freeze({
   ESCAPE: 'escape', // and is gone with it
   CHEST: 'chest', // this hero has opened a chest
   SHRINE: 'shrine', // a shrine has blessed every hero
-  MACHINE: 'machine', // a cart has set off or a press has come down (`kind`), near enough to be heard
+  MACHINE: 'machine', // a cart has set off or a press has come down (`kind`), near enough to be heard, or the next step of the bronze is marked
   PART: 'part', // one of a boss's parts is broken (`kind`: its id in ENEMIES.breakable), and every hero is told
   CAUGHT: 'caught', // the room has got the better of a boss: `kind` is what of it (EnemyView.caught), and every hero is told
   SPAWN: 'spawn', FERVOR_UP: 'fervorUp', FERVOR_DOWN: 'fervorDown', MISSION_END: 'missionEnd',
@@ -522,8 +522,8 @@ export const NO_PERKS = Object.freeze({
  * @property {number} bag       0..1 how full a thief's bag is
  * @property {number} wound     0..1 how far something of the Clockwork Host is wound by now: the further, the faster it goes
  * @property {boolean} safe     true while a boss is between two phases, and nothing hurts it
- * @property {number} broken    which of a boss's parts are broken: the `bit`s of ENEMIES.breakable, added together
- * @property {string|null} caught  what of the room has a boss dazed: the fresh earth he left, 'earth', or the bell he was ringing, 'bell'; and of the Pit Boss, the roof he took the prop from under, 'roof', a cart of his own, 'cart', or having come to the end of the roof, 'hole'
+ * @property {number} broken    which of a boss's parts are broken, or not there yet (ENEMIES.notYet): the `bit`s of ENEMIES.breakable, added together
+ * @property {string|null} caught  what of the room has a boss dazed: the fresh earth he left, 'earth', or the bell he was ringing, 'bell'; and of the Pit Boss, the roof he took the prop from under, 'roof', a cart of his own, 'cart', or having come to the end of the roof, 'hole'; and of the Bellfounder, one of the small bells he hung, 'muster'
  * @property {number} [aim]     radians; where a shooter is aiming, during its 'windup' and 'attack'
  */
 

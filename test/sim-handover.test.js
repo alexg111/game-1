@@ -282,6 +282,33 @@ test('handover: the host leaves in the middle of the Sexton, over a slow line th
   assert.equal(crew.horde.debug.state, MISSION_STATE.COMPLETE, 'and it is finished');
 });
 
+test('handover: the host leaves with the Bellfounder up on his hoist, over a slow line that drops things: the bronze is where it was, a chain that is gone stays gone, and the tower is finished', () => {
+  const tower = MISSIONS['siege-5'];
+  const [below, top] = tower.zones.slice(3, 5);
+  const mission = { ...tower, platforms: tower.platforms.filter((p) => p.y <= below.floor), groundY: below.floor, zones: [{ ...below, spawners: [], lock: { type: 'holdout', seconds: 1 }, phases: undefined }, ...tower.zones.slice(4)] };
+  assert.equal(mission.zones[1], top);
+  const crew = createCrew({ mission, wire: { delayMs: 150, loss: 0.05 }, heroes: ['fletcher', 'reaver', 'warden'].map((classId, i) => ({ id: `h${i + 1}`, stats: finished(classId, tower.level + 1, 2) })), seed: 3 });
+  const seen = (id) => crew.client(id).view;
+  const boss = () => seen('h2').enemies.find((e) => e.type === ENEMY.BELLFOUNDER);
+  for (let s = 0; s < 480 && !(boss() && seen('h2').bronze && boss().broken); s++) crew.run(0.5, bots);
+  const { broken } = boss();
+  assert.ok(broken === 1 || broken === 2, 'one of his chains has gone');
+  const began = crew.horde.debug.bronze.at;
+  crew.leave('h1', 'h2');
+  crew.run(0.3, bots);
+  const shut = new Set();
+  for (let s = 0; s < 960 && crew.horde.debug.state === MISSION_STATE.PLAYING; s++) {
+    crew.run(0.25, bots);
+    if (!boss()) continue;
+    assert.equal(boss().broken, broken, 'and the other stays');
+    near(crew.horde.debug.bronze.at, began, 0.02, 'it does not begin again');
+    near(seen('h2').bronze.y, seen('h3').bronze.y, 6, 'and stands as high for both');
+    for (const p of seen('h3').spawners) { assert.ok(p.dead || !shut.has(p.id), 'no tent opens again'); if (p.dead) shut.add(p.id); }
+  }
+  assert.ok(shut.size >= 4, `${shut.size} tents, all of them under it`);
+  assert.equal(crew.horde.debug.state, MISSION_STATE.COMPLETE, 'and it is finished');
+});
+
 test('handover: whoever has been paid for is not paid for again', () => {
   const crew = createCrew({ heroes: ['h1', 'h2'].map((id) => ({ id, stats: testHeroStats('fletcher') })), quiet: true, wire: LINE });
   crew.run(0.3);

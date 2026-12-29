@@ -54,12 +54,11 @@ function outOfWay(mission, me, at, flies) {
     || mission.platforms.some((p) => !p.oneWay && Math.abs(p.y - at.y) < 3 && at.x >= p.x && at.x <= p.x + p.w));
 }
 
-/** Where to stand, `off` px from the press nearest to a boss at `x`, for him to have to come under it; null when this floor has none. */
-function beyondPress(view, me, floor, x, off) {
-  const [press] = view.presses.filter((p) => Math.abs(p.y - floor) < 3).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x));
-  if (!press) return null;
-  const under = Math.abs(x - press.x) < TUNING.press.w * 0.7; // he is there: whichever side the hero is on will do
-  return press.x + (Math.sign(under ? me.x - press.x : press.x - x) || 1) * off;
+/** Where to stand, `off` px from whichever of `things` is nearest to a boss at `x`, for him to have to come under it; null when there are none. `wide` px to either side of it he is there. */
+function beyond(things, me, x, off, wide) {
+  const [it] = things.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x));
+  if (!it) return null;
+  return it.x + (Math.sign(Math.abs(x - it.x) < wide ? me.x - it.x : it.x - x) || 1) * off; // (then whichever side the hero is on will do)
 }
 
 /** The middle of the earth the Sexton can be brought up in soonest, with the hero on it before him; null when there is none. The hole he has just gone down by will not do. */
@@ -186,6 +185,9 @@ function climbTo(mission, me, onGround, x, y) {
   return { dir: steer(ready ? over : from), jump: ready };
 }
 
+const FALLS = 0.32; // seconds from a small bell being hit to its being down on whoever is under it
+const PULL_UP = 0.2; // seconds ahead that it looks for the end of a ledge with bronze under it
+const HOP = 200; // px between two ledges that it jumps over
 const WETTISH = 20; // px over the bronze that there have to be left of a ledge for it to be one
 
 /** With bronze coming up: the ledge to be on once the step that is marked or under way is over, the lowest of them, and of those the nearest to `x`. */
@@ -197,18 +199,25 @@ function refuge(view, x) {
   return platforms.filter((p) => p.y === y).reduce((a, b) => (off(b) < off(a) ? b : a));
 }
 
-/** Which way to go instead of `move`, so as to stay out of the bronze: no further than the end of the ledge, and in the air for wherever there is one to come down on. */
+const inside = (p, x, by) => x > p.x + by && x < p.x + p.w - by;
+
+/** Which way to go instead of `move`, so as to stay out of the bronze: to the end of the ledge and no further, unless there is another to jump to; and in the air for whichever there is to come down on, that way if it can. */
 function keepDry(dry, me, onGround, move) {
-  const inside = (p, x, by) => x > p.x + by && x < p.x + p.w - by;
+  const off = (p) => Math.max(0, p.x + 20 - me.x, me.x - p.x - p.w + 20);
+  const onward = (p) => (p.x + p.w / 2 - me.x) * move > 0;
   if (onGround) {
     const on = standingOn(dry, me);
-    return !on || inside(on, me.x + move * 30, 0) ? move : 0;
+    if (!on || inside(on, me.x + move * 8 + me.vx * PULL_UP, 0)) return { move, leap: false };
+    if (move !== 0 && dry.platforms.some((p) => p !== on && onward(p) && Math.abs(p.y - me.y) < 60 && off(p) < HOP)) return { move, leap: inside(on, me.x, 0) && !inside(on, me.x + move * 60, 0) };
+    return { move: Math.abs(me.vx) > 120 ? -Math.sign(me.vx) : 0, leap: false };
   }
-  const apex = me.y - (me.vy < 0 ? (me.vy * me.vy) / (2 * TUNING.gravity) : 0);
-  const off = (p) => Math.max(0, p.x + 20 - me.x, me.x - p.x - p.w + 20);
-  const [under] = dry.platforms.filter((p) => p.y >= apex).sort((a, b) => off(a) - off(b) || a.y - b.y);
-  if (!under || (off(under) === 0 && inside(under, me.x + move * 60, 0))) return move;
-  return off(under) === 0 ? 0 : Math.sign(under.x + under.w / 2 - me.x);
+  const { gravity } = TUNING;
+  const reach = (p) => (330 * (me.vy + Math.sqrt(Math.max(0, me.vy * me.vy + 2 * gravity * (p.y - me.y))))) / gravity; // how far it gets on the way down to that
+  const apex = me.y - (me.vy < 0 ? (me.vy * me.vy) / (2 * gravity) : 0);
+  const below = dry.platforms.filter((p) => p.y >= apex).sort((a, b) => off(a) - off(b) || a.y - b.y);
+  const under = below.find((p) => onward(p) && off(p) > 0 && off(p) < reach(p) && Math.abs(p.y - me.y) < 170) || below[0];
+  if (!under || (off(under) === 0 && inside(under, me.x + move * 60, 0))) return { move, leap: false };
+  return { move: off(under) === 0 ? 0 : Math.sign(under.x + under.w / 2 - me.x), leap: false };
 }
 
 /**
@@ -216,11 +225,12 @@ function keepDry(dry, me, onGround, move) {
  * @param {import('../shared/contracts.js').ViewState} view
  * @param {import('../shared/contracts.js').HeroStats} [stats]  the hero's stats, if known: the bot then allows
  *   for its weapon's speed, range and drop. Without them it assumes a fast, straight-shooting bow.
- * @param {{leave?:string, spend?:'now'|'dazed', lead?:boolean, earth?:boolean, bells?:boolean, passes?:boolean, roof?:boolean}} [plan]  what it has in mind for a boss. leave: the part that is to be left at the end.
+ * @param {{leave?:string, spend?:'now'|'dazed', lead?:boolean, earth?:boolean, bells?:boolean, passes?:boolean, roof?:boolean, under?:boolean}} [plan]  what it has in mind for a boss. leave: the part that is to be left at the end.
  *   spend: it uses its heavy weapon and its ability on him as well, as soon as it has them, or only while he is dazed. lead: it goes where he has to come
  *   under a press to get to it. earth: it waits for the Sexton on earth he has left, for him to come up there. bells: it hits the rope he is ringing at.
  *   passes: it lets the Pit Boss's carts go by, and sends none back.
  *   roof: it waits on the floor for the cart he sends from the next prop, as far off as it takes for that to be back while he is at it.
+ *   under: it leaves the Bellfounder's small bells alone until one of them would come down on him, and leads him there.
  *   Left out, it breaks whatever is nearest to its own height, and keeps the other two for crowds.
  * @returns {import('../shared/contracts.js').HeroInput}
  */
@@ -388,7 +398,9 @@ export function botInput(view, stats, plan = {}) {
     const cy = p.y - h / 2;
     const d = Math.hypot(p.x - me.x, cy - eyeY);
     if ((caught < 3 && p.kind !== 'muster') || p.kind === 'rope' || p.state === 'fuse' || p.state === 'fall' || d > range || shotBlocked(mission, me.x, eyeY, p.x, cy)) continue;
-    const score = (p.kind === 'muster' ? 2600 : 1100 + 300 * caught) - d * 0.5; // (a bell that calls for more of them comes first)
+    const lands = champion && !champion.safe && Math.abs(champion.x + champion.vx * (FALLS + d / shotSpeed) - p.x) < 40; // on him, that is
+    if (p.kind === 'muster' && plan.under && !lands) continue;
+    const score = (p.kind === 'muster' ? (plan.under ? 9000 : 2600) : 1100 + 300 * caught) - d * 0.5; // (a bell that calls for more of them comes first)
     if (score > bestScore) {
       bestScore = score;
       best = { x: p.x, y: cy, d, feet: p.y, spawner: false, type: p.kind };
@@ -519,7 +531,8 @@ export function botInput(view, stats, plan = {}) {
   }
   if (climb && prey && prey.d < 150) climb = null; // whoever is in the way first
   const fetched = plan.roof && !climb && !(prey && prey.d < 150 && !prey.part) ? propFor(view) : undefined;
-  const lure = plan.lead && !climb && champion && kinds[champion.type].pressed && champion.state !== 'stun' && !(prey && prey.d < 150) ? beyondPress(view, me, floor, champion.x, brawler ? 110 : 230) : null;
+  const lure = plan.lead && !climb && champion && kinds[champion.type].pressed && champion.state !== 'stun' && !(prey && prey.d < 150) ? beyond(view.presses.filter((p) => Math.abs(p.y - floor) < 3), me, champion.x, brawler ? 110 : 230, TUNING.press.w * 0.7)
+    : plan.under && !climb && !ledge && champion && champion.state !== 'stun' && !(prey && prey.d < 150 && prey.y > me.y - 80) ? beyond(view.traps.filter((p) => p.kind === 'muster' && p.state === 'hang'), me, champion.x, brawler ? 60 : 200, 45) : null;
   if (climb) {
     wish = climb.dir;
   } else if (bait !== null) {
@@ -534,6 +547,8 @@ export function botInput(view, stats, plan = {}) {
     wish = Math.abs(errand.x - me.x) < 20 ? 0 : Math.sign(errand.x - me.x);
   } else if (lure !== null) {
     wish = Math.abs(lure - me.x) < 20 ? 0 : Math.sign(lure - me.x);
+  } else if (ledge && champion && !(prey && prey.d < 150)) { // up on his hoist he comes to nobody
+    wish = band(champion.x, brawler ? 0 : 160, range * 0.6);
   } else if (prey) {
     const past = Math.abs(prey.x - me.x) < 170 && Math.abs(me.vx) > 60;
     wish = tilts ? Math.sign(past ? me.vx : prey.x - me.x) || 1 : band(prey.x, 0, range * 0.6); // with something to run at people with, it runs on past them
@@ -619,6 +634,7 @@ export function botInput(view, stats, plan = {}) {
   }
 
   if (fetched && away === 0 && onGround && me.y < floor - 60) drop = true;
+  if (ledge && away === 0 && onGround && me.y < ledge.y - 60 && inside(ledge, me.x, 0)) drop = true; // no higher than it has to be: that is where he is
   if ((brawler || rolls) && !prey && onGround && goalSpawner && goalSpawner.y > me.y + 30 && Math.abs(goalSpawner.x - me.x) <= (rolls ? standOff + 90 : 60) && (objective.lock === 'graves' || objective.lock === 'bell')) {
     const under = standingOn(mission, me);
     const between = rolls && tallWall(mission, { x: me.x, y: goalSpawner.y }, Math.sign(goalSpawner.x - me.x), Math.abs(goalSpawner.x - me.x)); // from down there it would only meet that
@@ -642,7 +658,13 @@ export function botInput(view, stats, plan = {}) {
       break;
     }
   }
-  if (dry && dry.platforms.length < mission.platforms.length && me.y <= floor) move = keepDry(dry, me, onGround, move);
+  const wet = dry && dry.platforms.length < mission.platforms.length && me.y <= floor;
+  if (wet) {
+    const way = keepDry(dry, me, onGround, move);
+    move = way.move;
+    leap = leap || way.leap;
+    if (view.areas.some((a) => a.by === 'bell' && a.ttl < 0.5 && Math.abs(a.x - me.x) < a.r + 14 && Math.abs(a.y - me.y) < 60)) leap = true; // there is nowhere to run to: over it
+  }
   input.moveX = move;
   if (tilts && move !== 0 && !(target && (target.x - me.x) * move > 0)) { // facing the way it runs
     input.aimX = me.x + move * 200;
@@ -676,6 +698,7 @@ export function botInput(view, stats, plan = {}) {
     input.moveX = through;
     input.dodge = press;
   }
+  if (wet && onGround && !inside(standingOn(dry, me) || { x: 0, w: 0 }, me.x + (input.moveX || me.facing) * TUNING.slide.distance, 0)) input.dodge = false; // that would be over the end
   if (hud.use && hud.use.ready && (hud.use.kind === 'chest' || champion || crowdLeft + crowdRight >= 3)) input.interact = press; // a blessing is not for an empty field
   const boss = plan.spend && champion && isBoss({ def: kinds[champion.type] }) ? champion : null;
   const open = boss && !boss.safe && (plan.spend === 'now' || boss.state === 'stun') && !shotBlocked(mission, me.x, eyeY, boss.x, boss.y - 60) ? Math.abs(boss.x - me.x) : Infinity; // how far off he is, if this is the time for it

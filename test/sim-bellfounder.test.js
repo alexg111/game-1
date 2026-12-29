@@ -22,8 +22,10 @@ const field = () => flatMission({
   start: { x: 820 },
   end: { x: W - 5 }, // so that it is not over when he is
 });
-function meet({ stats = tank(), dx = -300 } = {}) {
-  const rig = createRig({ mission: field(), stats });
+function meet({ stats = tank(), dx = -300, healthMult = 1 } = {}) {
+  const mission = field();
+  mission.zones[0].lock.healthMult = healthMult;
+  const rig = createRig({ mission, stats });
   rig.boss = () => rig.H.enemies.find((e) => e.type === ENEMY.BELLFOUNDER);
   rig.states = [];
   rig.stand = (at = dx) => () => {
@@ -107,9 +109,10 @@ test('bellfounder: from two thirds he hangs small bells that ring for more of th
   rig.run(TUNING.traps.muster.every * 2 + 0.5, rig.stand());
   const came = rig.H.counters.spawned - before;
   assert.ok(came >= 2, `${came} came`);
-  for (const p of [...rig.H.traps]) rig.H.reportFrom('h1', { enemyId: p.id, damage: 1e6 });
+  const hung = bells().map((p) => p.id);
+  for (const id of hung) rig.H.reportFrom('h1', { enemyId: id, damage: 1e6 });
   rig.run(1.5, rig.stand());
-  assert.equal(bells().length, 0);
+  assert.deepEqual(bells().filter((p) => hung.includes(p.id)), []);
 });
 
 test('bellfounder: when he goes, so does everything he hung', () => {
@@ -137,7 +140,7 @@ test('bellfounder: every other realm\'s boss has a phase to open tents in, and s
 
 test('bellfounder: a small bell that comes down where he is has him dazed for a moment, and that is told; beside him it does nothing of the kind', () => {
   const caught = (dx) => {
-    const rig = meet();
+    const rig = meet({ healthMult: 10 }); // as much as he has in the tower
     rig.wear(0.6);
     rig.until('muster');
     rig.until('move');

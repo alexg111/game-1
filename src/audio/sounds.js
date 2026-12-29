@@ -316,6 +316,14 @@ export const SOUNDS = {
     { hz: [1500, 500], q: 0.8, decay: 0.12, attack: 0.002, level: 0.9 }, { hz: 1180, decay: 0.05, strikes: 7, over: 0.2, stray: 0.4, level: 0.7 }, { hz: 430, decay: 0.12, level: 0.9 }, { hz: 270, decay: 0.12, level: 0.8 },
     { hz: 390, decay: 0.09, at: 0.3, level: 0.7 }, { hz: 510, decay: 0.08, at: 0.41, level: 0.5 }, { hz: 350, decay: 0.09, at: 0.49, level: 0.4 },
   ] },
+  unhung: { level: 0.5, max: 1, layers: [ // one link giving up, all the others running after it, and what had been on the end of them
+    { hz: 2900, q: 0.8, decay: 0.05, attack: 0.002, level: 0.9 }, { hz: 1660, decay: 0.12, level: 0.6 }, { hz: 2300, decay: 0.05, strikes: 18, over: 0.5, at: 0.05, stray: 0.4, level: 0.55 },
+    { hz: [210, 90], decay: 0.3, at: 0.36, level: 0.8 }, { hz: 698, decay: 0.7, at: 0.36, level: 0.5 }, { hz: 932, decay: 0.55, at: 0.43, level: 0.4 }, { hz: 1245, decay: 0.4, at: 0.52, level: 0.3 },
+  ] },
+  furnace: { level: 0.46, max: 1, vary: 0.02, layers: [ // a very large pot being tipped, slowly, by somebody who cannot hear it
+    { hz: [92, 58], decay: 1.1, attack: 0.12, level: 1 }, { hz: [330, 240], q: 3, decay: 0.9, attack: 0.15, level: 0.6 }, { hz: [2400, 900], q: 0.5, decay: 1.2, attack: 0.3, at: 0.2, level: 0.5 },
+    { hz: [500, 180], q: 0.7, decay: 1.2, attack: 0.25, at: 0.2, level: 0.7 },
+  ] },
   chest: { level: 0.42, max: 1, vary: 0.03, layers: [ // a lock, a hinge, and what was in it
     { hz: 1450, decay: 0.05, level: 0.8 }, { hz: 2600, q: 2, decay: 0.04, level: 0.7 }, { hz: 420, decay: 0.09, level: 0.6 },
     { hz: [380, 760], q: 5, at: 0.09, decay: 0.34, attack: 0.08, level: 0.9 }, { hz: [620, 1180], q: 7, at: 0.12, decay: 0.3, attack: 0.08, level: 0.5 },
@@ -398,6 +406,7 @@ const HEARD = {
   [`${FX.EXPLODE}:sandbag`]: 'thud',
   [`${FX.MACHINE}:cart`]: 'cart',
   [`${FX.MACHINE}:press`]: 'stamp',
+  [`${FX.MACHINE}:bronze`]: 'furnace',
   [`${FX.SHOT}:note`]: 'tinkle',
   [`${FX.SHOT}:bolt`]: 'ballista',
   [`${FX.SHOT}:charge`]: null, // whoever it meets is heard
@@ -447,6 +456,8 @@ const HEARD = {
   [`${FX.PART}:weights`]: 'unweighted',
   [`${FX.PART}:key`]: 'unwound',
   [`${FX.PART}:prop`]: 'unpropped',
+  [`${FX.PART}:ladle`]: 'unhung',
+  [`${FX.PART}:bells`]: 'unhung',
   [FX.CHEST]: 'chest',
   [FX.SHRINE]: 'blessing',
   [FX.HERO_HURT]: 'hurt',

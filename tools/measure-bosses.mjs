@@ -1,8 +1,9 @@
 // The fight with each realm's boss: plays the campaign as measure-campaign.mjs does, keeps each class as it was when it first came to
 // each bell tower, and sends it up to the boss `times` times. Reports how many fights were won, the seconds a won one took (the middle one,
 // and all but the tenth at either end), what it cost (healths lost, and times down), how much of that the boss was dazed and how much of its health it lost meanwhile;
-// of a boss with parts, which went first and which was left; of the Sexton, how often his own earth had him and his bells came down; and of the
-// Pit Boss, how many props he got through, what came down on him, and whether anybody was ever stuck in what had fallen.
+// of a boss with parts, which went first and which was left; of the Sexton, how often his own earth had him and his bells came down; of the
+// Pit Boss, how many props he got through, what came down on him, and whether anybody was ever stuck in what had fallen; and of the Bellfounder,
+// how many of his small bells came down on him, how high the bronze got, how long he was up on the hoist and how often anybody was in it.
 // usage: node tools/measure-bosses.mjs [seeds] [times] [bot] [who] [tiers] [missions] [floor|tower] [characters.json]
 //   2 campaigns a class, 4 fights each, one tier: about a minute and a half on four cores, most of it the campaign. With a file the characters
 //   are kept there, and used again when it is there: then only the fights are played, and by the same characters before a change as after it.
@@ -10,7 +11,8 @@
 //   heavy weapon and its ability for when he is dazed, and leads him under a press; now uses both as soon as it can; pendulum, weights or key is the
 //   part it leaves for last; earth waits for the Sexton on earth he has left, and bells hits the rope he is ringing at;
 //   himself goes for the Pit Boss's prop from wherever it is, prop never does, passes sends no cart of his back,
-//   and roof waits for the one he sends from the next prop.
+//   and roof waits for the one he sends from the next prop; under leads the Bellfounder under one of his small bells and only then hits it,
+//   and ladle or belfry is the chain it leaves him (his row of bells, that is: bells is the Sexton's).
 //   tiers: 1 (the default), 2 or 3: that many of them. missions: ids with commas, or all.
 //   floor (the default) is the boss's floor and the way up to it; tower the whole mission, for how many finish that.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -38,7 +40,7 @@ const BOTS = {
 function standIn(name) {
   const [hands, ...ideas] = name.split('+');
   const plan = {};
-  for (const idea of ideas) Object.assign(plan, idea === 'now' || idea === 'dazed' ? { spend: idea } : ['lead', 'earth', 'bells', 'passes', 'roof'].includes(idea) ? { [idea]: true } : { leave: idea });
+  for (const idea of ideas) Object.assign(plan, idea === 'now' || idea === 'dazed' ? { spend: idea } : ['lead', 'earth', 'bells', 'passes', 'roof', 'under'].includes(idea) ? { [idea]: true } : { leave: idea === 'belfry' ? 'bells' : idea });
   return BOTS[hands]((view, stats) => botInput(view, stats, plan));
 }
 const MAX_MINUTES = 20;
@@ -88,7 +90,7 @@ function fight(save, id, tier, seed, bot, whole) {
   let view = side.view();
   let hp = 1;
   const parts = kindsOf(mission.faction)[kind].breakable || [];
-  const row = { gone: [], left: null, id: recordId(id, tier), who: character.classId, weapon: stats.primary.id, met: false, beaten: false, sec: 0, dazed: 0, paid: 0, longest: 0, dug: 0, earth: 0, bell: 0, ropes: 0, rang: 0, props: 0, fell: 0, roof: 0, cart: 0, hole: 0, stuck: 0, hurt: 0, downs: 0 };
+  const row = { gone: [], left: null, id: recordId(id, tier), who: character.classId, weapon: stats.primary.id, met: false, beaten: false, sec: 0, dazed: 0, paid: 0, longest: 0, dug: 0, earth: 0, bell: 0, ropes: 0, rang: 0, props: 0, fell: 0, roof: 0, cart: 0, hole: 0, muster: 0, small: 0, bronze: 0, high: 0, third: 0, stuck: 0, hurt: 0, downs: 0 };
   let daze = 0;
   let doing = null;
   let health = 0;
@@ -99,7 +101,7 @@ function fight(save, id, tier, seed, bot, whole) {
     view = side.view();
     if (view.events.some((e) => e.type === FX.KILL && e.kind === kind)) row.beaten = true;
     if (row.beaten) { if (whole) continue; break; }
-    for (const e of view.events) if (e.type === FX.CAUGHT) row[e.kind] += 1; else if (e.type === FX.EXPLODE && e.kind === 'bell') row.ropes += 1; else if (e.type === FX.EXPLODE && e.kind === ENEMY.SEXTON) row.dug += 1; else if (e.type === FX.EXPLODE && e.kind === 'roof') row.fell += 1; else if (e.type === FX.PART && e.kind === 'prop') row.props += 1;
+    for (const e of view.events) if (e.type === FX.CAUGHT) row[e.kind] += 1; else if (e.type === FX.EXPLODE && e.kind === 'bell') row.ropes += 1; else if (e.type === FX.EXPLODE && e.kind === 'muster') row.small += 1; else if (e.type === FX.HERO_HURT && e.kind === 'bronze') row.bronze += 1; else if (e.type === FX.EXPLODE && e.kind === ENEMY.SEXTON) row.dug += 1; else if (e.type === FX.EXPLODE && e.kind === 'roof') row.fell += 1; else if (e.type === FX.PART && e.kind === 'prop') row.props += 1;
     if (row.fell) row.stuck += stuckIn(view, still, session.horde.debug);
     const boss = view.enemies.find((e) => e.type === kind);
     const me = view.heroes[0];
@@ -114,7 +116,8 @@ function fight(save, id, tier, seed, bot, whole) {
     doing = boss.state;
     daze = boss.state === 'stun' ? daze + DT : 0;
     row.longest = Math.max(row.longest, daze);
-    for (const p of parts) if (boss.broken & p.bit && !row.gone.includes(p.id)) row.gone.push(p.id);
+    if (view.bronze) { row.third += DT; row.high = Math.max(row.high, view.bronze.floor - view.bronze.y); }
+    if (view.bronze || !kindsOf(mission.faction)[kind].notYet) for (const p of parts) if (boss.broken & p.bit && !row.gone.includes(p.id)) row.gone.push(p.id);
     if (daze) { row.dazed += DT; row.paid += lost; }
   }
   if (row.gone.length === parts.length - 1) row.left = parts.find((p) => !row.gone.includes(p.id)).id;
@@ -173,7 +176,8 @@ if (!isMainThread) {
     const each = (key) => mean(all.filter((r) => r.beaten).map((r) => r[key])).toFixed(1);
     if (all.some((r) => r.dug)) console.log(`  a won fight: he comes up ${each('dug')} times, ${each('earth')} of them where his earth has him; he rings at a rope ${each('rang')} times, and ${each('bell')} bells come down on him, ${(each('ropes') - each('bell')).toFixed(1)} beside him`);
     if (all.some((r) => r.props)) console.log(`  a won fight: ${each('props')} props broken and ${each('fell')} quarters down, ${each('roof')} of them on him; ${each('cart')} carts sent back to him, ${each('hole')} times he runs out of roof; stuck in ${all.filter((r) => r.stuck).length} fights`);
-    else if (all.some((r) => r.gone.length)) console.log(`  broken first: ${count(all.filter((r) => r.gone.length).map((r) => r.gone[0]))}; left at the end: ${count(all.filter((r) => r.left).map((r) => r.left))}`);
+    if (all.some((r) => r.third)) console.log(`  a won fight: ${each('small')} small bells brought down, ${each('muster')} of them on him; ${each('third')} s up on the hoist, the bronze at ${each('high')} px, and somebody in it ${each('bronze')} times`);
+    if (!all.some((r) => r.props) && all.some((r) => r.gone.length)) console.log(`  broken first: ${count(all.filter((r) => r.gone.length).map((r) => r.gone[0]))}; left at the end: ${count(all.filter((r) => r.left).map((r) => r.left))}`);
     for (const c of players) line(`  ${c}`, all.filter((r) => r.who === c));
   }
 }

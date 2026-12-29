@@ -23,6 +23,7 @@ import BELFRY from '../src/data/missions/barrowfields-5.js';
 import SHAFT from '../src/data/missions/deepwarren-5.js';
 import CLOCK from '../src/data/missions/foundry-5.js';
 import KEEP from '../src/data/missions/siege-5.js';
+import { ENEMIES } from '../src/data/enemies.js';
 import { TUNING } from '../src/data/tuning.js';
 
 export const DT = 1 / 60;
@@ -1416,8 +1417,11 @@ export const CLOSEUPS = [
  * of it. Pages 3 to 5 are the same places in Deepwarren's, 6 to 8 in the Foundry's, and 9 to 11 in the castle's keep. On 12 to 14 the
  * Sexton is at one of his ropes, under what was at the top of it, and in the hands of his own earth. On 15 to 19 the Pit Boss has a prop of
  * the roof in his arms; the quarter it held is on its way down, and then on him; his cart is back; and he leaves the last prop alone.
+ * On 20 to 26 the Bellfounder has a small bell of his own on him; tips the furnace; is on his hoist, with the first step marked, then without his
+ * ladle, then without his bells and as high as he goes; and then he is gone, the bronze on its way down, and set.
  */
 function belfry(frame, pages) {
+  if (pages > 19) return foundersOwn(frame, pages - 20);
   if (pages > 14) return pitBossOwn(frame, pages - 15);
   if (pages > 11) return sextonsOwn(frame, pages - 12);
   const t = frame * DT;
@@ -1457,6 +1461,26 @@ function sextonsOwn(frame, n) {
     enemies: [{ ...view.enemies[0], facing: 1, ...him }],
     traps: [...(n === 1 ? [] : [rope(left, 0, n ? 'hang' : 'taut')]), rope(right, 1, 'hang')],
     plots: [{ id: 70, x: 640, w: 120, y: top }, { id: 71, x: 930, w: 120, y: top }],
+  };
+}
+
+function foundersOwn(frame, n) {
+  const view = belfry(frame, n > 4 ? 11 : 10);
+  const t = frame * DT;
+  const top = view.mission.zones.at(-1).floor;
+  const { hoistHigh } = ENEMIES[ENEMY.BELLFOUNDER];
+  const up = [0, 0, 0, 190, 370, 120, 0][n]; // px of bronze
+  const next = [null, null, 130, 250, null, null, null][n];
+  const him = [{ state: 'stun', stateT: 0.3, caught: 'muster', y: top }, { state: 'tip', stateT: 0.5, y: top }, { broken: 0, state: 'move' }, { broken: 1, state: 'peal', stateT: 0.9 }, { broken: 2, state: 'pour', stateT: 1.1 }][n];
+  const [x, y] = [[560, 0], [560, 0], [600, 120], [560, 240], [600, 480], [600, 240], [640, 0]][n];
+  const bell = (at, i) => ({ id: 60 + i, kind: 'muster', x: at, y: top - ENEMIES[ENEMY.BELLFOUNDER].musterHigh, vx: 0, hp: 1, state: 'hang', flash: 99 });
+  return {
+    ...view, shots: [], areas: [], spawners: n > 4 ? view.spawners : [],
+    mission: { ...view.mission, flooded: up ? top - up : undefined },
+    heroes: [hero('h1', CLASS.FLETCHER, x, top - y, { aim: -0.2, firing: true })],
+    enemies: him ? [E(ENEMY.BELLFOUNDER, { x: 800, y: top - up - hoistHigh, champion: true, hp: 0.3, facing: -1, broken: 3, ...him }, 9)] : [],
+    traps: n === 0 ? [bell(360, 0), bell(1240, 1)] : [],
+    bronze: n > 1 ? { y: top - up, floor: top, next: next === null ? null : top - next, warn: n === 2 ? 0.3 + ((t * 0.2) % 0.7) : 0, sets: n > 4 } : null,
   };
 }
 

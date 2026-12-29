@@ -3,6 +3,7 @@
 // on its own, one entity at a time, so both always show the same thing.
 
 import { createAreas } from './areas.js';
+import { drawBronze, drawHoist, warmBronze } from './bronze.js';
 import { createEnemies } from './enemies.js';
 import { drawHero, warmHero } from './heroes.js';
 import { drawBlessing, drawFixtures, warmFixtures } from './fixtures.js';
@@ -34,6 +35,7 @@ export function createScene(options) {
       ...enemies.warm(g, mission),
       ...warmFixtures(g, mission),
       ...warmTraps(g, mission),
+      ...warmBronze(g, mission),
       ...machines.warm(g, mission),
       ...(hero ? [...warmHero(g, hero), ...warmProjectiles(g, hero.look && hero.look.primary, hero.element, mission ? mission.faction : undefined)] : []),
     ],
@@ -54,6 +56,7 @@ export function createScene(options) {
       drawFixtures(g, view, left, right);
       drawTraps(g, view, left, right);
       areas.under(g, view.areas, left, right, gy);
+      drawHoist(g, view);
       enemies.draw(g, view.enemies, gy, left, right, fx, mission);
       drawRung(g, view);
       machines.over(g, view, left, right);
@@ -71,6 +74,7 @@ export function createScene(options) {
       }
       if (me) drawHero(g, me, about(me, view, fx), true, mission); // the player's own hero goes on top
       machines.grips(g, view);
+      drawBronze(g, view, left, right);
       areas.over(g, view.areas, left, right, gy);
     },
   };

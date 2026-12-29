@@ -225,3 +225,13 @@ test('hoist: another player takes over the horde: he stays up, what is broken st
   for (let i = 0; i < 20 * 60; i++) { crew.step(stay); states.add(boss().state); }
   assert.ok(states.has('pour') && !states.has('peal'), [...states].join(' '));
 });
+
+test('hoist: before all that, the small bells he hangs have nothing under them but the floor, so that they can come down on him', () => {
+  const rig = meet();
+  rig.wear(0.6);
+  rig.until('muster', 5);
+  rig.run(def.musterTime, rig.beside());
+  const bells = rig.H.traps.filter((p) => p.kind === 'muster');
+  assert.equal(bells.length, def.musters[1]);
+  for (const p of bells) for (const l of tower.platforms.filter((o) => o.y < FLOOR && o.y > p.y)) assert.ok(p.x + p.w / 2 < l.x || p.x - p.w / 2 > l.x + l.w, `the one at ${p.x} is over the ledge at ${l.x}`);
+});

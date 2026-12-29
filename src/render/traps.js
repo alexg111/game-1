@@ -18,7 +18,7 @@ const rollerOf = (g) => g.sprite('trap|roller', -BARREL_R - 3, -BARREL_R - 3, BA
 const loadOf = (g) => g.sprite('trap|load', -54, -APEX - 10, 54, 10, (c) => load(c, g.kit.KF));
 const bedOf = (g) => g.sprite('trap|bed', -58, -70, 58, 6, (c) => bed(c, g.kit.KF));
 /** One of the Bellfounder's small ones, its lip on y = 0, on a hook. */
-const musterOf = (g) => g.sprite('trap|muster', -24, -52, 24, 6, (c) => { c.fillStyle = g.kit.K.pal.ironDark; c.beginPath(); c.ellipse(3, 0, 5, 5, 0, 0, 7); c.fill(); bellShape(c, g.kit.KF, 40); });
+export const musterOf = (g) => g.sprite('trap|muster', -24, -52, 24, 6, (c) => { c.fillStyle = g.kit.K.pal.ironDark; c.beginPath(); c.ellipse(3, 0, 5, 5, 0, 0, 7); c.fill(); bellShape(c, g.kit.KF, 40); });
 /** What was under a balloon, once there is no balloon. */
 const basketOf = (g) => g.sprite('trap|basket', -28, -40, 28, 5, (c) => { c.scale(1.15, 1.15); basket(c, g.kit.KF, false); });
 /** The Sexton's: from the beam at y = 0 the strap that one of his bells hangs by, the bell itself (its lip on y = 0, for when it does not), and the rope to it. */
