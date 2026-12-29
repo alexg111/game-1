@@ -121,7 +121,7 @@ plan doc's Build briefs tab.
    The third (C) is the Pit Boss: four props under his roof, one of which he fights with. Break it and he wrenches out the next, and that quarter comes down for good; send his cart back while he is at it, by dodging into it, and it comes down on him (225 to 240).
    It is built, measured and looked at, and is on `main` at the owner's word; only bots have played it.
    The fourth (D) is the Bellfounder: his small bells can be brought down on him, and in his last third he casts the floor. Bronze comes up over it in three steps, and he goes up ahead of it on a hoist between two chains, one of which can be broken (251 to 264).
-   It is built, measured and looked at, and waits on `claude/brief-7-batch-d` for the owner's word to go on `main`; only bots have played it. With it the brief is done.
+   It is built, measured and looked at, and is on `main` at the owner's word; only bots have played it. With it the brief is done.
 
 ## Balance, as it stands
 
