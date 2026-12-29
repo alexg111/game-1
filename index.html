@@ -12,7 +12,9 @@
 <link href="./src/touch/touch.css" rel="stylesheet">
 <style>
   html, body { margin: 0; height: 100%; background: #231a22; overflow: hidden; }
-  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; outline: none; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none;
+    /* the crosshair (docs/decisions-ui.md, 37); within 22 px of the window's edge the browser shows its own thin one */
+    cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 32 32' fill='none' stroke='%23231a22' stroke-width='6'><path id='a' d='M16 3v7m0 12v7M3 16h7m12 0h7M25 16a9 9 0 1 1-18 0a9 9 0 1 1 18 0'/><use href='%23a' stroke='%235dff4f' stroke-width='3'/><circle cx='16' cy='16' r='2' fill='%235dff4f' stroke='none'/></svg>") 22 22, crosshair; }
   #ui { position: fixed; inset: 0; pointer-events: none; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-weight: 700; color: #231a22; }
   #ui > * { pointer-events: auto; }
   .bb-pad, .bb-pad * { cursor: none !important; } /* a controller is in use (src/pad/pad.js) */
