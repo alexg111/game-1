@@ -1,7 +1,7 @@
 // Deepwarren, mission 3: a March through five encounters, past the people who keep the books. More Tallymen than anywhere else, and more
 // gentlemen going about their business.
 //   1. graves:  two, where the deliveries come in.
-//   2. holdout: 95 seconds in the counting house, up and down its shelves.
+//   2. holdout: five waves in the counting house, up and down its shelves.
 //   3. slay:    the Chief Cashier, a sock slinger twice the size of the others. He pays out in doorknobs, over a counter nobody can jump, in the dark.
 //   4. graves:  three, in and round the strongroom: two walls, and between them a roof to bump your head on.
 //   5. slay:    the Landlord, who takes his share of every blow he lands and passes it round. The last cart of the night is his.
@@ -77,7 +77,7 @@ export default {
     {
       x0: 2400,
       x1: 4900,
-      lock: { type: 'holdout', seconds: 95 },
+      lock: { type: 'holdout', seconds: 90 },
       spawners: [{ x: 3200, y: TIER2 }, { x: 3590, y: GROUND - 100 }, { x: 4480, y: TIER2 }],
       mix: { rusher: 56, coat: 12, shooter: 4, flyer: 6, burster: 10, brute: 3, support: 3, thief: 6 },
       tollSize: 14,

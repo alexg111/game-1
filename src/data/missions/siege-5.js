@@ -1,7 +1,7 @@
 // The Long Siege, mission 5: the Belfry, which here is the keep that all of it is about. Five floors, one above the other, each shut off from
 // the next by a hatch.
 //   1. graves:  four, in the guardroom.
-//   2. holdout: 100 seconds in the great hall, with an engine at either end of it that somebody has brought in out of the rain.
+//   2. holdout: six waves in the great hall, with an engine at either end of it that somebody has brought in out of the rain.
 //   3. slay:    the Castellan, who has the keys, and splits them.
 //   4. graves:  five more, in the bellfounder's workshop.
 //   5. slay:    the Bellfounder, under the last bell. Two tents open at two thirds of his health and two more at one third, when he casts the
@@ -71,7 +71,7 @@ export default {
       x1: WIDTH,
       floor: FLOOR[1],
       hatch: FLOOR[2],
-      lock: { type: 'holdout', seconds: 100 },
+      lock: { type: 'holdout', seconds: 108 },
       spawners: [{ x: 300, y: FLOOR[1] }, { x: 1300, y: FLOOR[1] }],
       mix: { rusher: 59, balloon: 9, shooter: 14, flyer: 6, burster: 4, brute: 4, support: 3, thief: 1 },
       tollSize: 14,

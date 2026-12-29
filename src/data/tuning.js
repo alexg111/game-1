@@ -172,10 +172,10 @@ export const TUNING = Object.freeze({
   // Zone locks (see ZoneLock in shared/contracts.js). 'graves' needs no numbers.
   holdout: Object.freeze({
     enter: 200, // the timer starts when a living hero is this far inside the zone
-    build: 10, // while the timer runs the beats are short: Tolls close together, brief breathers
-    breather: 4,
-    tollMin: 3,
-    tollMax: 6,
+    round: 18, // from one wave to the next, if it takes that long to beat (sim/rounds.js)
+    whole: 1.8, // times a Toll's worth in a wave: nobody comes to a hold-out by any other way, so the wave has them all
+    rest: 1.5, // a wave that is beaten sooner has the next one here in this long
+    toll: 6, // the first part of a round counts as its Toll
   }),
   // a quarter of the roof with nothing left to hold it up (sim/roof.js). It comes down `falls` seconds after its prop is out, on whoever is within blastRadius
   // of a spot `over` px over the middle of its floor, and dazes a boss for `daze`; the heap it leaves is `high`, and goes down to nothing over `run` px to either side

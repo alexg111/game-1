@@ -665,3 +665,23 @@ The owner found it "too thin and like a hollow wooden tube".
 
 265. **A blow to a skeleton is a knock and a crack, not a note.** Two thirds of the old one was a single note at 940 Hz, and next to nothing lay under it. Now it is a low knock, a dry crack and a few splinters, and no note has more than about a tenth of it. A critical hit and a kill begin with the same blow,
    and the bones going down in a heap after a kill have lost their note as well (seven, at 860 Hz). The saucepan rings as it did. It is about as loud on a phone as it was. Made by numbers again, but chosen by ear: the owner listened to it beside the old one and two others, and it is on `main` at their word. The two others: a crunchier one, with more splinters and less weight, and a deeper one, much of which a phone does not play.
+
+## Hold-outs without the waiting
+
+The owner found that "the waves are defeated relatively quickly and then player has to wait". Measured, nobody was on screen for 14% of a hold-out and 19% of a Vigil, for up to 9.5 s at a time, and closing the graves made it emptier. Offered four ways out, the owner chose one of their own:
+"Fixed number of enemies, sent at either the usual interval or whenever the previous wave is defeated - whichever is shorter". Every hold-out by itself, once with each class, played by the stand-in that aims, with what a campaign had found by then:
+
+| | Nobody on screen | Longest empty spell, on average | Seconds | Kills | Gold |
+| --- | --- | --- | --- | --- | --- |
+| Marches and towers, before | 14% | 3.0 s | 93 | 135 | 2,380 |
+| now | 4% | 0.8 s | 56 | 143 | 2,337 |
+| Vigils, before | 19% | 6.0 s | 398 | 515 | 9,889 |
+| now | 6% | 1.9 s | 226 | 552 | 10,848 |
+
+266. **A hold-out is five or six waves, and a Vigil 21.** They were timers of 85 to 110 s, and 390 to 400: so many as those had room for. The usual interval is the 18 s it was on average (22 to 17 in a Vigil, less with every watch). Alternative: fewer and larger waves.
+267. **Everybody who comes is one of the wave.** Those who used to trickle in or climb out of a grave in between are counted into it, so a wave is 1.8 of the Tolls it was, and the Vigils' Tolls are a tenth smaller to make up for it. An open grave still brings up some of each wave, and has its guard. So a hold-out pays what it did, and closing a grave no longer empties it.
+268. **"Beaten" is three quarters of it,** as for any other Toll, and the next is there 1.5 s later. Alternative: all of it, which has the player looking for the last one.
+269. **What is saved comes off the clock,** so the last wave opens the gate, or brings the dawn, and if one of them cannot be found the clock does, at the latest after the time it always took. The sign says "wave 2 of 5" where it had the seconds; the last ten seconds still count down.
+    A clumsier stand-in fares as it did: 6 of 88 lost, for 7, and as many downs.
+270. **Tests changed on purpose.** Whoever takes over the horde has the rest of the wave still to come, for which one more number is published (`waveLeft`). Four heroes meet more at once, so what a host sends is 3.3 KiB as a rule and not 2.9; the ceiling in `test/link-pack.test.js` is 3.5 (3).
+    A mission is over sooner, so the horde changes hands four times and more in one where it was six, and `test/sim-handover.test.js` knows of a trolley that sets off in the very tick of a swap.

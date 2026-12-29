@@ -1,6 +1,6 @@
 // Barrowfields, mission 5: the Belfry. Five floors, one above the other, each shut off from the next by a hatch.
 //   1. graves:  five, at the foot of the tower, in what is left of the churchyard.
-//   2. holdout: 110 seconds in the ringing chamber.
+//   2. holdout: six waves in the ringing chamber.
 //   3. slay:    the Verger, a barrow knight who carries the candles and does not mind where he puts them.
 //   4. graves:  six more. The parish ran out of ground before it ran out of parish, and has carried some up.
 //   5. slay:    the Sexton, under his bell. He opens two graves at two thirds of his health and two more at one third, and rings
@@ -64,7 +64,7 @@ export default {
       x1: WIDTH,
       floor: FLOOR[1],
       hatch: FLOOR[2],
-      lock: { type: 'holdout', seconds: 110 },
+      lock: { type: 'holdout', seconds: 108 },
       spawners: [{ x: 300, y: FLOOR[1] }, { x: 1320, y: FLOOR[1] }],
       mix: { rusher: 56, ghost: 8, shooter: 9, flyer: 14, burster: 6, brute: 4, support: 3 },
       tollSize: 14,

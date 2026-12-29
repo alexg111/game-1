@@ -14,7 +14,8 @@ const night = (over = {}, more = {}) => flatMission({
   zones: [{
     x0: 0, x1: 2600, spawners: [{ x: 500, y: GROUND }, { x: 2100, y: GROUND, phase: 1 }], mix: { rusher: 1 }, tollSize: 4,
     lock: { type: 'holdout', seconds: 30 },
-    phases: [{ from: 10, mix: { shooter: 1 }, tollSize: 7 }, { from: 20, mix: { flyer: 1 }, build: 3, breather: 2 }],
+    round: 10,
+    phases: [{ from: 10, mix: { shooter: 1 }, tollSize: 7 }, { from: 20, mix: { flyer: 1 }, round: 5 }],
     ...over,
   }],
   start: { x: 1300 },
@@ -27,18 +28,16 @@ test('phases: a holdout changes what arrives, how much of it and how fast, at th
   const kinds = [new Set(), new Set(), new Set()];
   const seen = new Set();
   const tolls = [];
+  let round = 0;
   rig.run(29.5, () => {
     const t = 30 - rig.H.zones[0].timeLeft;
-    if (rig.view) for (const e of rig.H.enemies) if (e.type !== ENEMY.PILE && !seen.has(e.id)) { seen.add(e.id); kinds[t < 10 ? 0 : t < 20 ? 1 : 2].add(e.type); }
-    for (const e of rig.H.enemies) if (e.type !== ENEMY.PILE) rig.horde.hurt(e.id, 1e9);
+    for (const e of rig.H.enemies) if (e.type !== ENEMY.PILE && !seen.has(e.id)) { seen.add(e.id); kinds[t < 9.99 ? 0 : t < 19.99 ? 1 : 2].add(e.type); }
     const d = rig.H.director;
-    if (d.beat === BEAT.TOLL && d.beatT < 0.02) tolls.push([Math.round(t), d.waveSize]);
+    if (d.round !== round) { round = d.round; tolls.push([Math.round(t), d.waveSize]); }
     return null;
   });
   assert.deepEqual(kinds.map((k) => [...k]), [['rusher'], ['shooter'], ['flyer']]);
-  assert.equal(tolls[0][1], 4);
-  assert.ok(tolls.filter(([t]) => t > 10 && t < 20).every(([, n]) => n === 7) && tolls.some(([t]) => t > 10 && t < 20), JSON.stringify(tolls));
-  assert.ok(tolls.filter(([t]) => t > 20).length >= 1, 'the last phase is quicker, so there is time for another Toll');
+  assert.deepEqual(tolls, [[0, 7], [10, 13], [20, 7], [25, 7]], 'a wave is 1.8 times a Toll, and the last phase has time for two');
 });
 
 test('phases: a grave with a phase is not there until its phase begins, and then comes with a guard', () => {

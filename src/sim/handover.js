@@ -6,6 +6,7 @@ import { ENEMY } from '../shared/contracts.js';
 import { SPAWNER } from '../data/enemies.js';
 import { resumeDirector } from './director.js';
 import { createRollingReader } from './rolling.js';
+import { isPast } from './rounds.js';
 import { fitRoom } from './roof.js';
 
 /** What an enemy goes on doing. Anything else it was in the middle of is over: half of it would be missing here. */
@@ -49,7 +50,7 @@ function bringBack(H, wire, zone) {
 /** How far into its phases an encounter had got: by its clock or its champion's health, and by which of its graves are open. */
 function phaseOf(z, zone, state) {
   const { lock, phases, champion } = z;
-  const reached = ({ from, below }) => (lock.type === 'holdout' ? lock.seconds - z.timeLeft >= from : champion !== null && champion.hp <= champion.maxHp * below + ROUNDED);
+  const reached = ({ from, below }) => (lock.type === 'holdout' ? isPast(lock, z.timeLeft, from) : champion !== null && champion.hp <= champion.maxHp * below + ROUNDED);
   const isOpen = (at) => state.spawners.some((s) => s.x === at.x && s.y === at.y);
   let n = 0;
   while (phases[n + 1] && reached(phases[n + 1]) && zone.spawners.filter((at) => at.phase === n + 1).every(isOpen)) n += 1;

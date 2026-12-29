@@ -1,8 +1,8 @@
 // Barrowfields, mission 3: a March through five encounters, along the route of a funeral that never arrived.
-//   1. holdout: 95 seconds at the lych gate, in the hollow between two hills, before anybody has had time to settle.
+//   1. holdout: five waves at the lych gate, in the hollow between two hills, before anybody has had time to settle.
 //   2. graves:  three, over and under a long low bridge.
 //   3. slay:    the Chief Mourner, a skeleton more than twice the height of the others, over a common grave as long as a street. There are planks.
-//   4. holdout: 95 seconds at the crossroads, on the highest hill in the parish. The dogs have it to themselves as a rule.
+//   4. holdout: five waves at the crossroads, on the highest hill in the parish. The dogs have it to themselves as a rule.
 //   5. slay:    the Pallbearers. They arrive as one barrow knight and come apart into two.
 // The shrines are on the ledge over the first hill, the hill of 3 and the block of 5, the chest over the second hill of 5.
 // Nobody looks after the others in the last encounter: it is hard enough (docs/DECISIONS.md, 100).
@@ -67,7 +67,7 @@ export default {
     {
       x0: 0,
       x1: 2300,
-      lock: { type: 'holdout', seconds: 95 },
+      lock: { type: 'holdout', seconds: 90 },
       spawners: [{ x: 820, y: GROUND - 150 }, { x: 1850, y: TIER2 }],
       mix: { rusher: 60, hound: 9, shooter: 10, flyer: 11, burster: 6, brute: 3, thief: 1 },
       tollSize: 13,
@@ -91,7 +91,7 @@ export default {
     {
       x0: 7300,
       x1: 9500,
-      lock: { type: 'holdout', seconds: 95 },
+      lock: { type: 'holdout', seconds: 90 },
       spawners: [{ x: 7860, y: GROUND - 120 }, { x: 8360, y: GROUND - 240 }],
       mix: { rusher: 56, hound: 14, shooter: 8, flyer: 9, burster: 5, brute: 5, support: 2, thief: 1 },
       tollSize: 15,

@@ -1,7 +1,7 @@
 // Deepwarren, mission 5: the Belfry, which here is the shaft the whole warren was dug from. Five galleries, one above the other and
 // lower than the floors of a tower, so that whoever is on the roof of one can be seen; each is shut off from the next by a hatch.
 //   1. graves:  four, at the bottom.
-//   2. holdout: 100 seconds in the canteen, which has a cart going through it.
+//   2. holdout: six waves in the canteen, which has a cart going through it.
 //   3. slay:    the Lift Attendants. They arrive as one, and come apart.
 //   4. graves:  five more. This is where they keep the dark.
 //   5. slay:    the Pit Boss, under his bell. Two tunnels open at two thirds of his health and two more at one third.
@@ -68,7 +68,7 @@ export default {
       x1: WIDTH,
       floor: FLOOR[1],
       hatch: FLOOR[2],
-      lock: { type: 'holdout', seconds: 100 },
+      lock: { type: 'holdout', seconds: 108 },
       spawners: [{ x: 320, y: FLOOR[1] - 240 }, { x: 1030, y: FLOOR[1] - 240 }],
       mix: { rusher: 58, coat: 7, shooter: 4, flyer: 10, burster: 10, brute: 3, support: 3, thief: 5 },
       tollSize: 14,

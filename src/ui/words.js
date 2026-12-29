@@ -4,6 +4,7 @@
 import { CLASSES } from '../data/classes.js';
 import { REALMS } from '../data/missions/index.js';
 import { enemyDamageScale } from '../shared/scaling.js';
+import { roundAt } from '../sim/rounds.js';
 import { clock, count, sentenceList, spoken, titleCase, whole } from './format.js';
 
 export const GAME_NAME = 'Bellbreakers';
@@ -129,18 +130,18 @@ export function missionShut(blocker, missions, tier = 1) {
 
 const LOCK_WORDS = {
   graves: (lock, faction) => `close the ${faction ? faction.spawners : 'graves'}`,
-  holdout: (lock) => (lock.seconds ? `hold out for ${whole(lock.seconds)} seconds` : 'hold out'),
+  holdout: (lock) => (lock.seconds ? `hold out against ${spoken(roundAt({ lock }, 0).waves)} waves` : 'hold out'),
   slay: (lock) => (lock.name ? `bring down ${/^(the|a|an)\s/i.test(lock.name) ? lock.name : `the ${lock.name}`}` : 'bring down a champion'),
 };
 
-/** "Three encounters: close the graves, hold out for 75 seconds and bring down a champion." */
+/** "Three encounters: close the graves, hold out against five waves and bring down a champion." */
 export function encounterLine(locks, type, faction) {
   if (locks.length === 0) return '';
   if (type === 'belfry') {
     const boss = locks.filter((lock) => lock.type === 'slay').at(-1);
     return `${titleCase(spoken(locks.length - 1))} fights on the way up, the last of them with ${boss.name}. Then the bell.`;
   }
-  if (type === 'vigil') return `One arena, held until dawn. The night is ${clock(locks[0].seconds)} long.`;
+  if (type === 'vigil') return `One arena, held until dawn. The night is ${clock(locks[0].seconds)} long, or as long as they last.`;
   const parts = locks.map((lock) => (LOCK_WORDS[lock.type] || (() => 'get through'))(lock, faction));
   const n = locks.length;
   return `${titleCase(spoken(n))} ${n === 1 ? 'encounter' : 'encounters'}: ${sentenceList(parts)}.`;

@@ -1,16 +1,16 @@
 // Zone locks: what opens a zone's gate (see ZoneLock in shared/contracts.js).
 //   graves  (the default): every spawner in the zone is destroyed
-//   holdout: the heroes last `seconds` once one of them is well inside the zone
+//   holdout: the heroes last `seconds` once one of them is well inside the zone, or beat every wave there is before that
 //   slay:    the heroes kill the champion that appears when one of them passes the middle of the zone
 //   bell:    the bell, which appears when its zone's turn comes, is broken
 // In a tower a holdout and a champion wait for a hero to set foot on their floor instead.
 // An encounter can change as it goes on: see `phases` on a zone in shared/contracts.js.
-// With holdout and slay the zone's spawners are optional: closing them only slows the flood, and any still
+// With holdout and slay the zone's spawners are optional: closing them only slows the flood (in a holdout: takes a way in from the waves), and any still
 // standing when the lock is met go dormant at once, for no reward.
 
-import { BEAT } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
-import { arrivalY, crowdCap, crowdOf, resetDirector, startToll } from './director.js';
+import { arrivalY, crowdCap, crowdOf, resetDirector } from './director.js';
+import { isPast } from './rounds.js';
 
 const T = TUNING;
 
@@ -31,7 +31,7 @@ function stepPhase(H, index) {
   const z = H.zones[index];
   const next = z.phases[z.phase + 1];
   if (!next) return;
-  if (z.champion ? z.champion.hp > z.champion.maxHp * next.below : z.lock.seconds - z.timeLeft < next.from) return;
+  if (z.champion ? z.champion.hp > z.champion.maxHp * next.below : !isPast(z.lock, z.timeLeft, next.from)) return;
   z.phase += 1;
   H.openGraves(index, z.phase);
 }
@@ -98,7 +98,6 @@ export function stepLocks(H) {
         if (!z.started) {
           const line = zones[i].x0 + T.holdout.enter;
           for (const s of H.living) if (arrived(zones[i], s, line)) z.started = true;
-          if (z.started && H.spawning && H.director.zone === i && H.director.beat !== BEAT.TOLL) startToll(H);
         } else {
           z.timeLeft -= H.dt;
           stepPhase(H, i);

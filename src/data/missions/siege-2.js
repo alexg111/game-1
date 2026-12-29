@@ -1,5 +1,5 @@
 // The Long Siege, mission 2: a March through four encounters, along the line, which is mostly a queue.
-//   1. holdout: 90 seconds round a roofed trench, with an engine on either lip of it pointing at the other.
+//   1. holdout: five waves round a roofed trench, with an engine on either lip of it pointing at the other.
 //   2. graves:  four tents, on scaffolding on either side of a rampart. This is where the balloons go up.
 //   3. slay:    the Last Charge: the cavalry, on the highest hill there is, which has steps. There are barrels up there as well.
 //   4. graves:  four more, along three short ramparts and two trenches, under the heaviest bombardment on the line.

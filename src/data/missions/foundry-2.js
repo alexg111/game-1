@@ -1,7 +1,7 @@
 // The Foundry, mission 2: a March through four encounters, along the line where the staff are made.
-//   1. holdout: 90 seconds in the winding room, where two belts bring everything to one press.
+//   1. holdout: five waves in the winding room, where two belts bring everything to one press.
 //   2. graves:  four forges round the line itself: one belt as long as a street, with three presses on it, one after another.
-//   3. holdout: 90 seconds in the finishing shop, which has never finished anything. Three more presses stand side by side at the end of it.
+//   3. holdout: five waves in the finishing shop, which has never finished anything. Three more presses stand side by side at the end of it.
 //   4. slay:    the Master Tinker, who has never hit anybody in his life. He keeps well back and puts right everybody who has.
 // The shrines are on the high gantry of 1 and the block of 3, the chest on the top gantry of 3.
 

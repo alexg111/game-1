@@ -66,13 +66,7 @@ test('lock holdout: the timer starts once a hero is 200 px inside the zone, and 
   assert.equal(rig.view.gates[1].open, false, 'still locked at 41.7 s');
   assert.ok(rig.view.hud.objective.timeLeft > 0.2 && rig.view.hud.objective.timeLeft < 0.4);
   assert.equal(rig.view.spawners[0].dead, false);
-  // a holdout's beats are short: a Toll of 3 to 6 s, a 4 s Breather, a 10 s Build, then the next Toll
-  const P = TUNING.holdout;
-  assert.deepEqual({ build: P.build, breather: P.breather, tollMin: P.tollMin, tollMax: P.tollMax }, { build: 10, breather: 4, tollMin: 3, tollMax: 6 });
-  const cycle = P.tollMax + P.breather + P.build;
-  assert.ok(cycle < TUNING.director.build, 'a whole round of a holdout is shorter than one ordinary Build');
-  const tolls = rig.fx(FX.TOLL).length;
-  assert.ok(tolls >= 1 + Math.floor(41.7 / cycle) && tolls <= 1 + Math.floor(41.7 / (P.tollMin + P.breather + P.build)), `Tolls come close together in a holdout: ${tolls} in 42 s`);
+  assert.equal(rig.fx(FX.TOLL).length, 3, 'a wave when it starts and one every 18 s after that, however many of the last are still about');
   rig.run(0.5, hold(rig, 1300));
   assert.equal(rig.view.gates[1].open, true, 'open once the 42 s are up');
   assert.equal(rig.fx(FX.GATE_OPEN).length, 1, 'one gate opened in front of the hero (the first was never shut)');

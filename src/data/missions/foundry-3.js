@@ -1,7 +1,7 @@
 // The Foundry, mission 3: a March through five encounters, through the kitchens and out by the cloakroom.
 //   1. slay:    the Half Hour, a whirligig nearly twice the size, which comes apart into two quarters.
 //   2. graves:  three forges, down a row of ranges with a press between each and the next.
-//   3. holdout: 95 seconds at the pass, which is where the food goes out, on the lower deck, and the plates come back, on the upper.
+//   3. holdout: five waves at the pass, which is where the food goes out, on the lower deck, and the plates come back, on the upper.
 //   4. graves:  four more.
 //   5. slay:    the Flambé, a dumb waiter who has been set light to on purpose, for the look of it. Two belts bring everybody to him.
 // The shrines are at the start of the lower deck of 3 and on the block of 5, the chest by the sinks of 4. Nobody mends them in the last
@@ -86,7 +86,7 @@ export default {
     {
       x0: 4900,
       x1: 7400,
-      lock: { type: 'holdout', seconds: 95 },
+      lock: { type: 'holdout', seconds: 90 },
       spawners: [{ x: 5460, y: TIER2 }, { x: 6000, y: GROUND }, { x: 6780, y: TIER2 }],
       mix: { rusher: 56, trolley: 9, musicbox: 7, shooter: 7, flyer: 6, burster: 4, brute: 7, support: 3, thief: 1 },
       tollSize: 14,

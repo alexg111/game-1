@@ -3,7 +3,7 @@
 //   1. graves:  two tents, one in the trench and one on the rampart behind it. It teaches what a barrel does to a shield.
 //   2. slay:    the Drill Sergeant, a pikeman twice the height of the others who has never once put his shield down, on the parade ground. That is
 //               flat, and the other side knows exactly how far away it is: the first bombardment is here, and the first roofs to be under.
-//   3. holdout: 85 seconds on a rampart.
+//   3. holdout: five waves on a rampart.
 //   4. graves:  three, in and on either side of a trench.
 // The shrines are at the top of 3 and over the first rampart of 4, the chest over the second. Nobody drums in the first encounter.
 // They only walk here, but they walk up anything that slopes.
@@ -71,7 +71,7 @@ export default {
     {
       x0: 5200,
       x1: 7900,
-      lock: { type: 'holdout', seconds: 85 },
+      lock: { type: 'holdout', seconds: 90 },
       barrage: { every: 7, count: 5 },
       spawners: [{ x: 6020, y: GROUND - 250 }, { x: 6370, y: GROUND - 130 }, { x: 6720, y: GROUND - 250 }],
       mix: { rusher: 60, balloon: 5, ballista: 4, shooter: 15, flyer: 3, burster: 5, brute: 4, support: 2, thief: 2 },

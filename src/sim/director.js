@@ -1,6 +1,6 @@
 // The horde director: decides when and where enemies appear, so pressure rises and falls.
 // Each zone cycles Build (spawners run, a trickle arrives from off-screen), Toll (a wave from both sides)
-// and Breather (calm, with food). Each Build is shorter than the last; a holdout zone runs short beats.
+// and Breather (calm, with food). Each Build is shorter than the last. A holdout zone has a fixed number of waves instead.
 // Enemies only ever spawn in the active zone: the first one whose gate is still closed.
 
 import { BEAT, ENEMY, PICKUP, VIEW_W } from '../shared/contracts.js';
@@ -10,8 +10,10 @@ import { SPAWNER } from '../data/enemies.js';
 import { ceilingOver, holeOver } from '../shared/view.js';
 import { standY, surfaceBelow } from './level.js';
 import { dryAt } from './bronze.js';
+import { roundAt } from './rounds.js';
 
 const D = TUNING.director;
+const P = TUNING.holdout;
 const PACK_GAP = 46; // px from one of a pack to the next
 const PLOT_EDGE = 18; // and from the edge of a plot to whoever climbs out of it
 const RANK_GAP = 30; // and from one place in a rank to the next
@@ -25,7 +27,7 @@ export function buildLength(cycle) {
 export function createDirector() {
   return {
     zone: -1, beat: BEAT.BUILD, beatT: 0, cycle: 0, buildLen: buildLength(0), trickleT: D.trickleEvery, side: 1,
-    waveLeft: 0, waveSize: 0, waveT: 0, waveEvery: 0, waveAlive: 0, tollIn: null,
+    waveLeft: 0, waveSize: 0, waveT: 0, waveEvery: 0, waveAlive: 0, arrived: 0, round: 0, tollIn: null,
   };
 }
 
@@ -42,6 +44,7 @@ export function resetDirector(H, zone) {
   d.waveLeft = 0;
   d.waveSize = 0;
   d.waveAlive = 0;
+  d.round = 0;
   d.tollIn = null;
   for (const e of H.enemies) e.wave = false;
   // each grave of the zone that wakes already has a crowd of its own to bring up (see stepSpawners)
@@ -76,26 +79,43 @@ function zoneNow(H) {
   return z && z.phases[z.phase];
 }
 
-/** How long a Build of the active zone lasts just now. */
-function buildTime(H, zone) {
-  const pace = holdoutPace(H);
-  return zone.build || (pace ? pace.build : H.director.buildLen);
-}
-
-/** Pick the beat up where another horde side has left it. The wave of a Toll under way is taken to have all arrived. */
-export function resumeDirector(H, { zone, beat, tollIn }) {
+/** Pick the beat up where another horde side has left it. Outside a hold-out, the wave of a Toll under way is taken to have all arrived. */
+export function resumeDirector(H, { zone, beat, tollIn, waveLeft }) {
   const d = H.director;
   d.zone = zone;
   d.beat = beat;
-  const now = zoneNow(H);
-  if (now && tollIn !== null) d.beatT = Math.max(0, buildTime(H, now) - tollIn);
+  const holdout = holdoutNow(H);
+  if (holdout) { // who came with the wave is not published, so it is taken to be everybody: at worst that round lasts as long as it may
+    d.round = roundAt(H.mission.zones[zone], holdout.timeLeft).wave;
+    sizeWave(H, P.whole);
+    d.waveLeft = waveLeft;
+    d.arrived = Math.max(0, d.waveSize - waveLeft);
+    for (const e of H.enemies) if (e.type !== ENEMY.PILE) joinWave(d, e);
+  } else if (zoneNow(H) && tollIn !== null) d.beatT = Math.max(0, d.buildLen - tollIn);
 }
 
-/** The short beats of a holdout zone whose timer is running, or null for the normal pace. */
-function holdoutPace(H) {
+/** The state of the active zone if it is a holdout whose timer is running, or null. */
+function holdoutNow(H) {
   const z = H.zones[H.director.zone];
-  return z && z.lock.type === 'holdout' && z.started && !z.met ? TUNING.holdout : null;
+  return z && z.lock.type === 'holdout' && z.started && !z.met ? z : null;
 }
+
+/** How many there are to a wave, `share` times a Toll's worth, and how long after one another they come. */
+function sizeWave(H, share) {
+  const d = H.director;
+  let heroes = 0;
+  for (const s of H.heroes) if (!s.out) heroes++;
+  d.waveSize = Math.round(share * zoneNow(H).tollSize * crowdOf(H) * (1 + D.tollPerExtraHero * (Math.max(1, heroes) - 1)));
+  d.waveEvery = (share * D.tollSpawnTime) / Math.max(1, d.waveSize);
+}
+
+function joinWave(d, e) {
+  e.wave = true;
+  d.waveAlive += 1;
+}
+
+/** Has all of the wave come, and most of it gone again? */
+const isBeaten = (d) => d.waveLeft === 0 && d.waveAlive <= d.waveSize * D.tollClearShare;
 
 /** Some fresh earth of this encounter's, near enough to a hero, or null. */
 function plotNear(H, zone, near) {
@@ -155,8 +175,11 @@ function spawnArrival(H, zone, side, from, rank = null) {
   return e;
 }
 
+/** In a hold-out, whoever comes out of a grave is one of the wave, so it sends nobody out between two of them. */
 function stepSpawners(H, zone, cap) {
   const spawners = H.spawners;
+  const d = H.director;
+  const holdout = holdoutNow(H);
   for (let i = 0; i < spawners.length; i++) {
     const s = spawners[i];
     if (s.dead || s.bell || s.zone !== H.director.zone) continue;
@@ -170,6 +193,7 @@ function stepSpawners(H, zone, cap) {
       guard.guard = s; // it stands by its grave until woken (see enemy-ai.js)
       s.alive += 1;
     }
+    if (holdout && d.waveLeft === 0) continue;
     s.timer -= H.dt;
     if (s.timer > 0) continue;
     if (s.alive >= SPAWNER.maxAlive || H.enemies.length >= cap) {
@@ -178,7 +202,11 @@ function stepSpawners(H, zone, cap) {
     }
     s.timer += SPAWNER.intervals[s.stage] / crowdOf(H);
     const type = H.rng.weighted(zone.mix);
-    H.spawn(type, s.x + H.rng.range(-24, 24), s.y, { state: 'spawn', from: 'spawner', spawnerId: s.id, zone: s.zone });
+    const e = H.spawn(type, s.x + H.rng.range(-24, 24), s.y, { state: 'spawn', from: 'spawner', spawnerId: s.id, zone: s.zone });
+    if (holdout) {
+      joinWave(d, e);
+      d.waveLeft -= 1;
+    }
     s.alive += 1;
     H.counters.fromSpawners += 1;
   }
@@ -201,7 +229,7 @@ function nextOfWave(H, zone) {
     return spawnArrival(H, zone, d.side, 'toll');
   }
   const size = Math.ceil(d.waveSize / ranks);
-  const place = (d.waveSize - d.waveLeft) % size;
+  const place = d.arrived % size;
   const front = place < size * doors;
   const e = spawnArrival(H, zone, d.side, 'toll', { type: front ? ENEMY.RUSHER : null, back: place * RANK_GAP });
   if (e && front && !e.elite) e.shield = true;
@@ -212,21 +240,32 @@ function nextOfWave(H, zone) {
   return e;
 }
 
-/** Ring the bell: a wave arrives over the next few seconds. */
-export function startToll(H) {
+/** Ring the bell: a wave, `share` times a Toll's worth, arrives over the next few seconds. */
+function startToll(H, share = 1) {
   const d = H.director;
-  const zone = zoneNow(H);
-  let heroes = 0;
-  for (const s of H.heroes) if (!s.out) heroes++;
   d.beat = BEAT.TOLL;
   d.beatT = 0;
-  d.waveSize = Math.round(zone.tollSize * crowdOf(H) * (1 + D.tollPerExtraHero * (Math.max(1, heroes) - 1)));
+  sizeWave(H, share);
   d.waveLeft = d.waveSize;
-  d.waveEvery = D.tollSpawnTime / Math.max(1, d.waveSize);
   d.waveT = 0;
   d.waveAlive = 0;
+  d.arrived = 0;
   d.side = (H.faction.toll || {}).way === 'column' ? (d.cycle % 2 ? -1 : 1) : -d.side; // one procession from here, the next from there, whoever else has come since
   for (const e of H.enemies) e.wave = false;
+}
+
+/** Bring in those of the wave who are due, as far as the crowd cap allows. */
+function stepWave(H, zone, cap) {
+  const d = H.director;
+  d.waveT -= H.dt;
+  while (d.waveLeft > 0 && d.waveT <= 0 && H.enemies.length < cap) {
+    const e = nextOfWave(H, zone);
+    if (!e) break;
+    joinWave(d, e);
+    d.arrived += 1;
+    d.waveLeft -= 1;
+  }
+  if (d.waveT < 0 && d.waveLeft > 0) d.waveT = 0; // held up by the crowd cap: no burst when room appears
 }
 
 function startBreather(H, zone) {
@@ -234,6 +273,10 @@ function startBreather(H, zone) {
   d.beat = BEAT.BREATHER;
   d.beatT = 0;
   d.waveLeft = 0;
+  dropFood(H, zone);
+}
+
+function dropFood(H, zone) {
   const living = H.living;
   if (living.length === 0) return;
   let mid = 0;
@@ -241,6 +284,26 @@ function startBreather(H, zone) {
   mid /= living.length;
   const x = arrivalX(H, clamp(mid + H.rng.range(-D.foodSpread, D.foodSpread), zone.x0 + 40, zone.x1 - 40));
   H.boons.push({ kind: PICKUP.FOOD, x, y: arrivalY(H, zone, x) - 24 }, H.t);
+}
+
+/**
+ * A hold-out goes by its clock (rounds.js): so many waves, and everybody who comes is one of them. The next is due when its round is, or as soon
+ * as the last has been beaten: then the clock goes forward by what that saves. So the last wave opens the gate, and the clock does if nobody beats it.
+ */
+function stepRound(H, zone, z) {
+  const d = H.director;
+  const cap = crowdCap(H);
+  const { wave, waves, since, left } = roundAt(H.mission.zones[d.zone], z.timeLeft);
+  if (wave !== d.round) {
+    if (d.round > 0) dropFood(H, zone);
+    d.round = wave;
+    startToll(H, P.whole);
+  }
+  stepSpawners(H, zone, cap);
+  stepWave(H, zone, cap);
+  if (left > P.rest && isBeaten(d)) z.timeLeft -= left - P.rest;
+  d.beat = since < P.toll ? BEAT.TOLL : BEAT.BUILD;
+  d.tollIn = d.beat === BEAT.BUILD && wave < waves ? left : null;
 }
 
 /** Advance the beats of the active zone one tick. */
@@ -256,8 +319,12 @@ export function stepDirector(H) {
     d.tollIn = null;
     return;
   }
+  const holdout = holdoutNow(H);
+  if (holdout) {
+    stepRound(H, zone, holdout);
+    return;
+  }
   const dt = H.dt;
-  const pace = holdoutPace(H);
   const cap = crowdCap(H);
   d.beatT += dt;
 
@@ -271,33 +338,18 @@ export function stepDirector(H) {
         spawnArrival(H, zone, d.side, 'trickle');
       }
     }
-    const length = buildTime(H, zone);
-    if (d.beatT >= length) startToll(H);
-    else d.tollIn = length - d.beatT;
+    if (d.beatT >= d.buildLen) startToll(H);
+    else d.tollIn = d.buildLen - d.beatT;
   } else if (d.beat === BEAT.TOLL) {
     stepSpawners(H, zone, cap);
-    d.waveT -= dt;
-    while (d.waveLeft > 0 && d.waveT <= 0 && H.enemies.length < cap) {
-      const e = nextOfWave(H, zone);
-      if (!e) break;
-      e.wave = true;
-      d.waveAlive += 1;
-      d.waveLeft -= 1;
-    }
-    if (d.waveT < 0 && d.waveLeft > 0) d.waveT = 0; // held up by the crowd cap: no burst when room appears
-    const cleared = d.waveLeft === 0 && d.waveAlive <= d.waveSize * D.tollClearShare;
-    const min = pace ? pace.tollMin : D.tollMin;
-    const max = pace ? pace.tollMax : D.tollMax;
-    if ((cleared && d.beatT >= min) || d.beatT >= max) startBreather(H, zone);
-  } else {
-    const length = zone.breather || (pace ? pace.breather : D.breather);
-    if (d.beatT >= length) {
-      d.cycle += 1;
-      d.buildLen = buildLength(d.cycle);
-      d.beat = BEAT.BUILD;
-      d.beatT = 0;
-      d.trickleT = D.trickleEvery;
-    }
+    stepWave(H, zone, cap);
+    if ((isBeaten(d) && d.beatT >= D.tollMin) || d.beatT >= D.tollMax) startBreather(H, zone);
+  } else if (d.beatT >= D.breather) {
+    d.cycle += 1;
+    d.buildLen = buildLength(d.cycle);
+    d.beat = BEAT.BUILD;
+    d.beatT = 0;
+    d.trickleT = D.trickleEvery;
   }
   if (d.beat !== BEAT.BUILD) d.tollIn = null;
 }

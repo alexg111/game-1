@@ -1,6 +1,6 @@
 // The Long Siege, mission 3: a March through five encounters, over the bridge and up to the walls.
 //   1. graves:  two tents.
-//   2. holdout: 95 seconds on the bridge or, when it rains stones, under it.
+//   2. holdout: five waves on the bridge or, when it rains stones, under it.
 //   3. slay:    the Dispatch: the pigeon itself, which has had enough, and has grown. It lives at the top of the scaffolding.
 //   4. graves:  four, in a trench and along the top of the wall.
 //   5. slay:    the General, who has a plan, and a horse, and somebody else's shield, and a hill in steps to come down.
@@ -68,7 +68,7 @@ export default {
     {
       x0: 2400,
       x1: 5000,
-      lock: { type: 'holdout', seconds: 95 },
+      lock: { type: 'holdout', seconds: 90 },
       barrage: { every: 8, count: 5 },
       spawners: [{ x: 3500, y: GROUND }, { x: 3400, y: GROUND - 290 }, { x: 4770, y: GROUND }],
       mix: { rusher: 58, balloon: 7, ballista: 4, shooter: 14, flyer: 3, burster: 5, brute: 5, support: 3, thief: 1 },

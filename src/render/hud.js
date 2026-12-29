@@ -9,6 +9,7 @@
 import { BLESSING, ENEMY, FX, MISSION_STATE, PICKUP, VIEW_H, VIEW_W } from '../shared/contracts.js';
 import { CLASSES } from '../data/classes.js';
 import { FACTIONS } from '../data/enemies.js';
+import { roundAt } from '../sim/rounds.js';
 import { glow } from './art/paint.js';
 import { rgba } from './art/color.js';
 import { BLOOD, BODY, CREAM, GILT, GREEN, HEAD, INK, SHOUT, banner as paintBanner, bell, blankTag, capsule, crown, halo, heart, live, liveBar, put, sign, stud } from './art/ui.js';
@@ -469,7 +470,6 @@ export function createHud() {
     else if (lock === 'holdout') {
       const left = num(o.timeLeft, 0);
       const vigil = mission.type === 'vigil';
-      text = vigil ? `Dawn in ${clock(left)}` : `Hold out: ${clock(left)}`;
       if (vigil) {
         const zone = list(mission.zones)[0] || {};
         const begun = list(zone.phases).filter((p) => p && zone.lock.seconds - left >= p.from).length;
@@ -477,6 +477,8 @@ export function createHud() {
         watch = begun;
       }
       urgent = left > 0 && left <= URGENT;
+      const round = !urgent && storey && storey.lock && storey.lock.type === 'holdout' && roundAt(storey, left);
+      text = `${vigil ? 'Until dawn' : 'Hold out'}: ${round ? `wave ${round.wave} of ${round.waves}` : clock(left)}`;
     } else if (lock === 'slay') {
       // the target is known from the start; its health is null until it has appeared
       here = !over && !!o.target && o.targetHp != null;

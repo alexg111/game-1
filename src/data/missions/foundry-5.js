@@ -3,7 +3,7 @@
 //   1. graves:  four, among the weights.
 //   2. slay:    the Head Waiter. Nobody has ever seen him hurry. He is about to, between two
 //               presses that do.
-//   3. holdout: 100 seconds beside the works, on one long gantry.
+//   3. holdout: six waves beside the works, on one long gantry.
 //   4. graves:  five more, behind the dials.
 //   5. slay:    the Great Escapement, under the bell. Two forges open at two thirds of its health and two more at one third. It has never
 //               looked up at the two presses.
@@ -74,7 +74,7 @@ export default {
       x1: WIDTH,
       floor: FLOOR[2],
       hatch: FLOOR[3],
-      lock: { type: 'holdout', seconds: 100 },
+      lock: { type: 'holdout', seconds: 108 },
       spawners: [{ x: 500, y: FLOOR[2] }, { x: 1100, y: FLOOR[2] }],
       mix: { rusher: 58, trolley: 5, musicbox: 7, shooter: 7, flyer: 9, burster: 4, brute: 7, support: 3 },
       tollSize: 14,

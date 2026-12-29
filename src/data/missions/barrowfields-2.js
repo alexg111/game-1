@@ -1,7 +1,7 @@
 // Barrowfields, mission 2: a March through four encounters.
 //   1. graves:  three, on a terraced hill, one to a terrace and one at the foot of it.
 //   2. slay:    the Head Crow, a carrion crow two and a half times the size, over open fields with nothing in them to get under.
-//   3. holdout: 90 seconds on the allotments, where everything has just been dug over.
+//   3. holdout: five waves on the allotments, where everything has just been dug over.
 //   4. graves:  one on its own and three in one stack, which is what the parish did when it ran out of room.
 // The shrines are on the ledge over the first field and, on the road itself, the shed of 3 and the first block of 4, which is where weak players
 // lose this one; the chest is on the ledge over the last hill. The third encounter is the first in the

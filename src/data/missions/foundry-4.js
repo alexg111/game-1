@@ -32,7 +32,7 @@ export default {
     {
       x0: 0,
       x1: 2600,
-      lock: { type: 'holdout', seconds: 400 },
+      lock: { type: 'holdout', seconds: 404 },
       spawners: [
         { x: 480, y: GROUND }, { x: 2220, y: GROUND },
         { x: 520, y: TIER2, phase: 1 },
@@ -40,13 +40,12 @@ export default {
         { x: 800, y: GROUND, phase: 3 }, { x: 1900, y: GROUND, phase: 3 },
       ],
       mix: { rusher: 68, trolley: 5, shooter: 8, flyer: 10, burster: 4, brute: 4, thief: 1 },
-      tollSize: 11,
-      build: 10,
-      breather: 6,
+      tollSize: 10,
+      round: 22,
       phases: [
-        { from: 105, mix: { rusher: 60, trolley: 5, musicbox: 5, shooter: 7, flyer: 7, burster: 4, brute: 8, support: 3, thief: 1 }, tollSize: 14, build: 9, breather: 5 },
-        { from: 215, mix: { rusher: 57, trolley: 6, musicbox: 7, shooter: 6, flyer: 8, burster: 4, brute: 9, support: 3 }, tollSize: 15, build: 8, breather: 5 },
-        { from: 310, mix: { rusher: 55, trolley: 7, musicbox: 8, shooter: 6, flyer: 6, burster: 4, brute: 11, support: 3 }, tollSize: 18, build: 7, breather: 4 },
+        { from: 88, mix: { rusher: 60, trolley: 5, musicbox: 5, shooter: 7, flyer: 7, burster: 4, brute: 8, support: 3, thief: 1 }, tollSize: 12, round: 20 },
+        { from: 188, mix: { rusher: 57, trolley: 6, musicbox: 7, shooter: 6, flyer: 8, burster: 4, brute: 9, support: 3 }, tollSize: 13, round: 19 },
+        { from: 302, mix: { rusher: 55, trolley: 7, musicbox: 8, shooter: 6, flyer: 6, burster: 4, brute: 11, support: 3 }, tollSize: 16, round: 17 },
       ],
     },
   ],

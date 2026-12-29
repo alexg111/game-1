@@ -88,6 +88,8 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
    specific enemies and biome mechanics". Done: two enemies, a ground, a kind of Toll and a shape of layout that belong to each realm, and all twenty missions laid out again
    (`docs/decisions-variety.md`). It replaces the plan's "seven behaviours, re-skinned". Measured and looked at; it is on `main` at the owner's word, and only bots have played it.
 16. "Remove shove and rebalance what is affected (talents and items that boosted it)", having never used it. Done: `docs/DECISIONS.md`, 241 to 250. Shields wear out now, the hit that lights a barrel rolls it, and a dodge into the Pit Boss's cart sends it back.
+17. "The 'hold out' sections can be boring because the waves are defeated relatively quickly and then player has to wait", and, asked how: "Fixed number of enemies, sent at either the usual interval or whenever the previous wave is defeated - whichever is shorter".
+   Done: `docs/DECISIONS.md`, 266 to 270. Measured, not yet played by a person.
 
 ## Next steps, in order
 

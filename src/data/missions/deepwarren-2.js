@@ -1,5 +1,5 @@
 // Deepwarren, mission 2: a March through four encounters, during the busy part of the night.
-//   1. holdout: 90 seconds at the station where they all get off, with everybody arriving at once and a cart through the middle.
+//   1. holdout: five waves at the station where they all get off, with everybody arriving at once and a cart through the middle.
 //   2. graves:  three, among three walls of luggage, one of them on top of one. The lamps have been taken home.
 //   3. slay:    the Canary, who has been told that it is one: a bat two and a half times the size, and in a hurry, in the high hall.
 //   4. graves:  four round the sock seam, which is worked lying down: low, then high, then low again, with a cart all the way.

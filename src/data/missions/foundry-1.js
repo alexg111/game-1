@@ -2,7 +2,7 @@
 //   1. graves:  two assembly forges, and time to notice that whoever is left standing gets quicker, and that the gantry moves.
 //   2. slay:    the First Footman, twice the height of the others and wound a good deal tighter, between the first two presses.
 //   3. graves:  three forges, one of them up on a gantry over another that goes the opposite way, with the best of the silver on top.
-//   4. holdout: 85 seconds at the long table, which is laid for sixty. The courses go round by themselves.
+//   4. holdout: five waves at the long table, which is laid for sixty. The courses go round by themselves.
 // The shrines are on the first block of 1 and the block of 2, the chest on the top gantry of 3. Nobody mends them in the first encounter.
 // Nothing here climbs, so nothing here is higher than it can jump (see terrain.js). There is no earth in this realm either: decks, and what runs on them.
 
@@ -85,7 +85,7 @@ export default {
     {
       x0: 7700,
       x1: 10200,
-      lock: { type: 'holdout', seconds: 85 },
+      lock: { type: 'holdout', seconds: 90 },
       spawners: [{ x: 7980, y: GROUND }, { x: 8960, y: GROUND - 200 }, { x: 9800, y: GROUND }],
       mix: { rusher: 60, trolley: 5, musicbox: 8, shooter: 6, flyer: 7, burster: 4, brute: 6, support: 2, thief: 2 },
       tollSize: 14,

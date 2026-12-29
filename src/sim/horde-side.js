@@ -40,6 +40,7 @@ const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']
  * @property {number} time       mission clock; frozen when the mission ends
  * @property {string} beat       BEAT value
  * @property {number|null} tollIn
+ * @property {number} waveLeft   how many of the last wave are still on their way
  * @property {number} zone       index of the active zone; zones.length once every gate is open
  * @property {{lock:string, timeLeft:number|null, target:string|null, targetHp:number|null}} objective  the active zone's lock; targetHp stays null until the champion has appeared
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
@@ -399,6 +400,7 @@ function publish(H) {
   pub.time = H.state === MISSION_STATE.PLAYING ? H.t : H.endTime;
   pub.beat = d.beat;
   pub.tollIn = d.tollIn;
+  pub.waveLeft = d.waveLeft;
   pub.zone = H.zone;
   pub.traps = trapsSeen(H);
   pub.bronze = H.bronze;
@@ -580,7 +582,7 @@ export function createHordeSide({ mission: built, endpoint, seed, from = null, b
   H.traps = createTraps(H);
   if (from) takeOver(H, from, addSpawner);
   H.pub = {
-    t: 0, state: H.state, time: 0, beat: BEAT.BUILD, tollIn: null, zone: 0,
+    t: 0, state: H.state, time: 0, beat: BEAT.BUILD, tollIn: null, waveLeft: 0, zone: 0,
     objective: { lock: 'graves', timeLeft: null, target: null, targetHp: null },
     gates: H.gates,
     spawners: H.spawners.map((s) => s.net),

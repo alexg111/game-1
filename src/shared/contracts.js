@@ -369,7 +369,7 @@ export const NO_PERKS = Object.freeze({
 /**
  * What opens a zone's gate. Spawners are the goal only when the lock says so; otherwise closing them just slows the flood.
  *   graves:  every spawner in the zone is destroyed (the default when a zone has no lock)
- *   holdout: the heroes survive this many seconds after entering the zone
+ *   holdout: the heroes survive this many seconds after entering the zone, or beat every wave there is in them (src/sim/rounds.js), whichever is sooner
  *   bell:    the bell itself is broken: the zone's spawner marked `bell`, which appears when the zone's turn comes
  *   slay:    the heroes kill the champion, which appears near the zone's gate when one of them passes the middle of the zone (in a tower: sets foot on its floor); `name` is what the HUD calls it ("the Barrow Giant"), `scale` how much larger than its kind it is (TUNING.slay.scale when left out)
  * @typedef {{type:'graves'} | {type:'bell'} | {type:'holdout', seconds:number} | {type:'slay', enemy:string, elite:string|null, healthMult:number, scale?:number, name?:string}} ZoneLock
@@ -383,8 +383,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} [below]     slay: the share of the champion's health at which it begins
  * @property {Object<string,number>} [mix]
  * @property {number} [tollSize]
- * @property {number} [build]
- * @property {number} [breather]
+ * @property {number} [round]     holdout: seconds from one wave to the next, if it takes that long to beat (TUNING.holdout.round when left out)
  */
 
 /**
@@ -403,7 +402,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} [roof]      px from the ground, or from each floor of a tower, up to the rock over it. It stops a hero's head and nothing else; a faction that climbs goes about on it. Left out: open sky
  * @property {{x:number,y:number,w:number,h:number,oneWay:boolean}[]} platforms  (x, y) is the top-left corner. `earth`: part of a hill. `hangs`: rock that comes down from the roof, which nobody stands on and those who go along the roof go along
  * @property {{x:number, w:number, y0:number, y1:number, oneWay:boolean}[]} [ramps]  slopes from (x, y0) to (x + w, y1). A bank (oneWay false) is solid down to the ground; a plank only holds feet, like a ledge
- * @property {{x0:number, x1:number, spawners:{x:number, y:number, phase?:number, bell?:boolean}[], mix:Object<string,number>, tollSize:number, build?:number, breather?:number, lock?:ZoneLock, phases?:ZonePhase[], floor?:number, hatch?:number, dark?:boolean, barrage?:{every:number, count:number, first?:number}}[]} zones  a gate stands at each zone's x1 until the zone's lock is met. In a tower every zone has a `floor`, the y of the ledge it is fought on, and in place of the gate a ceiling at `hatch`, the y of the floor above, which is shut until the lock is met; two zones on one floor have no hatch between them. A spawner with a phase opens when the zone reaches it. build and breather: seconds, in place of the usual beats
+ * @property {{x0:number, x1:number, spawners:{x:number, y:number, phase?:number, bell?:boolean}[], mix:Object<string,number>, tollSize:number, round?:number, lock?:ZoneLock, phases?:ZonePhase[], floor?:number, hatch?:number, dark?:boolean, barrage?:{every:number, count:number, first?:number}}[]} zones  a gate stands at each zone's x1 until the zone's lock is met. In a tower every zone has a `floor`, the y of the ledge it is fought on, and in place of the gate a ceiling at `hatch`, the y of the floor above, which is shut until the lock is met; two zones on one floor have no hatch between them. A spawner with a phase opens when the zone reaches it. round: as in ZonePhase
  * @property {{x:number, y:number}[]} [barrels]  a few hits light one, the last of them rolls it, and it bursts among the horde. (x, y) is the middle of its foot
  * @property {{x:number, y:number}[]} [loads]  something heavy on a rope, that a hit brings down. (x, y) is the middle of its underside
  * @property {{x:number, y:number}[]} [ropes]  the Sexton's: he rings at one of them, and a hit meanwhile brings down the bell at the top. (x, y) is the lower end

@@ -153,7 +153,7 @@ What the types of mission use:
 
 - **March**: zones from left to right, a gate at the end of each, a bell to walk to (`end`).
 - **Vigil**: one zone with a `holdout` lock, and no `end`: it is complete when the lock is met, and whatever is still up
-  lies down. `phases` change the mix, the Tolls and the beats at set seconds, and a grave with a `phase` opens with it.
+  lies down. `phases` change the mix, the Tolls and the `round` at set seconds, and a grave with a `phase` opens with it.
 - **Belfry**: zones stacked upward. Each has a `floor` (the y it is fought on) and a `hatch` (the y of the floor above),
   which is a ceiling to heroes until the lock is met. Encounters start when a hero sets foot on the floor. An enemy a
   storey below every hero is forgotten, so that it does not take up room in the crowd; how high a storey is, the floors say. The last champion's `phases` go
@@ -320,6 +320,7 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Spawner | 400 health, three stages by thirds, one enemy every 2.1 / 3.2 / 4.6 s, never more than 17 of its own alive |
 | Crowd cap | 28 alive for one hero, +14 per extra hero; a mission may ask for a smaller crowd, and its Tolls, guards and graves go by the same share (`crowd` in a MissionDef: 0.75 in the first) |
 | Director | Build 25 s, Toll (a wave: partly out of the plots, mostly along the roof, all from one side, or in three ranks 1.9 s apart, by faction), Breather 10 s with food; each cycle's Build is 15% shorter, floor 10 s |
+| Hold-out | a fixed number of waves of 1.8 Tolls each, and nobody besides them but the graves' guards. The next comes 18 s after the last (17 to 22 in a Vigil), or 1.5 s after three quarters of the last are down, whichever is sooner; what that saves comes off the clock, and food comes with each. Where it has got to follows from the clock alone (`src/sim/rounds.js`) |
 | Food | heals 25% of max health; 3.2% drop chance |
 | Second winds | 2 per mission: up after 2 s at 50% health, briefly immune |
 | One blow | takes 45% of a full bar at most, before a raised shield or a banner has its share of that; then immune for 0.5 s |

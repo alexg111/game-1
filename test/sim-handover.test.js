@@ -43,7 +43,9 @@ function assertCarriesOn({ before, after, events }, what) {
   for (const e of still) {
     const was = before.enemies.find((o) => o.id === e.id);
     near(e.wound, was.wound, 0.02, `${what}: how far it is wound`);
-    for (const key of ['type', 'elite', 'elite2', 'champion', 'scale', 'atk']) assert.equal(e[key], was[key], `${what}: ${was.type}'s ${key}`);
+    for (const key of ['type', 'elite', 'elite2', 'champion', 'scale']) assert.equal(e[key], was[key], `${what}: ${was.type}'s ${key}`);
+    const setsOff = e.type === ENEMY.TROLLEY && was.state !== 'charge' && e.state === 'charge'; // in this very tick
+    assert.equal(e.atk, was.atk + (setsOff ? 1 : 0), `${what}: ${was.type}'s atk`);
     near(e.max, was.max, 0.06, `${what}: full health`);
     near(e.x, was.x, Math.max(14, Math.abs(was.vx) / 40, Math.abs(e.vx) / 40), `${what}: ${was.type} in state ${was.state} has not jumped`);
     assert.ok(e.hp <= was.hp + 0.06, `${what}: nobody got better`);
@@ -105,7 +107,7 @@ for (const [id, seed] of [['barrowfields-1', 2], ['barrowfields-4', 3], ['barrow
     assert.equal(other.state, 'complete');
     // whoever has it sees a death at once, and the other a moment later: what was decided in the moment before a swap only one of them knows
     near(crew.clients[0].ctx.totals.deathsSeen, crew.clients[1].ctx.totals.deathsSeen, swaps, 'and they saw much the same deaths');
-    assert.ok(swaps > 5);
+    assert.ok(swaps > 3);
     if (MISSIONS[id].type === 'belfry') assert.deepEqual([...phases].sort(), [0, 1, 2], 'through every phase of its keeper');
   });
 }

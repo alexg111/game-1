@@ -1,6 +1,6 @@
 // Barrowfields, mission 1: a March through three encounters, each with its own lock.
 //   1. graves:  two open graves to close. It teaches the spawner.
-//   2. holdout: survive 90 seconds in the chapel ruins. Its three graves are optional. The first fresh earth is here, and the first dogs.
+//   2. holdout: survive five waves in the chapel ruins. Its three graves are optional. The first fresh earth is here, and the first dogs.
 //   3. slay:    the Barrow Giant, a barrow knight with six times the usual health, guards the road. Its three
 //               graves are optional. Somebody's great-aunt lives here.
 // Then the walk to the bell at `end`.
