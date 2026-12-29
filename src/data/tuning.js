@@ -45,7 +45,7 @@ export const TUNING = Object.freeze({
   press: Object.freeze({ w: 116, flat: 70, warn: 0.9, fall: 0.12, rest: 0.45, rise: 0.8, hero: 22, enemy: 110, knock: 300 }),
   // and what comes over the wall in the siege: the first after `first` seconds of an encounter, one within `aim` px of each hero and the others `near` to `far` off, `gap` seconds apart
   barrage: Object.freeze({ first: 6, after: 1.35, gap: 0.16, aim: 30, near: 120, far: 460, r: 64, blastRadius: 64, blastHero: 16, blastEnemy: 67, blastGrave: 40 }),
-  updraft: Object.freeze({ speedMult: 1.25, rest: 4, radius: 150, knockback: 420 }),
+  updraft: Object.freeze({ speedMult: 1.25, rest: 4, radius: 150, damageMult: 0.4, knockback: 420 }),
   slates: Object.freeze({ damageMult: 1.5, speed: 700, size: 10, radius: 60, knockback: 160 }),
   dive: Object.freeze({ speedX: 620, speedY: 900, time: 0.8, radius: 95, damageMult: 1.5, knockback: 320 }),
 
@@ -53,7 +53,7 @@ export const TUNING = Object.freeze({
   traps: Object.freeze({
     barrel: Object.freeze({
       w: 38, h: 48, health: 30, fuse: 0.4, blastRadius: 150, blastHero: 0, blastEnemy: 67, blastGrave: 100,
-      push: 320, friction: 90, downhill: 1100, // px/s a shove gives it; px/s^2 it loses on the level, and gains on a slope as steep as it is long
+      push: 320, friction: 90, downhill: 1100, // px/s the hit that lights it gives it; px/s^2 it loses on the level, and gains on a slope as steep as it is long
     }),
     muster: Object.freeze({ w: 36, h: 44, health: 26, every: 5, blastRadius: 90, blastHero: 0, blastEnemy: 60, blastGrave: 0 }), // the Bellfounder's: it rings for another of them every so often
     basket: Object.freeze({ w: 44, h: 36, health: 1, blastRadius: 100, blastHero: 0, blastEnemy: 90, blastGrave: 40 }), // what is left of a balloon
@@ -63,16 +63,9 @@ export const TUNING = Object.freeze({
     load: Object.freeze({ w: 92, h: 66, health: 8, blastRadius: 130, blastHero: 0, blastEnemy: 135, blastGrave: 160 }),
   }),
 
-  shove: Object.freeze({
-    reach: 70,
-    back: 16, // also catches things this far behind the hero
-    height: 70,
-    cooldown: 0.6,
-    deflectSpeed: 1.4, // a batted shot flies back this much faster
-    wardKnock: 460, // px/s: how hard the ward power throws back whoever is near
-    deflectDamage: 30, // damage of a batted shot at level 1 (scaled like enemy health)
-  }),
-  shockwave: Object.freeze({ speed: 700, life: 0.5, damageMult: 1.5, height: 44, knockback: 260 }),
+  deflect: Object.freeze({ speed: 1.4, damage: 30 }), // a shot sent back: this much faster than it came, and what it does at level 1 (scaled like enemy health)
+  ward: Object.freeze({ knockback: 460 }),
+  shockwave: Object.freeze({ speed: 700, life: 0.5, damageMult: 1.5, height: 44, knockback: 260, rest: 1.2 }), // rest: from one landing that sends a pair to the next; a slam does not wait
 
   fervor: Object.freeze({
     steps: Object.freeze([0, 8, 20, 36, 56, 80]), // chained kills needed for steps 0 to 5
@@ -228,6 +221,7 @@ export const TUNING = Object.freeze({
     moltenFireRadius: 34,
     moltenFireDamage: 5,
     moltenBurst: Object.freeze({ radius: 130, heroDamage: 20, enemyDamage: 0 }),
+    shieldHolds: 0.2, // of its bearer's health: what a shield stops from in front before it breaks
     leechRadius: 160,
     leechHealShare: 0.25, // of each neighbour's max health
   }),

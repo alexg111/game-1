@@ -86,6 +86,7 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
 15. "Levels are too similar. Add more variety. Same with enemies. Each new biome appears as a reskin of the last, enemies included. Add a lot more variety including biome
    specific enemies and biome mechanics". Done: two enemies, a ground, a kind of Toll and a shape of layout that belong to each realm, and all twenty missions laid out again
    (`docs/decisions-variety.md`). It replaces the plan's "seven behaviours, re-skinned". Measured and looked at; it is on `main` at the owner's word, and only bots have played it.
+16. "Remove shove and rebalance what is affected (talents and items that boosted it)", having never used it. Done: `docs/DECISIONS.md`, 225 to 233. Shields wear out now, and the hit that lights a barrel rolls it.
 
 ## Next steps, in order
 
@@ -199,6 +200,7 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
 - The plan doc still has the old numbers: hits to kill, 20 enemies at once, the spawners' pace, and what a harder tier is (`docs/decisions-difficulty.md` has the new ones).
 - What a person makes of the new enemies and of what the ground does (`docs/decisions-variety.md`): the dark stretches of Deepwarren on a phone out of doors, whether being held by the ankles is funny or a nuisance,
   and whether the carts and presses can be read in time.
+- The plan doc still has the shove: in its controls, the Juggernaut, the barrels and the army's doors (`docs/DECISIONS.md`, 225 to 228).
 - The plan doc still says the enemies are seven behaviours re-skinned for each faction, which is no longer so.
 - Three of the four newest cloaks give up the air move, as the item list has them (`docs/DECISIONS.md`, 157): whether that is a price or a punishment is for the owner's own hands to say.
 - The Sexton, once played: whether anybody thinks of standing on his earth to bring him up there, and dares to; whether a bell is worth the fifth of his health it takes; the look of the ropes on a small phone; and his three lines (`docs/DECISIONS.md`, 221).

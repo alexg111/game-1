@@ -256,7 +256,7 @@ document.addEventListener('visibilitychange', () => { if (party) party.awake(!do
 
 const push = (arr, v) => { arr.push(v); if (arr.length > 600) arr.shift(); };
 /** Nothing pressed, and looking the way the hero looks already. */
-const standStill = (me) => ({ moveX: 0, down: false, jump: false, aimX: me.x + me.facing * 240, aimY: me.y - 40, fire: false, heavy: false, dodge: false, shove: false, ability: false, interact: false });
+const standStill = (me) => ({ moveX: 0, down: false, jump: false, aimX: me.x + me.facing * 240, aimY: me.y - 40, fire: false, heavy: false, dodge: false, ability: false, interact: false });
 let last = performance.now();
 let acc = 0;
 

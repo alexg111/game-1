@@ -103,8 +103,8 @@ export const AFFIXES = deepFreeze([
     [{ stat: 'dodgeCooldown', op: 'rate' }]),
   pct('foodFind', 'defense', ['helm', 'armor', 'trinket'], 0.12, 0.24, 'Peckish', 'of Packed Lunches',
     [{ stat: 'foodFind', op: 'add' }]),
-  pct('shove', 'defense', ['armor', 'boots'], 0.3, 0.6, 'Burly', 'of Elbow Room',
-    [{ stat: 'shoveDamage', op: 'pct' }, { stat: 'shoveKnockback', op: 'pct', value: 0.15 }]),
+  pct('shove', 'defense', ['armor', 'boots'], 0.12, 0.24, 'Burly', 'of Elbow Room', // (the id is what saved items know it by)
+    [{ stat: 'primary.knockback', op: 'pct' }]),
   pct('maxHealthShare', 'defense', ['armor', 'trinket'], 0.04, 0.08, 'Hearty', 'of Early Nights',
     [{ stat: 'maxHealth', op: 'pct' }]),
 

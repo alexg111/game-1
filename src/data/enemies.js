@@ -70,9 +70,10 @@ export const FACTIONS = Object.freeze({
     resist: Object.freeze([ELEMENT.FROST]),
     spawners: 'tents',
     shot: 'loaf',
-    // Their twist, in three parts. This share of the pikemen who turn up carry a door: it stops what comes from in front, until a shove, a
-    // blast or a hit from behind
+    // Their twist, in three parts. This share of the pikemen who turn up carry a door: it stops what comes from in front, until a
+    // blast, a hit from behind, or as much as this share of the health of whoever is behind it
     shields: 0.2,
+    shieldHolds: 1,
     // Their shooters throw high, over whatever is in the way: `time` seconds in the air, onto a spot within `spread` px of the hero, marked
     // from the moment it leaves the hand; `radius` is how near is too near when it lands
     lobs: Object.freeze({ time: 1.3, gravity: 1250, radius: 54, spread: 36 }),
@@ -95,7 +96,7 @@ export const ENEMIES = Object.freeze({
     damage: 8, reach: 46, reachUp: 64, reachDown: 30, windup: 0.25, attackTime: 0.2, cooldown: 0.9, swingWindow: 0.12, heroKnock: 240,
     gold: 1.1, xp: 1.4, killPoints: 1, flies: false,
   }),
-  // Keeps its distance and fires slow, visible shots that a shove can bat away. Three hits.
+  // Keeps its distance and fires slow, visible shots. Three hits.
   // Archers take turns: however many there are, one hero is shot at no more than once every `shotGap` seconds.
   [ENEMY.SHOOTER]: Object.freeze({
     w: 26, h: 50, health: 30, speedMin: 100, speedMax: 120, accel: 1000, jumpSpeed: 820,

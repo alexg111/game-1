@@ -5,6 +5,7 @@ import { ENEMY, FX } from '../src/shared/contracts.js';
 import { ENEMIES } from '../src/data/enemies.js';
 import { createRig, flatMission } from '../src/sim/testkit.js';
 import { testHeroStats } from '../src/sim/session.js';
+import { deflectShot } from '../src/sim/hero-attacks.js';
 
 const GROUND = 600;
 const ROOF = 480;
@@ -87,7 +88,7 @@ test('pit boss: a cart runs along the floor to the wall and comes back once, can
   b.y = GROUND;
   const hp = b.hp;
   rig.horde.spawnShot({ kind: 'cart', x: 900, y: GROUND - def.cartSize, vx: -def.cartSpeed, vy: 0, damage: 5, life: def.cartLife, size: def.cartSize, turns: 1 });
-  rig.run(3, (tick) => { rig.place(600); rig.h.facing = 1; return rig.aim({ shove: tick % 4 < 2 }); });
+  rig.run(3, () => { rig.place(300); for (const s of rig.ctx.shots) if (!s.deflected && s.x < 700) deflectShot(rig.ctx, s); return null; });
   assert.ok(b.hp < hp, 'he does not enjoy it');
 });
 
@@ -156,10 +157,10 @@ test('pit boss: he goes along the roof, marks the floor under him for long enoug
   assert.ok(Math.abs(b.y - GROUND) < 1, 'on the floor again');
 });
 
-test('pit boss: he can be shot on the roof, a shove does not move him, and frost slows him without stopping him', () => {
+test('pit boss: he can be shot on the roof, a knock does not move him, and frost slows him without stopping him', () => {
   const rig = meet();
   const b = rig.boss();
-  rig.H.reportFrom('h1', { enemyId: b.id, damage: 1, knockX: 900, cause: 'shove' });
+  rig.H.reportFrom('h1', { enemyId: b.id, damage: 1, knockX: 900, cause: 'hit' });
   assert.equal(b.knockT, 0);
   for (let i = 0; i < 12; i++) rig.H.reportFrom('h1', { enemyId: b.id, damage: 1, element: 'frost', elementPower: 1 });
   rig.run(0.1, rig.stand());

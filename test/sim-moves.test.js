@@ -163,6 +163,7 @@ test('updraft: jump in the air goes up higher than from the ground, and blows aw
   const plain = (880 * 880) / (2 * TUNING.gravity);
   assert.ok(from - top > plain * 1.3, `${(from - top).toFixed(0)} px up, where a jump makes ${plain.toFixed(0)}`);
   assert.ok(rig.enemy(id).x > 440 + 30, 'pushed away');
+  assert.ok(Math.abs(1000 - rig.enemy(id).hp - rig.ctx.stats.primary.damage * TUNING.updraft.damageMult) < 1e-6);
 });
 
 test('updraft: rests between two, while an air jump of one\'s own comes first', () => {

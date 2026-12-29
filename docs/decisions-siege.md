@@ -10,12 +10,12 @@ what else it could have been.
    has a kettle on, and is not short of anything. Alternative: a real battle, which would be a different game.
 3. **They are people, so nobody is seen to be hurt.** One who is beaten has been told that he can go home, and goes: there is some dust, and his kit, which is not his,
    comes down where he was. Alternative: the bones and stuffing of the other realms, which on a living man would not be funny.
-4. **The twist has three parts, each a rule about where to stand.** One pikeman in five carries a front door, which stops what comes from in front until a shove, a blast or a
+4. (The door wears out now, and there is no shove: `DECISIONS.md`, 226.) **The twist has three parts, each a rule about where to stand.** One pikeman in five carries a front door, which stops what comes from in front until a shove, a blast or a
    hit from behind; the orderlies throw bread high, over whatever is in the way, onto a spot that is marked from the moment it leaves the hand; and the cavalry, being on
    wheels, charges faster downhill and slower up. Alternative: any one of them alone, and more of it.
 5. **A door is a shield that anybody may carry,** and the shield that an elite has is still the one with the duck on it. The link says only that there is one, as before.
    Alternative: pikemen with doors as a trade of their own, with a row in every mission's mix.
-6. **A loaf is an ordinary shot that falls.** It can be shoved back or stopped by a shield like any other, and never hurts one of their own. Alternative: a mark on the
+6. **A loaf is an ordinary shot that falls.** It can be sent back or stopped by a shield like any other, and never hurts one of their own. Alternative: a mark on the
    floor and nothing in the air, which would be easier to read and duller.
 7. **The horse is oak, on wheels, and was built to be left outside the gates as a present.** Nobody came out for it. His boots reach the ground, and that is the engine. The hatch in its
    side is not to be mentioned. Alternative: a horse, which somebody would have to be seen hitting.

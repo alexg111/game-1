@@ -4,7 +4,7 @@ import { FX } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
 
 /** What the others in a party see and hear of a hero. What it does to enemies they see on the enemies. */
-export const SHARED = new Set([FX.SHOT, FX.HEAVY, FX.ABILITY, FX.SHOVE, FX.EXPLODE, FX.DEFLECT, FX.DODGE, FX.JUMP, FX.LAND, FX.HERO_HURT, FX.HERO_DOWN, FX.REVIVE]);
+export const SHARED = new Set([FX.SHOT, FX.HEAVY, FX.ABILITY, FX.EXPLODE, FX.DEFLECT, FX.DODGE, FX.JUMP, FX.LAND, FX.HERO_HURT, FX.HERO_DOWN, FX.REVIVE]);
 
 /**
  * Add one event to the hero side's pending list.

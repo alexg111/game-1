@@ -1,5 +1,5 @@
 // Elites: any behaviour with five times the health and one modifier, or two at a harder tier (data/tiers.js).
-//   shielded:  blocks hits from the front until it is shoved or hit from behind
+//   shielded:  blocks hits from the front until it has stopped so many of them, or is hit from behind
 //   molten:    leaves fire where it walks, and bursts when it dies
 //   splitting: two smaller copies on death
 //   hasted:    half as fast again: it moves and comes back to attack 50% faster (its tells and a charge stay as they are)

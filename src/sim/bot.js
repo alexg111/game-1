@@ -195,7 +195,7 @@ export function botInput(view, stats, plan = {}) {
   const hud = view.hud;
   const input = {
     moveX: 0, down: false, jump: false, aimX: me.x + me.facing * 200, aimY: me.y - MUZZLE_Y,
-    fire: false, heavy: false, dodge: false, shove: false, ability: false, interact: false,
+    fire: false, heavy: false, dodge: false, ability: false, interact: false,
   };
   if (me.down || hud.state !== MISSION_STATE.PLAYING) return input;
 
@@ -236,7 +236,6 @@ export function botInput(view, stats, plan = {}) {
   let midLeft = 0; // and within HOLD
   let midRight = 0;
   let hugging = 0; // enemies within 62 px
-  let frontHug = 0;
   let crowdLeft = 0; // head count within 600 px on each side, for the ability
   let crowdRight = 0;
   let nearest = Infinity;
@@ -252,7 +251,6 @@ export function botInput(view, stats, plan = {}) {
   let chargeRight = Infinity;
   let chargingLeft = false;
   let chargingRight = false;
-  let breakShield = false;
   let holdForCharge = false;
   let leapHigh = false;
   let champion = null; // the slay zone's target, once it has appeared
@@ -281,7 +279,6 @@ export function botInput(view, stats, plan = {}) {
     }
     if (adx < 62 && level && !pile) {
       hugging++;
-      if (dx * me.facing >= 0) frontHug++;
     }
     if (e.type === ENEMY.BURSTER && d < 200 && (e.state === 'fuse' || (d < 125 && !brawler))) runFrom(dx, 2);
     if (brawler && !pile && d < (prey ? prey.d : CHASE) && !(e.type === ENEMY.BURSTER && e.state === 'fuse') && Math.abs(e.y - me.y) < (e.type === ENEMY.FLYER ? 260 : 130) && !shotBlocked(mission, me.x, eyeY, e.x, cy)) prey = { x: e.x, y: cy, d, flies: e.type === ENEMY.FLYER, part };
@@ -307,11 +304,7 @@ export function botInput(view, stats, plan = {}) {
     if (e.type === ENEMY.RUSHER && e.state === 'hang' && adx < 60) runFrom(dx || 1, 1); // about to come down on its head
     if (e.type === ENEMY.ESCAPEMENT && level && (e.state === 'windup' || e.state === 'attack') && adx < def.reach + 60) runFrom(dx, 3); // round both sides of it
 
-    // a shield shrugs off anything from the front: shove it, do not shoot it
-    const shielded = e.shield && dx * e.facing < 0;
-    if (shielded && adx < 74 && level && dx * me.facing >= 0) breakShield = true;
     let score = 1000 - d;
-    if (shielded) score -= 6000;
     if (d < 170) score += 2000;
     if (e.type === ENEMY.SHOOTER) score += 500;
     else if (e.type === ENEMY.SUPPORT || e.type === ENEMY.MUSICBOX || e.type === ENEMY.BALLISTA || (e.type === ENEMY.THIEF && e.bag > 0)) score += 600;
@@ -384,15 +377,6 @@ export function botInput(view, stats, plan = {}) {
       leap = true;
       leapHigh = true; // a charge is wide and a champion is tall: take the air jump early and stay up
     }
-  }
-
-  // ---- hostile shots close enough to bat away (dodging the rest is decided once the bot knows where it is going)
-  let batAt = null;
-  for (const s of view.shots) {
-    if (s.deflected) continue;
-    const dx = s.x - me.x;
-    if (dx * s.vx >= 0) continue; // going away
-    if (Math.abs(dx) < 88 && Math.abs(s.y - (me.y - 28)) < 80) batAt = s;
   }
 
   // ---- fire left on the ground by a molten elite: get out of it
@@ -475,6 +459,7 @@ export function botInput(view, stats, plan = {}) {
     for (const o of wanted) if (!errand || Math.abs(o.x - me.x) < Math.abs(errand.x - me.x)) errand = o;
     if (errand && Math.abs(errand.y - me.y) > 3) {
       climb = climbTo(mission, me, onGround, errand.x, errand.y);
+      if (!climb && onGround && zone.floor === undefined && climbTo(mission, { ...me, y: mission.groundY }, true, errand.x, errand.y)) climb = { dir: Math.sign(errand.x - me.x), jump: false }; // no way up from here, but one from the floor: down, on that side
       if (!climb) errand = null;
       else if (!onGround && climb.dir === 0) climb.dir = Math.sign(errand.x - me.x); // on over whatever it is jumping
     }
@@ -613,17 +598,7 @@ export function botInput(view, stats, plan = {}) {
   else if (hop) input.jump = onGround ? press : airJump && tick % 6 < 3; // over (or, with an air jump, out of the way of) a shot
   else if (leap) input.jump = onGround ? press : airJump && tick % 6 < 3 && me.vy > (leapHigh ? -60 : 100);
 
-  // ---- shove, dodge, ability, heavy
-  if (batAt) {
-    input.shove = press;
-    input.aimX = batAt.x; // face the shot to bat it
-    input.aimY = batAt.y;
-  } else if (breakShield || (!brawler && (frontHug >= 2 || (hugging >= 2 && frontHug >= 1)))) {
-    input.shove = press;
-  } else if (hugging >= 2 && !brawler) {
-    input.shove = press;
-    input.aimX = me.x - me.facing * 100; // turn on whoever is behind
-  }
+  // ---- dodge, ability, heavy
   if (onGround && ((hugging >= 4 && !brawler) || flee !== 0)) input.dodge = press;
   if (tilts && onGround && prey && prey.d < 230 && prey.d > 90 && (prey.x - me.x) * move > 0) input.dodge = press;
   if (onGround && through !== 0) {
@@ -650,12 +625,12 @@ export function botInput(view, stats, plan = {}) {
     }
   }
   if (hud.heavyCharges > 0 && boss && (plan.spend === 'dazed' || open < Infinity)) {
-    if (open > 60 && open < 300 && !batAt) {
+    if (open > 60 && open < 300) {
       input.heavy = press;
       input.aimX = boss.x;
       input.aimY = boss.y - 60;
     }
-  } else if (hud.heavyCharges > 0 && target && !batAt && target.d > 130 && target.d < 520) {
+  } else if (hud.heavyCharges > 0 && target && target.d > 130 && target.d < 520) {
     const worth = target.spawner ? objective.lock === 'graves' : target.type === ENEMY.BRUTE || crowdLeft + crowdRight >= 14;
     if (worth) {
       input.heavy = press;

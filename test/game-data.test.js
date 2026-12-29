@@ -101,8 +101,6 @@ test('classes: attribute effects and base hero numbers follow the architecture n
   assert.equal(HERO_BASE.moveSpeed, 330);
   assert.equal(HERO_BASE.jumpSpeed, 880);
   assert.equal(HERO_BASE.dodgeCooldown, 0.9);
-  assert.equal(HERO_BASE.shoveDamage, 4);
-  assert.equal(HERO_BASE.shoveKnockback, 420);
   assert.equal(HERO_BASE.slamPower, 1);
   assert.equal(HERO_BASE.critChance, 0.05);
   assert.equal(HERO_BASE.critMult, 2);
@@ -512,12 +510,12 @@ test('talents: the capstones change how the class plays', () => {
   }
 });
 
-test('talents: the Juggernaut\'s first talent strengthens the slam as well as the shove', () => {
+test('talents: the Juggernaut\'s first talent strengthens the slam as well as whatever is close', () => {
   const [first] = TALENT_TREES.reaver.find((b) => b.id === 'juggernaut').talents;
   assert.equal(first.id, 'elbowsOut');
   const slam = first.mods.find((m) => m.stat === 'slamPower');
   assert.ok(slam && slam.op === 'add' && slam.value > 0 && slam.value <= 0.25, 'slam and shockwave damage, a share per rank');
-  assert.ok(first.mods.some((m) => m.stat === 'shoveDamage') && first.mods.some((m) => m.stat === 'shoveKnockback'));
+  assert.ok(first.mods.some((m) => m.stat === 'closeRangeBonus' && m.value > 0));
   const others = Object.values(TALENT_BY_ID).filter(({ talent }) => talent !== first && talent.mods.some((m) => m.stat === 'slamPower'));
   assert.deepEqual(others, [], 'nothing else touches the slam');
 });

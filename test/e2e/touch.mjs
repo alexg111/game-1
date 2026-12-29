@@ -178,12 +178,12 @@ async function phone(name, width, height) {
   await fingers('touchEnd');
   await wait(100);
 
-  const [vx, vy] = await centre('.shove');
+  const [vx, vy] = await centre('.ability');
   await inputs();
   await fingers('touchStart', [7, vx, vy]);
   await fingers('touchEnd');
   await wait(120);
-  check((await inputs()).some((i) => i.shove), 'a very quick tap still shoves');
+  check((await inputs()).some((i) => i.ability), 'a very quick tap on a button still counts');
 
   const overlaps = await page.evaluate(() => {
     const all = [...document.querySelectorAll('#touch button')].map((el) => { const r = el.getBoundingClientRect(); return { name: el.className, x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2, out: r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight }; });

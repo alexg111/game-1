@@ -79,7 +79,7 @@ function spawn(H, type, x, y, opts = {}) {
     phase: rng.range(0, 6.28),
     cd: rng.range(0.2, 0.6), jumpCd: 0,
     timer: type === ENEMY.SHOOTER ? rng.range(0.5, 1.4) : def.flies ? rng.range(1, 2.2) : 0,
-    slow: 1, haste: 1, wind: 1, wound: 0, about: 0, cheerT: 0, cheerBy: 1, bag: 0, stunT: 0, pinAt: 0, dazeAt: 0, pressAt: 0, opened: 0, safeTill: 0, caught: null, broken: 0, worn: [0, 0, 0], knockT: 0, shield: false, scale: 1, trailT: 0,
+    slow: 1, haste: 1, wind: 1, wound: 0, about: 0, cheerT: 0, cheerBy: 1, bag: 0, stunT: 0, pinAt: 0, dazeAt: 0, pressAt: 0, opened: 0, safeTill: 0, caught: null, broken: 0, worn: [0, 0, 0], knockT: 0, shield: false, stopped: 0, scale: 1, trailT: 0,
     ...freshStatuses(),
     sx: 0, sy: 0, ex: 0, ty: 0, aim: null,
     spawnerId: opts.spawnerId || 0, zone: opts.zone === undefined ? -1 : opts.zone, wave: false, champion: false, guard: null,
@@ -212,7 +212,7 @@ function hurtSpawner(H, s, damage, by) {
   }, H.t);
 }
 
-const DEATH_CAUSE = { hit: 'hit', blast: 'blast', fire: 'fire', status: 'status', shove: 'hit', struck: 'other' };
+const DEATH_CAUSE = { hit: 'hit', blast: 'blast', fire: 'fire', status: 'status', through: 'hit', struck: 'other' };
 
 /** A hero asks a shrine: the first to do so has it, for everybody. A blessing still running gives way to the new one. */
 function bless(H, id) {
@@ -256,12 +256,15 @@ function applyReport(H, report, heroId) {
     e.bag += 1;
     return;
   }
-  // a shield stops what comes from the front, until a shove or a hit from behind breaks it;
+  // a shield stops what comes from the front, until that has come to so much of its bearer's health, or a hit from behind breaks it;
   // fire and other lingering damage get past it without breaking it
   if (e.shield && cause !== 'fire' && cause !== 'status') {
     const front = (report.fromX - e.x) * e.facing > 0;
-    if (cause !== 'shove' && front && !(cause === 'blast' && !hasMod(e, ELITE_MOD.SHIELDED))) { // (a door is not as good as whatever an elite has)
+    const elite = hasMod(e, ELITE_MOD.SHIELDED);
+    if (cause !== 'through' && front && !(cause === 'blast' && !elite)) { // (a door is not as good as whatever an elite has)
       H.counters.blocked += 1;
+      e.stopped += report.damage;
+      e.shield = e.stopped < e.maxHp * (elite ? T.elite.shieldHolds : H.faction.shieldHolds);
       return;
     }
     e.shield = false;
@@ -278,7 +281,7 @@ function applyReport(H, report, heroId) {
   if (report.knockX && !tough) {
     e.vx = report.knockX;
     e.knockT = 0.25;
-    if (Math.abs(report.knockX) >= 200 && (e.state === 'windup' || e.state === 'dig')) setState(e, 'move'); // a shove breaks a wind-up, and spoils a hole
+    if (Math.abs(report.knockX) >= 200 && (e.state === 'windup' || e.state === 'dig')) setState(e, 'move'); // a hard knock breaks a wind-up, and spoils a hole
   }
   if (report.stun > 0) daze(report.stun);
   if (report.pin > 0 && !tough && H.t >= e.pinAt) {

@@ -33,8 +33,6 @@ export const HERO_BASE = deepFreeze({
   dodgeCooldown: 0.9,
   critChance: 0.05,
   critMult: 2,
-  shoveDamage: 4, // at level 1; it grows with level like a weapon does
-  shoveKnockback: 420,
   slamPower: 1, // multiplier on slam and shockwave damage
   fervorGain: 1,
   abilityGain: 1,

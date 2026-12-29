@@ -159,24 +159,26 @@ test('perk killBlast: what the Hexer kills goes up in flames and takes its neigh
   assert.equal(rig.fx(FX.EXPLODE).length, blasts, "somebody else's kills are theirs");
 });
 
-test('perk thunderclap: a shove stuns and shocks everything around, but not on every shove', () => {
-  const rig = createRig({ stats: hexer({ shoveDamage: 0 }, { damage: 10, element: null }, { thunderclap: { radius: 190, mult: 0.5, stun: 1.5, every: 5 } }) });
+test('perk thunderclap: a dodge stuns and shocks everything around, but not every dodge', () => {
+  const rig = createRig({ stats: hexer({}, { damage: 10, element: null }, { thunderclap: { radius: 190, mult: 0.5, stun: 1.5, every: 5 } }) });
   const behind = post(rig, -150, ENEMY.BRUTE);
   const ahead = post(rig, 150);
   const far = post(rig, 420);
+  const x = rig.h.x;
+  const dodge = () => { rig.h.x = x; rig.step(rig.aim({ dodge: true }), 1); rig.step(rig.aim(), 1); };
   rig.run(0.1);
-  tap(rig, 'shove');
+  dodge();
   rig.run(0.2);
   assert.ok(rig.enemy(behind).stunT > 1 && rig.enemy(ahead).stunT > 1, 'all round, and even a knight');
   assert.ok(lost(rig, ahead) >= 5);
   assert.equal(rig.enemy(far).stunT, 0);
   rig.run(1);
   const hp = rig.enemy(ahead).hp;
-  tap(rig, 'shove');
+  dodge();
   rig.run(0.3);
-  assert.equal(rig.enemy(ahead).hp, hp, 'a second one inside five seconds is only a shove');
+  assert.equal(rig.enemy(ahead).hp, hp, 'a second one inside five seconds is only a dodge');
   rig.run(4);
-  tap(rig, 'shove');
+  dodge();
   rig.run(0.3);
   assert.ok(rig.enemy(ahead).hp < hp);
 });

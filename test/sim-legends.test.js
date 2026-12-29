@@ -265,7 +265,7 @@ test('lastStand: nobody stands up with more health than they may ever have', () 
 
 // ---------------------------------------------------------------- boots and cloaks
 
-test('slamWave: a slam sends a wave both ways, a shove does not, and it adds to the Juggernaut\'s', () => {
+test('slamWave: a slam sends a wave both ways, a jump does not, and it adds to the Juggernaut\'s', () => {
   const waves = (perks, act) => {
     const rig = createRig({ stats: stats(perks, { groundMove: 'slam' }) });
     const seen = new Set();
@@ -273,9 +273,9 @@ test('slamWave: a slam sends a wave both ways, a shove does not, and it adds to 
     return seen.size;
   };
   const slam = (rig, look) => { rig.place(rig.h.x, GROUND - 200); rig.step(null, 8); rig.step(() => { look(); return rig.aim({ down: true }); }, 40); };
-  const shove = (rig, look) => { rig.step(rig.aim({ shove: true }), 1); rig.step(() => { look(); return rig.aim(); }, 5); };
+  const hop = (rig, look) => { rig.place(rig.h.x, GROUND - 200); rig.step(() => { look(); return rig.aim(); }, 40); };
   assert.equal(waves({ slamWave: { mult: 1.5 } }, slam), 2);
-  assert.equal(waves({ slamWave: { mult: 1.5 } }, shove), 0);
+  assert.equal(waves({ slamWave: { mult: 1.5 } }, hop), 0);
   assert.equal(waves({ slamWave: { mult: 1.5 }, shockwave: true }, slam), 4);
   const rig = createRig({ stats: stats({ slamWave: { mult: 1.5 } }, { groundMove: 'slam' }) });
   const ids = [post(rig, -250), post(rig, 250)];

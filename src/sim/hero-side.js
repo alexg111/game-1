@@ -16,7 +16,7 @@ import { createHero, healHero, mostHealth, stepBody, stepDebts, stepMends } from
 import { createFervor, fervorKill, stepFervor } from './fervor.js';
 import { bannerOf, createHelp, potsOf, stepAllies } from './allies.js';
 import { stepCompany } from './company.js';
-import { createWeapon, diveAgain, fireRing, sendWave, slamPower, stepMoves, stepPrimary, stepShield, stepShove } from './hero-attacks.js';
+import { clap, createWeapon, diveAgain, fireRing, sendWave, slamPower, stepMoves, stepPrimary, stepShield } from './hero-attacks.js';
 import { chargeAbility, countKill, createAbility, createHeavy, stepAbility, stepHeavy } from './hero-specials.js';
 import { stepProjectiles } from './projectiles.js';
 import { stepPools } from './pools.js';
@@ -47,7 +47,7 @@ function wallsOf(mission, shut) {
 /** What the horde says is wrong with an enemy -> the element that would have done it. */
 const AILS = { burn: ELEMENT.FIRE, frost: ELEMENT.FROST, shock: ELEMENT.STORM, blight: ELEMENT.BLIGHT };
 const SHARED_PROJECTILES = T.link.maxSharedProjectiles;
-const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 0, fire: false, heavy: false, dodge: false, shove: false, ability: false, interact: false });
+const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 0, fire: false, heavy: false, dodge: false, ability: false, interact: false });
 
 /**
  * @typedef {Object} HeroState  what a hero side publishes on the link
@@ -200,11 +200,8 @@ function slamLanding(ctx) {
   const h = ctx.hero;
   const damage = blowOf(ctx.stats) * T.slam.damageMult * slamPower(ctx.stats);
   blastAt(ctx, h.x, h.y - 10, T.slam.radius, damage, { knockback: T.slam.knockback, kind: 'slam' });
-  const { shockwave, slamWave } = ctx.stats.perks;
-  for (const dir of [-1, 1]) {
-    if (shockwave) sendWave(ctx, dir);
-    if (slamWave) sendWave(ctx, dir, slamWave.mult);
-  }
+  const { slamWave } = ctx.stats.perks;
+  if (slamWave) for (const dir of [-1, 1]) sendWave(ctx, dir, slamWave.mult);
 }
 
 function publish(ctx) {
@@ -331,8 +328,8 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     shieldUp: false,
     bracing: false, // behind a weapon held back that is a shield as well
     fervor: createFervor(),
-    shoveCd: 0,
-    clapAt: 0, // when the thunderclap perk is next ready
+    waveAt: 0, // when the shockwave perk is next ready
+    clapAt: 0, // the thunderclap perk
     wardAt: 0, // and the ward power
     card: null, // the leavesCard power: { id, x, y, ttl } while there is one out
     cardAt: 0, // and when there may be another
@@ -390,12 +387,16 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     stepUse(ctx, inp);
     stepMends(ctx);
     if (ctx.slamLanded) slamLanding(ctx);
+    if (ctx.landed && stats.perks.shockwave && (ctx.slamLanded || ctx.t >= ctx.waveAt) && !ctx.hero.down && !ctx.over) {
+      ctx.waveAt = ctx.t + T.shockwave.rest;
+      for (const dir of [-1, 1]) sendWave(ctx, dir);
+    }
     stepMoves(ctx);
     if (ctx.dodged) {
       ctx.dodged = false;
       if (stats.perks.dodgeBurst > 0 && !ctx.over) fireRing(ctx, stats.perks.dodgeBurst);
+      if (stats.perks.thunderclap && !ctx.over) clap(ctx, stats.perks.thunderclap);
     }
-    stepShove(ctx, inp);
     stepPrimary(ctx, inp);
     stepShield(ctx);
     stepHeavy(ctx, inp);
@@ -418,7 +419,6 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     prev.jump = inp.jump;
     prev.down = inp.down;
     prev.dodge = inp.dodge;
-    prev.shove = inp.shove;
     prev.heavy = inp.heavy;
     prev.ability = inp.ability;
     prev.fire = inp.fire;
