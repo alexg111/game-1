@@ -509,3 +509,49 @@ The Sexton. `docs/ARCHITECTURE.md` says how it works. Every figure is from stand
    he is dazed for 1.3 s after every dig as it is, so the hands add no more than 1.2 s at a time. And the middle fight at tier 1 takes 121 s without any of it, a second over what the brief allows. Alternatives, for the owner: have his earth hold him for longer, some 4 s, or
    take the 1.3 s away from a dig that ends on clean ground. Either makes the trick the point of his second phase. Both were left, because 2.5 and 1.3 are what was agreed.
 224. **Tests changed on purpose.** `test/sim-sexton.test.js` has his two ropes in the room and gives him the health he has in the tower, or one bell would be the end of him; in his last phase he pulls where he used to ring. `test/sim-view.test.js` knows about `plots`.
+
+## Bosses with moves of their own (Brief 7, batch C)
+
+The Pit Boss. `docs/ARCHITECTURE.md` says how it works. Every figure is from stand-ins, and no person has played it.
+
+225. **Four props in his room, and where each of them lets the roof down.** A prop stands 100 px from the middle of the quarter it holds, and he pulls at it from there, so that there is always a short way out: 130 px, towards the middle of the room. The heaps lie in the middle of the two inner quarters and against the walls in the outer ones,
+   clear of every tunnel, and with room to walk between them and a ledge. A heap is 60 px high and runs out over 100 px to either side, so everybody walks over it without a jump. Whoever stands there when it comes down is on top of it, and so is what lies on the floor, and so is whoever arrives there later.
+226. **He sends his cart first and wrenches as soon as it has left.** The brief has him fetch the prop, and his carts come sooner; it does not say which comes first. When he had finished with the cart before he took hold, one that was sent back found him too early or too late, and the roof came down on him in hardly one fight in twenty, whatever the stand-in tried.
+   Now whoever stands anywhere from 120 to 420 px off and sends it back has him dazed under it; a test does it from three distances. He always sends one before he takes hold, so it can be learnt.
+227. **He walks clear at 95 px/s, with an eighth of a second to spare,** whatever slows him. At 170 he had walked off the daze as well, and at 104 he still did when the cart came straight back from close by. Out from under it he does not go back in until it is down.
+228. **What dazes him, and for how long:** a cart of his own 1 s, the roof 2.5 s, the end of the roof 1.8 s. None of the three counts towards how often a hero may daze a boss (198).
+229. **The roof takes 1000 off him, about 15% of his health.** That is not doubled, since he is not dazed yet when it lands, unless the cart still has him. At 135, which is what a barrel does, a roof on the head was worth less than two seconds of shooting. All three quarters on him would be a little under half his health, as much as both of the Sexton's bells.
+   If the blow ends a phase he is out from under it at once, since a phase has to be announced, but the picture and the line come all the same.
+230. **He looks before he goes up.** He does not leap when there is a hole over him or between him and whoever he is after; he comes to one only if they run on underneath him. When he leapt regardless he fell off the end up to twice in a fight, for nothing, and was easier than before for somebody who tried nothing at all.
+231. **He has more health: 1150 for 1000,** before the mission's sixfold, as the Sexton has. His props get broken by stray shots, about two in a fight without anybody meaning it to, and that costs him his blow up close for a while and some of his roof. This gives back the time that takes, and no more.
+232. **The prop breaks for whoever hits as high as that,** 125 px up: from a ledge, or in a jump. From the floor every shot is for him, with a thumb as well. A hit on it counts for him too, as with the Great Escapement. Without the last one he has no blow up close for the rest of the fight, and his rests are a fifth shorter.
+233. **The shift he whistles for comes up through the floor under a hole,** and along the roof where there still is one. Nobody climbs in along a roof that is not there: whoever comes to a hole drops from the edge of it.
+234. **What crosses the link:** one number for each prop (it stands, so many seconds until its quarter comes down, or it is down). Heaps and holes follow from that on every device, so all of it is as it was when another player takes over the horde (`test/sim-handover.test.js`), and two heroes on a slow link end with the same room (`test/sim-coop-warren.test.js`).
+235. **On a phone nothing is new.** From a ledge the thumb's aim takes the prop, as it takes the Escapement's parts, and a tap on Shove sends the cart back. It does not aim through a heap. `test/e2e/touch.mjs` brings the roof down on him that way.
+236. **The stand-in** gets out from under what is marked, and walks over a heap that is in its way. It can be told to go for his prop from wherever it is (`himself`) or never to (`prop`), to wait at the right distance for the cart he sends from the next one, close by with a weapon for close up (`roof`), and to send no cart back at all (`passes`).
+237. **What it looks and sounds like.** Each prop has a notice on it asking for the roof to be left up. It comes away with the prop. The end of a prop without a foot shakes, with grit out of the seams, until the quarter comes down in slabs; what is left is a heap with the pieces of the prop in it, and a hole with some light in it, a sock, and somebody's eyes.
+   The roof has him up to the waistcoat, and his cart ends upside down against his shins. Five lines for the narrator, drafts for the owner: the brief's two about props, and one each for the roof, the cart and the end of the roof. Two new sounds: a prop breaking, and a quarter coming down.
+238. **What the brief asks for, as measured.** Old is `main` as it was before this batch. The same clumsy stand-in as in 222 and ten campaigns a class (seeds 6 to 15), each hero kept as they were on reaching the tower and sent up to the old Pit Boss and to the new one. His numbers were settled on five other campaigns (seeds 1 to 5), which are not in the table.
+
+| | Tier 1 | Tier 2 | Tier 3 |
+|---|---|---|---|
+| Tower finished at the first attempt, old and new (400 each) | 92% and 92% | 92% and 94% | 96% and 95% |
+| The same by class: Fletcher (100 each) | 89 and 86 | 99 and 99 | 99 and 100 |
+| Reaver | 96 and 96 | 96 and 98 | 99 and 100 |
+| Hexer | 94 and 96 | 95 and 94 | 92 and 89 |
+| Warden | 90 and 91 | 78 and 85 | 94 and 90 |
+| Fight won, once there, old and new | 97% and 97% | 94% and 96% | 99% and 98% |
+| Seconds a won fight takes (the middle one), old, and new for whoever has nothing special in mind | 113 and 104 | 82 and 76 | 72 and 70 |
+| Won in under 20 s, old and new | 2 and 2 of 370 | 12 and 8 of 372 | 22 and 21 of 383 |
+| New, on his floor alone (200 fights each): for whoever goes for his prop and lets his carts go by | 110 | 75 | 77 |
+| New, for the same stand-in when it waits for the cart and has the roof come down on him | 92 | 67 | 64 |
+| Sooner by, one character against the same one (give or take 2.6) | 16% | 14% | 16% |
+| Of which the roof itself, and the cart sent back at the right time without it | 8% and 8% | 6% and 8% | 8% and 9% |
+| Sooner by, if neither of the two saves its heavy weapon and its ability for when he is dazed | 11% | 14% | 16% |
+| Quarters that land on him in a won fight, for whoever has nothing in mind, and for whoever goes for it | 0.4 and 0.7 | 0.2 and 0.5 | 0.3 and 0.6 |
+
+   To go for his prop is worth 3% to 6% by itself. In 480 fights, half of them by each kind of stand-in, nobody was stuck in a heap or behind one. (The first count said six. All of them were flyers on their way through, as they go through every ledge in the game, so the tool leaves those out.)
+   The other three bosses fight as they did: 108 of their towers, climbed with the same seeds in the old game and in the new one, came out the same in every tick.
+239. **What falls short.** The fight at tier 1 is 8% shorter than it was for somebody with nothing special in mind (4% and 3% at tiers 2 and 3), although it is won as often and costs nearly as much. His extra health was meant to give all of that back. About 1250 instead of 1150 would do it at tier 1, and make it longer than it was at the other two; it was left,
+   since the brief wants no fight longer by health alone. The Warden finishes the tower at tier 2 seven times more in a hundred, two more than the brief's twentieth, and within chance for that many runs. One won fight in twenty at tier 3 is still over in 20 s, as before: those are heroes who have outgrown him.
+240. **Tests changed on purpose.** In `test/sim-coop-warren.test.js` the two heroes go for his prop and send the cart back, so that some of the roof comes down in it. `test/sim-view.test.js` knows about `props`. Those for the Pit Boss himself are as they were.

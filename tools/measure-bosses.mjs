@@ -58,7 +58,8 @@ function topOf(mission) {
 }
 
 const PATIENCE = 10; // seconds that somebody with somewhere to go can be in one place at a heap before they are stuck there
-/** How many, hero or enemy, have been inside a heap for as long as it takes to notice, or at one for longer than that without getting any nearer to anybody. Whoever guards a grave stands where it is. */
+/** How many, hero or enemy, have been inside a heap for as long as it takes to notice, or at one for longer than that without getting any nearer to anybody.
+ * Whoever guards a grave stands where it is, and whoever flies goes through anything. */
 function stuckIn(view, still, horde) {
   const heaps = view.mission.ramps.filter((r) => r.base !== undefined);
   const near = (e, by) => heaps.filter((r) => e.x > r.x - by && e.x < r.x + r.w + by && Math.abs(r.base - e.y) < 70);
@@ -66,7 +67,7 @@ function stuckIn(view, still, horde) {
   for (const e of [...view.heroes, ...view.enemies]) {
     const hero = 'classId' in e;
     const was = still.get(e.id);
-    const inside = near(e, 0).some((r) => e.y > heightOn(r, e.x) + 12) ? (was ? was.inside : 0) + DT : 0;
+    const inside = (hero || !horde.kinds[e.type].flies) && near(e, 0).some((r) => e.y > heightOn(r, e.x) + 12) ? (was ? was.inside : 0) + DT : 0;
     if (inside > 0.25 && inside - DT <= 0.25) n += 1;
     const waits = hero || e.type === ENEMY.PILE || horde.byId.get(e.id)?.guard || e.state !== 'move' || Math.min(...view.heroes.map((h) => Math.abs(h.x - e.x))) < 160;
     if (!was || waits || Math.abs(was.x - e.x) > 30 || near(e, 40).length === 0) still.set(e.id, { x: e.x, t: view.t, inside });
