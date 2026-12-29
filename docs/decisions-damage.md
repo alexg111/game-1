@@ -20,6 +20,14 @@ All of it was measured with the stand-in that aims (`mild`), and no person has p
    | Knock-outs a mission | 0.30 | 0.35 |
    | Minutes a mission | 5.2 | 5.8 |
 
+   And what it is all for, the pace gained by 30% more of one thing, on average over 15 weapons (eight goes each at a crowd that keeps coming, with nothing else changed):
+
+   | | Damage, before | now | Attack speed, before | now |
+   | --- | --- | --- | --- | --- |
+   | Level 12 | 13% | 19% | 22% | 24% |
+   | Level 25 | 11% | 22% | 19% | 26% |
+
+   Damage is still a little behind, and a bonus to it is rolled a little higher (6 to 12%, for 5 to 10%). It does least for a Longbow (nothing at 12, 9% at 25), which fells whoever it hits as it is.
    Slow weapons still fell a foot soldier in one blow, as they should: that is what they are slow for. What changed is that the middle one of the 44 needs two, and a quick one three or four, so that there is something for damage to do.
    Without the softer blows it was 107 of the first 120 missions, where it had been 114, and 0.70 knock-outs. The first mission has 0.75 of the usual crowd (0.85), and costs a new hero 2.9 bars of health and 0.22 knock-outs (2.8 and 0.36). A burster's blast does 67 to others (45), so that one still sets off the next, and a batted shot still fells an archer.
    Alternatives: less health and harder blows, which is the old game with the numbers moved; or what is left over of a killing blow going on into whoever stands behind, which would make big hits good against crowds. That one is an idea, and was not built.
@@ -29,8 +37,6 @@ All of it was measured with the stand-in that aims (`mild`), and no person has p
    | --- | --- | --- |
    | Pierce | 16% (a Shortbow 71%, a Clatterbow 63%) | 6% (14%, 17%) |
    | One more projectile | 15% | 11% |
-   | Damage | 8% | 6% |
-   | Attack speed | 10% | 11% |
    | Splitting shots | 50% | 24% |
    | Critical hits that pierce | 41% | 22% |
 
