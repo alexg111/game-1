@@ -40,6 +40,13 @@ async function open(name, options, classId) {
     shot: (what) => page.screenshot({ path: resolve(outDir, `${name}-${what}.png`) }),
     /** Every finger on the glass, as [id, x, y]; 'touchEnd' with none lifts them all. */
     fingers: (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) }),
+    /** A tap by the events' own clock, however busy the machine. */
+    async tap([id, x, y]) {
+      const at = Date.now() / 1000;
+      const send = (type, timestamp) => cdp.send('Input.dispatchTouchEvent', { type, timestamp, touchPoints: [{ id, x, y }] });
+      await send('touchStart', at);
+      await send('touchEnd', at + 0.05);
+    },
     /** A tenth of a second from `from` to `to` by the events' own clock, however busy the machine; the finger `held` stays down. */
     async swipe(held, from, to) {
       const at = Date.now() / 1000;
@@ -386,18 +393,30 @@ async function parts() {
       const { session, hero } = window.__bb.run;
       if (window.__clock) session.horde.hurt(window.__clock, 1e9);
       Object.assign(hero.debug.hero, { x: 600, y: y - high, vx: 0, vy: 0 });
-      window.__clock = session.horde.spawnEnemy('escapement', 800, y, { inert: true, hp: 900 });
+      window.__clock = session.horde.spawnEnemy('escapement', 800, y, { inert: true, hp: 450 });
+      window.__went = 0; // the first to go: by the time anybody out here has heard of it, there may be a second
+      const look = () => { window.__went = window.__bb.view.enemies.find((e) => e.id === window.__clock)?.broken || 0; if (!window.__went) requestAnimationFrame(look); };
+      look();
     }, [floor, up]);
     await wait(600);
-    const broken = () => page.evaluate(() => window.__bb.view.enemies.find((e) => e.id === window.__clock)?.broken);
-    await fingers('touchStart', shoot);
+    const broken = () => page.evaluate(() => window.__went);
+    if (!jumps) await fingers('touchStart', shoot);
+    const hero = (is) => page.waitForFunction(is, floor, { timeout: 3000 }).then(() => true, () => false);
     const until = Date.now() + 40000;
     while (await broken() === 0 && Date.now() < until) {
-      if (jumps) { await fingers('touchStart', shoot, [3, 100, 250]); await fingers('touchEnd', [3, 100, 250]); }
+      if (jumps) { // and shoots only up there: from the ledge it goes for the weights, and a slow machine is slow to jump again
+        await hero(() => window.__bb.run.hero.debug.hero.onGround);
+        await t.tap([3, 100, 250]);
+        if (await hero((y) => window.__bb.run.hero.debug.hero.y < y - 145)) {
+          await fingers('touchStart', shoot);
+          await hero(() => window.__bb.run.hero.debug.hero.vy >= 0); // up to the top, so that the finger is off again before they land
+          await fingers('touchEnd');
+        }
+      }
       await wait(100);
     }
     await t.shot(part);
-    await fingers('touchEnd');
+    if (!jumps) await fingers('touchEnd');
     const bits = await broken();
     const gone = breakable.filter((p) => p.bit & bits).map((p) => p.id);
     check(gone.length === 1 && gone[0] === part, `without a drag, ${jumps ? 'jumping on a ledge' : up ? 'on a ledge' : 'on the floor'}, what goes is the ${part} (${gone.join(', ') || 'nothing'})`);
