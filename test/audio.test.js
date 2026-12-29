@@ -331,6 +331,29 @@ test('the sounds are balanced: what is heard most is quietest, and all of it car
   range(['hurt', 'boom', 'toll', 'unswung', 'unweighted', 'unwound'], -24, -16);
 });
 
+/** How strong one frequency is in it (Goertzel). */
+function power(samples, hz) {
+  const turn = 2 * Math.cos((2 * Math.PI * hz) / RATE);
+  let [a, b] = [0, 0];
+  for (const x of samples) [a, b] = [x + turn * a - b, a];
+  return a * a + b * b - turn * a * b;
+}
+
+test('a struck skeleton has weight behind it, and does not ring like a wooden bar', () => {
+  for (const name of ['hit', 'kill']) { // (a critical hit rings on purpose: that is the saucepan)
+    const samples = render(SOUNDS[name]);
+    const step = RATE / samples.length;
+    const powers = Array.from({ length: Math.floor(6000 / step) }, (_, i) => power(samples, i * step));
+    const between = (from, to) => powers.slice(Math.ceil(from / step), Math.ceil(to / step)).reduce((sum, x) => sum + x, 0);
+    const body = between(20, 800) / between(20, 6000);
+    assert.ok(body > 0.3, `${name} has ${Math.round(body * 100)}% of it below 800 Hz`);
+    for (let hz = 320; hz < 5000; hz *= 1.03) {
+      const note = between(hz / 1.06, hz * 1.06) / between(300, 6000);
+      assert.ok(note < 0.2, `${name} has ${Math.round(note * 100)}% of it on one note, at ${Math.round(hz)} Hz`);
+    }
+  }
+});
+
 test('what the ground of a realm does is heard from where it does it', () => {
   for (const name of ['cart', 'stamp', 'boulder']) assert.ok(SOUNDS[name].placed, name);
 });

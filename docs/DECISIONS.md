@@ -660,3 +660,10 @@ The Bellfounder, the last fight of the story. `docs/ARCHITECTURE.md` says how it
 264. **Tests changed on purpose.** In `test/sim-bellfounder.test.js` the small bells are told apart by their ids, since he may have hung new ones by the time the old are down. `test/sim-coop-siege.test.js` has two heroes over a poor link see the bronze at the same height and the same chain gone.
    `test/sim-view.test.js` knows about `bronze`. The ceiling in `test/audio.test.js` for how much can sound at once is 36, not 34, for the two new sounds, as it went up with every batch that had any; `test/e2e/sound.mjs` listens for whether it clips.
    `test/e2e/touch.mjs` counted a fall into the bronze once for every tick a slow page played in one frame, and began its climb in the bronze of the scene before. It counts each fall once now, begins on the dry floor, and allows none where it allowed one.
+
+## What a struck skeleton sounds like (at the owner's word)
+
+The owner found it "too thin and like a hollow wooden tube".
+
+265. **A blow to a skeleton is a knock and a crack, not a note.** Two thirds of the old one was a single note at 940 Hz, and next to nothing lay under it. Now it is a low knock, a dry crack and a few splinters, and no note has more than about a tenth of it. A critical hit and a kill begin with the same blow,
+   and the bones going down in a heap after a kill have lost their note as well (seven, at 860 Hz). The saucepan rings as it did. It is about as loud on a phone as it was. Made by numbers again, but chosen by ear: the owner listened to it beside the old one and two others, and it is on `main` at their word. The two others: a crunchier one, with more splinters and less weight, and a deeper one, much of which a phone does not play.
