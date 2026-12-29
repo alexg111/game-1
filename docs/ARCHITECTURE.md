@@ -134,6 +134,11 @@ What the ground is made of and what stands on it is data too, and the same in ev
 - `props`: what holds up the roof over the Pit Boss, a quarter of it each (`src/sim/roof.js`). What is published of each is one number, `left`: null while it stands, the seconds until its quarter comes down, or 0 once that has.
   What has come down is a hole in the roof and a heap on the floor for the rest of the mission. Each side has a room of its own (`ownRoom`), the mission with `ramps` and `holes` that go by those numbers (`fitRoom`), so
   whoever asks where the roof is (`ceilingOver`, `holeOver`), what one can stand on or what stops a shot is told how it is now, and nobody has to know why. A heap is two ramps with a `base`, the floor it lies on.
+- `bronze`: the last floor of the siege is cast while everybody is on it (`src/sim/bronze.js`). What is published is when it began and when he was beaten (`{at, down}`, by the horde's clock); how high it stands follows from that
+  (`bronzeOn`), as where a press is does, so both sides work it out for themselves and it is the same for everybody, over a bad line and after another player has taken over the horde. Each side has a room of its own here as well (`ownRoom`), with `flooded`,
+  the height of it by now, and `level.flood`. Whoever asks for the floor (`surfaceBelow` in `src/sim/level.js`, `floorUnder` in `src/shared/view.js`) or for somewhere to turn up (`dryAt`) is told of a ledge that is clear of it.
+  A hero side hurts its own hero and throws them clear (`stepBronze`): it always leaves them some health, and whoever is down is washed up on a ledge. The horde side sinks whoever walks and closes the tents it reaches (`runBronze`), and keeps the hoist ahead of it. Once he is beaten it
+  runs off, and everything is as it was.
 - `belts`: they carry whoever stands on them, on either side, at `v`.
 - `rails`, `presses`: a timetable, `every` so many seconds from `at` (`src/sim/machines.js`). Where a cart or a press is follows from the clock, so both sides
   work it out for themselves and nothing is sent: the hero side hurts its own hero, the horde side its enemies.
@@ -169,10 +174,10 @@ What the four have in common is in `src/sim/boss.js`, and `isBoss` (`src/data/en
 - **Parts.** A boss with `breakable` in its numbers can lose what is listed there, all but the last. The hero side says in its report which parts a hit landed on (`parts`, bits): a blast has
   every part in its circle, anything else the one nearest to the height it strikes at. The horde side takes the damage off the boss once and wears each of those parts by as much
   (`wearParts`), and publishes which are `broken`. A hero side that sees another bit of it set raises `FX.PART`, so everybody sees the same one go. How far a part is worn is not published.
-  `partAt` is the part a hero at a given height aims at, for a thumb (`src/touch/aim.js`) and for the stand-in.
+  `partAt` is the part a hero at a given height aims at, for a thumb (`src/touch/aim.js`) and for the stand-in. The Bellfounder's two are the chains of his hoist, so until he is up on it both count as gone (`notYet`).
 - **A press** dazes a boss that has `pressed` in its numbers (`pressBoss`), as often as that says.
 - **What has caught him.** The Sexton's own earth and his bells daze him for longer than anything else does. What gets hold of the Pit Boss is the roof, a cart of his own
-  that is sent back (a dodge into it does that, `stepShots`), and the end of the roof when he goes along it. Which it was is published (`caught`: 'earth', 'bell', 'roof', 'cart' or 'hole'), for as long as it lasts:
+  that is sent back (a dodge into it does that, `stepShots`), and the end of the roof when he goes along it. Which it was is published (`caught`: 'earth', 'bell', 'roof', 'cart', 'hole', or 'muster' for one of the small bells the Bellfounder hangs), for as long as it lasts:
   it is a picture of its own, and a hero side that sees it begin raises `FX.CAUGHT`.
 
 Anything may **mark** a spot before something comes down on it (`src/sim/marks.js`): the horde side puts where, how wide and how long
@@ -307,7 +312,8 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Any boss | dazed, twice the damage; a hero dazes it for one second in five at most; between two phases nothing hurts it for 1.1 to 1.65 s |
 | The Great Escapement | 1000 health before the mission's sevenfold; the pendulum, 22 damage after 0.9 s, 150 px to both sides and 56 up; weights, 3 over 89 px after a mark of 0.95 s, one every 0.55 s, 3 / 4 / 5 by phase; from two thirds a swing along the beam, 22, up to 280 px to either side of its mark; from one third every other 178 px of the floor and 1.35 s later the rest, then 1.9 s run down. Three parts, each with 15% of its health: one that breaks dazes it for 1.5 s, and every rest is a fifth shorter from then on. A press dazes it for 1.5 s, once in 8 s |
 | Standing Army twist | 20% of rushers carry a door: nothing from in front until a blast, a hit from behind or as much as the bearer's own health; loaves are 1.3 s in the air and burst over 54 px on a marked spot; the cavalry's charge gains or loses up to 90% of a slope's steepness |
-| The Bellfounder | 1000 health before the mission's fourfold; the ladle, 22 damage in front of him after 0.8 s, 138 px; bronze, 8 a touch, 560 px along the floor from 0.9 s, 0.6 s in any one place, then he is busy for 1.4 s; a row of bells, 14 over 74 px after a mark of 0.95 s, one every 0.2 s and 172 px, with one missing; from two thirds 2 small bells at a time, 26 health, a pikeman every 5 s each |
+| The Bellfounder | 1000 health before the mission's tenfold; the ladle, 22 damage in front of him after 0.8 s, 138 px; bronze from it, 4 a touch, 560 px along the floor from 0.9 s, 0.6 s in any one place, then he is busy for 1.4 s; a row of bells, 7 over 74 px after a mark of 0.95 s, one every 0.2 s and 172 px, with one missing; from two thirds 3 small bells at a time, 8 health, a pikeman every 7.5 s each, and one that comes down on him does 400 and has him for 1.5 s; from one third the hoist, 105 px over the bronze, and either chain breaks at a tenth of his health, which dazes him for 3 s: from then on he rests 0.7 times as long |
+| Bronze over the floor | up to 130, 250 and 370 px, 10.5 s apart, marked for 4.5 s and 6 s on the way each; 15% of a full bar to whoever is in it, thrown 230 px up; runs off at 95 px/s when he is beaten |
 | Roof | 470 px above the ground; in Deepwarren's shaft, 480 above each floor; none in the Foundry or the keep, whose floors are 500 apart |
 | Spawner | 400 health, three stages by thirds, one enemy every 2.1 / 3.2 / 4.6 s, never more than 17 of its own alive |
 | Crowd cap | 28 alive for one hero, +14 per extra hero; a mission may ask for a smaller crowd, and its Tolls, guards and graves go by the same share (`crowd` in a MissionDef: 0.85 in the first) |
