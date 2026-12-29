@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { ENEMY, FX } from '../src/shared/contracts.js';
 import { CLASS_IDS } from '../src/data/classes.js';
 import { ENEMIES } from '../src/data/enemies.js';
-import { MISSIONS } from '../src/data/missions/index.js';
+import { MISSIONS, MISSION_ORDER } from '../src/data/missions/index.js';
 import { TUNING } from '../src/data/tuning.js';
 import { botInput } from '../src/sim/bot.js';
 import { createRig, flatMission, makeInput } from '../src/sim/testkit.js';
@@ -360,6 +360,17 @@ test('sexton: in the last phase the first thing he does is ring, and he hurries 
     assert.deepEqual(rig.states.filter((s) => s !== 'move'), ['ring'], 'nothing in between');
     assert.ok(fastest > def.speedMax + 10, `${fastest} px/s`);
   }
+});
+
+test('sexton: two ropes hang over his floor and no other, in the gaps between the ledges', () => {
+  const mission = MISSIONS['barrowfields-5'];
+  const { floor } = mission.zones.find((z) => z.lock.enemy === 'sexton');
+  assert.equal(mission.ropes.length, 2);
+  for (const p of mission.ropes) {
+    assert.ok(floor - p.y > ENEMIES.sexton.hitH, 'over his head, or whoever hits him hits it');
+    assert.ok(mission.platforms.filter((q) => q.y < floor && q.y > p.y - TUNING.traps.rope.h).every((q) => q.x + q.w <= p.x - TUNING.traps.bell.w / 2 || q.x >= p.x + TUNING.traps.bell.w / 2), `nothing in the way of the bell at ${p.x}`);
+  }
+  assert.ok(MISSION_ORDER.every((id) => id === mission.id || !MISSIONS[id].ropes));
 });
 
 test('sexton: a stand-in told to makes for his earth while he digs, and for the rope while he rings', () => {

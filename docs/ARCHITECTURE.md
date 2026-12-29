@@ -128,6 +128,9 @@ What the ground is made of and what stands on it is data too, and the same in ev
   targets like a spawner (`seen.standing`), so every weapon works on them. What they do when they go off is a burster's blast that spares heroes.
 - `beds`, `slings`: only a hero's jump looks at them, so nothing about them crosses the link.
 - `plots`: fresh earth, with hands in it (`TUNING.grip`). Also the hero side's own business (`src/sim/hero-body.js`); a Toll of the Risen comes up out of them.
+  The Sexton leaves more of it as he digs (`leaveEarth` in `src/sim/sexton.js`). That is the horde side's: it is published (`plots` in the view, which has only his), and a hero side counts it with the mission's own.
+- `ropes`: his as well, and only in his tower. Each is a trap: `hang` while nobody is at it, `taut` while he pulls it, which is the only time a hit does anything, and `fall` once it is
+  cut, when the bell at the top comes down as a trap of its own.
 - `belts`: they carry whoever stands on them, on either side, at `v`.
 - `rails`, `presses`: a timetable, `every` so many seconds from `at` (`src/sim/machines.js`). Where a cart or a press is follows from the clock, so both sides
   work it out for themselves and nothing is sent: the hero side hurts its own hero, the horde side its enemies.
@@ -165,6 +168,8 @@ What the four have in common is in `src/sim/boss.js`, and `isBoss` (`src/data/en
   (`wearParts`), and publishes which are `broken`. A hero side that sees another bit of it set raises `FX.PART`, so everybody sees the same one go. How far a part is worn is not published.
   `partAt` is the part a hero at a given height aims at, for a thumb (`src/touch/aim.js`) and for the stand-in.
 - **A press** dazes a boss that has `pressed` in its numbers (`pressBoss`), as often as that says.
+- **What has caught him.** The Sexton's own earth and his bells daze him for longer than anything else does. Which of them it was is published (`caught`, 'earth' or 'bell'), for as long as it lasts:
+  it is a picture of its own, and a hero side that sees it begin raises `FX.CAUGHT`.
 
 Anything may **mark** a spot before something comes down on it (`src/sim/marks.js`): the horde side puts where, how wide and how long
 from now on a rolling list, `marks`, every hero side shows it as a 'telegraph' area and counts it down by its own clock, and what
@@ -292,6 +297,7 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Risen twist | 20% of rushers leave a bone pile that reassembles after 2.5 s unless hit again, burned or blasted; the second death gives no reward |
 | Warren-folk twist | up any wall in the way at 260 px/s; 40% of the rushers from the sides come along the roof, hang 0.5 s over a mark, and drop; no swing for 0.4 s after |
 | The Pit Boss | 1000 health before the mission's sixfold; a prop, 22 damage after 0.8 s; a cart, 14, at 430 px/s, to the wall and back; from two thirds a drop from the roof, 22 over 120 px after a mark of 0.85 s; from one third a whistle for 3 more |
+| The Sexton | 1150 health before the mission's sixfold; the spade, 22 damage after 0.7 s; five clods, 8 each; from two thirds he digs, and comes up under a hero 0.85 s after his mark, 22 over 115 px, then 1.3 s of rest; 120 px of fresh earth where he went in and where he came up, 6 at most; from one third he hurries to a rope at 250 px/s and rings twice in 1.9 s, 12 a ripple. His own earth or a bell (750 damage) has him for 2.5 s |
 | Clockwork twist | 85% of its pace at first; from 3 s on it winds up to 135%, over 15 s; champions and hasted elites do not wind; a Tinker mends 60 instead of 30 |
 | Any boss | dazed, twice the damage; a hero dazes it for one second in five at most; between two phases nothing hurts it for 1.1 to 1.65 s |
 | The Great Escapement | 1000 health before the mission's sevenfold; the pendulum, 22 damage after 0.9 s, 150 px to both sides and 56 up; weights, 3 over 89 px after a mark of 0.95 s, one every 0.55 s, 3 / 4 / 5 by phase; from two thirds a swing along the beam, 22, up to 280 px to either side of its mark; from one third every other 178 px of the floor and 1.35 s later the rest, then 1.9 s run down. Three parts, each with 15% of its health: one that breaks dazes it for 1.5 s, and every rest is a fifth shorter from then on. A press dazes it for 1.5 s, once in 8 s |

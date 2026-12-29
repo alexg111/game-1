@@ -463,3 +463,49 @@ The other three are won as often as before, within two in a hundred. In the rows
 210. **At tier 1 the tower is easier than it was, and by more than the brief's twentieth.** On the campaigns the numbers were settled on it came out level (88% before, 91% after). On the fresh ones a stand-in that is behind on its gear, a Hexer above all, finishes far more often than before: the whole fight costs it 1.4 bars of health for 1.9, though it lasts longer. It was left as it is, for the owner: heavier weights are the way to take it back (`weightHero`), but they fall hardest on tier 3, where the fight is already won a shade less often than it was. And "hardly any under 20 seconds" holds at tier 1 and not quite at tier 3, where one won fight in ten is over that soon, by whoever is far ahead of the level; it was one in four.
 211. **Tests changed on purpose.** A blow can no longer carry a boss past the end of a phase, so the tests of the Sexton, the Pit Boss and the Bellfounder wear them down to it and wait until they can be hurt again. The two who climb the clock tower over a slow link leave the pendulum for last, or the swing would never be seen by either. The ceiling on sounds at once is counted with the parts in it.
 
+
+## Bosses with moves of their own (Brief 7, batch B)
+
+The Sexton. `docs/ARCHITECTURE.md` says how it works. Every figure is from stand-ins, and no person has played it.
+
+212. **He leaves 120 px of fresh earth where he goes in and where he comes up, six patches at most.** That is 720 of the 1600 px of his floor. Where some is already he stirs that up, and it counts as the newest. None of it touches a ledge, and all of it settles
+   when he falls. A Toll never comes up out of it. Alternative: patches that wear off by themselves, so that a slow fight has as few as a quick one; nobody could plan with that.
+213. **The hole he has just gone down by does not hold him.** It is open still. A dig that ends where it began would otherwise be a free daze, and he makes many of those when somebody stands next to him. Every other patch does. Whoever waits on one for him has a mark
+   and 0.85 s to be off it in. The hands take hold after 0.6 s of standing about, so on foot he often catches whoever dawdles; a jump frees at once and is always in time, in every class and with a thumb. A test does it with all four.
+214. **A rope can only be hit while he pulls it.** The brief says that a hit at any other time brings the bell down as well, for nothing. Built that way, nearly every bell was gone before he ever rang (in 32 fights, 1.75 to 2 of the two): arrows meant for him and for the risen went through the ropes all fight long,
+   and nobody had meant to. Now a slack rope swings out of the way. A hit that is late over a slow link, when he has let go, still counts, and that bell is wasted. Alternative: the brief's way, with the ropes out of everybody's line of fire, where nobody
+   could hit them on purpose either.
+215. **He rings twice in 1.9 s, and hurries to get there** (250 px/s, for 140 at most otherwise). With one ring in 1.2 s, as he had it, the rope was out of his hands before a hero had turned round. Two pairs of ripples is also a reason to stop him. Ringing is the first thing
+   he does in his last phase, so that everybody sees it done once. The handbell that opens a phase is as it was.
+216. **A bell takes 750 off him, and has him for 2.5 s.** That is a fifth of his health at every tier, since the daze doubles it, and whatever is done to him meanwhile counts double as well. Neither the bells nor his earth count towards how often a hero may daze a boss (198). They hurt no hero.
+   With both gone he digs or throws, turn about.
+217. **He has more health: 1150 for 1000,** before the mission's sixfold. His own earth has him about twice in a fight without anybody meaning it to, and a bell comes down on him every other fight. This gives back the time that takes, and no more.
+218. **What crosses the link:** his earth (`plots`), the ropes that still hang and which is being pulled, and what has hold of him (`caught`). All of it is still there when another player takes over the horde (`test/sim-handover.test.js`).
+219. **On a phone the aim takes a rope as soon as he pulls it, ahead of anything else,** and lets it be at any other time, with a drag as well. A weapon for close up takes it only when the end of the rope is within reach, which wants a jump. `test/e2e/touch.mjs` brings a bell down both ways.
+220. **The stand-in keeps off his earth, and can be told to use it.** `earth` waits for him on a patch he can get to and jumps clear; `bells` goes for the rope he is making for; and whoever does either uses its heavy weapon and its ability while he is caught. Left to itself it does neither,
+   and goes on shooting at him, which brings down a bell now and then all the same.
+221. **What it looks and sounds like.** The earth heaps up where he was and sinks when it settles. Four hands have hold of him when it has. The bell stays on his head for as long as it has him. The ropes have a mustard grip, since the one the tower's own bell hangs by is red, and nothing here has any part
+   in that bell. A rope that is gone leaves its strap on the beam. The sounds are the handbell's and the hands', from what there was. Three lines for the narrator, drafts for the owner: when he first goes for a rope, when a bell lands on him, and when his earth has him.
+222. **What the brief asks for, as measured.** Old is `main` as it was before this batch. The same ten campaigns a class (seeds 6 to 15) and the same clumsy stand-in as in 209, each hero kept as they were on reaching the tower and sent up to the old Sexton and to the new one. His numbers were settled on five other
+   campaigns (seeds 1 to 5), which are not in the table.
+
+| | Tier 1 | Tier 2 | Tier 3 |
+|---|---|---|---|
+| Tower finished at the first attempt, old and new (400 each) | 88% and 86% | 81% and 79% | 93% and 95% |
+| The same by class: Fletcher (100 each) | 79 and 77 | 90 and 86 | 97 and 98 |
+| Reaver | 93 and 92 | 77 and 83 | 90 and 93 |
+| Hexer | 84 and 84 | 69 and 65 | 89 and 89 |
+| Warden | 96 and 90 | 86 and 83 | 97 and 99 |
+| Fight won, once there, old and new (280 each) | 99% and 100% | 92% and 94% | 100% and 100% |
+| Seconds a won fight takes (the middle one), old, and new for a stand-in that makes no use of earth or bells | 126 and 121 | 94 and 90 | 62 and 61 |
+| New, for the same stand-in when it brings him up on his earth and drops his bells on him | 106 | 84 | 57 |
+| Sooner by, one character against the same one (give or take 1.2) | 10.3% | 8.7% | 7.0% |
+| Sooner by, with the bells alone, and with the earth alone | 9% and 1% | 8% and 1% | 6% and 1% |
+| Bells that land on him in a won fight, without meaning to and meaning to | 0.5 and 0.8 | 0.5 and 0.8 | 0.4 and 0.7 |
+| Times his earth has him, the same | 2.0 and 2.8 | 0.9 and 1.3 | 0.5 and 0.8 |
+
+   The other three bosses fight as they did: 108 of their towers, climbed with the same seeds in the old game and in the new one, came out the same in every tick (36 for each boss, at all three tiers).
+223. **What falls short.** A stand-in that uses his earth and his bells wins a tenth sooner at tier 1, as the brief asks, and not quite at tiers 2 and 3, where he falls too soon after his last phase begins for two bells. Nearly all of the gain is the bells'. Waiting on a patch for him gains next to nothing:
+   he is dazed for 1.3 s after every dig as it is, so the hands add no more than 1.2 s at a time. And the middle fight at tier 1 takes 121 s without any of it, a second over what the brief allows. Alternatives, for the owner: have his earth hold him for longer, some 4 s, or
+   take the 1.3 s away from a dig that ends on clean ground. Either makes the trick the point of his second phase. Both were left, because 2.5 and 1.3 are what was agreed.
+224. **Tests changed on purpose.** `test/sim-sexton.test.js` has his two ropes in the room and gives him the health he has in the tower, or one bell would be the end of him; in his last phase he pulls where he used to ring. `test/sim-view.test.js` knows about `plots`.
