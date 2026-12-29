@@ -22,6 +22,7 @@ import { lob } from './lob.js';
 import { stepBarrage } from './barrage.js';
 import { runMachines } from './machines.js';
 import { ownRoom, stepRoof } from './roof.js';
+import { runBronze } from './bronze.js';
 import { createTraps, dropBasket, hitTrap, setOffTrap, stepTraps, trapsSeen } from './traps.js';
 import { hasMod, leech, makeElite, onEliteDeath, rollElite, rollSecond, stepHazards } from './elites.js';
 import { takeOver } from './handover.js';
@@ -52,6 +53,7 @@ const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']
  * @property {Object[]} hazards     lingering hostile areas: {id, x, y, r, ttl, damage, element}
  * @property {Object[]} plots       {id, x, w, y}: the fresh earth a boss has left, the oldest first
  * @property {{left:number|null}[]} props  one for each of MissionDef.props. left: null while it stands, then the seconds until what it held up comes down, and 0 once that has
+ * @property {{at:number, down:number|null}|null} bronze  when the last floor of the siege began to be cast, and when that was over; null until then (bronze.js)
  * @property {Object[]} cheers      rolling list: {seq, x, y, r}: a support has seen to whoever was near
  * @property {Object[]} escapes     rolling list: {seq, enemyId, x, y}: a thief that is gone, and not dead
  * @property {Object[]} traps       {id, kind, x, y, vx, hp (0..1), state}: barrels and loads not yet set off
@@ -204,13 +206,17 @@ function hurtSpawner(H, s, damage, by) {
     s.stage = stageOf(s);
     return;
   }
+  closeSpawner(H, s, by, true);
+}
+
+function closeSpawner(H, s, by, rewarded) {
   s.hp = 0;
   s.stage = 2;
   s.dead = true;
   H.counters.deaths += 1;
   H.deaths.push({
     enemyId: s.id, type: 'spawner', elite: null, x: s.x, y: s.y - SPAWNER.h / 2,
-    killerId: by || null, cause: 'hit', level: H.mission.level, rewarded: true, element: null, power: 0, champion: false,
+    killerId: by || null, cause: 'hit', level: H.mission.level, rewarded, element: null, power: 0, champion: false,
   }, H.t);
 }
 
@@ -334,7 +340,7 @@ function forgetBelow(H) {
   let lowest = -Infinity;
   for (const s of H.living) lowest = Math.max(lowest, s.y);
   for (const e of H.enemies) {
-    if (e.dead || e.champion || e.y < lowest + H.storey - T.tower.forget) continue;
+    if (e.dead || e.champion || e.y < lowest + H.storey - T.tower.forget || (H.mission.bronze && e.y <= H.mission.bronze.floor)) continue; // (over that floor a hero can get a storey up, and is still there)
     e.dead = true;
     H.anyDead = true;
     leaveCount(H, e);
@@ -391,6 +397,7 @@ function publish(H) {
   pub.tollIn = d.tollIn;
   pub.zone = H.zone;
   pub.traps = trapsSeen(H);
+  pub.bronze = H.bronze;
   writeObjective(H, pub.objective);
   for (const s of H.spawners) {
     const n = s.net;
@@ -504,6 +511,7 @@ export function createHordeSide({ mission: built, endpoint, seed, from = null, b
     hazards: [],
     plots: [], // the fresh earth the Sexton has left (sexton.js), the oldest first
     props: (mission.props || []).map(() => ({ left: null })), // what holds up the roof (roof.js)
+    bronze: null, // when it began to come up over the floor (bronze.js)
     director: createDirector(),
     spawning: true,
     state: MISSION_STATE.PLAYING,
@@ -551,6 +559,12 @@ export function createHordeSide({ mission: built, endpoint, seed, from = null, b
       H.escapes.push({ enemyId: e.id, x: e.x, y: e.y }, H.t);
     },
     blast: (x, y, def, killerId, kind) => burst(H, x, y, def, killerId, kind),
+    /** Under it goes, and nobody is paid for it: an enemy, or a tent. */
+    sink(e) {
+      Object.assign(e, { rewarded: false, canPile: false, elite: null });
+      killEnemy(H, e, null, 'other');
+    },
+    close: (s) => closeSpawner(H, s, null, false),
     detonate(e) {
       e.exploded = true;
       killEnemy(H, e, e.killer, 'blast');
@@ -575,6 +589,7 @@ export function createHordeSide({ mission: built, endpoint, seed, from = null, b
     hazards: H.hazards,
     plots: H.plots,
     props: H.props,
+    bronze: H.bronze,
     cheers: H.cheers.list,
     escapes: H.escapes.list,
     shrines: H.shrines,
@@ -598,6 +613,7 @@ export function createHordeSide({ mission: built, endpoint, seed, from = null, b
       stepBarrage(H);
       stepMarks(H);
       runMachines(H);
+      runBronze(H);
       for (const s of H.shrines) if (s.left > 0) s.left = Math.max(0, s.left - dt);
       if (H.storey) forgetBelow(H);
       sweep(H);

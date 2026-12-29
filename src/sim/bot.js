@@ -186,6 +186,31 @@ function climbTo(mission, me, onGround, x, y) {
   return { dir: steer(ready ? over : from), jump: ready };
 }
 
+const WETTISH = 20; // px over the bronze that there have to be left of a ledge for it to be one
+
+/** With bronze coming up: the ledge to be on once the step that is marked or under way is over, the lowest of them, and of those the nearest to `x`. */
+function refuge(view, x) {
+  const { platforms } = view.mission;
+  const over = Math.min(view.bronze.y, view.bronze.next ?? Infinity) - WETTISH;
+  const y = Math.max(...platforms.filter((p) => p.y < over).map((p) => p.y));
+  const off = (p) => Math.max(0, p.x - x, x - p.x - p.w);
+  return platforms.filter((p) => p.y === y).reduce((a, b) => (off(b) < off(a) ? b : a));
+}
+
+/** Which way to go instead of `move`, so as to stay out of the bronze: no further than the end of the ledge, and in the air for wherever there is one to come down on. */
+function keepDry(dry, me, onGround, move) {
+  const inside = (p, x, by) => x > p.x + by && x < p.x + p.w - by;
+  if (onGround) {
+    const on = standingOn(dry, me);
+    return !on || inside(on, me.x + move * 30, 0) ? move : 0;
+  }
+  const apex = me.y - (me.vy < 0 ? (me.vy * me.vy) / (2 * TUNING.gravity) : 0);
+  const off = (p) => Math.max(0, p.x + 20 - me.x, me.x - p.x - p.w + 20);
+  const [under] = dry.platforms.filter((p) => p.y >= apex).sort((a, b) => off(a) - off(b) || a.y - b.y);
+  if (!under || (off(under) === 0 && inside(under, me.x + move * 60, 0))) return move;
+  return off(under) === 0 ? 0 : Math.sign(under.x + under.w / 2 - me.x);
+}
+
 /**
  * Decide one tick of input for the hero that `view` belongs to.
  * @param {import('../shared/contracts.js').ViewState} view
@@ -472,7 +497,10 @@ export function botInput(view, stats, plan = {}) {
   // what the bot would like to do if nobody were in the way
   let wish = 0;
   let climb = null;
-  if (floor < me.y - 1 && zone.floor !== undefined) climb = climbTo(mission, me, onGround, me.x, floor); // the fight is upstairs
+  const dry = view.bronze && !view.bronze.sets ? { ...mission, platforms: mission.platforms.filter((p) => p.y < view.bronze.y - WETTISH || view.bronze.y >= floor) } : null; // what there is of the room as long as bronze comes up in it
+  const ledge = dry && me.y <= floor + 1 ? refuge(view, me.x) : null;
+  if (ledge && ledge.y < me.y - 1) climb = climbTo(dry, me, onGround, Math.min(ledge.x + ledge.w, Math.max(ledge.x, me.x)), ledge.y);
+  else if (floor < me.y - 1 && zone.floor !== undefined) climb = climbTo(mission, me, onGround, me.x, floor); // the fight is upstairs
   else if (objective.lock === 'graves' && goalSpawner && me.y - goalSpawner.y > tooHigh) climb = climbTo(mission, me, onGround, goalSpawner.x, goalSpawner.y);
   else if (objective.lock === 'bell' && goalSpawner && me.y - goalSpawner.y > tooHigh) { // the ledge beside it will do
     const perch = mission.platforms.find((p) => p.y < floor && p.y > goalSpawner.y - 40 && Math.abs(p.x + p.w / 2 - goalSpawner.x) < 400);
@@ -614,6 +642,7 @@ export function botInput(view, stats, plan = {}) {
       break;
     }
   }
+  if (dry && dry.platforms.length < mission.platforms.length && me.y <= floor) move = keepDry(dry, me, onGround, move);
   input.moveX = move;
   if (tilts && move !== 0 && !(target && (target.x - me.x) * move > 0)) { // facing the way it runs
     input.aimX = me.x + move * 200;

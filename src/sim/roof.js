@@ -14,8 +14,8 @@ import { mark } from './marks.js';
 const T = TUNING.roof;
 const NOBODY = { id: 0 }; // whose mark it is: it comes down whether or not he is still about
 
-/** The mission as one side has it: itself, or where there is a roof to come down a copy that this can change. */
-export const ownRoom = (mission) => (mission.props ? { ...mission, ramps: mission.ramps || [], holes: [] } : mission);
+/** The mission as one side has it: itself, or where there is a roof to come down, or bronze to come up (bronze.js), a copy that can be changed. */
+export const ownRoom = (mission) => (mission.props ? { ...mission, ramps: mission.ramps || [], holes: [] } : mission.bronze ? { ...mission } : mission);
 
 const floorOf = (mission) => mission.zones.at(-1).floor ?? mission.groundY;
 

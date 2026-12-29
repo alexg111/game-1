@@ -419,6 +419,8 @@ export const NO_PERKS = Object.freeze({
  * @property {{x:number, x0:number, x1:number, hole:number[], heap:number}[]} [props]  what holds up the roof over the last floor, from left to right: each stands at x, and with it the roof from x0 to x1.
  *   Once that has come down there is a hole in it from hole[0] to hole[1], and a heap on the floor, the middle of it at x = heap (sim/roof.js)
  * @property {{x0:number, x1:number, y:number}[]} [holes]  never in the data: where the roof at height y has come down since, in the mission as each side has it
+ * @property {{floor:number, x:number}} [bronze]  this last floor is cast while everybody is on it: bronze comes up over `floor` (sim/bronze.js), and the Bellfounder goes up out of it on a hoist at `x`
+ * @property {number} [flooded]   never in the data either: the y of that bronze by now, in the mission as each side has it, for as long as there is any
  * @property {{x:number}} start
  * @property {{x:number}} [end]   reaching it after the last gate completes the mission; without one the mission is complete as soon as that gate opens
  * @property {number[]} stars     score needed for 1, 2 and 3 stars
@@ -448,7 +450,7 @@ export const NO_PERKS = Object.freeze({
  * @typedef {Object} ViewState
  * @property {number} t           seconds since the mission started
  * @property {string} me          hero id this view belongs to
- * @property {MissionDef} mission static; the same object every frame. Only where there are `props` do its `ramps` and `holes` go by what has come down
+ * @property {MissionDef} mission static; the same object every frame. Only where there are `props` do its `ramps` and `holes` go by what has come down, and only where there is `bronze` is it `flooded`
  * @property {HeroView[]} heroes  every hero, `me` included
  * @property {EnemyView[]} enemies
  * @property {SpawnerView[]} spawners
@@ -464,6 +466,7 @@ export const NO_PERKS = Object.freeze({
  * @property {{x:number, left:number|null}[]} props  one for each of the mission's. left: null while it stands, then the seconds until what it held up comes down, and 0 once that has
  * @property {{id:number, n:number, x:number, y:number, dir:number, running:boolean}[]} carts  those on the rails just now; not running: about to come out at (x, y)
  * @property {{id:number, x:number, y:number, drop:number, warn:number}[]} presses  drop: 0 up to 1 down; warn: 0..1, how near it is to letting go
+ * @property {{y:number, floor:number, next:number|null, warn:number, sets:boolean}|null} bronze  over the floor at y = floor, null until it has begun: where it stands, how far up the step goes that is marked or under way, how near that is to moving (0..1), and whether it is running off again
  * @property {FxEvent[]} events   everything that happened since the previous view() call
  * @property {HudView} hud
  */
@@ -548,7 +551,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} x
  * @property {number} y
  * @property {number} [value]   damage, heal or gold amount (for escape, what it got away with); for the pickup of an item and for treasure, its rarity
- * @property {string} [kind]    enemy type, pickup kind, weapon id, ability id or BLESSING; for a dodge or a jump, the move (HeroStats.groundMove, airMove), or 'bed'; for an explosion, what burst
+ * @property {string} [kind]    enemy type, pickup kind, weapon id, ability id or BLESSING; for a dodge or a jump, the move (HeroStats.groundMove, airMove), or 'bed'; for an explosion, what burst; for heroHurt, 'bronze' if it was that
  * @property {string|null} [element]
  * @property {boolean} [dazed]  for a hit or a crit: on a boss that is dazed, and takes more for it (`value` says how much)
  * @property {number} [r]       radius for explosions and for how far a support is heard; for 'heavy', how far the weapon reaches (a bolt's length, otherwise its blast radius)

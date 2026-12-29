@@ -36,6 +36,7 @@ export function createHero(stats, mission, level) {
     debts: [], // the owes power: what is left of each blow, and how fast it is paid
     gripT: 0, // for how long the ground has had time to get hold of them
     flung: false, // out of a sling, and not down yet
+    washed: false, // down, and on the way to a ledge (bronze.js)
     invulnT: 0, down: false, downT: 0, raiseT: 0, out: false, secondWinds: T.secondWind.count,
     anim: 'idle', animT: 0,
   };
@@ -170,9 +171,10 @@ function stepDown(ctx) {
   const h = ctx.hero;
   const dt = ctx.dt;
   h.downT += dt;
-  h.vx = approach(h.vx, 0, T.hero.accelGround * dt);
+  if (!h.washed) h.vx = approach(h.vx, 0, T.hero.accelGround * dt);
   h.vy = Math.min(h.vy + T.gravity * dt, T.hero.maxFall);
   moveBody(ctx.level, h, dt, ctx.walls);
+  if (h.onGround) h.washed = false;
   const company = inCompany(ctx); // then it is for the others to do
   if (ctx.party) h.out = company || h.secondWinds <= 0; // company comes and goes
   if (company ? !raised(ctx) : h.out || h.downT < T.secondWind.delay) return;
@@ -444,6 +446,21 @@ export function stepDebts(ctx) {
 /** Power ghostly: nobody can touch this hero just now, nor the hero anybody. */
 export const isGhost = (ctx) => Boolean(ctx.stats.perks.ghostly) && ctx.hero.gliding;
 
+const isUntouchable = (ctx) => ctx.hero.down || ctx.hero.invulnT > 0 || ctx.over || isGhost(ctx) || (ctx.blessing && ctx.blessing.kind === BLESSING.STONESKIN);
+
+/** Something underfoot that nobody ought to have stepped in: it costs a `share` of a full bar whatever they are wearing, and never the last of it. */
+export function scald(ctx, share, kind) {
+  if (isUntouchable(ctx)) return;
+  const h = ctx.hero;
+  const damage = Math.min(h.maxHp * share, Math.max(0, h.hp - 1));
+  h.hp -= damage;
+  h.invulnT = T.hero.hurtImmune;
+  ctx.hurtAt = ctx.t;
+  ctx.totals.hurtBy[kind] = (ctx.totals.hurtBy[kind] || 0) + 1;
+  emit(ctx, FX.HERO_HURT, h.x, h.y - h.h / 2, { value: damage, kind, hero: ctx.heroId });
+  fervorHit(ctx);
+}
+
 /**
  * Try to hurt the hero. Nothing happens while down, immune (dodging, just hit, or blessed with stoneskin) or after the mission ended.
  * @param {Object} ctx
@@ -454,7 +471,7 @@ export const isGhost = (ctx) => Boolean(ctx.stats.perks.ghostly) && ctx.hero.gli
  */
 export function hurtHero(ctx, amount, fromX, knock = T.hero.hurtKnockX) {
   const h = ctx.hero;
-  if (h.down || h.invulnT > 0 || ctx.over || isGhost(ctx) || (ctx.blessing && ctx.blessing.kind === BLESSING.STONESKIN) || warded(ctx)) return false;
+  if (isUntouchable(ctx) || warded(ctx)) return false;
   const braced = ctx.bracing && (fromX - h.x) * h.facing > 0;
   const { owes } = ctx.stats.perks;
   const damage = spared(ctx, Math.min(amount * (1 - ctx.stats.damageReduction), h.maxHp * T.hero.hurtMost) * ctx.help.taken * (braced ? 1 - ctx.stats.primary.braces : 1), fromX);

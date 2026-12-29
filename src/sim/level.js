@@ -12,7 +12,7 @@ const NO_WALLS = Object.freeze([]);
  * @typedef {{x:number, w:number, y0:number, y1:number, oneWay:boolean, base?:number}} Ramp  as in MissionDef.ramps; with a `base` it is
  *   part of a heap on the floor of a tower at that height (roof.js), and nothing to whoever is below
  * @typedef {{x:number, w:number, y:number, v:number}} Belt  as in MissionDef.belts
- * @typedef {{groundY:number, width:number, solids:Rect[], oneWays:Rect[], ramps:Ramp[], belts:Belt[], ground:Rect}} Level
+ * @typedef {{groundY:number, width:number, solids:Rect[], oneWays:Rect[], ramps:Ramp[], belts:Belt[], ground:Rect, flood:Rect|null}} Level  flood: the bronze over a floor, while there is any (bronze.js). Things come to rest on it; moveBody knows nothing of it
  * @typedef {Object} Body
  * @property {number} x  centre of the feet
  * @property {number} y
@@ -46,6 +46,7 @@ export function createLevel(mission) {
     ramps: mission.ramps || [],
     belts: mission.belts || [],
     ground: { x0: -Infinity, x1: Infinity, y0: mission.groundY, y1: Infinity },
+    flood: null,
   };
 }
 
@@ -204,16 +205,18 @@ export function surfaceBelow(level, x, y) {
     const at = heightOn(r, x);
     if (at < floor && (at >= y - 2 || !r.oneWay)) floor = at;
   }
+  if (level.flood && y <= level.flood.y1) floor = Math.min(floor, level.flood.y0);
   return floor;
 }
 
 /**
- * The solid thing at a point: the ground, a solid platform, a bank, or null. One-way platforms and planks never count.
+ * The solid thing at a point: the ground, a solid platform, a bank, the bronze over a floor, or null. One-way platforms and planks never count.
  * @param {Level} level
  * @returns {(Rect & {slope?: number})|null}  of a ramp: y0 is its surface at `x`, and slope how far that falls for each px to the right
  */
 export function solidAt(level, x, y) {
   if (y >= level.groundY) return level.ground;
+  if (level.flood && y > level.flood.y0 && y < level.flood.y1) return level.flood;
   const solids = level.solids;
   for (let i = 0; i < solids.length; i++) {
     const s = solids[i];
