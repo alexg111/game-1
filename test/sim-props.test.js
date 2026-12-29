@@ -141,7 +141,7 @@ test('props: whoever dazes him meanwhile brings it down on him: dazed for two an
 });
 
 test('props: the cart he sends first comes back while he is at it, for a hero who stands off and sends it back, and the roof has him', () => {
-  for (const [off, share] of [[260, 0.15], [420, 0.15]]) {
+  for (const [off, share] of [[120, 0.12], [260, 0.12], [420, 0.12]]) {
     const rig = meet({ x: 900 });
     strike(rig, def.partHealth);
     const shove = () => {

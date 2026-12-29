@@ -497,7 +497,7 @@ export function botInput(view, stats, plan = {}) {
   } else if (bait !== null) {
     wish = Math.abs(bait - me.x) < 20 ? 0 : Math.sign(bait - me.x);
   } else if (fetched) {
-    wish = band(fetched.x, 230, 420);
+    wish = brawler ? band(fetched.x, 90, 200) : band(fetched.x, 230, 420);
   } else if (rope && !brawler) {
     wish = band(rope.x, 0, range * 0.7);
   } else if (food) {
