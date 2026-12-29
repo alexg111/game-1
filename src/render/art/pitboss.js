@@ -21,7 +21,7 @@ const STAND = {
 };
 
 /** A pit prop: a length of trunk with an iron shoe, from the hand that holds it at (0, 0), running up -y. */
-function pitProp(ctx, K) {
+export function pitProp(ctx, K) {
   const C = K.pal;
   paint(ctx, K, spline([[-5.4, 20, 0.2], [-6.2, -10], [-7.6, -48], [-8.4, -92, 0.2], [8.2, -92, 0.2], [7.6, -48], [6, -10], [5.2, 20, 0.2]], true, 0.4), {
     col: mix(C.wood, C.woodOld, 0.5), box: [-8.4, -92, 8.4, 20], kind: 'cyl', axis: 'y', tex: MAT.wood, texUnit: 1.8, ao: 0.6,

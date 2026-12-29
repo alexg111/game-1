@@ -6,6 +6,7 @@ import { ENEMY } from '../shared/contracts.js';
 import { SPAWNER } from '../data/enemies.js';
 import { resumeDirector } from './director.js';
 import { createRollingReader } from './rolling.js';
+import { fitRoom } from './roof.js';
 
 /** What an enemy goes on doing. Anything else it was in the middle of is over: half of it would be missing here. */
 const GOES_ON = new Set(['spawn', 'fuse', 'cling']);
@@ -82,6 +83,8 @@ export function takeOver(H, state, addSpawner) {
   });
   H.hazards = state.hazards.map((z) => ({ ...z }));
   H.plots = state.plots.map((p) => ({ ...p }));
+  H.props = state.props.map((p) => ({ ...p }));
+  fitRoom(H, H.props);
 
   const active = Math.min(state.zone, H.zones.length - 1);
   for (const wire of state.enemies) bringBack(H, wire, active);

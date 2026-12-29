@@ -23,6 +23,7 @@ import BELFRY from '../src/data/missions/barrowfields-5.js';
 import SHAFT from '../src/data/missions/deepwarren-5.js';
 import CLOCK from '../src/data/missions/foundry-5.js';
 import KEEP from '../src/data/missions/siege-5.js';
+import { TUNING } from '../src/data/tuning.js';
 
 export const DT = 1 / 60;
 const TAU = Math.PI * 2;
@@ -1412,9 +1413,11 @@ export const CLOSEUPS = [
 /**
  * The real Belfry with nobody playing it: pages 0 to 2 are the ringing chamber, the Sexton at work, and his bell with a piece out
  * of it. Pages 3 to 5 are the same places in Deepwarren's, 6 to 8 in the Foundry's, and 9 to 11 in the castle's keep. On 12 to 14 the
- * Sexton is at one of his ropes, under what was at the top of it, and in the hands of his own earth.
+ * Sexton is at one of his ropes, under what was at the top of it, and in the hands of his own earth. On 15 to 19 the Pit Boss has a prop of
+ * the roof in his arms; the quarter it held is on its way down, and then on him; his cart is back; and he leaves the last prop alone.
  */
 function belfry(frame, pages) {
+  if (pages > 14) return pitBossOwn(frame, pages - 15);
   if (pages > 11) return sextonsOwn(frame, pages - 12);
   const t = frame * DT;
   const where = Math.floor(pages / 3) % 4;
@@ -1453,6 +1456,20 @@ function sextonsOwn(frame, n) {
     enemies: [{ ...view.enemies[0], facing: 1, ...him }],
     traps: [...(n === 1 ? [] : [rope(left, 0, n ? 'hang' : 'taut')]), rope(right, 1, 'hang')],
     plots: [{ id: 70, x: 640, w: 120, y: top }, { id: 71, x: 930, w: 120, y: top }],
+  };
+}
+
+function pitBossOwn(frame, n) {
+  const view = belfry(frame, 4);
+  const [t, top] = [frame * DT, view.enemies[0].y];
+  const him = [{ x: 712, state: 'wrench', stateT: t % 1 }, { x: 960, facing: -1, vx: 95 }, { x: 640, state: 'stun', stateT: 0.4, caught: 'roof' }, { x: 960, broken: 1, state: 'stun', stateT: 0.3, caught: 'cart' }, { x: 1120, broken: 1, facing: -1, vx: 95 }][n];
+  const left = [[null, 2, null, null], [null, 0.5 - (t % 0.5), null, null], [null, 0, null, null], [null, 0, null, null], [0, 0, 0, null]][n];
+  return {
+    ...view, shots: [],
+    heroes: [hero('h1', CLASS.FLETCHER, [440, 420, 380, 640, 780][n], top - (n === 3 ? 36 : 0), { aim: -0.2, firing: true })],
+    enemies: [{ ...view.enemies[0], ...him }, view.enemies[1]],
+    props: view.mission.props.map(({ x }, i) => ({ x, left: left[i] })),
+    areas: n === 1 ? [{ id: 80, kind: 'telegraph', x: 600, y: top - TUNING.roof.over, r: TUNING.roof.blastRadius, ttl: left[1], element: null, by: 'roof' }] : [],
   };
 }
 

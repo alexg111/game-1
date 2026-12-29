@@ -13,7 +13,7 @@ A slice for one player, or for up to four together, playable from title to camp 
   open in order, and the tower wants 8 stars from the others. The Sexton's holes and his two bells can be turned against him now (212 to 224);
 - Deepwarren, the second realm: five more missions, opened by the clapper of the Barrowfields' bell. The Warren-folk climb the
   walls, come along the roof and drop, and bring twice the thieves; the Pit Boss keeps the bell at the top of the shaft
-  (`docs/DECISIONS.md`, 108 to 120). It is on `main` at the owner's word, and only bots have played it;
+  (`docs/DECISIONS.md`, 108 to 120). It is on `main` at the owner's word, and only bots have played it. The roof over him can be brought down now (225 to 240);
 - the Foundry, the third realm: five more, opened by Deepwarren's clapper, against a clockwork household whose guests never
   came. They start slowly and wind themselves up the longer they are about; the Great Escapement keeps the bell at the top of the clock
   tower (`docs/DECISIONS.md`, 121 to 134). It is on `main` at the owner's word, and only bots have played it. The Escapement now comes apart (197 to 211);
@@ -86,7 +86,7 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
 15. "Levels are too similar. Add more variety. Same with enemies. Each new biome appears as a reskin of the last, enemies included. Add a lot more variety including biome
    specific enemies and biome mechanics". Done: two enemies, a ground, a kind of Toll and a shape of layout that belong to each realm, and all twenty missions laid out again
    (`docs/decisions-variety.md`). It replaces the plan's "seven behaviours, re-skinned". Measured and looked at; it is on `main` at the owner's word, and only bots have played it.
-16. "Remove shove and rebalance what is affected (talents and items that boosted it)", having never used it. Done: `docs/DECISIONS.md`, 225 to 233. Shields wear out now, and the hit that lights a barrel rolls it.
+16. "Remove shove and rebalance what is affected (talents and items that boosted it)", having never used it. Done: `docs/DECISIONS.md`, 241 to 250. Shields wear out now, the hit that lights a barrel rolls it, and a dodge into the Pit Boss's cart sends it back.
 
 ## Next steps, in order
 
@@ -117,7 +117,9 @@ plan doc's Build briefs tab.
 7. Bosses with moves of their own (Brief 7), in four batches, one boss each. The first (A) is built, measured and looked at, and is on `main` at the owner's word;
    only bots have played it (`docs/DECISIONS.md`, 197 to 211): what holds for all four bosses (dazed they take double, and every phase is announced in safety), and the Great Escapement, with three parts of which two can be broken off, and two presses over its floor.
    The second (B) is the Sexton: his fresh earth, which has hold of him as well, and his two ropes, each with a bell to be brought down on him (212 to 224). It is built, measured and looked at, and is on `main` at the owner's word; only bots have played it.
-   The Pit Boss (C) and the Bellfounder (D) are not started; the brief's Status says when each may be, and from which branch.
+   The third (C) is the Pit Boss: four props under his roof, one of which he fights with. Break it and he wrenches out the next, and that quarter comes down for good; send his cart back while he is at it, by dodging into it, and it comes down on him (225 to 240).
+   It is built, measured and looked at, and is on `main` at the owner's word; only bots have played it.
+   The Bellfounder (D) is not started; the brief's Status says when he may be, and from which branch.
 
 ## Balance, as it stands
 
@@ -134,6 +136,7 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
 - **How long ordinary enemies stand is `enemyHealthScale`,** in the same file. It is there so that building damage is worth something: raise what weapons do across the board, and it has to go up as well, or everything falls to one blow again.
 - **A boss fight has a tool of its own.** `node tools/measure-bosses.mjs 5 6 mild all 3 foundry-5 floor <file>` fights one boss again and again with whoever got that far in a campaign, and keeps them in the file, so that before and after are the same people.
   A name like `mild+dazed+lead` or `mild+key` says what the stand-in has in mind: to save its best for a dazed boss and lead it under a press, or which part to leave. For the Sexton `mild+dazed+earth+bells` waits for him on his own earth and brings his bells down on him, and the tool says how often either came off.
+  For the Pit Boss `mild+dazed+himself+roof` goes for his prop and waits for the cart that he sends from the next one, `passes` lets his carts go by, and the tool says how much of the roof came down, how often it was on him, and whether anybody got stuck in what had fallen.
 - **`test/sim-danger.test.js` holds the first mission** above what the owner found too easy, and makes sure that a new hero still gets through it. Anything that makes it fail has changed how hard the game is, whatever it was meant to do.
 - **Damage slows or speeds a weapon less than expected** once one blow fells a foot soldier. How often it strikes, how far it reaches and how many it strikes at once move it more.
 - **Hardest, for the stand-in:** tier 3 in nothing better than epics (about three first attempts in five), and there the Pig's Bladder in a Reaver's hands (15 times in 40), the Hand Axe and the Champion Conker (a little under half).
@@ -176,6 +179,7 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
   neither shot nor swung, `projectiles.js` what becomes of the things that fly.
 - A new enemy needs a picture for every state it can be in, or the game stops when it gets there: `test/render-enemies.test.js` asks for each. It can have 32 at most, and the Sexton uses them all. A new sound needs a row in `test/audio.test.js` and one in `test/e2e/sound.mjs`.
   Whatever aims by itself has to ask `isHidden` first.
+- The room on the last floor of Deepwarren changes while it is fought in. Ask `view.mission` or `H.mission`, never the mission from the data, where the roof or the ground is (`src/sim/roof.js`), and do not keep the answer.
 - What every boss has in common is in `src/sim/boss.js`; a new one needs `opens` in its numbers and a call of `openPhase` where it says what a phase brings. Parts to break are a list in its numbers (`breakable`), a look without each, and a line and a sound for `FX.PART`.
 - A new item base needs a row in `src/data/items.js`, a painter named after its id in one of `src/render/art/items-*.js`,
   and a line in `PLACED` in `art/items.js`. In play it looks and sounds like its family, unless `projectiles.js` and
@@ -200,9 +204,9 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
 - The plan doc still has the old numbers: hits to kill, 20 enemies at once, the spawners' pace, and what a harder tier is (`docs/decisions-difficulty.md` has the new ones).
 - What a person makes of the new enemies and of what the ground does (`docs/decisions-variety.md`): the dark stretches of Deepwarren on a phone out of doors, whether being held by the ankles is funny or a nuisance,
   and whether the carts and presses can be read in time.
-- The plan doc still has the shove: in its controls, the Juggernaut, the barrels and the army's doors (`docs/DECISIONS.md`, 225 to 228).
 - The plan doc still says the enemies are seven behaviours re-skinned for each faction, which is no longer so.
 - Three of the four newest cloaks give up the air move, as the item list has them (`docs/DECISIONS.md`, 157): whether that is a price or a punishment is for the owner's own hands to say.
 - The Sexton, once played: whether anybody thinks of standing on his earth to bring him up there, and dares to; whether a bell is worth the fifth of his health it takes; the look of the ropes on a small phone; and his three lines (`docs/DECISIONS.md`, 221).
+- The Pit Boss, once played: whether anybody finds out that his cart is worth sending back when he is at a prop; whether what has fallen is in the way or gives cover, on a phone above all; the look of a quarter of the roof coming down; and his five lines (`docs/DECISIONS.md`, 237).
 - The Great Escapement, once played: whether double damage is enough to be noticed; whether the last part should break as well; and the three lines the narrator has for its parts (`docs/DECISIONS.md`, 208).
 - The level cap: it is 30, and heroes leave the Long Siege at about 29 (`docs/decisions-tiers.md`, 3).

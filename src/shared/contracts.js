@@ -413,6 +413,9 @@ export const NO_PERKS = Object.freeze({
  * @property {{x:number, y:number, dir:number}[]} [slings]  a jump from one goes a long way in the direction it points. (x, y) is the middle of its foot
  * @property {{x:number, y:number}[]} [chests]  locked; each hero opens each of them for themselves, with a key. (x, y) is the middle of its foot
  * @property {{x:number, y:number, gives?:string}[]} [shrines]  each blesses every hero once, for TUNING.shrine.time seconds. `gives` is a BLESSING; left out, the mission's seed decides
+ * @property {{x:number, x0:number, x1:number, hole:number[], heap:number}[]} [props]  what holds up the roof over the last floor, from left to right: each stands at x, and with it the roof from x0 to x1.
+ *   Once that has come down there is a hole in it from hole[0] to hole[1], and a heap on the floor, the middle of it at x = heap (sim/roof.js)
+ * @property {{x0:number, x1:number, y:number}[]} [holes]  never in the data: where the roof at height y has come down since, in the mission as each side has it
  * @property {{x:number}} start
  * @property {{x:number}} [end]   reaching it after the last gate completes the mission; without one the mission is complete as soon as that gate opens
  * @property {number[]} stars     score needed for 1, 2 and 3 stars
@@ -442,7 +445,7 @@ export const NO_PERKS = Object.freeze({
  * @typedef {Object} ViewState
  * @property {number} t           seconds since the mission started
  * @property {string} me          hero id this view belongs to
- * @property {MissionDef} mission static; the same object every frame
+ * @property {MissionDef} mission static; the same object every frame. Only where there are `props` do its `ramps` and `holes` go by what has come down
  * @property {HeroView[]} heroes  every hero, `me` included
  * @property {EnemyView[]} enemies
  * @property {SpawnerView[]} spawners
@@ -451,10 +454,11 @@ export const NO_PERKS = Object.freeze({
  * @property {{id:number, kind:string, x:number, y:number, vx:number, vy:number, g:number, deflected:boolean}[]} shots  hostile projectiles; g is how fast one falls, px/s², 0 for all but what is thrown; kind names the look (a faction's own, 'bonearrow' or 'doorknob'; the Sexton's 'clod' and 'ripple'; the Pit Boss's 'cart'; a bolt thrower's 'hexbolt'; a mess orderly's 'loaf')
  * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), the ability id ('volley', 'cataclysm'), 'wave' for the shockwave perk, 'slate' for the slates move, 'glowworm' for what a planted jar shoots, or 'orbitgold' for the coins of the orbitGold power
  * @property {{id:number, kind:string, x:number, y:number, amount:number, rarity:number, ttl:number}[]} pickups  this hero's own pickups; (x, y) is the centre of a 12 px box, so 6 px above what it rests on
- * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null, by:string|null}[]} areas  lingering areas; `by` is the base id of the weapon a pool is from, null for anything else. 'telegraph' (a blast about to happen; `by` is 'weight' for one of the Great Escapement's weights, 'pendulum' for where it will swing lowest itself, 'pour' for where bronze will run, 'bell' for one of the Bellfounder's bells, and 'lob' for where something thrown will land) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly; one without an element is a swarm of bees, or, by the gravypump, gravy, or, by the unwipedboots, mud) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'banner': the foot of a Bulwark's pole, and how far from it heroes are covered. 'card': the leavesCard power's, standing at (x, y), and how far it will go off. 'volley' and 'cataclysm': the middle of the strip at ground height, r is half its length
+ * @property {{id:number, kind:string, x:number, y:number, r:number, ttl:number, element:string|null, by:string|null}[]} areas  lingering areas; `by` is the base id of the weapon a pool is from, null for anything else. 'telegraph' (a blast about to happen; `by` is 'weight' for one of the Great Escapement's weights, 'pendulum' for where it will swing lowest itself, 'pour' for where bronze will run, 'bell' for one of the Bellfounder's bells, 'roof' for the quarter of it that a prop has gone from under, and 'lob' for where something thrown will land) and 'whirl': (x, y) is the centre of a circle of radius r. 'pool' (friendly; one without an element is a swarm of bees, or, by the gravypump, gravy, or, by the unwipedboots, mud) and 'hazard' (hostile, hurts heroes): the middle of the patch at ground height, reaching r to each side. 'banner': the foot of a Bulwark's pole, and how far from it heroes are covered. 'card': the leavesCard power's, standing at (x, y), and how far it will go off. 'volley' and 'cataclysm': the middle of the strip at ground height, r is half its length
  * @property {{id:number, x:number, y:number, open:boolean}[]} chests  open: by this hero
  * @property {{id:number, x:number, y:number, gives:string, used:boolean}[]} shrines
  * @property {{id:number, x:number, w:number, y:number}[]} plots  fresh earth that was not there when the mission began, the oldest first; the rest of it is the mission's
+ * @property {{x:number, left:number|null}[]} props  one for each of the mission's. left: null while it stands, then the seconds until what it held up comes down, and 0 once that has
  * @property {{id:number, n:number, x:number, y:number, dir:number, running:boolean}[]} carts  those on the rails just now; not running: about to come out at (x, y)
  * @property {{id:number, x:number, y:number, drop:number, warn:number}[]} presses  drop: 0 up to 1 down; warn: 0..1, how near it is to letting go
  * @property {FxEvent[]} events   everything that happened since the previous view() call
@@ -495,7 +499,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} vx
  * @property {number} facing    1 or -1
  * @property {number} hp        0..1
- * @property {'spawn'|'move'|'windup'|'attack'|'charge'|'fuse'|'stun'|'frozen'|'throw'|'under'|'ring'|'pull'|'dig'|'climb'|'cling'|'hang'|'cart'|'leap'|'drop'|'whistle'|'strike'|'reach'|'swing'|'chime'|'pour'|'peal'|'muster'|'fade'|'turn'|'play'} state  'fuse' with hp 0 is a burster that has been killed and is about to go off. 'dig' is a thief on its way out through the ground. The three before it are the Sexton's: a spadeful of earth, digging along with only his hat above the floor, and pulling the bell rope; his 'fuse' is the spot he is about to come up in. Of those who climb: 'climb' is up a wall, 'cling' along the roof, its head against the rock, and 'hang' the moment before it lets go. The last four, with 'cling' and 'hang', are the Pit Boss's: sending a cart, going up, coming down, and blowing his whistle. 'strike' and the three after it are the Great Escapement's: striking the hour, one weight at a time; taking hold of the beam overhead; going across the floor on the end of it; and tick, tock, half the floor and then the other half. 'fade' is a ghost nobody can touch, 'turn' a trolley at the end of its round, and 'play' a musical box at it
+ * @property {'spawn'|'move'|'windup'|'attack'|'charge'|'fuse'|'stun'|'frozen'|'throw'|'under'|'ring'|'pull'|'dig'|'climb'|'cling'|'hang'|'cart'|'leap'|'drop'|'whistle'|'wrench'|'strike'|'reach'|'swing'|'chime'|'pour'|'peal'|'muster'|'fade'|'turn'|'play'} state  'fuse' with hp 0 is a burster that has been killed and is about to go off. 'dig' is a thief on its way out through the ground. The three before it are the Sexton's: a spadeful of earth, digging along with only his hat above the floor, and pulling the bell rope; his 'fuse' is the spot he is about to come up in. Of those who climb: 'climb' is up a wall, 'cling' along the roof, its head against the rock, and 'hang' the moment before it lets go. The last four, with 'cling' and 'hang', are the Pit Boss's: sending a cart, going up, coming down, and blowing his whistle; and 'wrench' is taking a prop from under the roof. 'strike' and the three after it are the Great Escapement's: striking the hour, one weight at a time; taking hold of the beam overhead; going across the floor on the end of it; and tick, tock, half the floor and then the other half. 'fade' is a ghost nobody can touch, 'turn' a trolley at the end of its round, and 'play' a musical box at it
  * @property {number} stateT    seconds in the current state (for a pile: since it fell)
  * @property {string|null} elite
  * @property {string|null} elite2  the second modifier an elite has at a harder tier, never the same as the first
@@ -513,7 +517,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} wound     0..1 how far something of the Clockwork Host is wound by now: the further, the faster it goes
  * @property {boolean} safe     true while a boss is between two phases, and nothing hurts it
  * @property {number} broken    which of a boss's parts are broken: the `bit`s of ENEMIES.breakable, added together
- * @property {string|null} caught  what of the room has a boss dazed: the fresh earth he left, 'earth', or the bell he was ringing, 'bell'
+ * @property {string|null} caught  what of the room has a boss dazed: the fresh earth he left, 'earth', or the bell he was ringing, 'bell'; and of the Pit Boss, the roof he took the prop from under, 'roof', a cart of his own, 'cart', or having come to the end of the roof, 'hole'
  * @property {number} [aim]     radians; where a shooter is aiming, during its 'windup' and 'attack'
  */
 

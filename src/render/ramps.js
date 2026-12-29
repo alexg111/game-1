@@ -4,7 +4,7 @@
 import { earthwork, gangplank } from './art/earthwork.js';
 import { list, num } from './util.js';
 
-const rampsOf = (mission) => list(mission && mission.ramps);
+const rampsOf = (mission) => list(mission && mission.ramps).filter((r) => r.base === undefined); // (what has come down is roof.js's)
 const earthOf = (mission) => list(mission && mission.platforms).filter((p) => p && p.earth);
 
 /** The hills of a mission: where each starts, and its outline from there, [px along, px up]. */

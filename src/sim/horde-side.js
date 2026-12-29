@@ -21,6 +21,7 @@ import { stepMarks } from './marks.js';
 import { lob } from './lob.js';
 import { stepBarrage } from './barrage.js';
 import { runMachines } from './machines.js';
+import { ownRoom, stepRoof } from './roof.js';
 import { createTraps, dropBasket, hitTrap, setOffTrap, stepTraps, trapsSeen } from './traps.js';
 import { hasMod, leech, makeElite, onEliteDeath, rollElite, rollSecond, stepHazards } from './elites.js';
 import { takeOver } from './handover.js';
@@ -50,6 +51,7 @@ const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']
  * @property {Object[]} boons       rolling list: {seq, kind, x, y}: things every hero gets a pickup of
  * @property {Object[]} hazards     lingering hostile areas: {id, x, y, r, ttl, damage, element}
  * @property {Object[]} plots       {id, x, w, y}: the fresh earth a boss has left, the oldest first
+ * @property {{left:number|null}[]} props  one for each of MissionDef.props. left: null while it stands, then the seconds until what it held up comes down, and 0 once that has
  * @property {Object[]} cheers      rolling list: {seq, x, y, r}: a support has seen to whoever was near
  * @property {Object[]} escapes     rolling list: {seq, enemyId, x, y}: a thief that is gone, and not dead
  * @property {Object[]} traps       {id, kind, x, y, vx, hp (0..1), state}: barrels and loads not yet set off
@@ -212,7 +214,7 @@ function hurtSpawner(H, s, damage, by) {
   }, H.t);
 }
 
-const DEATH_CAUSE = { hit: 'hit', blast: 'blast', fire: 'fire', status: 'status', through: 'hit', struck: 'other' };
+const DEATH_CAUSE = { hit: 'hit', cart: 'hit', blast: 'blast', fire: 'fire', status: 'status', through: 'hit', struck: 'other' };
 
 /** A hero asks a shrine: the first to do so has it, for everybody. A blessing still running gives way to the new one. */
 function bless(H, id) {
@@ -288,6 +290,7 @@ function applyReport(H, report, heroId) {
     e.pinAt = H.t + report.pin + T.pin.rest;
     daze(report.pin);
   }
+  if (cause === 'cart' && e.def.carted) Object.assign(e, { stunT: Math.max(e.stunT, e.def.carted), caught: 'cart' });
   if (report.chill > 0) addChill(e, report.chill, report.last);
   if (report.barbs > 0) addBarb(e, report.barbs, heroId);
   if (report.mud > 0) e.mudT = Math.max(e.mudT, report.mud);
@@ -459,7 +462,8 @@ function addSpawner(H, zone, at) {
  *   `step` is the simulation. The rest are hooks for tests and tools: place an enemy or a hostile shot,
  *   damage something directly, stop the director and spawners; `debug` is the side's internal state.
  */
-export function createHordeSide({ mission, endpoint, seed, from = null, by = '', grace = 0 }) {
+export function createHordeSide({ mission: built, endpoint, seed, from = null, by = '', grace = 0 }) {
+  const mission = ownRoom(built);
   const level = createLevel(mission);
   const floors = floorsOf(mission);
   const H = {
@@ -502,6 +506,7 @@ export function createHordeSide({ mission, endpoint, seed, from = null, by = '',
     traps: [],
     hazards: [],
     plots: [], // the fresh earth the Sexton has left (sexton.js), the oldest first
+    props: (mission.props || []).map(() => ({ left: null })), // what holds up the roof (roof.js)
     director: createDirector(),
     spawning: true,
     state: MISSION_STATE.PLAYING,
@@ -572,6 +577,7 @@ export function createHordeSide({ mission, endpoint, seed, from = null, by = '',
     marks: H.marks.list,
     hazards: H.hazards,
     plots: H.plots,
+    props: H.props,
     cheers: H.cheers.list,
     escapes: H.escapes.list,
     shrines: H.shrines,
@@ -590,6 +596,7 @@ export function createHordeSide({ mission, endpoint, seed, from = null, by = '',
       const enemies = H.enemies;
       for (let i = 0; i < enemies.length; i++) if (!enemies[i].dead) stepEnemy(H, enemies[i]);
       stepTraps(H);
+      stepRoof(H);
       if (H.hazards.length > 0) stepHazards(H);
       stepBarrage(H);
       stepMarks(H);

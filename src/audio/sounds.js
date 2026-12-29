@@ -194,6 +194,10 @@ export const SOUNDS = {
     { hz: [150, 60], decay: 0.34, level: 1 }, { hz: [1100, 240], q: 0.5, decay: 0.32, attack: 0.004, level: 0.9 }, { hz: 520, decay: 0.08, level: 0.5 },
     { hz: 1250, q: 3, decay: 0.05, strikes: 8, over: 0.42, at: 0.12, stray: 0.5, level: 0.45 },
   ] },
+  cavein: { level: 0.6, max: 1, placed: true, layers: [ // a quarter of a roof, which has been meaning to for some time
+    { hz: [130, 46], decay: 0.9, level: 1 }, { hz: [900, 180], q: 0.5, decay: 1, attack: 0.02, level: 0.9 }, { hz: 340, decay: 0.12, strikes: 5, over: 0.5, at: 0.02, stray: 0.3, level: 0.6 },
+    { hz: 1050, q: 3, decay: 0.06, strikes: 16, over: 1.2, at: 0.14, stray: 0.5, level: 0.5 }, { hz: 760, decay: 0.1, at: 0.05, level: 0.5 },
+  ] },
   slung: { level: 0.24, max: 1, layers: [ // a rope, a beam, and somebody going the way of the turnips
     { hz: [260, 170], decay: 0.12, level: 0.9 }, { hz: 640, decay: 0.07, level: 0.6 }, { hz: [380, 1150], q: 0.9, decay: 0.42, attack: 0.05, at: 0.03, level: 0.9 }, { hz: [330, 420], q: 6, decay: 0.2, attack: 0.03, at: 0.1, level: 0.4 },
   ] },
@@ -308,6 +312,10 @@ export const SOUNDS = {
     { hz: 1700, decay: 0.03, strikes: 24, over: 0.8, at: 0.08, stray: 0.03, level: 0.8 }, { hz: 3300, q: 2, decay: 0.02, strikes: 24, over: 0.8, at: 0.08, stray: 0.03, level: 0.5 },
     { hz: [900, 210], decay: 0.8, attack: 0.02, at: 0.08, level: 0.7 }, { hz: 1960, decay: 0.3, at: 0.94, level: 0.4 },
   ] },
+  unpropped: { level: 0.5, max: 1, layers: [ // a tree trunk going, along the grain, and most of it on the floor
+    { hz: [1500, 500], q: 0.8, decay: 0.12, attack: 0.002, level: 0.9 }, { hz: 1180, decay: 0.05, strikes: 7, over: 0.2, stray: 0.4, level: 0.7 }, { hz: 430, decay: 0.12, level: 0.9 }, { hz: 270, decay: 0.12, level: 0.8 },
+    { hz: 390, decay: 0.09, at: 0.3, level: 0.7 }, { hz: 510, decay: 0.08, at: 0.41, level: 0.5 }, { hz: 350, decay: 0.09, at: 0.49, level: 0.4 },
+  ] },
   chest: { level: 0.42, max: 1, vary: 0.03, layers: [ // a lock, a hinge, and what was in it
     { hz: 1450, decay: 0.05, level: 0.8 }, { hz: 2600, q: 2, decay: 0.04, level: 0.7 }, { hz: 420, decay: 0.09, level: 0.6 },
     { hz: [380, 760], q: 5, at: 0.09, decay: 0.34, attack: 0.08, level: 0.9 }, { hz: [620, 1180], q: 7, at: 0.12, decay: 0.3, attack: 0.08, level: 0.5 },
@@ -380,6 +388,9 @@ const HEARD = {
   [`${FX.EXPLODE}:muster`]: 'dong',
   [`${FX.EXPLODE}:bell`]: 'dong',
   [`${FX.CAUGHT}:earth`]: 'snap',
+  [`${FX.CAUGHT}:cart`]: 'weight',
+  [`${FX.CAUGHT}:hole`]: 'boulder',
+  [`${FX.EXPLODE}:roof`]: 'cavein',
   [`${FX.EXPLODE}:loaf`]: 'crust',
   [`${FX.EXPLODE}:boulder`]: 'boulder',
   [`${FX.EXPLODE}:mole`]: 'thump',
@@ -434,6 +445,7 @@ const HEARD = {
   [`${FX.PART}:pendulum`]: 'unswung',
   [`${FX.PART}:weights`]: 'unweighted',
   [`${FX.PART}:key`]: 'unwound',
+  [`${FX.PART}:prop`]: 'unpropped',
   [FX.CHEST]: 'chest',
   [FX.SHRINE]: 'blessing',
   [FX.HERO_HURT]: 'hurt',

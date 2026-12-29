@@ -9,7 +9,7 @@ what else it could have been.
 2. **Nobody is slower uphill or faster down.** Only a barrel feels a slope. Alternative: speed that follows the slope, which would undo the boots.
 3. **Barrels, loads and beds never hurt a hero.** The owner has asked twice for the game to be easier, so these are presents. The horde does not
    use them either, though a burster going off beside a barrel will set it off. Alternative: a blast that hurts everybody, as a burster's does.
-4. (The last of the hits rolls it now: `DECISIONS.md`, 227.) **A barrel takes about three ordinary hits,** so that a stray arrow does not waste it, and then fizzes for 0.4 seconds. A shove rolls it at once:
+4. (The last of the hits rolls it now: `DECISIONS.md`, 243.) **A barrel takes about three ordinary hits,** so that a stray arrow does not waste it, and then fizzes for 0.4 seconds. A shove rolls it at once:
    it bursts on the first body, wall or grave it meets, and comes to rest if it meets none. Alternative: one hit.
 5. **A blast is worth a quarter of a grave, a falling load two fifths.** Many of them stand next to one. Alternative: enemies only.
 6. **They do not come back.** Each is one chance in a mission. Alternative: a new one at every Toll, which in a Vigil would do the player's work.
