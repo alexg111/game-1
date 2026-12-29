@@ -12,11 +12,11 @@ import { testHeroStats } from '../src/sim/session.js';
 const GROUND = 600;
 const HERO = 2500;
 const P = TUNING.holdout;
-const WAVE = Math.round(10 * P.whole);
+const WAVE = Math.round(15 * P.whole * TUNING.crowd.share);
 const tank = () => ({ ...testHeroStats('fletcher'), maxHealth: 1e9 });
-/** Four waves of ten times 1.8 on a long flat road, with the hero in the middle of it. */
+/** Four waves of eleven on a long flat road, with the hero in the middle of it. */
 const start = (over = {}) => createRig({
-  mission: flatMission({ zones: [{ x0: 0, x1: 5600, spawners: [], mix: { rusher: 1 }, tollSize: 10, lock: { type: 'holdout', seconds: 4 * P.round }, ...over }], start: { x: HERO } }),
+  mission: flatMission({ zones: [{ x0: 0, x1: 5600, spawners: [], mix: { rusher: 1 }, tollSize: 15, lock: { type: 'holdout', seconds: 4 * P.round }, ...over }], start: { x: HERO } }),
   stats: tank(), quiet: false,
 });
 const came = (rig) => rig.H.enemies.filter((e) => e.wave).length;

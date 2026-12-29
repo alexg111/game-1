@@ -88,15 +88,15 @@ test('handover: every few seconds of every type of mission, the horde goes on as
   }
 });
 
-for (const [id, seed] of [['barrowfields-1', 2], ['barrowfields-4', 3], ['barrowfields-5', 4], ['deepwarren-5', 5], ['foundry-5', 6], ['siege-5', 7]]) {
-  test(`handover: ${id} is finished by two who swap the horde every 20 seconds`, (t) => {
+for (const [id, seed] of [['barrowfields-1', 2], ['barrowfields-4', 3], ['barrowfields-5', 4], ['deepwarren-5', 5], ['foundry-5', 8], ['siege-5', 7]]) {
+  test(`handover: ${id} is finished by two who swap the horde every 12 seconds`, (t) => {
     const crew = pair(id, { seed });
     let swaps = 0;
     const phases = new Set();
     for (let s = 0; s < 14 * 60 && crew.clients.some((c) => !c.side.result()); s++) {
       crew.run(1, bots);
       for (const e of crew.clients[0].view.enemies) if ([ENEMY.SEXTON, ENEMY.PITBOSS, ENEMY.ESCAPEMENT, ENEMY.BELLFOUNDER].includes(e.type)) phases.add(crew.horde.debug.zones[crew.horde.debug.zone].phase);
-      if (s % 20 !== 19 || crew.horde.debug.state !== MISSION_STATE.PLAYING) continue;
+      if (s % 12 !== 11 || crew.horde.debug.state !== MISSION_STATE.PLAYING) continue;
       crew.host = crew.host === 'h1' ? 'h2' : 'h1';
       swaps += 1;
     }
@@ -107,7 +107,7 @@ for (const [id, seed] of [['barrowfields-1', 2], ['barrowfields-4', 3], ['barrow
     assert.equal(other.state, 'complete');
     // whoever has it sees a death at once, and the other a moment later: what was decided in the moment before a swap only one of them knows
     near(crew.clients[0].ctx.totals.deathsSeen, crew.clients[1].ctx.totals.deathsSeen, swaps, 'and they saw much the same deaths');
-    assert.ok(swaps > 3);
+    assert.ok(swaps > 5);
     if (MISSIONS[id].type === 'belfry') assert.deepEqual([...phases].sort(), [0, 1, 2], 'through every phase of its keeper');
   });
 }

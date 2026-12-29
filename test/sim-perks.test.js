@@ -264,7 +264,7 @@ test('stats: damage multipliers while airborne, at full health, at high Fervor a
   fervor.run(0.1);
   shoot(fervor, 1);
   assert.equal(lost(fervor, v), 10);
-  for (let i = 0; i < 56; i++) fervor.horde.hurt(fervor.spawn(ENEMY.SHOOTER, 3000 + i, GROUND, { inert: true }), 1e9, { by: 'h1' });
+  for (let i = 0; i < 20; i++) fervor.horde.hurt(fervor.spawn(ENEMY.SHOOTER, 3000 + i, GROUND, { inert: true }), 1e9, { by: 'h1' });
   fervor.run(0.2);
   assert.equal(fervor.view.hud.fervorStep, 4);
   shoot(fervor, 1);

@@ -83,7 +83,7 @@ export default {
     {
       x0: 4900,
       x1: 7300,
-      lock: { type: 'slay', enemy: 'rusher', elite: null, healthMult: 87, scale: 2.2, name: 'the Chief Mourner' },
+      lock: { type: 'slay', enemy: 'rusher', elite: null, healthMult: 33, scale: 2.2, name: 'the Chief Mourner' },
       spawners: [{ x: 5560, y: GROUND }, { x: 6600, y: GROUND - 260 }],
       mix: { rusher: 59, ghost: 10, shooter: 8, flyer: 9, burster: 6, brute: 4, support: 3, thief: 1 },
       tollSize: 14,
@@ -99,7 +99,7 @@ export default {
     {
       x0: 9500,
       x1: 12400,
-      lock: { type: 'slay', enemy: 'brute', elite: 'splitting', healthMult: 8, name: 'the Pallbearers' },
+      lock: { type: 'slay', enemy: 'brute', elite: 'splitting', healthMult: 4.1, name: 'the Pallbearers' },
       spawners: [{ x: 9960, y: GROUND - 80 }, { x: 11880, y: TIER2 }, { x: 11960, y: GROUND }],
       mix: { rusher: 58, hound: 6, ghost: 6, shooter: 9, flyer: 9, burster: 6, brute: 6 },
       tollSize: 15,

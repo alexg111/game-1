@@ -141,7 +141,7 @@ export function buildView(ctx) {
       state: e.state, stateT: e.stateT + since, elite: e.elite, elite2: e.elite2,
       burn: e.burn, frost: e.frost, shock: e.shock, blight: e.blight, barbs: e.barbs,
       flash: e.hurtAt < 0 ? NEVER : t - e.hurtAt,
-      scale: e.scale, shield: e.shield, champion: e.champion, cheered: e.cheered, bag: e.bag, wound: e.wound, safe: e.safe, broken: e.broken, caught: e.caught,
+      scale: e.scale, old: e.old, shield: e.shield, champion: e.champion, cheered: e.cheered, bag: e.bag, wound: e.wound, safe: e.safe, broken: e.broken, caught: e.caught,
     };
     if (e.aim !== null && (e.state === 'windup' || e.state === 'attack')) seenEnemy.aim = e.aim; // a shooter's line of fire
     enemies.push(seenEnemy);

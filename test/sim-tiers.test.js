@@ -124,7 +124,7 @@ test('two modifiers: one that leeches second still leeches', () => {
   both(rig, ENEMY.RUSHER, 200, ELITE_MOD.HASTED, ELITE_MOD.LEECHING);
   const hurt = rig.spawn(ENEMY.BRUTE, rig.h.x + 100, GROUND, { inert: true });
   rig.run(0.1);
-  rig.horde.hurt(hurt, 100);
+  rig.horde.hurt(hurt, 200);
   const { hp } = rig.enemy(hurt);
   for (let i = 0; i < 400 && rig.fx(FX.HERO_HURT).length === 0; i++) rig.step();
   rig.run(0.2);

@@ -78,7 +78,7 @@ export default {
       x1: WIDTH,
       floor: FLOOR[2],
       hatch: FLOOR[3],
-      lock: { type: 'slay', enemy: 'brute', elite: 'splitting', healthMult: 12, name: 'the Lift Attendants' },
+      lock: { type: 'slay', enemy: 'brute', elite: 'splitting', healthMult: 6, name: 'the Lift Attendants' },
       spawners: [{ x: 800, y: FLOOR[2] - 240 }, { x: 240, y: FLOOR[2] }],
       mix: { rusher: 60, mole: 8, shooter: 3, flyer: 8, burster: 11, brute: 2, support: 3, thief: 5 },
       tollSize: 13,
@@ -98,7 +98,7 @@ export default {
       x0: 0,
       x1: WIDTH,
       floor: FLOOR[4],
-      lock: { type: 'slay', enemy: 'pitboss', elite: null, healthMult: 6, scale: 1, name: 'the Pit Boss' },
+      lock: { type: 'slay', enemy: 'pitboss', elite: null, healthMult: 8.5, scale: 1, name: 'the Pit Boss' },
       spawners: [
         { x: 240, y: FLOOR[4], phase: 1 }, { x: 1380, y: FLOOR[4], phase: 1 },
         { x: 570, y: FLOOR[4] - 120, phase: 2 }, { x: 1030, y: FLOOR[4] - 120, phase: 2 },

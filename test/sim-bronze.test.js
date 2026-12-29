@@ -193,7 +193,7 @@ test('bronze: his people sink in it, and their tents close, for no reward; whoev
   rig.horde.setSpawning(true);
   const came = new Set();
   rig.run(WHEN_UP, () => { for (const e of rig.H.enemies) if (!came.has(e.id)) { came.add(e.id); if (!e.def.flies) assert.ok(ledges.some((p) => Math.abs(p.y - e.y) < 3 && e.x >= p.x && e.x <= p.x + p.w), `at ${e.x}, ${FLOOR - e.y} up`); } return stay(); });
-  assert.ok(came.size > 10, `${came.size} came`);
+  assert.ok(came.size > 5, `${came.size} came`);
 });
 
 test('bronze: the view, the shadows and the hero\'s own screen go by where it is by now', () => {

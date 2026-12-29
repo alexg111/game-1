@@ -348,7 +348,7 @@ test('ball: there is one, and out of reach there is nothing to boot; a shield go
 test('returning: each of them that flies or rolls comes back to its owner, striking again on the way', () => {
   for (const id of ['wheelofcheese', 'pigsbladder']) {
     const rig = armed(id, { classId: 'reaver', perks: { returning: true }, primary: { life: 0.5, pierce: 9 } });
-    const target = post(rig, 120);
+    const target = post(rig, 220); // (where the ball is in the air)
     settle(rig);
     once(rig, 2);
     assert.equal(lost(rig, target), 2 * BLOW, id);

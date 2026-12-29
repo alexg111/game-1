@@ -395,6 +395,13 @@ export const barFill = (g, w, h) => g.sprite(`ov|fill${w}x${h}`, 0, 0, w, h, (c)
   c.fillStyle = f; c.beginPath(); c.roundRect(0, 0, w, h, h / 2); c.fill();
   c.fillStyle = 'rgba(255, 244, 225, 0.35)'; c.fillRect(h / 2, h * 0.2, w - h, h * 0.22);
 });
+/** What an old hand has at the end of its bar: stripes for long service. */
+export const stripes = (g) => g.sprite('ov|stripes', -9, -9, 9, 10, (c) => {
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const both = () => { c.beginPath(); for (const y of [-3.6, 1.4]) { c.moveTo(-5, y); c.lineTo(0, y + 3.8); c.lineTo(5, y); } c.stroke(); };
+  c.strokeStyle = INK; c.lineWidth = 5; both();
+  c.strokeStyle = '#ffd76a'; c.lineWidth = 2.2; both();
+});
 /** The small gold crown at the end of a champion's bar. */
 export const barCrown = (g) => g.sprite('ov|crown', -12, -11, 12, 9, (c) => {
   const P = poly([[-8, 5], [-8.8, -5], [-4.2, -0.8], [0, -7.4], [4.2, -0.8], [8.8, -5], [8, 5]]);

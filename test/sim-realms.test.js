@@ -193,14 +193,14 @@ test('presses: flatten whoever is under one, hero or footman, and nobody beside 
   const { w, hero, enemy } = TUNING.press;
   const rig = rigOf({ faction: 'clockwork', presses: [PRESS], platforms: [{ x: 900, y: 360, w: 200, h: 16, oneWay: true }] });
   rig.place(1000 + w / 2 - 5);
-  const under = rig.spawn(ENEMY.BRUTE, 990, GROUND, { inert: true });
+  const under = rig.spawn(ENEMY.BRUTE, 990, GROUND, { inert: true, hp: 1000 });
   const beside = rig.spawn(ENEMY.BRUTE, 1000 + w / 2 + 70, GROUND, { inert: true });
   const above = rig.spawn(ENEMY.BRUTE, 1000, 360, { inert: true });
   rig.run(3.5);
   const hurts = rig.fx(FX.HERO_HURT);
   assert.equal(hurts.length, 1);
   assert.ok(near(hurts[0].value, hit(hero)));
-  assert.ok(near(rig.enemy(under).maxHp - rig.enemy(under).hp, enemy));
+  assert.ok(near(1000 - rig.enemy(under).hp, enemy));
   for (const id of [beside, above]) assert.equal(rig.enemy(id).hp, rig.enemy(id).maxHp);
   assert.equal(rig.view.presses.length, 1);
 });

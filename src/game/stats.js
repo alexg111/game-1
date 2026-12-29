@@ -65,7 +65,7 @@ export const STAT_LIMITS = deepFreeze({
   taunt: [0, 1000],
   aura: { damage: [0, 1], haste: [0, 1], guard: [0, 0.5] },
   primary: {
-    damage: [1, 100000], interval: [0.06, 5], count: [1, 12], spread: [0, 200], speed: [200, 3000], gravity: [0, 4000],
+    damage: [1, 100000], interval: [0.06, 5], count: [1, 12], spread: [0, 200], speed: [200, 3000], gravity: [0, 12000],
     life: [0.1, 10], pierce: [0, 12], ricochet: [0, 5], size: [1, 60], knockback: [0, 2000], burstCount: [1, 6],
     burstGap: [0, 0.5], chargeTime: [0, 2], chargeMult: [1, 10], blastRadius: [0, 400],
     grow: [0, 400], pull: [0, 2000], pin: [0, 3], chill: [0, 1], chop: [0, 300], barbs: [0, 3], elementPower: [0, 5],

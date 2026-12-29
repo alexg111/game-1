@@ -6,7 +6,7 @@ import { rewardScale } from '../shared/scaling.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMIES, SPAWNER } from '../data/enemies.js';
 
-const ELITE_REWARD = 7; // an elite is worth seven times the gold and XP
+const ELITE_REWARD = 3; // an elite is worth three times the gold and XP
 
 /**
  * What one hero gets from one death.
@@ -18,9 +18,9 @@ export function defaultDropRoller(death, ctx) {
   const def = death.type === 'spawner' ? SPAWNER : ENEMIES[death.type];
   if (!def) return drops;
   const rng = createRng(ctx.seed);
-  const worth = rewardScale(death.level) * (1 + TUNING.fervor.goldXpPerStep * ctx.fervorStep) * (death.elite ? ELITE_REWARD : 1);
+  const worth = rewardScale(death.level) * (1 + TUNING.fervor.goldXpPerStep * ctx.fervorStep) * (death.elite ? ELITE_REWARD : 1) * (death.worth ?? 1);
   drops.gold = Math.round(def.gold * worth * ctx.goldFind * rng.range(0.8, 1.2));
   drops.xp = Math.round(def.xp * worth * ctx.xpGain);
-  drops.food = rng.next() < TUNING.food.dropChance * ctx.foodFind;
+  drops.food = rng.next() < TUNING.food.dropChance * ctx.foodFind * (death.worth ?? 1);
   return drops;
 }

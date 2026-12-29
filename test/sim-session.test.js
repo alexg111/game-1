@@ -95,7 +95,7 @@ test('session: the same seed and inputs give the same run; another seed gives an
   const one = play(5);
   const two = play(5);
   const other = play(6);
-  assert.ok(one.deaths > 20, `something happened: ${one.deaths} deaths`);
+  assert.ok(one.deaths > 8, `something happened: ${one.deaths} deaths`);
   assert.deepEqual(one, two);
   assert.notDeepEqual(one.digest, other.digest);
 });
@@ -162,23 +162,23 @@ test('defaultDropRoller: gold, XP and food only, from a seed', () => {
   assert.deepEqual(Object.keys(drops).sort(), ['charge', 'food', 'gold', 'items', 'xp']);
   assert.equal(drops.charge, false);
   assert.deepEqual(drops.items, []);
-  assert.ok(drops.gold >= 11 && drops.gold <= 17 && Number.isInteger(drops.gold));
-  assert.equal(drops.xp, 14);
+  assert.ok(drops.gold >= 30 && drops.gold <= 46 && Number.isInteger(drops.gold));
+  assert.equal(drops.xp, 39);
   assert.deepEqual(defaultDropRoller(death, ctx), drops, 'same seed, same drops');
 
-  assert.equal(defaultDropRoller(death, { ...ctx, fervorStep: 4 }).xp, 28, '+25% a Fervor step');
-  assert.equal(defaultDropRoller(death, { ...ctx, xpGain: 1.5 }).xp, 21);
-  assert.equal(defaultDropRoller({ ...death, level: 11 }, ctx).xp, 35, 'rewards scale with the enemy level');
-  assert.equal(defaultDropRoller({ ...death, elite: 'hasted' }, ctx).xp, 98, 'an elite is worth seven times as much');
+  assert.equal(defaultDropRoller(death, { ...ctx, fervorStep: 4 }).xp, 78, '+25% a Fervor step');
+  assert.equal(defaultDropRoller(death, { ...ctx, xpGain: 1.5 }).xp, 59);
+  assert.equal(defaultDropRoller({ ...death, level: 11 }, ctx).xp, 98, 'rewards scale with the enemy level');
+  assert.equal(defaultDropRoller({ ...death, elite: 'hasted' }, ctx).xp, 117, 'an elite is worth three times as much');
   assert.ok(Math.abs(defaultDropRoller(death, { ...ctx, goldFind: 3 }).gold - drops.gold * 3) <= 2, 'goldFind multiplies gold');
   assert.deepEqual(defaultDropRoller({ ...death, rewarded: false }, ctx), { gold: 0, xp: 0, food: false, charge: false, items: [] });
 
   let food = 0;
   for (let seed = 1; seed <= 4000; seed++) if (defaultDropRoller({ ...death, type: 'rusher' }, { ...ctx, seed }).food) food++;
-  assert.ok(food > 95 && food < 160, `about 3.2% of kills drop food: ${food} of 4000`);
+  assert.ok(food > 280 && food < 400, `about 8.5% of kills drop food: ${food} of 4000`);
   let more = 0;
   for (let seed = 1; seed <= 4000; seed++) if (defaultDropRoller({ ...death, type: 'rusher' }, { ...ctx, seed, foodFind: 2 }).food) more++;
-  assert.ok(more > 205 && more < 305, `foodFind doubles it: ${more} of 4000`);
+  assert.ok(more > 590 && more < 770, `foodFind doubles it: ${more} of 4000`);
   assert.ok(defaultDropRoller({ ...death, type: 'spawner' }, ctx).gold >= 40, 'a spawner pays a burst of gold');
 });
 
@@ -191,18 +191,18 @@ test('drops: every hero rolls their own, seeded per death and hero', () => {
   const heroes = [{ id: 'h1', stats: testHeroStats('fletcher') }, { id: 'h2', stats: testHeroStats('reaver') }];
   const rig = createRig({ heroes, dropRoller: roller });
   rig.place(3000);
-  for (let i = 0; i < 5; i++) rig.horde.hurt(rig.spawn('shooter', 1000 + i * 10, GROUND, { inert: true }), 1e9, { by: 'h1' });
+  for (let i = 0; i < 2; i++) rig.horde.hurt(rig.spawn('shooter', 1000 + i * 10, GROUND, { inert: true }), 1e9, { by: 'h1' });
   rig.run(0.5);
-  assert.equal(seen.h1.length, 5);
-  assert.equal(seen.h2.length, 5, 'every hero gets drops from every death, whoever landed the kill');
+  assert.equal(seen.h1.length, 2);
+  assert.equal(seen.h2.length, 2, 'every hero gets drops from every death, whoever landed the kill');
   assert.deepEqual(seen.h1.map((s) => s.seq), seen.h2.map((s) => s.seq));
   const seeds = [...seen.h1, ...seen.h2].map((s) => s.seed);
-  assert.equal(new Set(seeds).size, 10, 'the seed is unique per death and hero');
+  assert.equal(new Set(seeds).size, 4, 'the seed is unique per death and hero');
   assert.equal(seen.h2[0].classId, 'reaver');
   const xp1 = rig.view.hud.xp;
   const xp2 = rig.session.hero('h2').view().hud.xp;
   assert.ok(xp1 > 0 && xp1 === xp2, 'XP is shared: both earn it');
-  assert.equal(rig.view.hud.kills, 5);
+  assert.equal(rig.view.hud.kills, 2);
   assert.equal(rig.session.hero('h2').view().hud.kills, 0, 'but the kills are credited to whoever landed them');
   const late = rig.session.hub.join('late');
   rig.step();

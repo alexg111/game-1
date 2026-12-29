@@ -42,6 +42,7 @@ const VALID_STATS = new Set([
   'shield.arc', 'aura.damage', 'aura.haste', 'aura.guard',
   'thornsShare', // a share of primary damage, folded into thorns
   'attackSpeed', // shorthand for the primary's interval, burstGap and chargeTime together
+  'damage', // shorthand for the primary's damage, the heavy's and its pool's together
 ]);
 const VALID_OPS = new Set(['add', 'pct', 'rate', 'set', 'perk']);
 
@@ -181,7 +182,7 @@ test('bases: 124 of them, 48 to fight with', () => {
 
 const PRIMARIES = BASES.filter((b) => b.slot === 'primary');
 const ANYBODYS = PRIMARIES.filter((b) => b.classId === null);
-const COMMON = 10; // health of a common enemy of level 1
+const COMMON = 55; // health of a common enemy of level 1
 /** What carrying a base adds to one number, 0 when it does not touch it. */
 const adds = (base, stat) => base.mods.filter((mod) => mod.stat === stat).reduce((sum, mod) => sum + mod.value, 0);
 
@@ -190,7 +191,7 @@ test('bases: the basic shortbow is exactly the architecture\'s starting weapon',
   assert.equal(BASE_BY_ID.shortbow.classId, 'fletcher');
   assert.deepEqual(
     { mode: w.mode, path: w.path, damage: w.damage, interval: w.interval, speed: w.speed, life: w.life, count: w.count, pierce: w.pierce, gravity: w.gravity },
-    { mode: 'auto', path: 'straight', damage: 7.5, interval: 0.115, speed: 1100, life: 0.7, count: 1, pierce: 0, gravity: 0 },
+    { mode: 'auto', path: 'straight', damage: 13, interval: 0.12, speed: 1100, life: 0.7, count: 1, pierce: 0, gravity: 0 },
   );
 });
 
@@ -229,9 +230,9 @@ test('primaries: every class can fight hand to hand, and from a distance', () =>
   }
 });
 
-test('primaries: a blow is anything from half a common enemy to many of them, and the pace varies as much', () => {
+test('primaries: a blow is anything from a tenth of a common enemy to more than one of them, and the pace varies as much', () => {
   const blows = PRIMARIES.map((b) => shotDamage(b.weapon) / b.weapon.count);
-  assert.ok(Math.min(...blows) <= 0.6 * COMMON && Math.max(...blows) >= 9 * COMMON);
+  assert.ok(Math.min(...blows) <= 0.12 * COMMON && Math.max(...blows) >= 1.3 * COMMON && Math.max(...blows) < 2 * COMMON);
   const rates = PRIMARIES.map((b) => shotRate(b.weapon));
   assert.ok(Math.max(...rates) >= 8 * Math.min(...rates));
   for (const id of CLASS_IDS) {
@@ -302,10 +303,12 @@ test('primaries: some for close to, some for the middle and some for far off, in
   }
 });
 
-test('primaries: against one target that stands still none is worth three of another of its class', () => {
+test('primaries: against one target that stands still none is worth four and a half of another of its class, and those are the ones that strike a crowd', () => {
   for (const id of CLASS_IDS) {
-    const mine = PRIMARIES.filter((b) => b.classId === id).map((b) => weaponDps(b.weapon));
-    assert.ok(Math.max(...mine) < 3 * Math.min(...mine), `${id}: ${mine.map(Math.round)}`);
+    const mine = PRIMARIES.filter((b) => b.classId === id).map((b) => b.weapon).sort((a, b) => weaponDps(a) - weaponDps(b));
+    assert.ok(weaponDps(mine[mine.length - 1]) < 4.5 * weaponDps(mine[0]), `${id}: ${mine.map((w) => Math.round(weaponDps(w)))}`);
+    const [first] = mine;
+    assert.ok(first.blastRadius > 80 || first.pierce > 2 || first.boot || first.homeward, `${id}: ${first.id} is the least against one, and good for more`);
   }
 });
 
@@ -494,7 +497,7 @@ test('talents: the capstones change how the class plays', () => {
   assert.equal(perk(capstone('fletcher', 'skirmisher'), 'dodgeBurst'), 8);
 
   assert.equal(perk(capstone('reaver', 'butcher'), 'returning'), true);
-  assert.deepEqual(perk(capstone('reaver', 'berserk'), 'lowHealthFrenzy'), { below: 0.35, haste: 0.6, healPct: 0.03 });
+  assert.deepEqual(perk(capstone('reaver', 'berserk'), 'lowHealthFrenzy'), { below: 0.35, haste: 0.6, healPct: 0.07 });
   assert.equal(perk(capstone('reaver', 'juggernaut'), 'shockwave'), true);
 
   assert.ok(perk(capstone('hexer', 'pyre'), 'killBlast').radius > 0);

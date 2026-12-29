@@ -166,7 +166,7 @@ test('view: matches the contract field for field through a busy fight, and every
   deflectShot(rig.ctx, rig.ctx.shots[0]);
   run(0.05);
   // kills: hits and crits, Fervor up, the ability; a burster for a telegraph; the heavy weapon and its pool
-  for (let i = 0; i < 12; i++) rig.spawn('rusher', rig.h.x + 250 + i * 14, GROUND, { inert: true });
+  for (let i = 0; i < 12; i++) rig.spawn('rusher', rig.h.x + 250 + i * 14, GROUND, { inert: true, hp: 60 });
   run(4, () => rig.aim({ fire: true }));
   rig.spawn('burster', rig.h.x + 520, GROUND);
   run(0.05, () => rig.aim({ ability: true }));

@@ -12,10 +12,10 @@ const tank = () => ({ ...testHeroStats('fletcher'), maxHealth: 1e9 });
 const night = (over = {}, more = {}) => flatMission({
   width: 2700,
   zones: [{
-    x0: 0, x1: 2600, spawners: [{ x: 500, y: GROUND }, { x: 2100, y: GROUND, phase: 1 }], mix: { rusher: 1 }, tollSize: 4,
+    x0: 0, x1: 2600, spawners: [{ x: 500, y: GROUND }, { x: 2100, y: GROUND, phase: 1 }], mix: { rusher: 1 }, tollSize: 5,
     lock: { type: 'holdout', seconds: 30 },
     round: 10,
-    phases: [{ from: 10, mix: { shooter: 1 }, tollSize: 7 }, { from: 20, mix: { flyer: 1 }, round: 5 }],
+    phases: [{ from: 10, mix: { shooter: 1 }, tollSize: 8 }, { from: 20, mix: { flyer: 1 }, round: 5 }],
     ...over,
   }],
   start: { x: 1300 },
@@ -37,7 +37,7 @@ test('phases: a holdout changes what arrives, how much of it and how fast, at th
     return null;
   });
   assert.deepEqual(kinds.map((k) => [...k]), [['rusher'], ['shooter'], ['flyer']]);
-  assert.deepEqual(tolls, [[0, 7], [10, 13], [20, 7], [25, 7]], 'a wave is 1.8 times a Toll, and the last phase has time for two');
+  assert.deepEqual(tolls, [[0, 4], [10, 6], [20, 4], [25, 4]], 'a wave is 1.8 times a Toll, and the last phase has time for two');
 });
 
 test('phases: a grave with a phase is not there until its phase begins, and then comes with a guard', () => {

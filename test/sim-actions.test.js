@@ -290,8 +290,8 @@ test('ability: charged by kills, spent on use', () => {
   rig.place(3000);
   tap(rig, 'ability');
   assert.equal(rig.fx(FX.ABILITY).length, 0, 'not charged');
-  kills(rig, 5);
-  assert.equal(rig.view.hud.ability, 0.5, 'a rusher is worth one kill point');
+  kills(rig, 3);
+  assert.equal(rig.view.hud.ability, 0.64, 'a rusher is worth two kill points');
   kills(rig, 5);
   assert.equal(rig.view.hud.ability, 1);
   tap(rig, 'ability');
@@ -309,12 +309,12 @@ test('ability: each Fervor step charges it 20% faster, and abilityGain multiplie
   const rig = createRig({ stats: base({ ability: { id: 'volley', power: 2, duration: 2, chargeNeeded: 100 }, abilityGain: 2 }) });
   rig.place(3000);
   kills(rig, 1);
-  assert.ok(Math.abs(rig.ctx.ability.points - 2) < 1e-9);
-  kills(rig, 19); // 20 chained kills: Fervor step 2 from here on
+  assert.ok(Math.abs(rig.ctx.ability.points - 4) < 1e-9);
+  kills(rig, 6); // 7 chained kills: Fervor step 2 from here on
   assert.equal(rig.view.hud.fervorStep, 2);
   const before = rig.ctx.ability.points;
   kills(rig, 1);
-  assert.ok(Math.abs(rig.ctx.ability.points - before - 2 * 1.4) < 1e-9, 'one kill point x 2 gain x 1.4 for step 2');
+  assert.ok(Math.abs(rig.ctx.ability.points - before - 4 * 1.4) < 1e-9, 'two kill points x 2 gain x 1.4 for step 2');
 });
 
 test('volley: arrows rain over 600 px ahead for its duration', () => {

@@ -4,7 +4,7 @@ Made on 28 December 2026, when the owner said: "The game is still too easy. Ther
 and damage becomes worthwhile", and then: "Earlier claims of too hard were due to not being able to aim or control properly on mobile". So `DECISIONS.md`, 21 and 31, which cut the horde twice, had answered a question about controls.
 The owner said yes to four things: more health, with 1.4 times the enemies and fewer extra in the first mission; a real step up for tiers 2 and 3; the better stand-in as the measure; and mending whatever weapons that throws off.
 All of it was measured with stand-ins, on the layouts of `decisions-variety.md` unless it says otherwise, and no person has played it.
-The day after, ordinary enemies got more health again and other numbers moved with it: `decisions-damage.md`, 3 and 4.
+The day after, ordinary enemies got more health again and other numbers moved with it: `decisions-damage.md`, 3 and 4. And then all of them did, with 15% fewer enemies: `decisions-blows.md`.
 
 1. **Ordinary enemies stand longer, there are more of them, and later on they hit harder.** Health is 1.5 times what it was at level 1 and about 3 times from level 21 on (`enemyHealthScale`), for the eight that belong to one realm as well; brutes, champions, bosses and graves went up far less, since they took long enough.
    28 enemies at once for one hero and 14 for each more (20 and 10), with Tolls, guards, escorts and graves to match; the first mission has 0.85 of all that (`crowd`). Blows are as they were at level 1 and up to half as hard again by level 30 (`enemyDamageScale`), because the weapons of 3 came with more to stand behind and had made

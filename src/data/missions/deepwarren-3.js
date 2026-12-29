@@ -85,7 +85,7 @@ export default {
     {
       x0: 4900,
       x1: 7400,
-      lock: { type: 'slay', enemy: 'shooter', elite: null, healthMult: 37, scale: 2, name: 'the Chief Cashier' },
+      lock: { type: 'slay', enemy: 'shooter', elite: null, healthMult: 17, scale: 2, name: 'the Chief Cashier' },
       dark: true,
       spawners: [{ x: 5160, y: GROUND }, { x: 6720, y: TIER2 }],
       mix: { rusher: 58, mole: 10, coat: 4, shooter: 2, flyer: 5, burster: 10, brute: 3, support: 3, thief: 5 },
@@ -103,7 +103,7 @@ export default {
     {
       x0: 9900,
       x1: 12600,
-      lock: { type: 'slay', enemy: 'brute', elite: 'leeching', healthMult: 9, name: 'the Landlord' },
+      lock: { type: 'slay', enemy: 'brute', elite: 'leeching', healthMult: 4.5, name: 'the Landlord' },
       spawners: [{ x: 10560, y: TIER2 }, { x: 11860, y: TIER2 }, { x: 12230, y: TIER1 }],
       mix: { rusher: 58, mole: 8, coat: 8, shooter: 2, flyer: 5, burster: 10, brute: 4, thief: 5 },
       tollSize: 15,

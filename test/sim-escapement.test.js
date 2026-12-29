@@ -324,6 +324,21 @@ test('escapement: fire on the floor, burning and thorns are for the boss, and fo
   assert.deepEqual(b.worn, [0, 0, 0]);
 });
 
+test('escapement: cut short at the bottom of its swing it stands on its own floor, and does not fall through to the storey below', () => {
+  const zones = field().zones.map((z) => ({ ...z, floor: GROUND }));
+  const rig = meet({ over: { zones, groundY: GROUND + 500, platforms: [{ x: 0, y: GROUND, w: W, h: 16, oneWay: true }] } });
+  const stay = () => { const at = rig.note() || { x: 1120 }; rig.place(at.x < W / 2 ? at.x + 300 : at.x - 300, GROUND); return null; };
+  rig.run(1.2, stay); // it is up here, and so is the hero
+  const b = rig.boss();
+  rig.wear(0.6);
+  rig.until('swing', 40, stay);
+  while (b.state === 'swing' && b.stateT < def.swingTime / 2) rig.step(stay);
+  assert.ok(b.state === 'swing' && GROUND - b.y < 80, `${b.state}, ${Math.round(GROUND - b.y)} up`);
+  b.state = 'move';
+  rig.run(1, stay);
+  assert.equal(b.y, GROUND);
+});
+
 test('escapement: a part breaks when it has had its share, which dazes it for a moment, and every hero is told once', () => {
   const rig = meet();
   rig.until('move');
@@ -434,12 +449,12 @@ test('escapement: a press that comes down on it dazes it, but not every time, an
   const from = rig.H.t;
   let last = 0;
   const at = [];
-  rig.run(30, () => { b.x = 800; if (b.stunT > last + 0.5) at.push(rig.H.t - from); last = b.stunT; if (b.state !== 'stun') { b.state = 'move'; b.cd = 1; } rig.place(500); return null; });
+  rig.run(30, () => { b.x = 800; b.hp = b.maxHp; if (b.stunT > last + 0.5) at.push(rig.H.t - from); last = b.stunT; if (b.state !== 'stun') { b.state = 'move'; b.cd = 1; } rig.place(500); return null; });
   assert.ok(at.length >= 3 && at.length <= 4, `${at.map((t) => t.toFixed(1))}`);
   for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= def.pressed.again);
   const led = meet({ over: { presses: [{ x: 800, y: GROUND, every: 3.2, at: 2 }] } });
   led.boss().x = 500;
   let under = false;
-  led.run(20, () => { led.note(); led.place(950); under ||= Math.abs(led.boss().x - 800) < 40; return null; });
+  led.run(20, () => { led.note().hp = 1000; led.place(950); under ||= Math.abs(led.boss().x - 800) < 40; return null; });
   assert.ok(under);
 });

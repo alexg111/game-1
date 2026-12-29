@@ -40,10 +40,10 @@ function restep(ctx) {
   emit(ctx, up ? FX.FERVOR_UP : FX.FERVOR_DOWN, h.x, h.y - h.h, { value: step, hero: ctx.heroId });
 }
 
-/** One kill by this hero. */
-export function fervorKill(ctx) {
+/** One kill by this hero, `worth` so much of an ordinary one. */
+export function fervorKill(ctx, worth = 1) {
   const f = ctx.fervor;
-  f.points = Math.min(F.steps[TOP], f.points + ctx.stats.fervorGain);
+  f.points = Math.min(F.steps[TOP], f.points + ctx.stats.fervorGain * worth);
   f.sinceKill = 0;
   restep(ctx);
 }

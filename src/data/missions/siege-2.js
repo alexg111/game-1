@@ -75,7 +75,7 @@ export default {
     {
       x0: 5300,
       x1: 8200,
-      lock: { type: 'slay', enemy: 'brute', elite: 'hasted', healthMult: 8, name: 'the Last Charge' },
+      lock: { type: 'slay', enemy: 'brute', elite: 'hasted', healthMult: 4.1, name: 'the Last Charge' },
       spawners: [{ x: 6310, y: GROUND - 240 }, { x: 7830, y: TIER2 }],
       mix: { rusher: 62, balloon: 5, ballista: 4, shooter: 14, flyer: 3, burster: 5, brute: 2, support: 3, thief: 2 },
       tollSize: 13,

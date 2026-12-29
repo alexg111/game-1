@@ -5,6 +5,8 @@ The builders keep their own lists in `docs/decisions-sim.md`, `docs/decisions-re
 What makes each realm its own (enemies, ground, Tolls, layouts) is in `docs/decisions-variety.md`.
 How hard it is, for whom, and how that was measured is in `docs/decisions-difficulty.md`.
 What a hit, an upgrade, an ability and a heavy are worth against each other is in `docs/decisions-damage.md`.
+How many blows an enemy takes, and what each weapon gives up for what it does, is in `docs/decisions-blows.md`.
+How few enemies there are, how tough, and which of them come as a swarm is in `docs/decisions-swarms.md`: the newest of these, and right where they differ.
 
 1. **Solo play runs through the co-op seam.** Even with one player, the hero side and the horde side only talk through the link (an in-memory loopback at 60 updates a second). Alternative: a simpler direct solo game, at the cost of a rewrite for co-op.
 2. **Hits are decided on the shooter's side, damage to a hero on that hero's side.** This is the plan's model. It trusts clients. Alternative: the horde side decides everything, which needs prediction code and a server for fairness.
@@ -668,20 +670,20 @@ The owner found it "too thin and like a hollow wooden tube".
 
 ## Hold-outs without the waiting
 
-The owner found that "the waves are defeated relatively quickly and then player has to wait". Measured, nobody was on screen for 14% of a hold-out and 19% of a Vigil, for up to 9.5 s at a time, and closing the graves made it emptier. Offered four ways out, the owner chose one of their own:
-"Fixed number of enemies, sent at either the usual interval or whenever the previous wave is defeated - whichever is shorter". Every hold-out by itself, once with each class, played by the stand-in that aims, with what a campaign had found by then:
+The owner found that "the waves are defeated relatively quickly and then player has to wait". Measured, nobody was on screen for 19% of a hold-out and 23% of a Vigil, for up to 11 s at a time, and closing the graves made it emptier. Offered four ways out, the owner chose one of their own:
+"Fixed number of enemies, sent at either the usual interval or whenever the previous wave is defeated - whichever is shorter". Every hold-out by itself, once with each class, played by the stand-in that aims, with what a campaign had found by then, and with the crowds of `decisions-swarms.md`:
 
 | | Nobody on screen | Longest empty spell, on average | Seconds | Kills | Gold |
 | --- | --- | --- | --- | --- | --- |
-| Marches and towers, before | 14% | 3.0 s | 93 | 135 | 2,380 |
-| now | 4% | 0.8 s | 56 | 143 | 2,337 |
-| Vigils, before | 19% | 6.0 s | 398 | 515 | 9,889 |
-| now | 6% | 1.9 s | 226 | 552 | 10,848 |
+| Marches and towers, before | 19% | 3.7 s | 93 | 65 | 2,988 |
+| now | 5% | 1.1 s | 58 | 66 | 2,896 |
+| Vigils, before | 23% | 7.0 s | 398 | 255 | 13,579 |
+| now | 7% | 2.7 s | 230 | 262 | 14,090 |
 
 266. **A hold-out is five or six waves, and a Vigil 21.** They were timers of 85 to 110 s, and 390 to 400: so many as those had room for. The usual interval is the 18 s it was on average (22 to 17 in a Vigil, less with every watch). Alternative: fewer and larger waves.
 267. **Everybody who comes is one of the wave.** Those who used to trickle in or climb out of a grave in between are counted into it, so a wave is 1.8 of the Tolls it was, and the Vigils' Tolls are a tenth smaller to make up for it. An open grave still brings up some of each wave, and has its guard. So a hold-out pays what it did, and closing a grave no longer empties it.
 268. **"Beaten" is three quarters of it,** as for any other Toll, and the next is there 1.5 s later. Alternative: all of it, which has the player looking for the last one.
-269. **What is saved comes off the clock,** so the last wave opens the gate, or brings the dawn, and if one of them cannot be found the clock does, at the latest after the time it always took. The sign says "wave 2 of 5" where it had the seconds; the last ten seconds still count down.
-    A clumsier stand-in fares as it did: 6 of 88 lost, for 7, and as many downs.
-270. **Tests changed on purpose.** Whoever takes over the horde has the rest of the wave still to come, for which one more number is published (`waveLeft`). Four heroes meet more at once, so what a host sends is 3.3 KiB as a rule and not 2.9; the ceiling in `test/link-pack.test.js` is 3.5 (3).
-    A mission is over sooner, so the horde changes hands four times and more in one where it was six, and `test/sim-handover.test.js` knows of a trolley that sets off in the very tick of a swap.
+269. **What is saved comes off the clock,** so the last wave opens the gate, or brings the dawn, and if one of them cannot be found the clock does, at the latest after about the time it always took. The sign says "wave 2 of 5" where it had the seconds; the last ten seconds still count down.
+    A much clumsier stand-in fares about as it did: 3 of 88 hold-outs lost, for 1, and with the crowds there were before those 6, for 7; it goes down a little less often in both.
+270. **Tests changed on purpose.** Whoever takes over the horde has the rest of the wave still to come, for which one more number is published (`waveLeft`). A mission is over sooner, so in `test/sim-handover.test.js` the horde changes hands every 12 s and not every 20, and that test knows of a trolley that sets off in the very tick of a swap.
+    Three co-op runs have another seed, 4. They ask that two bots happen to see everything a boss or an ability can do, and of ten seeds each about one in three falls short, as many as before (10 of 30, for 9), but not the same ones.

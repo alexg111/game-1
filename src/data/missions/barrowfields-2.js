@@ -19,6 +19,7 @@ export default {
   realm: 'barrowfields',
   faction: 'risen',
   level: 2,
+  crowd: 0.85, // nor for the second
   width: 11100,
   groundY: GROUND,
   ...lay(
@@ -70,7 +71,7 @@ export default {
     {
       x0: 2600,
       x1: 5400,
-      lock: { type: 'slay', enemy: 'flyer', elite: 'hasted', healthMult: 53, scale: 2.5, name: 'the Head Crow' },
+      lock: { type: 'slay', enemy: 'flyer', elite: 'hasted', healthMult: 24, scale: 2.5, name: 'the Head Crow' },
       spawners: [{ x: 3180, y: GROUND - 60 }, { x: 4450, y: GROUND - 250 }],
       mix: { rusher: 60, hound: 6, shooter: 7, flyer: 17, burster: 5, brute: 3, thief: 2 },
       tollSize: 13,

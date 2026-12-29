@@ -87,7 +87,7 @@ export default {
     {
       x0: 8100,
       x1: 11000,
-      lock: { type: 'slay', enemy: 'support', elite: null, healthMult: 21, scale: 1.8, name: 'the Master Tinker' },
+      lock: { type: 'slay', enemy: 'support', elite: null, healthMult: 11, scale: 1.8, name: 'the Master Tinker' },
       spawners: [{ x: 8700, y: TIER2 }, { x: 9700, y: TIER2 }, { x: 10120, y: GROUND }],
       mix: { rusher: 60, trolley: 6, musicbox: 7, shooter: 7, flyer: 6, burster: 4, brute: 9, thief: 1 },
       tollSize: 14,

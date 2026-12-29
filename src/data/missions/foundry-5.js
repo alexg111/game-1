@@ -64,7 +64,7 @@ export default {
       x1: WIDTH,
       floor: FLOOR[1],
       hatch: FLOOR[2],
-      lock: { type: 'slay', enemy: 'brute', elite: 'hasted', healthMult: 8, name: 'the Head Waiter' },
+      lock: { type: 'slay', enemy: 'brute', elite: 'hasted', healthMult: 4.1, name: 'the Head Waiter' },
       spawners: [{ x: 240, y: FLOOR[1] }, { x: 800, y: FLOOR[1] - 240 }],
       mix: { rusher: 61, trolley: 8, musicbox: 5, shooter: 7, flyer: 9, burster: 4, brute: 3, support: 2, thief: 1 },
       tollSize: 13,
@@ -93,7 +93,7 @@ export default {
       x0: 0,
       x1: WIDTH,
       floor: FLOOR[4],
-      lock: { type: 'slay', enemy: 'escapement', elite: null, healthMult: 7, scale: 1, name: 'the Great Escapement' },
+      lock: { type: 'slay', enemy: 'escapement', elite: null, healthMult: 17, scale: 1, name: 'the Great Escapement' },
       spawners: [
         { x: 230, y: FLOOR[4], phase: 1 }, { x: 1380, y: FLOOR[4], phase: 1 },
         { x: 575, y: FLOOR[4] - 120, phase: 2 }, { x: 1025, y: FLOOR[4] - 120, phase: 2 },

@@ -81,6 +81,6 @@ test('pack: what a party of four and their horde publish comes back alike, and f
   }
   const at = (list, share) => [...list].sort((a, b) => a - b)[Math.floor((list.length - 1) * share)];
   t.diagnostic(`bytes packed: horde median ${at(sizes.horde, 0.5)}, 95% ${at(sizes.horde, 0.95)}, most ${at(sizes.horde, 1)}; hero median ${at(sizes.hero, 0.5)}, 95% ${at(sizes.hero, 0.95)}, most ${at(sizes.hero, 1)}`);
-  assert.ok(at(sizes.horde, 0.5) + at(sizes.hero, 0.5) <= 3.5 * 1024, 'what a host sends, as a rule: 3.5 KiB');
-  assert.ok(at(sizes.horde, 1) + at(sizes.hero, 1) <= 7 * 1024, 'and never more than twice that');
+  assert.ok(at(sizes.horde, 0.5) + at(sizes.hero, 0.5) <= 3 * 1024, 'what a host sends, as a rule: 3 KiB');
+  assert.ok(at(sizes.horde, 1) + at(sizes.hero, 1) <= 7 * 1024, 'and never three times that');
 });

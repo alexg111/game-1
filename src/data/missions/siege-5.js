@@ -81,7 +81,7 @@ export default {
       x1: WIDTH,
       floor: FLOOR[2],
       hatch: FLOOR[3],
-      lock: { type: 'slay', enemy: 'brute', elite: 'splitting', healthMult: 11, name: 'the Castellan' },
+      lock: { type: 'slay', enemy: 'brute', elite: 'splitting', healthMult: 5.6, name: 'the Castellan' },
       spawners: [{ x: 420, y: FLOOR[2] }, { x: 1180, y: FLOOR[2] }],
       mix: { rusher: 62, balloon: 6, ballista: 4, shooter: 13, flyer: 4, burster: 5, brute: 2, support: 3, thief: 1 },
       tollSize: 13,
@@ -100,7 +100,7 @@ export default {
       x0: 0,
       x1: WIDTH,
       floor: FLOOR[4],
-      lock: { type: 'slay', enemy: 'bellfounder', elite: null, healthMult: 11, scale: 1, name: 'the Bellfounder' },
+      lock: { type: 'slay', enemy: 'bellfounder', elite: null, healthMult: 12.5, scale: 1, name: 'the Bellfounder' },
       spawners: [
         { x: 230, y: FLOOR[4], phase: 1 }, { x: 1380, y: FLOOR[4], phase: 1 },
         { x: 575, y: FLOOR[4] - 120, phase: 2 }, { x: 1025, y: FLOOR[4] - 120, phase: 2 },
