@@ -8,7 +8,7 @@ import { enemyDamageScale, enemyHealthScale } from '../shared/scaling.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMIES, SPAWNER, kindsOf } from '../data/enemies.js';
 import { tierOf } from '../data/tiers.js';
-import { roofOver } from '../shared/view.js';
+import { HOLE, roofOver } from '../shared/view.js';
 import { createLevel } from './level.js';
 import { createRollingList, createRollingReader } from './rolling.js';
 import { emit } from './fx.js';
@@ -16,7 +16,7 @@ import { createHero, healHero, heldBy, mostHealth, stepBody, stepDebts, stepMend
 import { createFervor, fervorKill, stepFervor } from './fervor.js';
 import { bannerOf, createHelp, potsOf, stepAllies } from './allies.js';
 import { stepCompany } from './company.js';
-import { createWeapon, diveAgain, fireRing, sendWave, slamPower, stepMoves, stepPrimary, stepShield, stepShove } from './hero-attacks.js';
+import { clap, createWeapon, diveAgain, fireRing, sendWave, slamPower, stepMoves, stepPrimary, stepShield } from './hero-attacks.js';
 import { chargeAbility, countKill, createAbility, createHeavy, stepAbility, stepHeavy } from './hero-specials.js';
 import { stepProjectiles } from './projectiles.js';
 import { stepPools } from './pools.js';
@@ -24,6 +24,7 @@ import { addShot, onExplosion, stepHazards, stepMarked, stepShots, stepSwings } 
 import { litterOf, payBack, rollDrops, spawnPickup, stepPickups, stepThieves } from './pickups.js';
 import { createChests, stepBlessing, stepUse } from './use.js';
 import { stepMachines } from './machines.js';
+import { fitRoom, ownRoom } from './roof.js';
 import { blendSeen, createSeen, receiveHeroes, receiveHorde } from './seen.js';
 import { blastAt, blowOf, dealDamage, isLow } from './hero-damage.js';
 import { buildView, ownAreas } from './hero-view.js';
@@ -40,14 +41,21 @@ function wallsOf(mission, shut) {
   const walls = shut.map((zone) => barrier(mission.zones[zone])).filter(Boolean);
   if (mission.roof) { // (between the floors of a tower the hatches see to it)
     const y1 = roofOver(mission, mission.zones.at(-1).floor);
-    walls.push({ x0: -100000, x1: 100000, y0: y1 - 100000, y1 });
+    const rock = (x0, x1, up) => walls.push({ x0, x1, y0: y1 - 100000, y1: y1 - up });
+    let from = -100000;
+    for (const hole of mission.holes || []) { // up to the edge of each, and over all of them
+      if (from < 0) rock(-100000, 100000, HOLE);
+      rock(from, hole.x0, 0);
+      from = hole.x1;
+    }
+    rock(from, 100000, 0);
   }
   return walls;
 }
 /** What the horde says is wrong with an enemy -> the element that would have done it. */
 const AILS = { burn: ELEMENT.FIRE, frost: ELEMENT.FROST, shock: ELEMENT.STORM, blight: ELEMENT.BLIGHT };
 const SHARED_PROJECTILES = T.link.maxSharedProjectiles;
-const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 0, fire: false, heavy: false, dodge: false, shove: false, ability: false, interact: false });
+const IDLE = Object.freeze({ moveX: 0, down: false, jump: false, aimX: 0, aimY: 0, fire: false, heavy: false, dodge: false, ability: false, interact: false });
 
 /**
  * @typedef {Object} HeroState  what a hero side publishes on the link
@@ -166,6 +174,7 @@ function onHordeState(ctx, state, was) {
     ctx.stolen.delete(e.enemyId);
   });
 
+  if (fitRoom(ctx, state.props)) for (const p of ctx.pickups) p.onGround = false; // what lay there comes to lie on top
   // closed gates stop heroes
   ctx.walls = wallsOf(ctx.mission, state.gates.filter((g) => !g.open).map((g) => g.zone));
   if (!was) return;
@@ -185,7 +194,7 @@ function onHordeState(ctx, state, was) {
   }
   for (const e of state.enemies) { // a part that has gone since, or something that has got hold of a boss
     const before = (e.broken || e.caught) && was.enemies.find((o) => o.id === e.id);
-    if (before && e.caught && !before.caught) emit(ctx, FX.CAUGHT, e.x, e.y, { kind: e.caught });
+    if (before && e.caught && e.caught !== before.caught) emit(ctx, FX.CAUGHT, e.x, e.y, { kind: e.caught });
     if (before && e.broken) for (const p of ctx.seen.kinds[e.type].breakable) if (e.broken & ~before.broken & p.bit) emit(ctx, FX.PART, e.x, e.y - p.high, { kind: p.id });
   }
   state.shrines.forEach((s, i) => { if (s.left !== null && was.shrines[i].left === null) emit(ctx, FX.SHRINE, s.x, s.y, { kind: s.gives }); });
@@ -200,11 +209,8 @@ function slamLanding(ctx) {
   const h = ctx.hero;
   const damage = blowOf(ctx.stats) * T.slam.damageMult * slamPower(ctx.stats);
   blastAt(ctx, h.x, h.y - 10, T.slam.radius, damage, { knockback: T.slam.knockback, kind: 'slam' });
-  const { shockwave, slamWave } = ctx.stats.perks;
-  for (const dir of [-1, 1]) {
-    if (shockwave) sendWave(ctx, dir);
-    if (slamWave) sendWave(ctx, dir, slamWave.mult);
-  }
+  const { slamWave } = ctx.stats.perks;
+  if (slamWave) for (const dir of [-1, 1]) sendWave(ctx, dir, slamWave.mult);
 }
 
 function publish(ctx) {
@@ -288,7 +294,8 @@ function makeResult(ctx) {
  *   `result` is null until the mission is over for this hero. `abandon` leaves the mission early: it ends as a
  *   failure for this hero, keeping what was collected. `debug` is the side's internal state, for tests and tools only
  */
-export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, seed, party = false, at = null }) {
+export function createHeroSide({ heroId, stats, mission: built, endpoint, dropRoller, seed, party = false, at = null }) {
+  const mission = ownRoom(built);
   const level = createLevel(mission);
   const ctx = {
     heroId, mission, level, endpoint, dropRoller, seed, party,
@@ -331,8 +338,9 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     shieldUp: false,
     bracing: false, // behind a weapon held back that is a shield as well
     fervor: createFervor(),
-    shoveCd: 0,
-    clapAt: 0, // when the thunderclap perk is next ready
+    waveAt: 0, // when the shockwave perk is next ready
+    clapAt: 0, // the thunderclap perk
+    dodgedAt: -Infinity, // when the hero last dodged
     wardAt: 0, // and the ward power
     card: null, // the leavesCard power: { id, x, y, ttl } while there is one out
     cardAt: 0, // and when there may be another
@@ -390,12 +398,17 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     stepUse(ctx, inp);
     stepMends(ctx);
     if (ctx.slamLanded) slamLanding(ctx);
+    if (ctx.landed && stats.perks.shockwave && (ctx.slamLanded || ctx.t >= ctx.waveAt) && !ctx.hero.down && !ctx.over) {
+      ctx.waveAt = ctx.t + T.shockwave.rest;
+      for (const dir of [-1, 1]) sendWave(ctx, dir);
+    }
     stepMoves(ctx);
     if (ctx.dodged) {
       ctx.dodged = false;
+      ctx.dodgedAt = ctx.t;
       if (stats.perks.dodgeBurst > 0 && !ctx.over) fireRing(ctx, stats.perks.dodgeBurst);
+      if (stats.perks.thunderclap && !ctx.over) clap(ctx, stats.perks.thunderclap);
     }
-    stepShove(ctx, inp);
     stepPrimary(ctx, inp);
     stepShield(ctx);
     stepHeavy(ctx, inp);
@@ -418,7 +431,6 @@ export function createHeroSide({ heroId, stats, mission, endpoint, dropRoller, s
     prev.jump = inp.jump;
     prev.down = inp.down;
     prev.dodge = inp.dodge;
-    prev.shove = inp.shove;
     prev.heavy = inp.heavy;
     prev.ability = inp.ability;
     prev.fire = inp.fire;

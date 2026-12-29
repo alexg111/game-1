@@ -22,6 +22,7 @@ import { badFlame, bang, beeAt, billow, bubble, flame, haze, pixels, ramp, shard
 import { elementColor } from './palette.js';
 import { projectileSprite } from './projectiles.js';
 import { TAU } from './shapes.js';
+import { SLABS, slabOf } from './roof.js';
 import { clamp, clamp01, frac, hash2, idNum, list, num, rand2 } from './util.js';
 
 const FADE = 0.45; // seconds over which a pool dies away
@@ -484,6 +485,7 @@ const BELL_GOES = 0.35;
 
 /** One of the stones that come over the wall, the middle of it at (0, 0). It is addressed. */
 const boulderOf = (g) => g.sprite('@area|boulder', -40, -40, 40, 40, (c) => { c.scale(0.74, 0.74); c.translate(0, 33); boulder(c, g.kit.KF); });
+const ROOF_FALL = 0.3; // the same, of a quarter of the roof
 const BOULDER_FALL = 0.42; // seconds of the mark it is seen coming down in, from up and to one side
 
 export function createAreas() {
@@ -526,6 +528,19 @@ export function createAreas() {
     }
   }
 
+  /** A quarter of the roof: down in the last moment of its mark, in pieces. */
+  function drawRoofFall(g, all) {
+    for (const a of all) {
+      if (!a || a.kind !== 'telegraph' || a.by !== 'roof' || !(num(a.ttl, 9) < ROOF_FALL)) continue;
+      const u = num(a.ttl) / ROOF_FALL;
+      for (let i = 0; i < 11; i++) {
+        const [r1, r2, r3] = [rand2(i, 3), rand2(i, 7), rand2(i, 11)];
+        const k = Math.max(0, u * (1.15 + r3 * 0.35) - r3 * 0.3); // (some are down before the others)
+        g.blitRot(slabOf(g, i % SLABS), num(a.x) + (((i * 5) % 11) / 10 - 0.5) * 330 + (r1 - 0.5) * 30, num(a.y) + 56 - r2 * 36 - 470 * k * (2 - k), (r1 - 0.5) * 2 + k * (r2 - 0.5) * 5);
+      }
+    }
+  }
+
   const firstTtl = new Map(); // area id -> the longest ttl seen, to know how far along a telegraph is
 
   function progressOf(a) {
@@ -559,7 +574,7 @@ export function createAreas() {
     },
     /** Warnings, hostile flames and the near side of the whirl, drawn after the characters. */
     over(g, areas, left, right, groundY) {
-      aboveGround(g, groundY, () => { drawWeights(g, list(areas)); drawBells(g, list(areas)); drawBoulders(g, list(areas)); });
+      aboveGround(g, groundY, () => { drawWeights(g, list(areas)); drawBells(g, list(areas)); drawBoulders(g, list(areas)); drawRoofFall(g, list(areas)); });
       for (const a of list(areas)) {
         if (!a) continue;
         const r = num(a.r, 60);

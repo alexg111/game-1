@@ -1,4 +1,4 @@
-// Something thrown high, over whatever is in the way (FACTIONS.lobs). It is a hostile shot like any other, so that it can be shoved back
+// Something thrown high, over whatever is in the way (FACTIONS.lobs). It is a hostile shot like any other, so that it can be sent back
 // or stopped by a shield, except that it falls; and where it will come down is marked from the moment it leaves the hand.
 
 import { clamp } from '../shared/math.js';

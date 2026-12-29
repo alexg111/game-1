@@ -156,35 +156,53 @@ test('perk lowHealthFrenzy: below the threshold, attacks come faster and kills h
   assert.equal(rig.h.hp, 80, 'and nothing above the threshold');
 });
 
-test('perk shockwave: shove and slam send a damaging wave along the ground', () => {
-  const rig = createRig({ stats: stats({ perks: perks({ shockwave: true }) }) });
-  const ahead = post(rig, 260);
-  const behind = post(rig, -260);
-  const up = rig.spawn(ENEMY.FLYER, rig.h.x + 200, GROUND - 200, { inert: true, hp: 1000 });
-  rig.run(0.1);
-  rig.step(rig.aim({ shove: true }), 1);
-  rig.run(0.8, () => rig.aim());
+test('perk shockwave: every landing sends a damaging wave along the ground, both ways', () => {
+  const jump = (over, act, ...at) => {
+    const rig = createRig({ stats: stats({ perks: perks({ shockwave: true }), ...over }) });
+    const ids = at.map((dx) => post(rig, dx));
+    const up = rig.spawn(ENEMY.FLYER, rig.h.x + 200, GROUND - 200, { inert: true, hp: 1000 });
+    rig.run(0.1);
+    act(rig);
+    rig.run(1.4, () => rig.aim());
+    assert.equal(lost(rig, up), 0, 'it hugs the ground');
+    return ids.map((id) => lost(rig, id));
+  };
+  const hop = (rig) => rig.step(rig.aim({ jump: true }), 6);
   const wave = 10 * TUNING.shockwave.damageMult;
-  assert.equal(lost(rig, ahead), wave, 'the wave runs on past the reach of the shove itself');
-  assert.equal(lost(rig, behind), 0, 'a shove sends it one way');
-  assert.equal(lost(rig, up), 0, 'it hugs the ground');
+  assert.deepEqual(jump({}, hop, -260, 260), [wave, wave], 'a jump');
+  assert.deepEqual(jump({ groundMove: 'slam' }, (rig) => {
+    rig.step(rig.aim({ jump: true }), 16);
+    rig.step(rig.aim({ jump: true, down: true }), 1);
+  }, -300, 300), [wave, wave], 'and a slam, which is a landing like any other');
+  assert.deepEqual(jump({ perks: perks({}) }, hop, 260), [0], 'not without it');
+  assert.deepEqual(jump({}, () => {}, 260), [0], 'nor by standing about');
+});
 
-  const plain = createRig({ stats: stats() });
-  const untouched = post(plain, 260);
-  plain.run(0.1);
-  plain.step(plain.aim({ shove: true }), 1);
-  plain.run(0.8, () => plain.aim());
-  assert.equal(lost(plain, untouched), 0);
+test('perk shockwave: no sooner than its rest after the last, however small the hops', () => {
+  const rig = createRig({ stats: stats({ perks: perks({ shockwave: true }) }) });
+  const seen = new Set();
+  let landings = 0;
+  rig.run(6, (tick) => {
+    for (const p of rig.ctx.projectiles) if (p.kind === 'wave') seen.add(p.id);
+    return rig.aim({ jump: tick % 6 === 0 });
+  });
+  landings = rig.fx(FX.LAND).length;
+  assert.ok(landings * TUNING.shockwave.rest > 6, `it hops a lot: ${landings}`);
+  assert.ok(seen.size > 4 && seen.size <= 2 * Math.ceil(6 / TUNING.shockwave.rest), `${seen.size}`);
+});
 
-  const slam = createRig({ stats: stats({ groundMove: 'slam', perks: perks({ shockwave: true }) }) });
-  const left = post(slam, -300);
-  const right = post(slam, 300);
-  slam.run(0.1);
-  slam.step(slam.aim({ jump: true }), 16);
-  slam.step(slam.aim({ jump: true, down: true }), 1);
-  slam.run(1.2, () => slam.aim());
-  assert.equal(lost(slam, left), wave, 'a slam sends one each way');
-  assert.equal(lost(slam, right), wave);
+test('perk shockwave: a slam does not wait for that rest', () => {
+  const rig = createRig({ stats: stats({ groundMove: 'slam', perks: perks({ shockwave: true }) }) });
+  const seen = new Set();
+  const watch = () => { for (const p of rig.ctx.projectiles) if (p.kind === 'wave') seen.add(p.id); return rig.aim(); };
+  rig.step(rig.aim({ jump: true }), 1);
+  rig.run(0.5, watch);
+  assert.equal(seen.size, 2, 'a hop');
+  rig.step(rig.aim({ jump: true }), 16);
+  rig.step(rig.aim({ jump: true, down: true }), 1);
+  rig.run(0.3, watch);
+  assert.ok(rig.ctx.t < TUNING.shockwave.rest, 'and at once a slam');
+  assert.equal(seen.size, 4);
 });
 
 // ---------------------------------------------------------------- stat multipliers

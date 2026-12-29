@@ -129,7 +129,7 @@ function javelinArm(a) {
   if (a.charge > 0) return { push: -a.charge, loaded: true };
   const s = sinceShot(a, 0.4);
   if (a.held === 'dustbinlid') return { push: jab(a), loaded: !a.out };
-  return { push: clamp01(1 - (s - 0.1) / 0.1) - 0.4 * a.raise * clamp01((s - 0.12) / 0.16), loaded: s > 0.16 && !(a.deedW > 0.5 && a.deed !== 'shove') };
+  return { push: clamp01(1 - (s - 0.1) / 0.1) - 0.4 * a.raise * clamp01((s - 0.12) / 0.16), loaded: s > 0.16 && !(a.deedW > 0.5) };
 }
 
 // own: the heavies and abilities that go the way of the primary weapon; for the others the free hand does the work
@@ -198,7 +198,7 @@ export function stand(h, info, m, clock) {
     m.phase = anim === 'run' ? phase : null;
   }
 
-  // a heavy, a shove or an ability: the body sees it through, the hands only until the next shot
+  // a heavy or an ability: the body sees it through, the hands only until the next shot
   const shot = num(info.sinceShot, 99);
   const deedT = num(info.sinceDeed, 99);
   const deedW = down || whirl ? 0 : deedShows(info.deed, deedT);
@@ -284,7 +284,7 @@ export function warmHero(g, hero) {
     for (const anim of ['jump', 'fall']) for (const t of [0, 0.1, 0.15, 1]) for (const firing of [true, false]) add({ anim, facing, aim: at(0), animT: t, firing }, firing ? 0.3 : 99);
     for (const charge of [0.35, 0.7, 1]) add({ anim: 'idle', facing, aim: at(0), charge });
     const data = CLASS_DATA[hero.classId];
-    for (const deed of [familyOf(hero.look && hero.look.heavy), 'shove', data && data.ability.id]) for (const t of [0.02, 0.05, 0.12, 0.25, 0.4]) add({ anim: 'idle', facing, aim: at(0), firing: false }, 99, { deed, sinceDeed: t });
+    for (const deed of [familyOf(hero.look && hero.look.heavy), data && data.ability.id]) for (const t of [0.02, 0.05, 0.12, 0.25, 0.4]) add({ anim: 'idle', facing, aim: at(0), firing: false }, 99, { deed, sinceDeed: t });
     for (const t of [0.06, 0.12, 0.18, 1]) add({ anim: 'down', down: true, facing, aim: at(0), animT: t });
     if (hero.classId === 'warden') for (const deg of [-30, 0, 30]) add({ anim: 'idle', facing, aim: at(deg), firing: false, shield: true }, 99);
     if (hero.classId === 'reaver') for (let i = 0; i < 4; i++) add({ anim: 'idle', facing, aim: at(0), ability: 'whirl', clock: i * 0.05 });

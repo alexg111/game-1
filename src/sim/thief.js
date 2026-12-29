@@ -1,5 +1,5 @@
 // The Thief: goes for gold that is lying about, fills its bag and runs. Once no hero can see it, it is gone; where it cannot
-// get out of sight it digs, which takes a moment that a shove spoils. It never touches a hero.
+// get out of sight it digs, which takes a moment that a hard knock spoils. It never touches a hero.
 // Gold belongs to each hero's own side (sim/pickups.js), so the heroes tell the horde where theirs lies (HeroState.litter),
 // each finds out for itself that a coin has gone, and says so in a report ('robbed'): here only the pieces are counted.
 

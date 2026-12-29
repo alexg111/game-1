@@ -113,8 +113,6 @@ const ROWS = [
   row('groundMove', 'Ground move', (s) => moveWord(s.groundMove), 'text', 0),
   row('airMove', 'Air move', (s) => moveWord(s.airMove), 'text', 0, { rest: 'None' }),
   row('dodgeCooldown', 'Dodge recovery', (s) => s.dodgeCooldown, 'secs', -1),
-  row('shoveDamage', 'Shove damage', (s) => s.shoveDamage, 'dec1', 1),
-  row('shoveKnockback', 'Shove knockback', (s) => s.shoveKnockback, 'whole', 1),
   row('slamPower', 'Slam power', (s) => (Number.isFinite(s.slamPower) ? s.slamPower : null), 'bonus', 1, { rest: 1 }),
   row('fervorGain', 'Fervor gain', (s) => s.fervorGain, 'bonus', 1, { rest: 1 }),
   row('pickupRadius', 'Pickup range', (s) => s.pickupRadius, 'whole', 1),
@@ -144,7 +142,7 @@ const ROWS = [
 /** HeroStats fields the lines above already speak for, or that are not worth a line (ids, raw timings). */
 const SPOKEN_FOR = new Set([
   'classId', 'level', 'blow', 'maxHealth', 'damageReduction', 'moveSpeed', 'jumpSpeed', 'airJumps', 'groundMove', 'airMove', 'dodgeCooldown',
-  'critChance', 'critMult', 'shoveDamage', 'shoveKnockback', 'slamPower', 'fervorGain', 'abilityGain', 'pickupRadius', 'goldFind',
+  'critChance', 'critMult', 'slamPower', 'fervorGain', 'abilityGain', 'pickupRadius', 'goldFind',
   'xpGain', 'foodFind', 'healOnKill', 'thorns', 'dmgVsSpawner', 'dmgVsElite', 'dmgAirborne', 'dmgFullHealth', 'dmgHighFervor', 'dmgLowHealth',
   'dmgFar', 'closeRangeBonus', 'attackWhileDodging', 'dmgVsAiling', 'elementLast', 'shield', 'shield.arc', 'taunt', 'aura', 'aura.damage', 'aura.haste', 'aura.guard',
   'primary.id', 'primary.mode', 'primary.path', 'primary.damage', 'primary.interval', 'primary.count', 'primary.spread',

@@ -179,7 +179,7 @@ test('two heroes over a poor link: one asks, both are blessed, and each opens th
   const session = createSession({ mission, heroes, link: { rateHz: 15, delayMs: 150, loss: 0.05 }, seed: 6 });
   session.horde.setSpawning(false);
   const sides = heroes.map((h) => session.hero(h.id));
-  const input = (interact) => ({ moveX: 0, down: false, jump: false, aimX: 900, aimY: 560, fire: false, heavy: false, dodge: false, shove: false, ability: false, interact });
+  const input = (interact) => ({ moveX: 0, down: false, jump: false, aimX: 900, aimY: 560, fire: false, heavy: false, dodge: false, ability: false, interact });
   const run = (s, by = {}) => { for (let i = 0; i < s * 60; i++) session.step(by, DT); };
   sides[1].debug.hero.x = 900;
   run(0.6);

@@ -7,7 +7,7 @@ import { ELITE_MOD, ENEMY } from '../shared/contracts.js';
 import { approach, clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { SPAWNER, isBoss } from '../data/enemies.js';
-import { ceilingOver, surelySeen } from '../shared/view.js';
+import { ceilingOver, holeOver, surelySeen } from '../shared/view.js';
 import { heightOn, moveBody } from './level.js';
 import { tickStatuses } from './statuses.js';
 import { hasMod, stepElite } from './elites.js';
@@ -112,7 +112,7 @@ export function climb(H, e, dir, dx, dy) {
 /** A rusher on the roof: along it until it is over whoever it is after, a moment hanging by its hands, and down. It moves itself. */
 function overhead(H, e, target) {
   const { above, tell, lands } = H.faction.climbs;
-  if (e.knockT > 0 || (e.state === 'hang' && e.stateT >= tell)) { // knocked off, or lets go
+  if (e.knockT > 0 || (e.state === 'hang' && e.stateT >= tell) || holeOver(H.mission, e.x, e.y)) { // knocked off, or lets go, or there is no more of it
     e.vx = e.knockT > 0 ? e.vx : 0;
     e.vy = 0;
     e.cd = Math.max(e.cd, lands);

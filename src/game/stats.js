@@ -6,7 +6,7 @@
 //   2. gear: the equipped primary and heavy become the weapon specs; what each base does when worn, and a legendary's power
 //   3. rolled bonuses of everything worn, as one layer
 //   4. talents, as one layer (so gear and talents multiply with each other)
-//   5. Might, Haste and Arcana on the weapons, ability and shove
+//   5. Might, Haste and Arcana on the weapons and ability
 //   6. caps (STAT_LIMITS) and rounding
 
 import { CLASS, NO_PERKS, SLOT } from '../shared/contracts.js';
@@ -42,8 +42,6 @@ export const STAT_LIMITS = deepFreeze({
   critChance: [0, 0.75],
   critMult: [1, 5],
   blow: [1, 100000],
-  shoveDamage: [0, 100000],
-  shoveKnockback: [0, 1500],
   slamPower: [0.5, 3],
   fervorGain: [0.5, 3],
   abilityGain: [0.5, 3],
@@ -206,8 +204,6 @@ export function computeHeroStats(character, save) {
     primary,
     heavy,
     ability: { id: ability.id, power: ability.power, duration: ability.duration, chargeNeeded: ability.chargeNeeded },
-    shoveDamage: HERO_BASE.shoveDamage * itemScale(level),
-    shoveKnockback: HERO_BASE.shoveKnockback,
     slamPower: HERO_BASE.slamPower,
     fervorGain: HERO_BASE.fervorGain,
     abilityGain: HERO_BASE.abilityGain,
@@ -272,7 +268,6 @@ export function computeHeroStats(character, save) {
     heavy.elementPower = heavy.element ? heavy.elementPower * elementPower : 0;
   }
   stats.ability.power *= abilityPower;
-  stats.shoveDamage *= damage;
   stats.blow = cls.blow * itemScale(held.ilvl) * (primary.damage / drawn.damage);
   // A projectile more than the weapon comes with is worth as much on a shot as on a swing: a share more damage in all, divided among
   // however many there are. (The sim sees to what strikes one blow, and one more jar is one more jar.)

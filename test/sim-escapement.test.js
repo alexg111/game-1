@@ -225,10 +225,10 @@ test('escapement: whoever stays on the mark is hit, and whoever goes over it or 
   assert.equal(hit(120), 0);
 });
 
-test('escapement: a shove does not move it, frost slows it without stopping it, and what it has marked is called off when it falls', () => {
+test('escapement: a knock does not move it, frost slows it without stopping it, and what it has marked is called off when it falls', () => {
   const rig = meet();
   const b = rig.boss();
-  rig.H.reportFrom('h1', { enemyId: b.id, damage: 1, knockX: 900, cause: 'shove' });
+  rig.H.reportFrom('h1', { enemyId: b.id, damage: 1, knockX: 900, cause: 'hit' });
   assert.equal(b.knockT, 0);
   for (let i = 0; i < 12; i++) rig.H.reportFrom('h1', { enemyId: b.id, damage: 1, element: 'frost', elementPower: 1 });
   rig.run(0.1, rig.stand());

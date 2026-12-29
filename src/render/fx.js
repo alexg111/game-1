@@ -21,7 +21,7 @@ import { warmPickups } from './pickups.js';
 import { clamp, list, num } from './util.js';
 
 /** What comes off a boss with each of his parts, and how many of it. */
-const PART_BITS = { pendulum: [['shard', 7], ['bob', 1], ['cog', 2]], weights: [['ingot', 2], ['nut', 5], ['coil', 1]], key: [['bigkey', 1], ['cog', 4], ['coil', 2]] };
+const PART_BITS = { pendulum: [['shard', 7], ['bob', 1], ['cog', 2]], weights: [['ingot', 2], ['nut', 5], ['coil', 1]], key: [['bigkey', 1], ['cog', 4], ['coil', 2]], prop: [['slat', 9], ['chip', 6], ['nut', 2]] };
 const MAX_SHAKE = 13; // px at full trauma
 const CONE_HALF = (num(TUNING.heavy && TUNING.heavy.coneHalfAngle, 35) * Math.PI) / 180; // how wide a horn blows
 
@@ -317,6 +317,17 @@ export function createFx() {
       shake(0.45);
       return;
     }
+    if (ev.kind === 'roof') { // a quarter of it. The dust is a good while going
+      for (const d of [-1, 0, 1]) {
+        spray('earth', x + d * r * 0.6, y + 50, some(9), r * 1.5, 1, 3, PUFF);
+        spray('dust', x + d * r * 0.7, y + 20, some(5), r * 0.9, 1.5, 3.2, PUFF);
+        spray('clod', x + d * r * 0.5, y + 40, some(8), r * 2.4, 0.9, 1.6, DEBRIS, 900, 0.9, 12);
+      }
+      spray('slat', x, y + 20, some(6), r * 2.2, 1, 1.4, DEBRIS, 900, 0.8, 12);
+      ring(x, y + 40, r * 0.4, r * 1.1, 0.4, '#d9b98a', 12);
+      shake(0.9);
+      return;
+    }
     if (ev.kind === ENEMY.SEXTON || ev.kind === ENEMY.PITBOSS) { // no powder in it: a great deal of floor, all at once
       spray('earth', x, y + 30, some(12), r * 2.6, 0.8, 2.4, PUFF);
       spray('clod', x, y + 40, some(16), r * 5, 0.9, 1.5, DEBRIS, 900, 0.9, 12);
@@ -549,13 +560,6 @@ export function createFx() {
         spray('spark', x, y, some(6), 330, 0.32, 1, DEBRIS, 500, 0.2);
         emit('glint', x, y, 0, 0, 0.2, 0.9, POP);
         break;
-      case FX.SHOVE: { // the event sits a little in front of the hero, at chest height
-        did(ev.hero, 'shove');
-        const h = heroOf(view, ev.hero);
-        fx.arc(h ? num(h.x) : x - 30, y, h && x < num(h.x) ? -1 : 1);
-        spray('earth', x, h ? num(h.y) - 4 : y + 24, 2, 110, 0.34, 0.7, PUFF);
-        break;
-      }
       case FX.HERO_HURT:
         if (ev.hero != null) info(ev.hero).hurt = now;
         emit('hurt', x, y, 0, 0, 0.26, 1, POP);
@@ -750,6 +754,8 @@ export function createFx() {
         break;
       case FX.CAUGHT: // (a bell has made its own entrance)
         if (ev.kind === 'earth') { spray('clod', x, y - 8, some(10), 260, 0.8, 1.2, DEBRIS, 900, 0.9, 12); spray('earth', x, y - 4, some(6), 120, 0.7, 1.8, PUFF); }
+        if (ev.kind === 'cart') { emit('crit', x, y - 40, 0, 0, 0.3, 1.5, POP); spray('spark', x, y - 30, some(8), 380, 0.4, 1.2, DEBRIS, 500, 0.4); spray('nut', x, y - 30, some(4), 300, 0.9, 1.2, DEBRIS, 900, 0.8, 12); spray('dust', x, y - 6, some(5), 160, 0.6, 1.8, PUFF); shake(0.35); }
+        if (ev.kind === 'hole') { spray('earth', x, y - 6, some(10), 240, 0.8, 2.4, PUFF); spray('clod', x, y - 20, some(10), 300, 0.9, 1.3, DEBRIS, 900, 0.9, 12); shake(0.6); }
         break;
       case FX.PART: // the thing itself goes, and what held it on
         emit('crit', x, y, 0, 0, 0.3, 1.5, POP);
@@ -910,7 +916,7 @@ export function createFx() {
     /** Screen shake offset in world pixels at renderer time t. */
     shakeX: (t) => MAX_SHAKE * trauma * trauma * (Math.sin(t * 61) * 0.6 + Math.sin(t * 97 + 1.3) * 0.4),
     shakeY: (t) => MAX_SHAKE * trauma * trauma * (Math.sin(t * 73 + 2.1) * 0.6 + Math.sin(t * 113) * 0.4),
-    /** What the renderer remembers about a hero, as seconds ago, written into `out`; `deed`: the last heavy (its kind), shove or ability. */
+    /** What the renderer remembers about a hero, as seconds ago, written into `out`; `deed`: the last heavy (its kind) or ability. */
     heroInfo(id, out) {
       const h = heroInfo.get(id);
       out.sinceShot = h ? now - h.shot : 99;

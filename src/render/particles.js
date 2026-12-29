@@ -1,5 +1,5 @@
 // The moving parts of the effects layer: particles, floating numbers, rings of light, explosions, streaks of air, the
-// shove's gust, a heavy bolt's streak, a horn's blast and the Toll's waves. fx.js decides what to throw; this module
+// heavy bolt's streak, a horn's blast and the Toll's waves. fx.js decides what to throw; this module
 // keeps it moving, retires it and draws it.
 //
 // A particle is one sprite blit. Solid things (bones, pots, plates) are baked at several headings and turn as they fall;
@@ -127,7 +127,7 @@ function bakeOne(g, name, v, i) {
   return def.soft ? softSprite(g, key, -def.r, -def.r, def.r, def.r, paint) : g.sprite(key, -def.r, -def.r, def.r, def.r, paint);
 }
 
-/** The gust of a shove or a horn: a crescent of air about (0, 0), its front at radius 100, `half` radians to each side. */
+/** The gust of a horn: a crescent of air about (0, 0), its front at radius 100, `half` radians to each side. */
 const gust = (g, half) => g.sprite(`fx|gust${half.toFixed(2)}`, 20, -100 * Math.sin(Math.min(half, 1.5)) - 4, 104, 100 * Math.sin(Math.min(half, 1.5)) + 4, (c) => {
   const front = c.createRadialGradient(0, 0, 30, 0, 0, 102);
   for (const [t, a] of [[0, 0], [0.5, 0.05], [0.8, 0.28], [0.93, 0.6], [0.97, 0.95], [1, 0]]) front.addColorStop(t, `rgba(255,251,238,${a})`);
@@ -147,7 +147,6 @@ export function createParticles(rng) {
   const rings = [];
   const blasts = [];
   const lines = [];
-  const arcs = [];
   const bolts = [];
   const cones = [];
   const slashes = [];
@@ -246,11 +245,6 @@ export function createParticles(rng) {
       if (lines.length < MAX_LINES) lines.push({ x, y, dx, dy, age: 0, life });
     },
 
-    /** A gust sweeping out to one side: the shove. dir is 1 or -1. */
-    arc(x, y, dir) {
-      if (arcs.length < 8) arcs.push({ x, y, dir, age: 0, life: 0.2 });
-    },
-
     /** A streak from (x, y) along (dx, dy) whose tail catches up with its head: a ballista bolt, gone in a blink. */
     bolt(x, y, dx, dy, color = '#fff3d6') {
       if (bolts.length < 6) bolts.push({ x, y, dx, dy, color, age: 0, life: 0.24 });
@@ -289,7 +283,7 @@ export function createParticles(rng) {
           if (p.vy > 90 && !p.sway) { p.vy *= -0.35; p.vx *= 0.6; p.vr *= 0.5; } else { p.vy = 0; p.vx = 0; p.vr = 0; p.ay = 0; p.sway = false; }
         }
       }
-      for (const arr of [numbers, rings, blasts, lines, arcs, bolts, cones, waves, slashes]) {
+      for (const arr of [numbers, rings, blasts, lines, bolts, cones, waves, slashes]) {
         for (let i = arr.length - 1; i >= 0; i--) { arr[i].age += dt; if (arr[i].age >= arr[i].life) arr.splice(i, 1); }
       }
     },
@@ -330,7 +324,7 @@ export function createParticles(rng) {
       fade(1);
 
       // --- light ---
-      if (glowing || blasts.length || rings.length || bolts.length || arcs.length || cones.length || lines.length || slashes.length) {
+      if (glowing || blasts.length || rings.length || bolts.length || cones.length || lines.length || slashes.length) {
         ctx.globalCompositeOperation = 'lighter';
         for (const b of blasts) {
           const u = b.age / b.life;
@@ -438,12 +432,6 @@ export function createParticles(rng) {
         ctx.globalAlpha = 0.5 * (1 - u);
         ctx.beginPath(); seg(ctx, l.x + l.dx * u, l.y + l.dy * u, l.x + l.dx, l.y + l.dy); ctx.stroke();
       }
-    }
-    for (const a of arcs) {
-      const u = a.age / a.life;
-      ctx.globalAlpha = 0.85 * (1 - u) ** 0.8;
-      const k = (26 + 52 * easeOut(u)) / 100;
-      if (a.dir > 0) g.blitK(gust(g, 0.95), a.x, a.y, k); else g.blitFlip(gust(g, 0.95), a.x, a.y, k);
     }
     for (const c of cones) {
       const u = c.age / c.life;

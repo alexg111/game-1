@@ -386,10 +386,10 @@ test('ghostly: a gliding hero cannot be touched, nor lift a hand; and whoever is
   assert.equal(rig.view.heroes[0].anim, 'glide');
   const shots = rig.fx(FX.SHOT).length;
   assert.equal(hurtHero(rig.ctx, 20, rig.h.x + 20), false);
-  rig.step(rig.aim({ jump: true, fire: true, heavy: true, shove: true }), 1);
+  rig.step(rig.aim({ jump: true, fire: true, heavy: true }), 1);
   rig.run(0.4, () => rig.aim({ jump: true, fire: true }));
   assert.equal(rig.fx(FX.SHOT).length, shots);
-  assert.equal(rig.fx(FX.HEAVY).length + rig.fx(FX.SHOVE).length, 0);
+  assert.equal(rig.fx(FX.HEAVY).length, 0);
   assert.equal(rig.enemy(id).stunT, 0);
   while (!rig.h.onGround) rig.step(rig.aim({ jump: true }), 1);
   rig.step(rig.aim(), 3);

@@ -18,7 +18,7 @@ const REACH = 42; // px from the stick's centre to full speed
 const AIM_START = 24; // px of drag before it counts as aiming: a thumb that only holds still wanders less
 const TAP_MS = 200; // the stick's tap: this quick and
 const TAP_PX = 12; // this still
-const BUTTONS = ['dodge', 'shove', 'ability', 'heavy', 'use'];
+const BUTTONS = ['dodge', 'ability', 'heavy', 'use'];
 const USE = { chest: 'Open', shrine: 'Ask', ally: 'Help' }; // what is on it, by what it is for
 
 /** @param {HTMLElement} before the element the controls go under @param {() => void} pause */
@@ -105,7 +105,7 @@ export function createTouch(before, pause) {
       swiped = 0;
       return {
         moveX: side || moveX, down, interact: press('use'), fire,
-        jump: jump.read(up) || (down && onLedge(view)), dodge: press('dodge') || side !== 0, shove: press('shove'), ability: press('ability'), heavy: press('heavy'),
+        jump: jump.read(up) || (down && onLedge(view)), dodge: press('dodge') || side !== 0, ability: press('ability'), heavy: press('heavy'),
         ...pick(view, stats, drag, moveX, !fire && me.charge === 0),
       };
     },

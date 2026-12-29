@@ -208,7 +208,7 @@ function drawMover(ctx, f, kit) {
 
 // ---- the Pit Boss: one of him, which is held to be enough --------------------------------------------------------------------
 
-export const PIT = { WALK: 0, WALK_N: 8, IDLE: 8, WIND: 10, WIND_N: 3, SLAM: 13, SLAM_N: 2, CART: 15, CART_N: 2, WHISTLE: 17, WHISTLE_N: 2, CROUCH: 19, LEAP: 20, CLING: 21, CLING_N: 4, HANG: 25, HANG_N: 2, DROP: 27, STUN: 28 };
+export const PIT = { WALK: 0, WALK_N: 8, IDLE: 8, WIND: 10, WIND_N: 3, SLAM: 13, SLAM_N: 2, CART: 15, CART_N: 2, WHISTLE: 17, WHISTLE_N: 2, CROUCH: 19, LEAP: 20, CLING: 21, CLING_N: 4, HANG: 25, HANG_N: 2, DROP: 27, STUN: 28, WRENCH: 29, WRENCH_N: 2 };
 const PIT_STEP = 13;
 export const PIT_STRIDE = 4 * PIT_STEP;
 const PIT_H = 124; // how tall the simulation has him: the roof is this far above his feet when he is on it
@@ -246,8 +246,14 @@ const PIT_POSE = {
   [PIT.HANG + 1]: { up: 1, bob: 58, lean: 3, prop: null, handN: [-27, -PIT_H + 14], handF: [27, -PIT_H + 14], footN: [-20, -46], footF: [18, -40], head: [20, 0], jaw: 30, look: -1, ears: 34, belly: [0, 4] },
   [PIT.DROP]: { up: 1, bob: 6, lean: -10, prop: null, handN: [-46, -176], handF: [48, -176], footN: [-38, 24], footF: [-6, 30], jaw: 36, ears: -40, belly: [0, -8], sway: -4 }, // sitting down, mostly
   [PIT.STUN]: { bob: 26, lean: 8, prop: null, footN: [-40, 0], footF: [30, 0], handN: [-20, -22], handF: [40, -18], head: [16, 3], jaw: 24, ears: 40, belly: [0, 6] },
+  // both arms round it, and then his back into it
+  [PIT.WRENCH]: { bob: 9, lean: 6, handN: [-34, -52], prop: 0, both: true, jaw: 12, footN: [-26, 0], footF: [24, 0], belly: [2, 3], ears: 4 },
+  [PIT.WRENCH + 1]: { bob: 3, lean: -9, handN: [-32, -62], prop: 7, both: true, jaw: 30, footN: [-32, 0], footF: [26, 0], belly: [3, -1], ears: -10, sway: -3, look: 1 },
 };
-const drawPitBoss = (ctx, f, kit) => pitboss(ctx, kit.KBIG, f < PIT.WALK_N ? pitWalk(f) : f >= PIT.CLING && f < PIT.HANG ? pitCling(f - PIT.CLING) : PIT_POSE[f]);
+/** What he only ever does with one in his hands. */
+const NEEDS_PROP = [PIT.WIND, PIT.WIND + 1, PIT.WIND + 2, PIT.SLAM, PIT.SLAM + 1, PIT.WRENCH, PIT.WRENCH + 1];
+/** `empty`: the prop is broken, and he has not found another. */
+const drawPitBoss = (ctx, f, kit, empty) => pitboss(ctx, kit.KBIG, { ...(f < PIT.WALK_N ? pitWalk(f) : f >= PIT.CLING && f < PIT.HANG ? pitCling(f - PIT.CLING) : PIT_POSE[f]), ...(empty && { prop: null }) });
 
 // ---- the short cut: the same poses as the mob's, with a candle on his head and a pick --------------------------------------------
 
@@ -284,6 +290,7 @@ const drawCoat = (ctx, f, kit) => coat(ctx, kit.KF, f < COAT.WALK_N ? coatWalk(f
 
 const mob = (name, look, h) => ({ name, as: 'rusher', F: MOB, stride: 40, box: [-46, -88, 38, 26], h, w: 15, foot: 12, frames: 26, gear: [-13, -20, 0.9], draw: (c, f, aim, kit) => drawMob(c, f, look, kit) });
 const tally = (name, full) => ({ name, as: 'thief', F: TALLY, stride: full ? 40 : 52, box: [-40, -78, 50, 12], h: 56, w: 16, foot: 13, frames: 15, gear: [-12, -20, 0.85], draw: (c, f, aim, kit) => drawTally(c, f, full, kit) });
+const pitBoss = (name, empty) => ({ name, as: 'pitboss', F: PIT, stride: PIT_STRIDE, box: [-170, -270, 120, 70], h: 178, w: 46, foot: 34, frames: 31, ...(empty && { spare: NEEDS_PROP }), draw: (c, f, aim, kit) => drawPitBoss(c, f, kit, empty) });
 /** Order matters: WARREN below numbers them, from wherever enemy-art.js puts the first. */
 export const WARREN_ART = [
   mob('mob-cosy', 0, 62), mob('mob-shade', 1, 60), mob('mob-mould', 2, 60), mob('mob-sock', 3, 57),
@@ -293,8 +300,9 @@ export const WARREN_ART = [
   { name: 'mover', as: 'brute', F: MOVER, stride: MOVER_STRIDE, box: [-150, -236, 100, 14], h: 168, w: 50, foot: 40, frames: 19, spare: [MOVER.SLAM, MOVER.SLAM + 1], gear: [-46, -56, 2.3], draw: (c, f, aim, kit) => drawMover(c, f, kit) },
   { name: 'teagob', as: 'support', F: TEA, stride: 28, box: [-44, -86, 44, 12], h: 62, w: 18, foot: 13, frames: 16, gear: [-12, -20, 0.85], draw: drawTea },
   tally('tally', false), tally('tally-laden', true),
-  { name: 'pitboss', as: 'pitboss', F: PIT, stride: PIT_STRIDE, box: [-170, -270, 120, 70], h: 178, w: 46, foot: 34, frames: 29, draw: (c, f, aim, kit) => drawPitBoss(c, f, kit) },
+  pitBoss('pitboss'),
   { name: 'mole', as: 'mole', F: MOB, stride: 38, box: [-46, -96, 44, 12], h: 60, w: 16, foot: 13, frames: 20, gear: [-12, -20, 0.9], draw: (c, f, aim, kit) => drawMole(c, f, kit) },
   { name: 'coat', as: 'coat', F: COAT, stride: 42, box: [-104, -156, 60, 12], h: 108, w: 19, foot: 16, frames: 17, gear: [-14, -44, 1.1], draw: (c, f, aim, kit) => drawCoat(c, f, kit) },
+  pitBoss('pitboss-empty-handed', true),
 ];
-export const WARREN = { MOB: [0, 1, 2, 3], SLINGER: 4, BAT: 5, BOILER: 6, MOVER: 7, TEA: 8, TALLY: 9, TALLY_LADEN: 10, PITBOSS: 11, MOLE: 12, COAT: 13 };
+export const WARREN = { MOB: [0, 1, 2, 3], SLINGER: 4, BAT: 5, BOILER: 6, MOVER: 7, TEA: 8, TALLY: 9, TALLY_LADEN: 10, PITBOSS: [11, 14], MOLE: 12, COAT: 13 };

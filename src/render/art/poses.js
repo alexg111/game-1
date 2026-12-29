@@ -180,7 +180,7 @@ export function poseOf(b, anim, s) {
   return p;
 }
 
-// What the body does while the hands are at something other than the primary weapon: a heavy (by its kind), the shove, an
+// What the body does while the hands are at something other than the primary weapon: a heavy (by its kind) or an
 // ability. time: seconds; lean: degrees, forward or thrown back; u: hips forward; sink: hips down, as a share of the leg;
 // hand: where a free hand goes, in degrees above level (null: to the mouth, with a horn or a flask).
 const DEEDS = table({
@@ -190,7 +190,6 @@ const DEEDS = table({
   placed: { time: 0.42, lean: 28, u: 2, sink: 0.3, hand: -66 },
   drink: { time: 0.6, lean: -17, u: -3, sink: 0, hand: null },
   rush: { time: 0.5, lean: 4, u: 2, sink: 0, hand: -14 },
-  shove: { time: 0.28, lean: 18, u: 7, sink: 0.12, hand: 2 },
   volley: { time: 0.55, lean: -7, u: -2, sink: 0.05, hand: 0 },
   cataclysm: { time: 0.9, lean: -7, u: 0, sink: 0, hand: 76 },
   bulwark: { time: 0.5, lean: 26, u: 3, sink: 0.28, hand: -60 },

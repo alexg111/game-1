@@ -1,4 +1,4 @@
-// Shove, the ground and air moves, the heavy weapon (all four kinds) and the class abilities.
+// The ground and air moves, the heavy weapon (all four kinds) and the class abilities.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FX, PICKUP } from '../src/shared/contracts.js';
@@ -16,45 +16,7 @@ const tap = (rig, key, extra = {}) => {
   rig.step(rig.aim(extra), 1);
 };
 
-// ---------------------------------------------------------------- shove
-
-test('shove: knocks back and lightly damages what is in reach, on a cooldown', () => {
-  const rig = createRig({ stats: base() });
-  const near = dummy(rig, 'shooter', 50);
-  const far = dummy(rig, 'shooter', 160);
-  const x0 = rig.enemy(near).x;
-  rig.run(0.1); // a hero can only shove what it has seen
-  tap(rig, 'shove');
-  rig.run(0.2);
-  assert.equal(rig.fx(FX.SHOVE).length, 1);
-  assert.equal(rig.enemy(near).hp, 20 - rig.ctx.stats.shoveDamage);
-  assert.ok(rig.enemy(near).x > x0 + 30, 'pushed away');
-  assert.equal(rig.enemy(far).hp, 20, 'out of reach');
-  tap(rig, 'shove'); // a quarter of a second after the first: still cooling down
-  assert.equal(rig.fx(FX.SHOVE).length, 1);
-  rig.run(0.5);
-  tap(rig, 'shove');
-  assert.equal(rig.fx(FX.SHOVE).length, 2);
-});
-
-test('shove: turns a hostile shot around so that it hurts enemies instead', () => {
-  const rig = createRig({ stats: base() });
-  const archer = dummy(rig, 'shooter', 300);
-  rig.horde.spawnShot({ x: rig.h.x + 200, y: GROUND - 30, vx: -380, vy: 0, damage: 10, ownerId: archer });
-  rig.run(0.4); // about 145 px travelled: the shot is some 55 px away
-  assert.equal(rig.view.shots.length, 1);
-  assert.equal(rig.view.shots[0].deflected, false);
-  tap(rig, 'shove');
-  assert.equal(rig.fx(FX.DEFLECT).length, 1);
-  assert.equal(rig.view.shots[0].deflected, true);
-  assert.ok(rig.view.shots[0].vx > 380, 'flying back, faster');
-  rig.run(1);
-  assert.equal(rig.h.hp, 100, 'the hero was not hurt');
-  assert.equal(rig.enemy(archer), null, 'the archer was killed by its own shot');
-  assert.equal(rig.view.hud.kills, 1);
-});
-
-test('shove: without it the same shot hurts the hero', () => {
+test('a hostile shot hurts the hero it meets', () => {
   const rig = createRig({ stats: base() });
   rig.horde.spawnShot({ x: rig.h.x + 200, y: GROUND - 30, vx: -380, vy: 0, damage: 10 });
   rig.run(1);

@@ -3,7 +3,7 @@
 Calls made without asking, biggest first. Each says what was chosen and what the alternative is. What a tier changes is one table,
 `src/data/tiers.js`; what it is made of is described in `docs/ARCHITECTURE.md`, under Tiers.
 
-1. (How far above is another number now: about a quarter and a half of the hero's level, and half as much in a bell tower: `decisions-difficulty.md`, 2.) **At tiers 2 and 3 the enemies go by the hero: three and six levels above whoever is going,** or above the mission, if that is higher. The plan opens
+1. (How far above is another number now: 0.18 and 0.35 of the hero's level, and half as much in a bell tower: `decisions-damage.md`, 6.) **At tiers 2 and 3 the enemies go by the hero: three and six levels above whoever is going,** or above the mission, if that is higher. The plan opens
    a realm's next tier as soon as its bell is broken, which for the Barrowfields is at about level 11, and has tiers 2 and 3 for the end of the game. A
    fixed level cannot be both a fair fight on the day it opens and worth playing at 30. It also means that a mission at a harder tier is never
    outgrown by levels, only by gear and talents, and that whoever cannot beat one yet has to come back better dressed. Alternative: a fixed level for each

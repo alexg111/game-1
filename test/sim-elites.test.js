@@ -86,7 +86,7 @@ test('elites: roughly 1 in 112 spawns from the second zone on, none in the first
   assert.ok(Object.keys(second.mods).length >= 4, `the modifiers vary: ${JSON.stringify(second.mods)}`);
 });
 
-test('shielded: blocks hits from the front until it is shoved', () => {
+test('shielded: blocks hits from the front until it has stopped its share of them', () => {
   const rig = createRig({ stats: stats() });
   const id = elite(rig, ENEMY.BRUTE, ELITE_MOD.SHIELDED, 60, { inert: true }); // it faces left, toward the hero
   rig.run(0.1);
@@ -97,9 +97,12 @@ test('shielded: blocks hits from the front until it is shoved', () => {
   assert.equal(rig.view.enemies.find((v) => v.id === id).shield, true, 'the view shows the shield up');
   assert.ok(rig.fx(FX.DEFLECT).length >= 3, 'the hero side shows them glancing off');
   assert.equal(rig.fx(FX.HIT).length, 0);
-  rig.step(rig.aim({ shove: true }, 60, 0), 1);
+  rig.H.reportFrom('h1', { enemyId: id, damage: e.maxHp * TUNING.elite.shieldHolds - e.stopped - 1, cause: 'hit', fromX: rig.h.x });
+  assert.equal(e.shield, true, 'not quite yet');
+  rig.H.reportFrom('h1', { enemyId: id, damage: 8, cause: 'hit', fromX: rig.h.x });
+  assert.equal(e.shield, false, 'that was one too many');
+  assert.equal(e.hp, e.maxHp, 'and it is stopped all the same');
   rig.run(0.2, () => rig.aim({}, 60, 0));
-  assert.equal(e.shield, false, 'a shove breaks the shield');
   assert.equal(rig.view.enemies.find((v) => v.id === id).shield, false, 'and the view shows it gone');
   const before = e.hp;
   shoot(rig, 1, 60);

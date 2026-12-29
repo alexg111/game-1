@@ -37,7 +37,6 @@ export function toPlay({ down, left, right }) {
     fire: down.has(PAD.RT),
     heavy: down.has(PAD.LT),
     dodge: down.has(PAD.RB),
-    shove: down.has(PAD.X),
     ability: down.has(PAD.Y),
     interact: down.has(PAD.B),
   };

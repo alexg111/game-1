@@ -12,6 +12,7 @@ import { LAMP, lampGlow, lantern } from './art/yard.js';
 import { floorsOf, SEEN_W, ZOOM } from './camera.js';
 import { BEAM } from './enemies.js';
 import { KEEP_BAY, keepBay } from './art/siege.js';
+import { drawHeaps, drawProps, warmProps } from './roof.js';
 import { warmGraves } from './spawners.js';
 import { list, num } from './util.js';
 import { floorUnder, roofOver } from '../shared/view.js';
@@ -100,7 +101,7 @@ export function createTower() {
       if (T.rail) jobs.push(() => railOf(g, T, mission.width));
       for (const w of new Set(ledgesOf(mission).map((p) => p.w))) jobs.push(() => boardsOf(g, T, w, 0));
       jobs.push(() => { bracketOf(g, T, -1); bracketOf(g, T, 1); });
-      jobs.push(...warmRamps(g, mission, (y) => floorUnder(mission, y)));
+      jobs.push(...warmRamps(g, mission, (y) => floorUnder(mission, y)), ...warmProps(g, mission));
       for (let stage = 0; stage < 3; stage++) jobs.push(() => bellOf(g, T, stage));
       jobs.push(() => { frameOf(g, T, mission.width); wardOf(g, mission.width); glowOf(g); lampOf(g, 0); lampOf(g, 1); });
       return [...jobs, ...warmGraves(g, mission)];
@@ -132,6 +133,7 @@ export function createTower() {
       });
       if (T.rail && seen(floors.at(-1) - BAY_H, floors.at(-1))) g.blit(railOf(g, T, mission.width), 0, floors.at(-1) - BEAM);
       if (mission.roof) drawRoof(g, cam.x, roofOver(mission, floors.at(-1)), num(mission.decor && mission.decor.seed, 1) | 0);
+      if (mission.props && seen(floors.at(-1) - BAY_H, floors.at(-1))) drawProps(g, view);
       const bell = bellOfMission(mission);
       if (bell && seen(bell.floor - BAY_H, bell.floor)) drawBell(g, view, mission, dt);
 
@@ -142,6 +144,7 @@ export function createTower() {
         g.blit(boardsOf(g, T, p.w, 0), p.x, p.y);
       }
       drawRamps(g, mission, cam.x - 20, cam.x + SEEN_W + 20, (y) => floorUnder(mission, y));
+      if (mission.props) drawHeaps(g, view);
       floors.forEach((floor, n) => {
         if (!seen(floor - 110, floor + 40)) return;
         for (const [i, x] of [40, mission.width - 70].entries()) { // a lantern at each end

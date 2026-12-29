@@ -1,4 +1,4 @@
-// The primary weapon, driven entirely by its WeaponSpec, and the shove.
+// The primary weapon, driven entirely by its WeaponSpec, and what the hero's moves do to whoever is near.
 
 import { ELEMENT, ENEMY, FX } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
@@ -110,7 +110,7 @@ function fallOn(ctx, death, dir, damage, how, left) {
     const d = Math.hypot(e.x - death.x, e.y - e.h / 2 - death.y);
     if (d < best && (e.x - death.x) * dir > 0 && e.type !== ENEMY.PILE) { best = d; next = e; }
   }
-  if (next) dealDamage(ctx, next, damage, { ...how, cause: 'shove', fromX: death.x, felled: left > 1 ? (d) => fallOn(ctx, d, dir, damage, how, left - 1) : null });
+  if (next) dealDamage(ctx, next, damage, { ...how, cause: 'through', fromX: death.x, felled: left > 1 ? (d) => fallOn(ctx, d, dir, damage, how, left - 1) : null });
 }
 
 /**
@@ -134,7 +134,7 @@ function swing(ctx, reach, arc, { charge = 0, blast = null, mult = 1, back = fal
     const finish = frozen && !e.elite && !e.champion && !boss;
     dealDamage(ctx, e, frozen ? worth * finishesFrozen.mult : worth, {
       ...shared, pin: spec.pin, fromX: h.x, knockX: pushOf(ctx, { vx: e.x - h.x, pull: spec.pull, knockback: spec.knockback }, e),
-      ...(finish && { finish, cause: 'shove' }), // no shield stops that
+      ...(finish && { finish, cause: 'through' }), // no shield stops that
       felled: fallsOn && ((death) => fallOn(ctx, death, e.x < h.x ? -1 : 1, worth, shared, fallsOn.n)),
     });
     damage *= 1 + perks.pierceGrowth;
@@ -215,7 +215,7 @@ function ram(ctx, m) {
   for (const e of [...ctx.seen.enemies, ...ctx.seen.standing]) {
     if (e.dead || m.struck.includes(e.id) || !feetBoxOverlap(h.x, h.y, h.w, h.h, e.x, e.y, e.w, e.h)) continue;
     m.struck.push(e.id);
-    dealDamage(ctx, e, m.damage, { cause: 'shove', knockX: m.dir * m.knockback, fromX: h.x });
+    dealDamage(ctx, e, m.damage, { cause: 'through', knockX: m.dir * m.knockback, fromX: h.x });
   }
 }
 
@@ -279,7 +279,7 @@ export function stepMoves(ctx) {
   if (stats.perks.ghostly && ctx.landed && h.gliding) haunt(ctx, stats.perks.ghostly);
   if (ctx.updraft) {
     eachTargetInCircle(ctx, h.x, h.y, T.updraft.radius, (e) => {
-      dealDamage(ctx, e, stats.shoveDamage, { knockX: (e.x >= h.x ? 1 : -1) * T.updraft.knockback, cause: 'shove', fromX: h.x });
+      dealDamage(ctx, e, blowOf(stats) * T.updraft.damageMult, { knockX: (e.x >= h.x ? 1 : -1) * T.updraft.knockback, cause: 'through', fromX: h.x });
     });
   }
   const fire = stats.perks.jumpFire;
@@ -301,7 +301,7 @@ function stomp(ctx) {
   const chain = stats.perks.stompChain;
   const more = chain ? 1 + chain.more * Math.min(chain.max, h.stomps) : 1;
   h.stomps += 1;
-  dealDamage(ctx, under, blowOf(stats) * T.stomp.damageMult * slamPower(stats) * more, { cause: 'shove', pin: T.stomp.pin, fromX: h.x });
+  dealDamage(ctx, under, blowOf(stats) * T.stomp.damageMult * slamPower(stats) * more, { cause: 'through', pin: T.stomp.pin, fromX: h.x });
 }
 
 /** ball: with the attack held, whatever is in reach of a boot is taken, and goes off again. Returns what was. */
@@ -469,41 +469,16 @@ export function answerShot(ctx, shot) {
 /** Turn a hostile shot around: from now on it hurts enemies, not the hero. */
 export function deflectShot(ctx, shot) {
   shot.deflected = true;
-  shot.vx *= -T.shove.deflectSpeed;
-  shot.vy *= -T.shove.deflectSpeed;
+  shot.vx *= -T.deflect.speed;
+  shot.vy *= -T.deflect.speed;
   shot.life = Math.max(shot.life, 1.5);
   emit(ctx, FX.DEFLECT, shot.x, shot.y, { kind: shot.kind, hero: ctx.heroId });
 }
 
-/** The shove: knocks back and lightly damages what is in reach, and bats hostile shots away. */
-export function stepShove(ctx, input) {
+/** Perk thunderclap, on a dodge: everything around is shocked and stunned, every so often. */
+export function clap(ctx, { radius, mult, stun, every }) {
+  if (ctx.t < ctx.clapAt) return;
+  ctx.clapAt = ctx.t + every;
   const h = ctx.hero;
-  ctx.shoveCd = Math.max(0, ctx.shoveCd - ctx.dt);
-  if (!input.shove || ctx.prevInput.shove || ctx.shoveCd > 0 || h.down || ctx.over || isGhost(ctx)) return;
-  ctx.shoveCd = T.shove.cooldown;
-  const dir = h.facing;
-  const x0 = dir > 0 ? h.x - T.shove.back : h.x - T.shove.reach;
-  const x1 = dir > 0 ? h.x + T.shove.reach : h.x + T.shove.back;
-  const top = h.y - h.h - 20;
-  const bottom = h.y + 12;
-  const stats = ctx.stats;
-  for (const e of [...ctx.seen.enemies, ...ctx.seen.traps]) {
-    if (e.dead || e.x + e.w / 2 < x0 || e.x - e.w / 2 > x1 || e.y - e.h > bottom || e.y < top) continue;
-    dealDamage(ctx, e, stats.shoveDamage, { knockX: dir * stats.shoveKnockback, cause: 'shove', fromX: h.x });
-  }
-  for (const shot of ctx.shots) {
-    if (shot.deflected) continue;
-    const pad = shot.size + 10;
-    if (shot.x < x0 - pad || shot.x > x1 + pad || shot.y < top - pad || shot.y > bottom + pad) continue;
-    deflectShot(ctx, shot);
-  }
-  emit(ctx, FX.SHOVE, h.x + dir * 30, h.y - h.h / 2, { hero: ctx.heroId });
-  if (stats.perks.shockwave) sendWave(ctx, dir);
-  const clap = stats.perks.thunderclap;
-  if (clap && ctx.t >= ctx.clapAt) {
-    ctx.clapAt = ctx.t + clap.every;
-    blastAt(ctx, h.x, h.y - h.h / 2, clap.radius, blowOf(stats) * clap.mult, {
-      element: ELEMENT.STORM, power: 1, stun: clap.stun, knockback: T.shockwave.knockback, kind: 'thunderclap',
-    });
-  }
+  blastAt(ctx, h.x, h.y - h.h / 2, radius, blowOf(ctx.stats) * mult, { element: ELEMENT.STORM, power: 1, stun, knockback: T.shockwave.knockback, kind: 'thunderclap' });
 }

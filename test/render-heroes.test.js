@@ -55,10 +55,10 @@ test('heroes: a shot from rest finds the weapon already up', () => {
   }
 });
 
-test('heroes: a heavy, a shove and an ability move the hands and the body, and then it is over', () => {
+test('heroes: a heavy and an ability move the hands and the body, and then it is over', () => {
   for (const classId of CLASSES) {
     const rest = figure(classId);
-    for (const deed of ['lob', 'bolt', 'cone', 'placed', 'shove', ABILITY[classId]].filter(Boolean)) {
+    for (const deed of ['lob', 'bolt', 'cone', 'placed', ABILITY[classId]].filter(Boolean)) {
       const during = figure(classId, {}, { deed, sinceDeed: 0.08 });
       assert.ok(handsMoved(rest, during) > 6, `${classId} ${deed}: hands ${handsMoved(rest, during).toFixed(1)}`);
       assert.ok(moved(rest, during, 'head') > 2.5, `${classId} ${deed}: head ${moved(rest, during, 'head').toFixed(1)}`);
@@ -88,7 +88,7 @@ test('heroes: no arm comes out of its socket', () => {
       for (const charge of [0.3, 1]) check('charging', { firing: true, charge });
       for (const t of [0.017, 0.06, 0.12, 0.2, 0.3]) {
         check('shooting', { firing: true }, { sinceShot: t });
-        for (const deed of ['lob', 'bolt', 'cone', 'placed', 'shove', 'volley', 'cataclysm', 'bulwark']) check(deed, {}, { deed, sinceDeed: t });
+        for (const deed of ['lob', 'bolt', 'cone', 'placed', 'volley', 'cataclysm', 'bulwark']) check(deed, {}, { deed, sinceDeed: t });
         for (const anim of ['jump', 'fall']) check(anim, { anim, animT: t }, { sinceJump: t });
       }
     }
@@ -162,7 +162,6 @@ test('effects: they remember what each hero did last, and when', () => {
   const view = { me: 'a', heroes: [{ id: 'a', x: 0, y: 0, aim: 0, facing: 1 }] };
   const tell = (type, kind) => { fx.on({ type, kind, hero: 'a', x: 0, y: 0 }, view, null); fx.update(0.1, 600); return fx.heroInfo('a', {}); };
   assert.equal(tell(FX.HEAVY, 'firepot').deed, 'lob');
-  assert.equal(tell(FX.SHOVE).deed, 'shove');
   const { deed, sinceDeed } = tell(FX.ABILITY, 'volley');
   assert.equal(deed, 'volley');
   assert.ok(Math.abs(sinceDeed - 0.1) < 1e-9);

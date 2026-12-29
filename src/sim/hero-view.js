@@ -184,8 +184,9 @@ export function buildView(ctx) {
   const shrines = horde ? horde.shrines.map((s) => ({ id: s.id, x: s.x, y: s.y, gives: s.gives, used: s.left !== null })) : [];
 
   const plots = horde ? horde.plots : [];
+  const props = (ctx.mission.props || []).map((p, i) => ({ x: p.x, left: horde ? horde.props[i].left : null }));
 
   const events = ctx.events;
   ctx.events = [];
-  return { t, me: ctx.heroId, mission: ctx.mission, heroes, enemies, spawners, traps, gates, shots, projectiles, pickups, areas, chests, shrines, plots, carts: cartsSeen(ctx), presses: pressesSeen(ctx), events, hud: hudView(ctx) };
+  return { t, me: ctx.heroId, mission: ctx.mission, heroes, enemies, spawners, traps, gates, shots, projectiles, pickups, areas, chests, shrines, plots, props, carts: cartsSeen(ctx), presses: pressesSeen(ctx), events, hud: hudView(ctx) };
 }

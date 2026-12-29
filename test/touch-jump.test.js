@@ -42,7 +42,7 @@ test('a second tap, or a flick up, in the middle of a tap is a second press', ()
 /** Play a hero with `jumpAt(tick)` as the jump button and return how high it got. */
 function height(jumpAt) {
   const session = createSession({ mission: MISSIONS['barrowfields-1'], heroes: [{ id: 'h', stats: defaultHeroStats('fletcher', 1) }], seed: 1 });
-  const idle = { moveX: 0, down: false, aimX: 999, aimY: 500, fire: false, heavy: false, dodge: false, shove: false, ability: false, interact: false };
+  const idle = { moveX: 0, down: false, aimX: 999, aimY: 500, fire: false, heavy: false, dodge: false, ability: false, interact: false };
   let top = Infinity;
   const y0 = session.hero('h').view().heroes[0].y;
   for (let i = 0; i < 70; i++) { session.step({ h: { ...idle, jump: jumpAt(i) } }, DT); top = Math.min(top, session.hero('h').view().heroes[0].y); }

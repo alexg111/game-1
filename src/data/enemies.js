@@ -70,9 +70,10 @@ export const FACTIONS = Object.freeze({
     resist: Object.freeze([ELEMENT.FROST]),
     spawners: 'tents',
     shot: 'loaf',
-    // Their twist, in three parts. This share of the pikemen who turn up carry a door: it stops what comes from in front, until a shove, a
-    // blast or a hit from behind
+    // Their twist, in three parts. This share of the pikemen who turn up carry a door: it stops what comes from in front, until a
+    // blast, a hit from behind, or as much as this share of the health of whoever is behind it
     shields: 0.2,
+    shieldHolds: 1,
     // Their shooters throw high, over whatever is in the way: `time` seconds in the air, onto a spot within `spread` px of the hero, marked
     // from the moment it leaves the hand; `radius` is how near is too near when it lands
     lobs: Object.freeze({ time: 1.3, gravity: 1250, radius: 54, spread: 36 }),
@@ -95,7 +96,7 @@ export const ENEMIES = Object.freeze({
     damage: 8, reach: 46, reachUp: 64, reachDown: 30, windup: 0.25, attackTime: 0.2, cooldown: 0.9, swingWindow: 0.12, heroKnock: 240,
     gold: 1.1, xp: 1.4, killPoints: 1, flies: false,
   }),
-  // Keeps its distance and fires slow, visible shots that a shove can bat away. Three hits for the middle one of the weapons.
+  // Keeps its distance and fires slow, visible shots. Three hits for the middle one of the weapons.
   // Archers take turns: however many there are, one hero is shot at no more than once every `shotGap` seconds.
   [ENEMY.SHOOTER]: Object.freeze({
     w: 26, h: 50, health: 55, speedMin: 100, speedMax: 120, accel: 1000, jumpSpeed: 820,
@@ -216,12 +217,17 @@ export const ENEMIES = Object.freeze({
   }),
   // The boss of Deepwarren: what he does with these numbers is in sim/pitboss.js.
   [ENEMY.PITBOSS]: Object.freeze({
-    w: 60, h: 124, hitW: 96, hitH: 168, health: 1000, toughness: 0.2, noFreeze: true, speedMin: 85, speedMax: 125, accel: 900,
+    w: 60, h: 124, hitW: 96, hitH: 168, health: 1150, toughness: 0.2, noFreeze: true, speedMin: 85, speedMax: 125, accel: 900,
     rest: Object.freeze([1.6, 1.35, 1.1]), // seconds between one thing and the next, by phase
     damage: 22, opens: 1.1, reach: 132, reachUp: 150, reachDown: 30, front: true, inView: 50, windup: 0.8, attackTime: 0.45, swingWindow: 0.16, heroKnock: 560,
     cartAt: 0.65, cartTime: 1.1, cartSpeed: 430, cartDamage: 14, cartLife: 7, cartSize: 22,
     crouch: 0.4, leapTime: 0.35, roofSpeed: 360, roofTime: 3, hang: 0.85, dropTime: 0.28, blastRadius: 120, blastHero: 22, recover: 1.4, // up to the roof, along it, a mark on the floor, and down
     whistleAt: 0.65, whistleTime: 1.1, whistled: 3, whistleSpread: 330,
+    // what he fights with is a pit prop. It breaks as the Escapement's parts do (below), for whoever hits as high as that; what `stays` is the rest of him. Without one his rests are
+    // `sooner` times as long, and he is off at `hurry` to the nearest that stands, for `wrenchTime`; out from under what that held up he goes at `clear`, whatever slows him
+    breakable: Object.freeze([{ id: 'prop', bit: 1, high: 125 }, { id: 'himself', bit: 2, high: 60, stays: true }].map(Object.freeze)),
+    partHealth: 0.1, partDaze: 0, sooner: 0.8, hurry: 220, wrenchTime: 1, clear: 95,
+    carted: 1, slipped: 1.8, // seconds that he is dazed for by a cart of his own that comes back, and by coming off the roof where it stops
     gold: 90, xp: 90, killPoints: 30, flies: false,
   }),
   // The boss of the Foundry: what it does with these numbers is in sim/escapement.js.

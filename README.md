@@ -24,7 +24,6 @@ Any static file server works: there is no build step.
 | Aim, and shoot or swing | Mouse, hold the left button. Slow weapons are drawn back while it is held and go off when it is let go; the item says if it does anything else |
 | Heavy weapon | Right button, or R |
 | Dodge | Shift |
-| Shove | E |
 | Class ability | Q |
 | Pause | Escape |
 
@@ -39,7 +38,6 @@ With a controller, on a computer:
 | Aim yourself | Right stick |
 | Heavy weapon | LT |
 | Dodge | RB |
-| Shove | X |
 | Class ability | Y |
 | Use a chest or a shrine | B |
 | Pause | Start |

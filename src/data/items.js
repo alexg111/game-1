@@ -353,7 +353,7 @@ export const BASES = deepFreeze([
   worn('herringbarrel', 'armor', 'Herring Barrel',
     'Comes with braces. The herring have moved out, mostly.',
     [{ stat: 'maxHealth', op: 'add', value: 22, scale: 'item' }, { stat: 'damageReduction', op: 'add', value: 0.04, scale: 'pct' },
-      { stat: 'shoveKnockback', op: 'pct', value: 0.2, scale: 'pct' }]),
+      { stat: 'primary.knockback', op: 'pct', value: 0.2, scale: 'pct' }]),
   // and those that decide how a hero takes a hit, each with less health than a plain coat for it
   worn('dressinggown', 'armor', 'Dressing Gown',
     'For convalescing in. It insists.',
@@ -498,7 +498,7 @@ export const BASES = deepFreeze([
     [{ stat: 'dmgFar', op: 'add', value: 0.15, scale: 'pct' }]),
   worn('cobblestoneinasock', 'trinket', 'Cobblestone in a Sock',
     'Not a weapon, as its owner has explained to several magistrates.',
-    [{ stat: 'shoveDamage', op: 'pct', value: 1.5 }]),
+    [{ stat: 'dmgVsElite', op: 'add', value: 0.2, scale: 'pct' }]),
 ]);
 
 /**

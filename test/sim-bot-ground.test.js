@@ -30,6 +30,22 @@ test('bot: a hill on the way to a shrine up on a block is something to walk over
   assert.ok(rig.h.x > 1500, `it got to ${rig.h.x.toFixed(0)}`);
 });
 
+test('bot: from a block with no way up to a chest it steps down, and goes to it from the floor', () => {
+  const mission = flatMission({
+    platforms: [{ x: 700, y: GROUND - 140, w: 200, h: 140, oneWay: false, earth: true }, { x: 700, y: GROUND - 260, w: 200, h: 16, oneWay: true }, { x: 1320, y: GROUND - 100, w: 180, h: 100, oneWay: false }],
+    ramps: [{ x: 420, w: 280, y0: GROUND, y1: GROUND - 140, oneWay: false }, { x: 900, w: 280, y0: GROUND - 140, y1: GROUND, oneWay: false }],
+    chests: [{ x: 800, y: GROUND - 260 }],
+  });
+  for (const x of [1340, 1400, 1480]) {
+    const rig = createRig({ mission });
+    rig.ctx.keys = 1;
+    rig.place(x, GROUND - 100);
+    rig.step(null, 1);
+    rig.run(12, () => botInput(rig.view, rig.ctx.stats));
+    assert.equal(rig.view.chests[0].open, true, `from ${x}: at ${Math.round(rig.h.x)}`);
+  }
+});
+
 test('bot: it goes up a hill and a ledge for a grave out of its reach', () => {
   const stats = testHeroStats('reaver');
   const mission = flatMission({

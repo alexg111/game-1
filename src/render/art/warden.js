@@ -201,7 +201,7 @@ export function warden(plain, p, act) {
   const [ka, kb] = legs(pen, p, lean, LEGS);
 
   // the javelin stands beside her until it is wanted; then it goes over her shoulder, the hand by her ear
-  const bash = Math.max(act.deed === 'shove' && act.deedW ? act.deedW : 0, act.slam || 0); // she shoves with the door
+  const bash = act.slam || 0;
   let handF = [shF[0] - 5, shF[1] - 20];
   if (p.low <= 0.5) {
     const far = (act.push > 0 ? 24 : 13) * act.push;

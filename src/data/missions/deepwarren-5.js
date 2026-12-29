@@ -45,6 +45,11 @@ export default {
     lean(3, 440, 200, 240, 120),
   ],
   barrels: [{ x: 610, y: FLOOR[0] }, { x: 1210, y: FLOOR[0] }, { x: 480, y: FLOOR[1] - 120 }, { x: 620, y: FLOOR[1] - 120 }, { x: 680, y: FLOOR[2] - 240 }, { x: 1000, y: FLOOR[2] }, { x: 800, y: FLOOR[3] }, { x: 1090, y: FLOOR[3] }],
+  // what holds up the roof over the last gallery, a quarter each. There is a piece left between any two holes: the bell hangs from the middle one
+  props: [
+    { x: 300, x0: 0, x1: 400, hole: [40, 360], heap: 0 }, { x: 700, x0: 400, x1: 800, hole: [440, 740], heap: 600 },
+    { x: 900, x0: 800, x1: 1200, hole: [860, 1160], heap: 1000 }, { x: 1300, x0: 1200, x1: 1600, hole: [1240, 1560], heap: 1600 },
+  ],
   rails: [{ x0: 40, x1: 1560, y: FLOOR[1], every: 7, at: 4 }],
   beds: [{ x: 800, y: FLOOR[2] }],
   zones: [
