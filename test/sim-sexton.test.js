@@ -160,7 +160,7 @@ function until(rig, state, stay = rig.stand(-330), most = 60) {
   assert.equal(rig.boss().state, state, `in ${most} s`);
 }
 
-test('sexton: he leaves fresh earth where he goes in and where he comes up, and it takes hold of whoever stands about on it', () => {
+test('sexton: he leaves fresh earth where he goes in and where he comes up, and it takes hold of whoever stands on it', () => {
   const rig = meet();
   assert.deepEqual(rig.view.plots, []);
   reach(rig, 1);
@@ -176,13 +176,10 @@ test('sexton: he leaves fresh earth where he goes in and where he comes up, and 
 
   rig.boss().x = from < 1000 ? 1900 : 100;
   rig.place(up);
-  rig.run(0.7, makeInput());
+  rig.run(TUNING.grip.takes + 0.05, makeInput());
   assert.equal(rig.ctx.pub.held, 1, 'the hands have the hero');
   rig.run(0.2, makeInput({ moveX: 1 }));
-  assert.ok(rig.h.vx < 0.5 * rig.ctx.stats.moveSpeed, `${rig.h.vx} px/s`);
-  rig.place(up, GROUND - 120);
-  rig.run(0.05, makeInput());
-  assert.equal(rig.ctx.pub.held, 0, 'not in the air');
+  assert.equal(rig.h.x, up);
 });
 
 test('sexton: his earth is six at most, never half the floor, never a ledge, and gone when he is', () => {
@@ -250,10 +247,10 @@ test('sexton: where there is fresh earth already the hands have him, and he is d
   near(third.time, def.recover);
 });
 
-test('sexton: a hero of any class who waits on his earth for him can be off it in time, by a jump', () => {
+test('sexton: a hero of any class who waits on his earth for him can be off it in time, by a dodge', () => {
   const LATE = 0.3; // seconds before anybody does anything about it
   for (const classId of CLASS_IDS) {
-    for (const jumps of [true, false]) {
+    for (const dodges of [true, false]) {
       const stats = { ...testHeroStats(classId), maxHealth: 1e9 };
       const rig = meet({ stats });
       reach(rig, 1);
@@ -262,13 +259,13 @@ test('sexton: a hero of any class who waits on his earth for him can be off it i
       until(rig, 'under', wait);
       rig.H.plots.push({ id: 9999, x: 940, w: 120, y: GROUND });
       until(rig, 'fuse', wait);
-      assert.equal(rig.ctx.pub.held, 1, 'it has hold of the hero');
+      assert.ok(rig.ctx.pub.held > 0, 'it has hold of the hero');
       rig.run(LATE, wait);
       const hurt = rig.ctx.totals.hurtBy.blast || 0;
-      rig.run(def.fuse - LATE + 0.1, () => makeInput({ moveX: 1, jump: jumps }));
+      rig.run(def.fuse - LATE + 0.1, () => makeInput({ moveX: 1, dodge: dodges }));
       assert.equal(rig.boss().state, 'stun');
       assert.equal(rig.view.enemies.find((e) => e.id === rig.boss().id).caught, 'earth');
-      assert.equal((rig.ctx.totals.hurtBy.blast || 0) > hurt, !jumps, `${classId}, ${jumps ? 'jumping' : 'on foot'}`);
+      assert.equal((rig.ctx.totals.hurtBy.blast || 0) > hurt, !dodges, `${classId}, ${dodges ? 'dodging' : 'on foot'}`);
     }
   }
 });

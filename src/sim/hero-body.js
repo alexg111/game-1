@@ -34,13 +34,16 @@ export function createHero(stats, mission, level) {
     dodgeCd: 0, airDashUsed: false, slamming: false, gliding: false,
     sprintT: 0, digT: 0, hoverT: 0, updraftAt: 0, fromY: 0, stomps: 0, stillT: 0, runT: 0, runDir: 0,
     debts: [], // the owes power: what is left of each blow, and how fast it is paid
-    gripT: 0, // for how long the ground has had time to get hold of them
+    gripT: 0, rootTill: 0, slowTill: 0, rootAt: 0, // for how long the fresh earth has had time to get hold of them; until when it holds them, and slows them; and from when on it may hold them again
     flung: false, // out of a sling, and not down yet
     washed: false, // down, and on the way to a ledge (bronze.js)
     invulnT: 0, down: false, downT: 0, raiseT: 0, out: false, secondWinds: T.secondWind.count,
     anim: 'idle', animT: 0,
   };
 }
+
+/** 0..1 for the view: 1 while the hands of the fresh earth hold the hero, less while they are slowed or about to be held. */
+export const heldBy = (ctx) => (ctx.t < ctx.hero.rootTill ? 1 : Math.max(ctx.t < ctx.hero.slowTill ? 0.6 : 0, (0.5 * ctx.hero.gripT) / T.grip.takes));
 
 /** Height of the box hostile shots are tested against: low while sliding. */
 export function hitHeight(hero) {
@@ -121,6 +124,7 @@ function startDodge(ctx, input) {
     return;
   }
   h.slamming = false;
+  h.rootTill = h.slowTill = 0; // it tears them off
   h.dodgeCd = rest;
   ctx.dodged = true; // read by the weapons step (dodge burst), cleared there
   emit(ctx, FX.DODGE, from, h.y, { kind, hero: ctx.heroId });
@@ -245,7 +249,15 @@ export function stepBody(ctx, input) {
 
   const under = (p) => h.x >= p.x && h.x <= p.x + p.w && Math.abs(p.y - h.y) < 3;
   const onPlot = h.onGround && ((ctx.mission.plots || []).some(under) || (ctx.seen.horde !== null && ctx.seen.horde.plots.some(under)));
-  h.gripT = onPlot ? Math.min(T.grip.after, h.gripT + dt) : 0;
+  h.gripT = onPlot && !h.move && h.digT <= 0 && h.sprintT <= 0 ? Math.min(T.grip.takes, h.gripT + dt) : 0;
+  if (h.gripT >= T.grip.takes) {
+    if (ctx.t >= h.rootAt) {
+      h.rootTill = ctx.t + T.grip.root;
+      h.rootAt = h.rootTill + T.grip.again;
+    }
+    h.slowTill = ctx.t + T.grip.lasts;
+  }
+  const rooted = ctx.t < h.rootTill;
 
   // horizontal speed
   if (h.move) {
@@ -263,12 +275,12 @@ export function stepBody(ctx, input) {
   } else if (h.digT > 0) {
     h.vx = 0;
   } else {
-    const want = clamp(input.moveX, -1, 1) * stats.moveSpeed * (h.sprintT > 0 ? T.sprint.speed : 1) * (ctx.bracing ? T.brace.pace : 1) * (h.gripT >= T.grip.after ? T.grip.pace : 1) * pace(ctx);
+    const want = clamp(input.moveX, -1, 1) * stats.moveSpeed * (h.sprintT > 0 ? T.sprint.speed : 1) * (ctx.bracing ? T.brace.pace : 1) * (rooted ? 0 : ctx.t < h.slowTill ? T.grip.pace : 1) * pace(ctx);
     h.vx = approach(h.vx, want, (h.onGround ? T.hero.accelGround : T.hero.accelAir * (h.flung ? T.sling.steer : 1)) * dt);
   }
 
   // jumping: a buffered press is spent on dropping through, a ground jump, or an air jump
-  if (h.jumpBufT > 0 && !h.slamming && h.digT <= 0 && !(h.move && h.move.kind === 'rush')) {
+  if (h.jumpBufT > 0 && !rooted && !h.slamming && h.digT <= 0 && !(h.move && h.move.kind === 'rush')) {
     if (input.down && h.onGround && h.onOneWay) {
       h.dropT = T.hero.dropThrough;
       h.jumpBufT = 0;

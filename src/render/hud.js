@@ -124,7 +124,7 @@ const FIRSTS = table({
   thief: ['Stop, thief!', 'He has your gold. Catch him and it comes back double.'],
   key: ['A key.', 'It fits a chest somewhere about here.'],
   chest: ['Finders keepers.', 'The owner is past minding.'],
-  hands: ['Somebody has you by the ankles.', 'They only want company. Jump: it takes them a moment to get hold again.'],
+  hands: ['Somebody has you by the ankles.', 'They only want company. A dodge tears you loose. Next time, jump over.'],
   ghost: ['She is not here to be hit.', 'Not until she has something to say. Wait for it, and then answer back.'],
   cart: ['A lamp is lit.', 'That means a cart, and carts do not stop for anybody. Be up, or over, or elsewhere.'],
   press: ['It has been inspected.', 'It comes down where the floor goes red, on whoever is there. It does not take sides.'],
@@ -599,10 +599,10 @@ export function createHud() {
     const press = padMode.on ? 'Y' : 'Q';
     put(g, ready ? sign(g, `${press}: ${ability}, ready`, 15, GILT) : sign(g, `${press}: ${ability}`, 15), 86, line);
     if (heavyMax > 0) {
-      const left = Math.max(0, num(hud.heavyCharges) | 0);
+      const left = Math.max(0, num(hud.heavyLeft) | 0);
       const name = itemName(me && me.look && me.look.heavy) || 'Heavy';
       const n = Math.min(heavyMax, 6);
-      for (let i = 0; i < n; i++) g.blit(chargeOf(g, i < left), 91 + i * 12, 689);
+      for (let i = 0; i < n; i++) g.blit(chargeOf(g, i < num(hud.heavyCharges)), 91 + i * 12, 689);
       put(g, sign(g, `${padMode.on ? 'LT' : 'Right click'}: ${name}, ${left} left`, 15), 91 + n * 12, 694);
     }
   }

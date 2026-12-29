@@ -89,12 +89,12 @@ const HERO_BOUNDS = {
 };
 const WEAPON_BOUNDS = {
   damage: [3, 1e5], interval: [0.05, 2], count: [1, 12], spread: [0, 200], speed: [300, 3000], gravity: [0, 4000], life: [0.15, 9],
-  pierce: [0, 12], ricochet: [0, 5], size: [2, 60], knockback: [0, 2000], burstCount: [1, 6], burstGap: [0, 0.5],
+  pierce: [0, 12], beyond: [0, 12], ricochet: [0, 5], size: [2, 60], knockback: [0, 2000], burstCount: [1, 6], burstGap: [0, 0.5],
   chargeTime: [0, 2], chargeMult: [1, 10], blastRadius: [0, 400], grow: [0, 400], pull: [0, 2000], pin: [0, 3], chill: [0, 1], chop: [0, 300], barbs: [0, 3], elementPower: [0, 5],
   seek: [0, 720], again: [0, 3], out: [0, 8], hops: [0, 8], orbit: [0, 250], ramp: [0, 3], braces: [0, 0.9], feeds: [0, 0.05],
 };
 const HEAVY_BOUNDS = {
-  damage: [0, 1e6], blastRadius: [0, 600], charges: [1, 6], cooldown: [0.2, 10], fuse: [0, 5], stun: [0, 6], snare: [0, 6], knockback: [0, 3000], elementPower: [0, 5],
+  damage: [0, 1e6], blastRadius: [0, 600], charges: [1, 6], uses: [1, 20], cooldown: [0.1, 10], fuse: [0, 5], stun: [0, 6], snare: [0, 6], knockback: [0, 3000], elementPower: [0, 5],
 };
 const DRINK_BOUNDS = { healPct: [0, 1], over: [0.5, 10], haste: [0, 1], time: [1, 20] };
 const POOL_BOUNDS = { duration: [0.5, 15], dps: [1, 1e5], radius: [10, 400] };
@@ -106,7 +106,7 @@ const OBJECT_PERKS = {
   rally: { every: [0.2, 10], mult: [0.1, 5], healPct: [0.001, 0.2] },
   thunderclap: { radius: [20, 400], mult: [0.1, 5], stun: [0.1, 4], every: [1, 60] },
 };
-const WHOLE = new Set(['level', 'maxHealth', 'airJumps', 'count', 'pierce', 'ricochet', 'burstCount', 'charges', 'splitOnHit', 'dodgeBurst', 'n']);
+const WHOLE = new Set(['level', 'maxHealth', 'airJumps', 'count', 'pierce', 'beyond', 'ricochet', 'burstCount', 'charges', 'splitOnHit', 'dodgeBurst', 'n']);
 
 function assertNumbers(object, bounds, where, skip = []) {
   for (const [key, value] of Object.entries(object)) {
@@ -240,7 +240,7 @@ test('stats: a level-1 Fletcher with starter gear is the hero the architecture d
   assert.deepEqual(s.primary, { ...BASE_BY_ID.shortbow.weapon });
   assert.deepEqual(
     { mode: s.primary.mode, path: s.primary.path, damage: s.primary.damage, interval: s.primary.interval, speed: s.primary.speed, life: s.primary.life },
-    { mode: 'auto', path: 'straight', damage: 6.5, interval: 0.115, speed: 1100, life: 0.7 },
+    { mode: 'auto', path: 'straight', damage: 7.5, interval: 0.115, speed: 1100, life: 0.7 },
   );
   for (const [perk, value] of Object.entries(s.perks)) assert.ok(value === null || value === false || value === 0, `${perk} is off`);
   assert.deepEqual(s.look, { primary: 'shortbow', heavy: 'firepot', helm: null, armor: null, boots: null, cloak: null });
@@ -270,7 +270,7 @@ test('stats: a level-1 Reaver swings a hand axe and hits harder up close', () =>
 test('stats: attributes grow the hero as the architecture says', () => {
   // Fletcher at level 11 has 30 Might, 20 Guard, 50 Haste, 20 Arcana.
   const s = defaultHeroStats('fletcher', 11);
-  assertClose(s.primary.damage, 6.5 * itemScale(11) * 1.30, 'Might: +1% weapon damage a point');
+  assertClose(s.primary.damage, 7.5 * itemScale(11) * 1.30, 'Might: +1% weapon damage a point');
   assert.equal(s.maxHealth, 100 + 20 * 4, 'Guard: +4 max health a point');
   assertClose(s.damageReduction, 0.02, 'Guard: +0.1% damage reduction a point');
   assertClose(s.blow, 10 * itemScale(11) * 1.30, 'and on what abilities go by');
@@ -517,7 +517,7 @@ test('stats: talents do what they say', () => {
   const luck = statsWith('fletcher', 20, bow(), { restlessFingers: 1, oneForLuck: 2 });
   assert.equal(luck.primary.count, 3, 'One for Luck: an arrow a rank');
   assert.equal(luck.primary.spread, 12);
-  assertClose(luck.primary.interval, plain.primary.interval / (1 + 0.05 - 0.16), 'and a slower draw');
+  assertClose(luck.primary.interval, plain.primary.interval / (1 + 0.05 - 0.12), 'and a slower draw');
   assertClose(statsWith('fletcher', 20, bow(), { squint: 3 }).critChance, plain.critChance + 0.12, 'Squint');
   assertClose(statsWith('fletcher', 20, bow(), { neverStill: 2 }).moveSpeed, plain.moveSpeed * 1.06, 'Never Still');
   assertClose(statsWith('fletcher', 20, bow(), { neverStill: 1, hardToHitTwice: 3 }).dodgeCooldown, 0.9 / 1.24, 'Hard to Hit Twice');
@@ -532,6 +532,8 @@ test('stats: talents do what they say', () => {
   const axe = () => [item('handaxe', 20)];
   const reaver = statsWith('reaver', 20, axe());
   assert.equal(statsWith('reaver', 20, axe(), { backIntoIt: 1, widerIsBetter: 1, andTheNextOne: 3 }).primary.pierce, 5, 'And the Next One');
+  assert.equal(statsWith('reaver', 20, axe(), { backIntoIt: 1, widerIsBetter: 1, andTheNextOne: 3 }).primary.beyond, 3, 'none of which are the axe\'s own');
+  assert.equal(statsWith('reaver', 20, axe()).primary.beyond, 0);
   const [mallet, wider] = [{}, { widerIsBetter: 3 }].map((talents) => statsWith('reaver', 20, [item('tentmallet', 20)], talents).primary);
   assertClose(wider.size / mallet.size, 1.36, 'Wider Is Better');
   assertClose(wider.blastRadius / mallet.blastRadius, 1.36, 'and so is what a hammer does to the ground');
@@ -722,14 +724,14 @@ test('stats: the caps hold against gear no generator would make', () => {
 
 const hitsFor = (health, damage) => Math.ceil(health / damage - 1e-9);
 
-// Damage has to be worth building: a foot soldier used to fall to one plain blow at every level, so whatever a hero added to it was wasted.
-test('stats: a plain blow of the enemy\'s own level never fells a foot soldier, at any level, and three always do', () => {
+// Damage has to be worth building: a foot soldier used to fall to one plain blow at every level, and then to two, which one good bonus made one.
+test('stats: a foot soldier stands three plain blows of its own level to begin with, and more later, when a hero has something to add to them', () => {
   const { health } = ENEMIES[ENEMY.RUSHER];
   for (const { id, classId } of CLASS_IDS.map((c) => ({ id: CLASSES[c].starterPrimary, classId: c }))) {
     for (let level = 1; level <= 30; level++) {
       const { blow } = statsWith(classId, level, [item(id, level)]); // no crits, no talents, no bonuses
       const hits = hitsFor(health * enemyHealthScale(level), blow);
-      assert.ok(hits >= 2 && hits <= 3, `a plain ${classId} at level ${level}: ${hits} blows`);
+      assert.ok(hits >= 3 && hits <= (level < 4 ? 4 : 7), `a plain ${classId} at level ${level}: ${hits} blows`);
     }
   }
 });

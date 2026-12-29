@@ -4,7 +4,7 @@
 import { FX } from '../shared/contracts.js';
 import { clamp, weaponReach } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
-import { DEG, chest, harder, inFront, lobVelocity, muzzle, roll } from './blows.js';
+import { DEG, chest, harder, inFront, lobVelocity, muzzle, reaching, roll } from './blows.js';
 import { emit } from './fx.js';
 import { blastAt, blowOf, dealDamage } from './hero-damage.js';
 import { bankEntry, segmentBoxEntry, surfaceBelow } from './level.js';
@@ -71,8 +71,8 @@ export function beam(ctx, blast) {
       else w.focus = { id, t: perks.keepsHeat ? focus.t : 0 };
     }
     const hit = roll(ctx, { mult: 1 + spec.ramp * w.focus.t });
-    for (const [t, e] of struck) {
-      dealDamage(ctx, e, hit.damage, {
+    for (const [n, [t, e]] of struck.entries()) {
+      dealDamage(ctx, e, hit.damage * reaching(n, hit.own), {
         element: spec.element, power: hit.power, chill: hit.chill, crit: hit.crit, pin: spec.pin, barbs: spec.barbs, cause: 'hit', fromX: h.x,
         knockX: spec.knockback * Math.sign(Math.cos(a)), x: from.x + (x1 - from.x) * t, y: from.y + (y1 - from.y) * t, angle: a,
       });
@@ -88,14 +88,15 @@ export function stepLance(ctx) {
   const { struck } = ctx.weapon;
   const { primary: spec, perks } = ctx.stats;
   const pace = clamp((h.vx * h.facing) / T.lance.full, T.lance.least, T.lance.most);
-  let left = 1 + spec.pierce;
+  let n = 0;
   let more = harder(spec);
   let met = false;
   for (const [, e] of inFront(ctx, weaponReach(spec), spec.spread)) {
     if (struck.get(e.id) > ctx.t) continue;
-    if (left-- <= 0) break;
+    if (n > spec.pierce) break;
     struck.set(e.id, ctx.t + spec.again / ctx.weapon.pace);
-    const hit = roll(ctx, { mult: pace * more });
+    const hit = roll(ctx, { mult: pace * more * reaching(n, spec.pierce - (spec.beyond || 0)) });
+    n += 1;
     more *= 1 + perks.pierceGrowth;
     ctx.weapon.load += hit.damage;
     dealDamage(ctx, e, hit.damage, {

@@ -12,7 +12,7 @@ import { HOLE, roofOver } from '../shared/view.js';
 import { createLevel } from './level.js';
 import { createRollingList, createRollingReader } from './rolling.js';
 import { emit } from './fx.js';
-import { createHero, healHero, mostHealth, stepBody, stepDebts, stepMends } from './hero-body.js';
+import { createHero, healHero, heldBy, mostHealth, stepBody, stepDebts, stepMends } from './hero-body.js';
 import { createFervor, fervorKill, stepFervor } from './fervor.js';
 import { bannerOf, createHelp, potsOf, stepAllies } from './allies.js';
 import { stepCompany } from './company.js';
@@ -230,7 +230,7 @@ function publish(ctx) {
   pub.maxHp = h.maxHp;
   pub.hpMost = mostHealth(ctx.stats);
   pub.down = h.down;
-  pub.held = h.gripT / T.grip.after;
+  pub.held = heldBy(ctx);
   pub.out = h.out || ctx.left; // a hero who has left counts as out of the fight
   pub.invuln = h.invulnT > 0;
   pub.firing = ctx.weapon.firing;

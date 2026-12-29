@@ -11,6 +11,7 @@ import { emit } from './fx.js';
 import { healHero, mostHealth } from './hero-body.js';
 import { plainReport } from './hero-damage.js';
 import { othersHurt } from './allies.js';
+import { roomForCharge } from './hero-specials.js';
 import { orbitCoin } from './projectiles.js';
 
 const T = TUNING;
@@ -58,7 +59,7 @@ function wanted(ctx, p) {
   if (h.down || ctx.over) return false; // nothing more is collected once the mission is over for this hero
   if (p.kind === PICKUP.FOOD && ctx.stats.perks.sharedFood && othersHurt(ctx)) return true;
   if (p.kind === PICKUP.FOOD || p.kind === PICKUP.MOTE) return h.hp < mostHealth(ctx.stats);
-  if (p.kind === PICKUP.CHARGE) return ctx.stats.heavy !== null && ctx.heavy.charges < ctx.stats.heavy.charges;
+  if (p.kind === PICKUP.CHARGE) return roomForCharge(ctx);
   return true;
 }
 

@@ -166,7 +166,7 @@ export function reportStruck(ctx, enemyId) {
   const enemy = ctx.seen.enemyById.get(enemyId);
   if (enemy && rainyDay) {
     const { charges } = ctx.heavy;
-    for (let i = 0; i < charges; i++) blastAt(ctx, enemy.x + (i - (charges - 1) / 2) * 24, enemy.y - enemy.h / 2, rainyDay.radius, blowOf(ctx.stats) * rainyDay.mult, { element: ELEMENT.STORM, power: 1, kind: 'lightning' });
+    for (let i = 0; i < Math.ceil(charges); i++) blastAt(ctx, enemy.x + (i - (charges - 1) / 2) * 24, enemy.y - enemy.h / 2, rainyDay.radius, blowOf(ctx.stats) * rainyDay.mult, { element: ELEMENT.STORM, power: 1, kind: 'lightning' });
   }
   if (!enemy || (thorns <= 0 && !hasMod(enemy, 'leeching'))) return;
   const prick = (e, cause) => {

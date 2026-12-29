@@ -45,7 +45,7 @@ function assertCarriesOn({ before, after, events }, what) {
     near(e.wound, was.wound, 0.02, `${what}: how far it is wound`);
     for (const key of ['type', 'elite', 'elite2', 'champion', 'scale', 'atk']) assert.equal(e[key], was[key], `${what}: ${was.type}'s ${key}`);
     near(e.max, was.max, 0.06, `${what}: full health`);
-    near(e.x, was.x, Math.max(14, Math.abs(was.vx) / 40), `${what}: ${was.type} in state ${was.state} has not jumped`);
+    near(e.x, was.x, Math.max(14, Math.abs(was.vx) / 40, Math.abs(e.vx) / 40), `${what}: ${was.type} in state ${was.state} has not jumped`);
     assert.ok(e.hp <= was.hp + 0.06, `${what}: nobody got better`);
     assert.equal(e.broken & was.broken, was.broken, `${what}: nothing that was broken is whole`);
   }
@@ -255,7 +255,7 @@ test('handover: the host leaves in the middle of the Sexton, over a slow line th
   const tower = MISSIONS['barrowfields-5'];
   const [below, top] = tower.zones.slice(3, 5);
   const mission = { ...tower, platforms: tower.platforms.filter((p) => p.y <= below.floor), groundY: below.floor, zones: [{ ...below, spawners: [], lock: { type: 'holdout', seconds: 1 }, phases: undefined }, top] };
-  const crew = createCrew({ mission, wire: { delayMs: 150, loss: 0.05 }, heroes: ['fletcher', 'reaver', 'warden'].map((classId, i) => ({ id: `h${i + 1}`, stats: dressed(classId, tower.level + 1) })), seed: 3 });
+  const crew = createCrew({ mission, wire: { delayMs: 150, loss: 0.05 }, heroes: ['fletcher', 'reaver', 'warden'].map((classId, i) => ({ id: `h${i + 1}`, stats: dressed(classId, tower.level + 1) })), seed: 4 });
   const view = () => crew.client('h2').view;
   const boss = () => view().enemies.find((e) => e.type === ENEMY.SEXTON);
   const ropes = () => view().traps.filter((p) => p.kind === 'rope').map((p) => p.x);

@@ -75,7 +75,7 @@ export const STAT_LIMITS = deepFreeze({
     boot: { more: [0, 2], most: [1, 20] },
   },
   heavy: {
-    damage: [0, 1000000], blastRadius: [0, 600], charges: [1, 6], cooldown: [0.2, 10], fuse: [0, 5], stun: [0, 6], snare: [0, 6],
+    damage: [0, 1000000], blastRadius: [0, 600], charges: [1, 6], uses: [1, 20], cooldown: [0.1, 10], fuse: [0, 5], stun: [0, 6], snare: [0, 6],
     knockback: [0, 3000], elementPower: [0, 5],
     pool: { duration: [0.5, 15], dps: [0, 100000], radius: [10, 400] },
     drink: { healPct: [0, 1], over: [0.5, 10], haste: [0, 1], time: [1, 20] },
@@ -278,6 +278,7 @@ export function computeHeroStats(character, save) {
   delete stats.thornsShare;
 
   tidy(stats, STAT_LIMITS);
+  primary.beyond = primary.pierce - drawn.pierce;
   return stats;
 }
 

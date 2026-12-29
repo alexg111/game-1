@@ -87,6 +87,7 @@ const ROWS = [
   row('heavy.id', 'Heavy weapon', (s) => (s.heavy ? baseName(s.heavy.id) || titleCase(s.heavy.id) : 'None'), 'text', 0),
   row('heavy.damage', 'Heavy damage', heavy((x) => x.damage || null), 'dec1', 1, { part: 'heavy', head: true }),
   row('heavy.charges', 'Heavy charges', heavy((x) => x.charges), 'whole', 1, { part: 'heavy', head: true }),
+  row('heavy.uses', 'Uses to a charge', heavy((x) => (x.uses > 1 ? x.uses : null)), 'whole', 1, { part: 'heavy' }),
   row('heavy.cooldown', 'Time between heavy attacks', heavy((x) => x.cooldown), 'secs', -1, { part: 'heavy' }),
   row('heavy.blastRadius', 'Heavy blast radius', heavy((x) => x.blastRadius), 'whole', 1, { part: 'heavy' }),
   row('heavy.stun', 'Heavy stun', heavy((x) => x.stun), 'secs', 1, { part: 'heavy' }),
@@ -149,7 +150,7 @@ const SPOKEN_FOR = new Set([
   'primary.burstCount', 'primary.burstGap', 'primary.chargeTime', 'primary.chargeMult', 'primary.blastRadius', 'primary.element',
   'primary.elementPower', 'primary.grow', 'primary.pull', 'primary.pin', 'primary.chill',
   'primary.chop', 'primary.barbs', 'primary.trail', 'primary.trail.duration', 'primary.trail.radius', 'primary.trail.share',
-  'heavy.id', 'heavy.kind', 'heavy.damage', 'heavy.blastRadius', 'heavy.charges', 'heavy.cooldown', 'heavy.fuse', 'heavy.stun',
+  'heavy.id', 'heavy.kind', 'heavy.damage', 'heavy.blastRadius', 'heavy.charges', 'heavy.uses', 'heavy.cooldown', 'heavy.fuse', 'heavy.stun',
   'heavy.knockback', 'heavy.element', 'heavy.elementPower', 'heavy.pool.duration', 'heavy.pool.dps', 'heavy.pool.radius',
   'heavy.snare', 'heavy.drink', 'heavy.drink.healPct', 'heavy.drink.over', 'heavy.drink.haste', 'heavy.drink.time',
   'ability.id', 'ability.power', 'ability.duration', 'ability.chargeNeeded',
@@ -278,7 +279,7 @@ export function sheetSections(stats) {
     },
   ];
   sections.push(stats.heavy
-    ? { title: baseName(stats.heavy.id) || 'Heavy', note: 'Heavy weapon', rows: pick(['heavy.damage', 'heavy.charges', 'heavy.cooldown']) }
+    ? { title: baseName(stats.heavy.id) || 'Heavy', note: 'Heavy weapon', rows: pick(['heavy.damage', 'heavy.charges', 'heavy.uses', 'heavy.cooldown']) }
     : { title: 'Heavy weapon', note: 'None carried. The heavy button does nothing until one turns up.', rows: [] });
   sections.push({
     title: cls && cls.ability ? cls.ability.name : 'Ability',

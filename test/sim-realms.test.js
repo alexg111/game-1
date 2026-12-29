@@ -20,31 +20,74 @@ const near = (a, b, by = 1e-6) => Math.abs(a - b) <= by;
 
 // ---- the Barrowfields
 
-test('fresh earth: whoever stands about on it is held by the ankles, and a jump shakes them off', () => {
-  const rig = rigOf({ plots: [{ x: 500, w: 300, y: GROUND }] });
-  const pace = (over) => { const from = rig.h.x; rig.run(0.25, () => rig.aim({ moveX: 1, ...over })); return (rig.h.x - from) / 0.25; };
-  rig.place(420);
-  rig.run(0.2);
-  const free = pace();
+const EARTH = { x: 500, w: 300, y: GROUND };
+const { takes, root, lasts, again } = TUNING.grip;
+/** Somebody on the earth whom the hands have just taken hold of. */
+const caught = () => {
+  const rig = rigOf({ plots: [EARTH] });
   rig.place(520);
-  rig.run(TUNING.grip.after + 0.1);
-  assert.ok(near(rig.view.heroes[0].held, 1), 'it can be seen');
-  const held = pace();
-  assert.ok(held < free * (TUNING.grip.pace + 0.1), `${held} against ${free}`);
-  rig.run(0.1, () => rig.aim({ jump: true, moveX: 1 }));
-  assert.equal(rig.view.heroes[0].held, 0);
-  assert.ok(rig.h.vx > free * 0.95);
-  rig.place(900);
-  rig.run(1);
-  assert.equal(rig.view.heroes[0].held, 0, 'and beside it nothing happens');
+  rig.run(takes + 0.05);
+  assert.equal(rig.view.heroes[0].held, 1, 'it can be seen');
+  return rig;
+};
+/** How fast the hero gets along, px/s, over a quarter of a second of trying. */
+const pace = (rig) => { const from = rig.h.x; rig.run(0.25, () => rig.aim({ moveX: 1 })); return (rig.h.x - from) / 0.25; };
+
+test('fresh earth: whoever is on it a moment is held where they are, and may still shoot', () => {
+  const rig = caught();
+  const at = rig.h.x;
+  rig.run(root - 0.15, (t) => rig.aim({ moveX: 1, jump: t % 0.2 < 0.1, fire: true }));
+  assert.ok(near(rig.h.x, at, 1) && rig.h.onGround, 'there is no walking or jumping out of it');
+  assert.ok(rig.view.projectiles.length > 0);
+  rig.run(0.15);
+  assert.ok(rig.view.heroes[0].held < 1);
+  rig.run(0.1, () => rig.aim({ moveX: 1, jump: true }));
+  assert.ok(!rig.h.onGround, 'and then they let go');
 });
 
-test('fresh earth: whoever runs across it is not stopped', () => {
-  const rig = rigOf({ plots: [{ x: 500, w: 170, y: GROUND }] });
-  rig.place(430);
-  let most = 0;
-  rig.run(1, () => { most = Math.max(most, rig.view ? rig.view.heroes[0].held : 0); return rig.aim({ moveX: 1 }); });
-  assert.ok(most < 1 && rig.h.x > 700);
+test('fresh earth: whoever has been held is slow for a while after it, wherever they go', () => {
+  const rig = rigOf({ plots: [EARTH] });
+  rig.place(100);
+  const free = pace(rig);
+  rig.place(700);
+  rig.run(takes + root + 0.05);
+  rig.place(900);
+  const slow = pace(rig);
+  assert.ok(slow < free * (TUNING.grip.pace + 0.05), `${slow} against ${free}`);
+  assert.ok(rig.view.heroes[0].held > 0.3, 'and that can be seen as well');
+  rig.run(lasts);
+  assert.ok(pace(rig) > free * 0.95);
+  assert.equal(rig.view.heroes[0].held, 0);
+});
+
+test('fresh earth: a dodge tears loose of all of it', () => {
+  const rig = caught();
+  rig.run(0.05, () => rig.aim({ moveX: 1, dodge: true }));
+  rig.run(0.3, () => rig.aim({ moveX: 1 }));
+  assert.ok(rig.h.x > 520 + TUNING.dodge.distance * 0.9);
+  assert.ok(near(rig.h.vx, rig.ctx.stats.moveSpeed, 1), 'and nothing of it is left');
+});
+
+test('fresh earth: whoever runs across it is caught, whoever jumps it is not', () => {
+  for (const jumps of [false, true]) {
+    const rig = rigOf({ plots: [{ x: 500, w: 170, y: GROUND }] });
+    rig.place(400);
+    let most = 0;
+    rig.run(1, () => { most = Math.max(most, rig.view ? rig.view.heroes[0].held : 0); return rig.aim({ moveX: 1, jump: jumps && rig.h.x > 470 }); });
+    assert.equal(most === 1, !jumps, `${most}`);
+    assert.equal(rig.h.x > 700, jumps, `${rig.h.x}`);
+  }
+});
+
+test('fresh earth: whoever stays on it is slow, but is not held again at once', () => {
+  const rig = caught();
+  let held = 0;
+  rig.run(root + again - 0.2, () => { if (rig.view.heroes[0].held === 1) held += 1 / 60; return rig.aim(); });
+  assert.ok(near(held, root, 0.1), `${held}`);
+  assert.ok(pace(rig) < rig.ctx.stats.moveSpeed * (TUNING.grip.pace + 0.05));
+  rig.place(520);
+  rig.run(0.5);
+  assert.equal(rig.view.heroes[0].held, 1);
 });
 
 // ---- Deepwarren

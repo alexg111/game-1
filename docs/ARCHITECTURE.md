@@ -252,17 +252,19 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Ground moves | dash as above; slide 340 px, low; sprint 60% faster for 1.5 s, the cooldown after it; blink 240 px at once; slam 3 x primary damage over 120 px; stomp 2.5 x primary on a head, and a bounce; barge 260 px straight through, 0.8 x primary each and thrown aside; dig in for 1.2 s, on the spot, 70% off every blow |
 | Air moves | an air jump at 0.92 of a jump; glide at 110 px/s; hover for 1.6 s in all; updraft at 1.25 times a jump, every 4 s, and 0.4 x primary to whoever is under it; air dash as the dodge; dive at 620 by 900 px/s, 1.5 x primary over 95 px on landing; slates, one dropped a dodge, 1.5 x primary over 60 px. Three cloaks have none, and something else in its place |
 | What is left lying about | a trap waits 60 s for a foot and holds whoever it is for 4 s, an elite for 1.6; mud lies 4 s and halves the pace of whoever walks in; a card draws everybody within 320 px for 3 s, and goes off |
+| A heavy's charges | 1 to 3 as it comes, and a pickup is worth one. Most are used once a charge; the Lightning Rod's are good for 4 uses each, the Mousetrap's for 5 and the Bellows' for 8 (`uses`), and those go on for as long as the button is held. A pickup stays where it is until there is room for all of it |
 | Heavies that are not thrown | a drink mends 30% of full health over 3 s and hurries its drinker by a quarter for 5; a rush goes 500 px in half a second, through everybody |
-| A shot sent back (Whirl, the Bottled Draught, the Warden's shield with a talent) | 1.4 times as fast as it came, 30 damage |
+| A shot sent back (Whirl, the Bottled Draught, the Warden's shield with a talent) | 1.4 times as fast as it came, 55 damage |
 | A shield, a door | stops everything from in front until it has stopped a fifth of its bearer's health (an elite) or as much as all of it (a pikeman's door), or a hit from behind, a barge or a stomp; a blast breaks a door too |
-| Primary weapons (level 1) | `src/data/items.js`: 48 of them, ten or twelve for each class and four that anybody can hold, from 4 damage 14 times a second to 132 in one blow, 95 px to right across the screen; a common enemy has 10 health. Every weapon also changes its owner's health, damage reduction or speed |
+| Primary weapons (level 1) | `src/data/items.js`: 48 of them, ten or twelve for each class and four that anybody can hold, from 4 damage 14 times a second to 132 in one blow, 95 px to right across the screen; a common enemy has 35 health. Every weapon also changes its owner's health, damage reduction or speed |
 | A hero's blow | 10, 10, 12 and 13 for the Fletcher, Reaver, Hexer and Warden: what abilities, moves and most perks go by, whatever is in the hand (`HeroStats.blow`) |
 | A swing | lands at once on whoever is in reach (speed x life + size) and inside its arc (`spread`), 1 + pierce of them; knocks hostile shots down; one that comes back is worth half |
-| An extra projectile | from gear or talents: 30% more damage in all. A shot shares it out among them, a swing is that much harder, and of what is planted one more may stand. A shrine's two more are whole ones |
+| An extra projectile | from gear or talents: 20% more damage in all. A shot shares it out among them, a swing is that much harder, and of what is planted one more may stand. A shrine's two more are whole ones |
+| Pierce from gear or talents | whoever is struck beyond the number that the weapon pierces by itself takes 40% of the damage (`TUNING.beyond`); so does everybody behind the first few of a critical hit that pierces them all. The two halves of a shot that splits do 50% each (`TUNING.splinter`) |
 | Barbs, burning ground | darts stay in for 3 s, at most 6 count, each for a share of its hit a second; a censer's cloud leaves a pool where it ends |
 | Chill | by how heavy the hit is against the hero's blow, from 0.4 to 2 times, so that a rapid weapon does not freeze everybody |
 | Volley | 2 s of falling arrows over 600 px ahead, 100 kill points to charge |
-| Whirl, Cataclysm | 3 s of strikes around the hero; 3 s of the weapon's element falling, or a storm if it has none, 11 strikes a second over 540 px to each side, following the hero |
+| Whirl, Cataclysm | 3 s of strikes around the hero; 3 s of the weapon's element falling, or a storm if it has none, 5 strikes a second over 300 px to each side, following the hero |
 | On a string (`held`) | goes where the aim is while fire is held, as far as its string, striking the same one every `again` seconds; home when it is let go |
 | A flail | goes round the hero while it is wound up, stopping hostile shots, and flies out and back when it is let go |
 | A ring, a beam | everybody within `blastRadius`, whichever way the hero faces; a line that arrives at once, up to a wall or the first body, and grows by `ramp` a second on the same one for 2 s |
@@ -277,17 +279,17 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | The Warden's shield | stops hostile shots coming from the side she faces, from 55 degrees above level to 55 below; up again 0.15 s after the last throw |
 | Auras | reach 260 px; the strongest of each kind counts |
 | Fervor | steps at 0, 8, 20, 36, 56, 80 chained kills; drains after 3 s without a kill; a hit costs the progress towards the next step; +25% gold and XP and +20% ability charge per step |
-| Rusher | 15 health, 150 to 190 px/s, 8 contact damage |
-| Shooter | 30 health, holds 260 to 500 px away and in the hero's view, shot every 3.2 s after a 0.4 s tell, 380 px/s, 10 damage; archers take turns, 1.2 s apart at each hero |
-| Flyer | 15 health, sine swoops, 6 contact damage |
-| Burster | 30 health, 220 px/s, 0.5 s fuse, 120 px blast, 25 to heroes and 45 to enemies |
-| Support | 60 health, holds 300 to 460 px away; every 7 s, after a 0.9 s tell, 30 health and 25% more haste for 4 s to whoever is within 260 px, and bone piles get up |
+| Rusher | 35 health, 150 to 190 px/s, 8 contact damage |
+| Shooter | 55 health, holds 260 to 500 px away and in the hero's view, shot every 3.2 s after a 0.4 s tell, 380 px/s, 10 damage; archers take turns, 1.2 s apart at each hero |
+| Flyer | 35 health, sine swoops, 6 contact damage |
+| Burster | 55 health, 220 px/s, 0.5 s fuse, 120 px blast, 25 to heroes and 67 to enemies |
+| Support | 80 health, holds 300 to 460 px away; every 7 s, after a 0.9 s tell, 30 health and 25% more haste for 4 s to whoever is within 260 px, and bone piles get up |
 | Thief | 90 health, 235 to 250 px/s, 180 with something in the bag; five coins at most, a 5 s run, 1.6 s to dig; pays back double |
 | Ramps | at most 0.6 up for 1 along; heroes and enemies keep their speed on them |
 | Barrel | 30 health, 0.4 s fuse, 150 px blast, 67 to enemies and 100 to a grave; the hit that lights it sends it off at 320 px/s, it bursts on whoever it meets, and downhill it gains speed and gets to the bottom first |
 | Hanging load | 8 health; where it lands, 135 to enemies within 130 px and 160 to a grave |
 | Bed | a jump from it starts 1.45 times as fast, which is about twice as high |
-| Fresh earth | 0.6 s on it and somebody has hold: two fifths of the usual speed, until a jump |
+| Fresh earth | 0.3 s with both feet on it, running or not, and somebody has hold: rooted for 0.6 s, no walking and no jumping, and then two fifths of the usual speed for as long as they stay on it and 1.5 s more. A dodge tears loose of all of it, a jump clears it, and it does not take the same hero again for 4 s |
 | Cart on a rail | 560 px/s, 1.3 s after its lamps; 16 to a hero, 90 to an enemy, more at higher levels like everything else; a jump clears it |
 | Press | red floor for 0.9 s, then down in 0.12: 22 to a hero and 110 to an enemy within 116 px |
 | Belt | carries everybody at 80 to 130 px/s |
@@ -296,13 +298,13 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Shrine | 20 s: 2 more projectiles; or 2x attack speed; or no damage; or 1.35x speed and 1.15x jump; or 2x gold |
 | Chest | a key from 1 elite in 4; 2 or 3 items, one of them rare or better |
 | Brute | 200 health, 70 px/s, 0.8 s wind-up then a 520 px/s charge, 30 damage and knockback |
-| Good boy (Risen) | 12 health, 250 to 280 px/s, three at a time; crouches 0.4 s, then a jump of 480 px/s along, 8 damage |
-| Great-aunt (Risen) | 45 health, through everything at 105 to 125 px/s; nothing hits her until she gathers herself, 0.75 s, and speaks: 14 damage over 124 px; then 2 s sulking |
-| Short cut (Warren-folk) | 45 health, 270 px/s underneath, out of reach there; a mark of 0.75 s, up with 14 damage over 66 px, dazed 0.9 s, about for 3.6 s |
+| Good boy (Risen) | 28 health, 250 to 280 px/s, three at a time; crouches 0.4 s, then a jump of 480 px/s along, 8 damage |
+| Great-aunt (Risen) | 68 health, through everything at 105 to 125 px/s; nothing hits her until she gathers herself, 0.75 s, and speaks: 14 damage over 124 px; then 2 s sulking |
+| Short cut (Warren-folk) | 68 health, 270 px/s underneath, out of reach there; a mark of 0.75 s, up with 14 damage over 66 px, dazed 0.9 s, about for 3.6 s |
 | Ordinary gentleman (Warren-folk) | 90 health, 92 to 104 px/s, umbrella 16 damage after 0.6 s; then he is three rushers |
 | Sweet trolley (Clockwork) | 105 health, 230 to 245 px/s, 14 damage to whoever is in the way; turns round 620 px beyond a hero |
 | Musical box (Clockwork) | 75 health; opens for 0.8 s, then four rows of five notes, 8 damage at 185 px/s, then 4.6 s of rest |
-| Observation balloon (Standing Army) | 45 health, 165 to 205 px overhead; a sandbag every 2.6 s, 13 damage over 58 px on a mark; brought down, the basket falls on whoever is underneath |
+| Observation balloon (Standing Army) | 68 health, 165 to 205 px overhead; a sandbag every 2.6 s, 13 damage over 58 px on a mark; brought down, the basket falls on whoever is underneath |
 | Ballista crew (Standing Army) | 120 health, 330 to 480 px away; 1.4 s along a line that no longer moves for the last 0.5; a bolt of 26 damage at 1250 px/s, every 4.4 s |
 | Risen twist | 20% of rushers leave a bone pile that reassembles after 2.5 s unless hit again, burned or blasted; the second death gives no reward |
 | Warren-folk twist | up any wall in the way at 260 px/s; 40% of the rushers from the sides come along the roof, hang 0.5 s over a mark, and drop; no swing for 0.4 s after |
@@ -316,12 +318,12 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Bronze over the floor | up to 130, 250 and 370 px, 10.5 s apart, marked for 4.5 s and 6 s on the way each; 15% of a full bar to whoever is in it, thrown 230 px up; runs off at 95 px/s when he is beaten |
 | Roof | 470 px above the ground; in Deepwarren's shaft, 480 above each floor; none in the Foundry or the keep, whose floors are 500 apart |
 | Spawner | 400 health, three stages by thirds, one enemy every 2.1 / 3.2 / 4.6 s, never more than 17 of its own alive |
-| Crowd cap | 28 alive for one hero, +14 per extra hero; a mission may ask for a smaller crowd, and its Tolls, guards and graves go by the same share (`crowd` in a MissionDef: 0.85 in the first) |
+| Crowd cap | 28 alive for one hero, +14 per extra hero; a mission may ask for a smaller crowd, and its Tolls, guards and graves go by the same share (`crowd` in a MissionDef: 0.75 in the first) |
 | Director | Build 25 s, Toll (a wave: partly out of the plots, mostly along the roof, all from one side, or in three ranks 1.9 s apart, by faction), Breather 10 s with food; each cycle's Build is 15% shorter, floor 10 s |
 | Food | heals 25% of max health; 3.2% drop chance |
 | Second winds | 2 per mission: up after 2 s at 50% health, briefly immune |
 | One blow | takes 45% of a full bar at most, before a raised shield or a banner has its share of that; then immune for 0.5 s |
-| Enemy and item scaling | 8% a level for what items give. Enemies' health grows by what a plain weapon keeps up with, and for ordinary ones by as much again on top by level 21, for brutes, champions and graves by 2% a level; enemies hit for the damage above times 1.6 at level 1, 2.3 at 5, 6.1 at 11, 18 at 20 and 39 at 30 (`src/shared/scaling.js`) |
+| Enemy and item scaling | 8% a level for what items give. Enemies' health grows by what a plain weapon keeps up with, and for ordinary ones by as much again on top by level 21, for brutes, champions and graves by 2% a level; enemies hit for the damage above times 1.36 at level 1, 2 at 5, 5.2 at 11, 15 at 20 and 33 at 30 (`src/shared/scaling.js`) |
 
 ## Tests and commands
 

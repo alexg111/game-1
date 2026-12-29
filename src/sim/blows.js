@@ -37,10 +37,14 @@ export function roll(ctx, { charge = 0, blast = null, mult = 1 }) {
     crit,
     damage: plain * steady * (crit ? stats.critMult : 1),
     pierce: crit && perks.critPierce ? PIERCE_ALL : spec.pierce + (charge >= 1 ? 3 : 0),
+    own: spec.pierce - (spec.beyond || 0) + (charge >= 1 ? 3 : 0),
     chill: spec.chill * weight,
     power: spec.elementPower * (spec.element === ELEMENT.FROST ? weight : 1),
   };
 }
+
+/** The share of a blow for whoever is struck after `n` others: all of it as far as the weapon goes through by itself, and less past that. */
+export const reaching = (n, own) => (n > own ? T.beyond : 1);
 
 /** What a blow is multiplied by for the projectiles it would have been: each more than one makes it harder. */
 export const harder = (spec) => 1 + (Math.max(1, spec.count) - 1) * T.swing.extra;

@@ -3,7 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ELEMENT, ENEMY, FX } from '../src/shared/contracts.js';
+import { kindsOf } from '../src/data/enemies.js';
 import { TUNING } from '../src/data/tuning.js';
+import { defaultHeroStats } from '../src/game/stats.js';
 import { createRig } from '../src/sim/testkit.js';
 import { testHeroStats } from '../src/sim/session.js';
 
@@ -117,12 +119,12 @@ test('dmgVsAiling: more to an enemy that burns, freezes, twitches or moulders, a
   }
 });
 
-test("Cataclysm: a storm of the weapon's element to the edges of the screen on both sides, that keeps up with the Hexer", () => {
+test("Cataclysm: a storm of the weapon's element round the Hexer, as wide as a Volley is long, that keeps up with them", () => {
   const rig = createRig({ stats: hexer({ ability: { id: 'cataclysm', power: 1, duration: 3, chargeNeeded: 100 } }) });
   rig.place(3000);
   rig.run(0.1);
-  const all = [-500, -330, -160, 120, 280, 420, 520].map((dx) => post(rig, dx, ENEMY.SHOOTER, 20));
-  const beyond = post(rig, 760, ENEMY.SHOOTER, 20);
+  const all = [-280, -190, -90, 60, 140, 220, 300].map((dx) => post(rig, dx, ENEMY.SHOOTER, 20));
+  const beyond = [-460, 460].map((dx) => post(rig, dx, ENEMY.SHOOTER, 20));
   rig.run(0.1);
   charge(rig);
   tap(rig, 'ability');
@@ -132,13 +134,31 @@ test("Cataclysm: a storm of the weapon's element to the edges of the screen on b
   assert.deepEqual([area.x, area.r, area.element], [rig.h.x, TUNING.cataclysm.reach, 'fire']);
   assert.ok(rig.ctx.projectiles.every((p) => p.kind === 'cataclysm' && p.element === 'fire' && p.vy > 0));
   rig.run(3.4);
-  for (const id of all) assert.equal(rig.enemy(id), null, 'everything on the screen is hit');
-  assert.equal(rig.enemy(beyond).hp, 20);
+  for (const id of all) assert.equal(rig.enemy(id), null, 'everything under it is hit');
+  assert.deepEqual(beyond.map((id) => rig.enemy(id).hp), [20, 20], 'and the rest of the screen is not');
+  assert.equal(2 * TUNING.cataclysm.reach, TUNING.volley.reach);
   assert.equal(rig.view.areas.length, 0);
   charge(rig);
   tap(rig, 'ability');
   rig.run(1, () => rig.aim({ moveX: 1 }));
   assert.equal(rig.view.areas.find((a) => a.kind === 'cataclysm').x, rig.h.x);
+});
+
+test('one cast of any ability with a reach clears about as much of a full screen as another, and none of them all of it', () => {
+  const cleared = (classId) => {
+    const rig = createRig({ stats: { ...defaultHeroStats(classId, 1), critChance: 0, heavy: null } });
+    rig.place(3000);
+    rig.run(0.1);
+    const hp = kindsOf('risen').rusher.health;
+    const all = Array.from({ length: 24 }, (_, i) => post(rig, (i < 12 ? -1 : 1) * (50 + (i % 12) * 50), ENEMY.RUSHER, hp));
+    rig.run(0.1);
+    charge(rig);
+    tap(rig, 'ability');
+    rig.run(4);
+    return all.filter((id) => rig.enemy(id) === null).length;
+  };
+  const [volley, cataclysm, bulwark] = ['fletcher', 'hexer', 'warden'].map(cleared);
+  assert.ok(Math.min(volley, cataclysm, bulwark) >= 6 && Math.max(volley, cataclysm, bulwark) <= 14, `${volley}, ${cataclysm} and ${bulwark} of 24`);
 });
 
 test('perk killBlast: what the Hexer kills goes up in flames and takes its neighbours with it', () => {
@@ -188,7 +208,7 @@ test('perk seeking: every strike of Cataclysm finds somebody, and its kills char
     const rig = createRig({ stats: hexer({ ability: { id: 'cataclysm', power: 1, duration: 3, chargeNeeded: 100 } }, { element: null }, { seeking }) });
     rig.place(3000);
     rig.run(0.1);
-    const id = post(rig, 330, ENEMY.SHOOTER, 1e6);
+    const id = post(rig, 250, ENEMY.SHOOTER, 1e6);
     const weak = [-300, -260].map((dx) => post(rig, dx, ENEMY.SHOOTER, 20));
     charge(rig);
     tap(rig, 'ability');

@@ -51,6 +51,13 @@ test('a swing goes through as many as the weapon pierces, the nearest first', ()
   assert.deepEqual(ids.map((id) => left(rig, id)), [20, 10, 10]);
 });
 
+test('whoever a swing reaches beyond what the weapon does by itself takes a share of it', () => {
+  const rig = createRig({ stats: stats({ pierce: 2, beyond: 1 }) });
+  const ids = [60, 80, 100].map((dx) => dummy(rig, 'shooter', dx));
+  once(rig);
+  assert.deepEqual(ids.map((id) => left(rig, id)), [10, 10, 20 - 10 * TUNING.beyond]);
+});
+
 test('a swing knocks away, pulls in, holds still and freezes as a shot does', () => {
   const push = createRig({ stats: stats({ knockback: 300 }) });
   const a = dummy(push, 'shooter', 80);

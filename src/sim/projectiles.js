@@ -8,7 +8,7 @@ import { solidAt, oneWayLanding, segmentBoxEntry, surfaceBelow } from './level.j
 import { blastAt, blowOf, dealDamage, eachTargetInCircle, shieldBlocks } from './hero-damage.js';
 import { addPool } from './pools.js';
 import { emit } from './fx.js';
-import { roll, walled } from './blows.js';
+import { PIERCE_ALL, reaching, roll, walled } from './blows.js';
 
 const T = TUNING;
 const SPLIT_FAN = (40 * Math.PI) / 180; // split projectiles spread over this angle
@@ -34,7 +34,7 @@ export function addProjectile(ctx, p) {
   const full = {
     id: ctx.nextId++, kind: 'arrow', x: 0, y: 0, vx: 0, vy: 0,
     gravity: 0, life: 1, size: 4, grow: 0,
-    damage: 0, crit: false, pierce: 0, ricochet: 0, knockback: 0,
+    damage: 0, crit: false, pierce: 0, own: PIERCE_ALL, ricochet: 0, knockback: 0, // own: how many of those it goes through get all of it (WeaponSpec.beyond)
     blastRadius: 0, element: null, power: 0, stun: 0, pull: 0, pin: 0, chill: 0, barbs: 0, pool: null, trail: null, cause: 'hit',
     worsens: 0, // perk: this share more damage for each enemy it has gone through
     lands: false, // lobbed: comes down on one-way platforms too
@@ -115,7 +115,7 @@ export function splitOff(ctx, p, target, x, y) {
     const angle = base + (n > 1 ? (i / (n - 1) - 0.5) * SPLIT_FAN : 0);
     addProjectile(ctx, {
       kind: p.kind, x, y, vx: Math.cos(angle) * p.speed, vy: Math.sin(angle) * p.speed, gravity: p.gravity,
-      life: SPLIT_LIFE, size: p.size, damage: p.damage, crit: p.crit, knockback: p.knockback,
+      life: SPLIT_LIFE, size: p.size, damage: p.damage * T.splinter, crit: p.crit, knockback: p.knockback,
       element: p.element, power: p.power, chill: p.chill, barbs: p.barbs, cause: p.cause, hits: [target.id],
     });
   }
@@ -437,9 +437,9 @@ function stepStrewn(ctx, p) {
   const y = p.y - p.size;
   let damage = p.damage * (staysPut ? 1 + staysPut.more * Math.min(p.snaps, staysPut.most) : 1);
   p.hits = [];
-  for (const e of on.slice(0, 1 + p.pierce)) {
+  for (const [n, e] of on.slice(0, 1 + p.pierce).entries()) {
     p.hits.push(e.id);
-    dealDamage(ctx, e, damage, {
+    dealDamage(ctx, e, damage * reaching(n, p.own), {
       element: p.element, power: p.power, pin: p.pin, chill: p.chill, barbs: p.barbs, crit: p.crit, cause: 'through', knockX: pushOf(ctx, { ...p, vx: dir }, e), fromX: p.x,
     });
     damage *= 1 + p.worsens;
@@ -582,7 +582,7 @@ function stepOne(ctx, p) {
       return p.bounds ? bounceOff(ctx, p, target, hx, hy) : flightOver(ctx, p, true);
     }
     const blocked = shieldBlocks(target, x0, p.cause);
-    dealDamage(ctx, target, p.damage, {
+    dealDamage(ctx, target, p.damage * reaching(p.pierceMax - p.pierce, p.own), {
       element: p.element, power: p.power, stun: p.stun, pin: p.pin, chill: p.chill, barbs: p.barbs, crit: p.crit, cause: p.cause,
       knockX: pushOf(ctx, p, target), fromX: x0, x: hx, y: hy, angle: Math.atan2(p.vy, p.vx), felled: p.felled,
     });

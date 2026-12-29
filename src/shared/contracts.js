@@ -93,6 +93,7 @@ export const FX = Object.freeze({
  * @property {number} gravity       px/s^2 on the projectile
  * @property {number} life          seconds
  * @property {number} pierce        extra enemies a projectile passes through
+ * @property {number} beyond        how many of those the weapon does not do by itself: whoever comes after the ones it does takes only TUNING.beyond of the damage
  * @property {number} ricochet      bounces off solid ground and platforms
  * @property {number} size          projectile radius, px
  * @property {number} knockback     px/s pushed into the target
@@ -132,6 +133,7 @@ export const FX = Object.freeze({
  * @property {number} damage
  * @property {number} blastRadius
  * @property {number} charges       maximum charges carried
+ * @property {number} uses          how often each of them can be used; one that is good for more than one use goes on for as long as the button is held
  * @property {number} cooldown      seconds between uses
  * @property {number} fuse
  * @property {number} stun          seconds enemies are stunned
@@ -204,7 +206,7 @@ export const FX = Object.freeze({
  * @property {null|{n:number, radius:number, mult:number}} nthShotBlast  every nth primary shot explodes on impact
  * @property {boolean} returning       primary projectiles fly back to the hero at the end of their range and hit again; a swing comes back the other way (TUNING.swing.back)
  * @property {number} splitOnHit       a projectile splits into this many extra projectiles on its first hit
- * @property {boolean} critPierce      critical hits pierce every enemy
+ * @property {boolean} critPierce      critical hits pierce every enemy, those beyond what the weapon does by itself for TUNING.beyond of the damage
  * @property {number} dodgeBurst       dodging fires this many primary projectiles in a ring
  * @property {null|{below:number, haste:number, healPct:number}} lowHealthFrenzy  under `below` health fraction: attack speed x(1+haste), kills heal healPct of max health
  * @property {boolean} shockwave       every landing sends a damaging wave along the ground, both ways, at most every TUNING.shockwave.rest seconds
@@ -406,7 +408,7 @@ export const NO_PERKS = Object.freeze({
  * @property {{x:number, y:number}[]} [loads]  something heavy on a rope, that a hit brings down. (x, y) is the middle of its underside
  * @property {{x:number, y:number}[]} [ropes]  the Sexton's: he rings at one of them, and a hit meanwhile brings down the bell at the top. (x, y) is the lower end
  * @property {{x:number, y:number}[]} [beds]  a jump from one goes about twice as high. (x, y) is the middle of its foot
- * @property {{x:number, w:number, y:number}[]} [plots]  fresh earth, from x to x + w on something level: whoever stands about on it is held, and part of a Toll comes out of it (FACTIONS.toll)
+ * @property {{x:number, w:number, y:number}[]} [plots]  fresh earth, from x to x + w on something level: whoever is on it for a moment is held and then slow (TUNING.grip), and part of a Toll comes out of it (FACTIONS.toll)
  * @property {{x0:number, x1:number, y:number, every:number, at:number}[]} [rails]  a cart runs from one end to the other, by turns there and back, every so many seconds from `at` on, over whoever is in the way
  * @property {{x:number, w:number, y:number, v:number}[]} [belts]  the top of something level that moves: it carries whoever stands on it along at v px/s
  * @property {{x:number, y:number, every:number, at:number}[]} [presses]  comes down on (x, y) at `at` seconds and every so many after that
@@ -489,7 +491,7 @@ export const NO_PERKS = Object.freeze({
  * @property {string|null} ability  id while the class ability is active
  * @property {boolean} shield   true while a shield is up
  * @property {number} raise     0..1 how far another hero has got this one up, who is down
- * @property {number} held      0..1 how far the fresh earth under the feet has got hold of them; at 1 it has
+ * @property {number} held      0..1: 1 while the hands of the fresh earth hold them where they are; less while those are getting hold, and while the hero is slow for it
  * @property {HeroStats['look']} look
  */
 
@@ -570,8 +572,9 @@ export const NO_PERKS = Object.freeze({
  * @property {number} gold         collected this mission
  * @property {number} xp           earned this mission
  * @property {number} kills
- * @property {number} heavyCharges
+ * @property {number} heavyCharges  part of one when it is good for several uses and not all of them are gone
  * @property {number} heavyMax
+ * @property {number} heavyLeft    how often it can still be used
  * @property {number} secondWinds  none in company: there it is for the others to get a hero up
  * @property {number} keys         good for this mission only
  * @property {{kind:string, left:number}|null} blessing  the BLESSING every hero is under, and the seconds left of it

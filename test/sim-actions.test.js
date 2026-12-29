@@ -1,8 +1,9 @@
 // The ground and air moves, the heavy weapon (all four kinds) and the class abilities.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FX } from '../src/shared/contracts.js';
+import { FX, PICKUP } from '../src/shared/contracts.js';
 import { TUNING } from '../src/data/tuning.js';
+import { spawnPickup } from '../src/sim/pickups.js';
 import { createRig, flatMission, makeInput } from '../src/sim/testkit.js';
 import { testHeroStats } from '../src/sim/session.js';
 
@@ -181,6 +182,33 @@ test('heavy: a cooldown between uses, and the charges run out', () => {
   tap(none, 'heavy');
   assert.equal(none.fx(FX.HEAVY).length, 0);
   assert.equal(none.view.hud.heavyMax, 0);
+});
+
+test('heavy: a charge can be good for several uses, which go on for as long as the button is held, and a pickup is worth all of them', () => {
+  const rig = createRig({ stats: base({ heavy: heavy({ cooldown: 0.2, charges: 2, uses: 3 }) }) });
+  rig.step(rig.aim(), 1);
+  assert.deepEqual([rig.view.hud.heavyCharges, rig.view.hud.heavyLeft], [2, 6]);
+  rig.run(0.5, () => rig.aim({ heavy: true }));
+  assert.equal(rig.fx(FX.HEAVY).length, 3);
+  assert.deepEqual([rig.view.hud.heavyCharges, rig.view.hud.heavyLeft], [1, 3]);
+  rig.run(0.3);
+  tap(rig, 'heavy');
+  assert.equal(rig.view.hud.heavyLeft, 2);
+  const lying = spawnPickup(rig.ctx, PICKUP.CHARGE, rig.h.x, GROUND, 0);
+  rig.run(0.5);
+  assert.equal(rig.view.hud.heavyLeft, 5, 'there is room for all of it');
+  assert.ok(!rig.ctx.pickups.includes(lying));
+  spawnPickup(rig.ctx, PICKUP.CHARGE, rig.h.x, GROUND, 0);
+  rig.run(0.5);
+  assert.equal(rig.view.hud.heavyLeft, 5, 'there is not, and it stays where it is');
+  assert.equal(rig.ctx.pickups.length, 1);
+  rig.run(3, () => rig.aim({ heavy: true }));
+  assert.equal(rig.fx(FX.HEAVY).length, 4 + 5 + 3, 'every one of them, and those of the one that lay there');
+  assert.equal(rig.view.hud.heavyLeft, 0);
+
+  const plain = createRig({ stats: base({ heavy: heavy({ cooldown: 0.2, charges: 2 }) }) });
+  plain.run(1, () => plain.aim({ heavy: true }));
+  assert.equal(plain.fx(FX.HEAVY).length, 1, 'one that is used once a charge wants a press each time');
 });
 
 test('heavy lob with a pool: leaves a lingering area that keeps hurting', () => {
