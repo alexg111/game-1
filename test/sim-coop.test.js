@@ -38,7 +38,8 @@ test('two heroes over a 15 Hz link with 150 ms delay and 5% loss both finish, an
   assert.equal(sides[1].debug.totals.deathsSeen, counters.deaths, 'so did hero 2');
   assert.equal(counters.reports, sides[0].debug.reports.seq + sides[1].debug.reports.seq, 'every damage report was applied exactly once');
   const [solo, duo] = [TUNING.crowd.base, TUNING.crowd.base + TUNING.crowd.perExtraHero].map((n) => Math.round(n * TUNING.crowd.share));
-  assert.ok(peak > solo + 1 && peak <= duo + 1, `two heroes raise the crowd cap from ${solo} to ${duo} (plus the champion): peak ${peak}`);
+  const pile = duo * TUNING.holdout.crowd;
+  assert.ok(peak > solo + 1 && peak <= pile + 1, `two heroes raise the crowd cap from ${solo} to ${duo}, and to ${pile} in a hold-out (plus the champion): peak ${peak}`);
   assert.ok(results[0].kills + results[1].kills > 90);
   assert.notEqual(results[0].gold, results[1].gold, 'loot is rolled separately for each hero');
 });

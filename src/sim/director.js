@@ -60,11 +60,11 @@ export const arrivalY = (H, zone, x) => (zone.floor === undefined ? standY(H.lev
 /** `x`, or with bronze on the floor the nearest to it that there is anything to stand on at. */
 export const arrivalX = (H, x) => (H.level.flood ? dryAt(H.level, x).x : x);
 
-/** How many enemies may be alive at once: TUNING.crowd.base for one hero, perExtraHero more for each extra hero still in the fight. */
+/** How many enemies may be alive at once: TUNING.crowd.base for one hero, perExtraHero more for each extra hero still in the fight; and more in a hold-out, where waves pile up. */
 export function crowdCap(H) {
   let heroes = 0;
   for (const s of H.heroes) if (!s.out) heroes++;
-  return Math.round((TUNING.crowd.base + TUNING.crowd.perExtraHero * (Math.max(1, heroes) - 1)) * crowdOf(H));
+  return Math.round((TUNING.crowd.base + TUNING.crowd.perExtraHero * (Math.max(1, heroes) - 1)) * crowdOf(H) * (holdoutNow(H) ? P.crowd : 1));
 }
 
 /** How crowded the mission is, of all that it asks for: how many at once, how many to a Toll, a guard or an escort, and how often the rest come. */
@@ -256,17 +256,23 @@ function nextOfWave(H, zone) {
   return e;
 }
 
-/** Ring the bell: a wave, `share` times a Toll's worth, arrives over the next few seconds. */
-function startToll(H, share = 1) {
+/** Ring the bell: a wave, `share` times a Toll's worth, is due from now on. */
+function ringBell(H, share) {
   const d = H.director;
   d.beat = BEAT.TOLL;
   d.beatT = 0;
   sizeWave(H, share);
-  d.waveLeft = d.waveSize;
   d.waveT = 0;
-  d.waveAlive = 0;
   d.arrived = 0;
   d.side = (H.faction.toll || {}).way === 'column' ? (d.cycle % 2 ? -1 : 1) : -d.side; // one procession from here, the next from there, whoever else has come since
+}
+
+/** A Toll: its wave arrives over the next few seconds, and it is over once most of them are beaten, whoever is left of the last. */
+function startToll(H) {
+  const d = H.director;
+  ringBell(H, 1);
+  d.waveLeft = d.waveSize;
+  d.waveAlive = 0;
   for (const e of H.enemies) e.wave = false;
 }
 
@@ -305,6 +311,7 @@ function dropFood(H, zone) {
 /**
  * A hold-out goes by its clock (rounds.js): so many waves, and everybody who comes is one of them. The next is due when its round is, or as soon
  * as the last has been beaten: then the clock goes forward by what that saves. So the last wave opens the gate, and the clock does if nobody beats it.
+ * Waves pile up: whoever is left of one counts with the next, and whoever there was no room for still comes.
  */
 function stepRound(H, zone, z) {
   const d = H.director;
@@ -312,7 +319,8 @@ function stepRound(H, zone, z) {
   if (wave !== d.round) {
     if (d.round > 0) dropFood(H, zone);
     d.round = wave;
-    startToll(H, P.whole);
+    ringBell(H, P.whole);
+    d.waveLeft += d.waveSize;
   }
   stepSpawners(H, zone);
   stepWave(H, zone);

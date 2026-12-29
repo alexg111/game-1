@@ -96,6 +96,7 @@ test('a bot hero completes barrowfields-1 in between 3 and 12 simulated minutes,
   const side = session.hero('h1');
   let view = side.view();
   const cap = Math.round(TUNING.crowd.base * TUNING.crowd.share * mission.crowd);
+  const pile = Math.round(TUNING.crowd.base * TUNING.crowd.share * mission.crowd * TUNING.holdout.crowd); // and in the hold-out
   const crowded = Math.round(cap * 0.4); // "a crowd": two fifths of the cap alive at once
   let peak = 0;
   let crowdTicks = 0;
@@ -130,7 +131,7 @@ test('a bot hero completes barrowfields-1 in between 3 and 12 simulated minutes,
   t.diagnostic(`crowd: peak ${peak} enemies, ${(crowdTicks / ticks * 100).toFixed(0)}% of the run with ${crowded} or more alive; longest spell with nothing on screen to shoot ${(longestIdle / 60).toFixed(1)} s`);
   assert.equal(result.state, 'complete');
   assert.ok(minutes >= 3 && minutes <= 12, `finished in ${minutes.toFixed(2)} minutes`);
-  assert.ok(peak >= cap * 0.75 && peak <= cap + 1 + 1e-6, `a horde, capped at ${cap} for one hero (plus the champion): peak ${peak}`);
+  assert.ok(peak >= cap * 0.75 && peak <= pile + 1 + 1e-6, `a horde, capped at ${cap} for one hero, and ${pile} in the hold-out (plus the champion): peak ${peak}`);
   assert.ok(crowdTicks / ticks > 0.3, 'a horde, not a trickle');
   assert.ok(longestIdle / 60 <= 12, `never more than about 10 seconds without something to shoot while a gate is shut: ${(longestIdle / 60).toFixed(1)} s`);
   assert.ok(lastWalk / 60 <= 90, 'and mopping up and walking to the bell does not drag on');

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { FX, PICKUP } from '../src/shared/contracts.js';
 import { TUNING } from '../src/data/tuning.js';
 import { MISSIONS } from '../src/data/missions/index.js';
+import { crowdCap } from '../src/sim/director.js';
 import { roundAt } from '../src/sim/rounds.js';
 import { createCrew } from '../src/sim/partykit.js';
 import { createRig, flatMission, makeInput } from '../src/sim/testkit.js';
@@ -116,4 +117,41 @@ test('hold-out: whoever takes the horde over has the same wave, the rest of it s
   crew.run(4, idle);
   assert.ok(Math.abs(crew.horde.debug.zones[0].timeLeft - (left - 4)) < 0.5, 'the clock has not gone forward for it');
   assert.equal(crew.horde.debug.enemies.length, waveSize, 'and all of the wave is there in the end');
+});
+
+test('hold-out: whoever is not beaten in time is still there when the next wave comes, and they pile up', () => {
+  const rig = start();
+  rig.run(P.round - 1, () => { rig.place(HERO); return null; });
+  assert.equal(rig.H.enemies.length, WAVE);
+  rig.run(P.round, () => { rig.place(HERO); return null; });
+  assert.equal(rig.H.director.round, 2, 'the clock brings the second, beaten or not');
+  assert.equal(rig.H.enemies.length, 2 * WAVE, 'both of them at once');
+});
+
+test('hold-out: there is an end to the pile, and nobody there was no room for is let off: they come as it goes down', () => {
+  const rig = start();
+  const all = new Set();
+  let most = 0;
+  const watch = () => { rig.place(HERO); for (const e of rig.H.enemies) all.add(e.id); most = Math.max(most, rig.H.enemies.length); return null; };
+  rig.run(2 * P.round + 5, watch);
+  assert.equal(most, crowdCap(rig.H), 'as many as there may be');
+  assert.equal(rig.H.director.waveLeft, 3 * WAVE - most, 'and the rest of all three waves waits');
+  for (let i = 0; i < 12 && rig.H.director.round === 3; i++) {
+    for (const e of [...rig.H.enemies]) rig.horde.hurt(e.id, 1e9, { cause: 'blast' });
+    rig.run(1, watch);
+  }
+  assert.ok(all.size >= 3 * WAVE, `${all.size} of ${3 * WAVE}`);
+});
+
+test('hold-out: the next wave comes early once the pile is down, not only the last to arrive', () => {
+  const rig = start();
+  rig.run(2 * P.round - 1, () => { rig.place(HERO); return null; });
+  const [first, second] = [rig.H.enemies.slice(0, WAVE), rig.H.enemies.slice(WAVE)];
+  assert.equal(second.length, WAVE);
+  for (const e of second) rig.horde.hurt(e.id, 1e9, { cause: 'blast' });
+  rig.run(0.2);
+  assert.equal(rig.H.director.round, 2);
+  const left = rig.H.zones[0].timeLeft;
+  assert.ok(left < 2 * P.round + 1 && left > 2 * P.round, 'the first wave is still about: it waits for the clock');
+  assert.ok(first.every((e) => !e.dead));
 });
