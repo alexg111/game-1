@@ -167,10 +167,10 @@ test('party: what one does is seen and heard by the others, once, under their na
     if (c !== one) return null;
     tick += 1;
     const h = c.ctx.hero;
-    return makeInput({ aimX: h.x + 300, aimY: h.y - 34, fire: true, heavy: tick === 20, shove: tick === 60, jump: tick > 80 && tick < 90, dodge: tick === 130 });
+    return makeInput({ aimX: h.x + 300, aimY: h.y - 34, fire: true, heavy: tick === 20, jump: tick > 80 && tick < 90, dodge: tick === 130 });
   });
   crew.run(0.5);
-  for (const type of [FX.SHOT, FX.HEAVY, FX.SHOVE, FX.JUMP, FX.LAND, FX.DODGE]) {
+  for (const type of [FX.SHOT, FX.HEAVY, FX.JUMP, FX.LAND, FX.DODGE]) {
     const did = one.events.filter((e) => e.type === type && e.hero === 'h1');
     const saw = other.events.filter((e) => e.type === type && e.hero === 'h1');
     assert.ok(did.length > 0, `${type} happened`);

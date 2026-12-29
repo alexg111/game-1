@@ -71,7 +71,7 @@ until it is back, and its string or chain is drawn from there (`tether` in `proj
 `drawBeams` in `fx.js` keeps it shining in between, out of the glass. Small hits that come that fast are added up into one number
 four times a second, and no enemy flashes white more than about three times a second.
 
-Everything else done with the hands is a **deed**: a heavy (by its kind), the shove, an ability. `fx.js` remembers the last
+Everything else done with the hands is a **deed**: a heavy (by its kind) or an ability. `fx.js` remembers the last
 one from its event. `DEEDS` in `art/poses.js` says what the body does with it and where the free hand goes, and `own` in
 `heroes.js` which deeds a class does with its weapon. The next shot takes the hands back at once; the body sees the deed
 through. A new deed needs a row in `DEEDS`.

@@ -21,6 +21,7 @@ import { stepMarks } from './marks.js';
 import { lob } from './lob.js';
 import { stepBarrage } from './barrage.js';
 import { runMachines } from './machines.js';
+import { ownRoom, stepRoof } from './roof.js';
 import { createTraps, dropBasket, hitTrap, setOffTrap, stepTraps, trapsSeen } from './traps.js';
 import { hasMod, leech, makeElite, onEliteDeath, rollElite, rollSecond, stepHazards } from './elites.js';
 import { takeOver } from './handover.js';
@@ -50,6 +51,7 @@ const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']
  * @property {Object[]} boons       rolling list: {seq, kind, x, y}: things every hero gets a pickup of
  * @property {Object[]} hazards     lingering hostile areas: {id, x, y, r, ttl, damage, element}
  * @property {Object[]} plots       {id, x, w, y}: the fresh earth a boss has left, the oldest first
+ * @property {{left:number|null}[]} props  one for each of MissionDef.props. left: null while it stands, then the seconds until what it held up comes down, and 0 once that has
  * @property {Object[]} cheers      rolling list: {seq, x, y, r}: a support has seen to whoever was near
  * @property {Object[]} escapes     rolling list: {seq, enemyId, x, y}: a thief that is gone, and not dead
  * @property {Object[]} traps       {id, kind, x, y, vx, hp (0..1), state}: barrels and loads not yet set off
@@ -79,7 +81,7 @@ function spawn(H, type, x, y, opts = {}) {
     phase: rng.range(0, 6.28),
     cd: rng.range(0.2, 0.6), jumpCd: 0,
     timer: type === ENEMY.SHOOTER ? rng.range(0.5, 1.4) : def.flies ? rng.range(1, 2.2) : 0,
-    slow: 1, haste: 1, wind: 1, wound: 0, about: 0, cheerT: 0, cheerBy: 1, bag: 0, stunT: 0, pinAt: 0, dazeAt: 0, pressAt: 0, opened: 0, safeTill: 0, caught: null, broken: 0, worn: [0, 0, 0], knockT: 0, shield: false, scale: 1, trailT: 0,
+    slow: 1, haste: 1, wind: 1, wound: 0, about: 0, cheerT: 0, cheerBy: 1, bag: 0, stunT: 0, pinAt: 0, dazeAt: 0, pressAt: 0, opened: 0, safeTill: 0, caught: null, broken: 0, worn: [0, 0, 0], knockT: 0, shield: false, stopped: 0, scale: 1, trailT: 0,
     ...freshStatuses(),
     sx: 0, sy: 0, ex: 0, ty: 0, aim: null,
     spawnerId: opts.spawnerId || 0, zone: opts.zone === undefined ? -1 : opts.zone, wave: false, champion: false, guard: null,
@@ -212,7 +214,7 @@ function hurtSpawner(H, s, damage, by) {
   }, H.t);
 }
 
-const DEATH_CAUSE = { hit: 'hit', blast: 'blast', fire: 'fire', status: 'status', shove: 'hit', struck: 'other' };
+const DEATH_CAUSE = { hit: 'hit', cart: 'hit', blast: 'blast', fire: 'fire', status: 'status', through: 'hit', struck: 'other' };
 
 /** A hero asks a shrine: the first to do so has it, for everybody. A blessing still running gives way to the new one. */
 function bless(H, id) {
@@ -256,12 +258,15 @@ function applyReport(H, report, heroId) {
     e.bag += 1;
     return;
   }
-  // a shield stops what comes from the front, until a shove or a hit from behind breaks it;
+  // a shield stops what comes from the front, until that has come to so much of its bearer's health, or a hit from behind breaks it;
   // fire and other lingering damage get past it without breaking it
   if (e.shield && cause !== 'fire' && cause !== 'status') {
     const front = (report.fromX - e.x) * e.facing > 0;
-    if (cause !== 'shove' && front && !(cause === 'blast' && !hasMod(e, ELITE_MOD.SHIELDED))) { // (a door is not as good as whatever an elite has)
+    const elite = hasMod(e, ELITE_MOD.SHIELDED);
+    if (cause !== 'through' && front && !(cause === 'blast' && !elite)) { // (a door is not as good as whatever an elite has)
       H.counters.blocked += 1;
+      e.stopped += report.damage;
+      e.shield = e.stopped < e.maxHp * (elite ? T.elite.shieldHolds : H.faction.shieldHolds);
       return;
     }
     e.shield = false;
@@ -278,13 +283,14 @@ function applyReport(H, report, heroId) {
   if (report.knockX && !tough) {
     e.vx = report.knockX;
     e.knockT = 0.25;
-    if (Math.abs(report.knockX) >= 200 && (e.state === 'windup' || e.state === 'dig')) setState(e, 'move'); // a shove breaks a wind-up, and spoils a hole
+    if (Math.abs(report.knockX) >= 200 && (e.state === 'windup' || e.state === 'dig')) setState(e, 'move'); // a hard knock breaks a wind-up, and spoils a hole
   }
   if (report.stun > 0) daze(report.stun);
   if (report.pin > 0 && !tough && H.t >= e.pinAt) {
     e.pinAt = H.t + report.pin + T.pin.rest;
     daze(report.pin);
   }
+  if (cause === 'cart' && e.def.carted) Object.assign(e, { stunT: Math.max(e.stunT, e.def.carted), caught: 'cart' });
   if (report.chill > 0) addChill(e, report.chill, report.last);
   if (report.barbs > 0) addBarb(e, report.barbs, heroId);
   if (report.mud > 0) e.mudT = Math.max(e.mudT, report.mud);
@@ -456,7 +462,8 @@ function addSpawner(H, zone, at) {
  *   `step` is the simulation. The rest are hooks for tests and tools: place an enemy or a hostile shot,
  *   damage something directly, stop the director and spawners; `debug` is the side's internal state.
  */
-export function createHordeSide({ mission, endpoint, seed, from = null, by = '', grace = 0 }) {
+export function createHordeSide({ mission: built, endpoint, seed, from = null, by = '', grace = 0 }) {
+  const mission = ownRoom(built);
   const level = createLevel(mission);
   const floors = floorsOf(mission);
   const H = {
@@ -499,6 +506,7 @@ export function createHordeSide({ mission, endpoint, seed, from = null, by = '',
     traps: [],
     hazards: [],
     plots: [], // the fresh earth the Sexton has left (sexton.js), the oldest first
+    props: (mission.props || []).map(() => ({ left: null })), // what holds up the roof (roof.js)
     director: createDirector(),
     spawning: true,
     state: MISSION_STATE.PLAYING,
@@ -569,6 +577,7 @@ export function createHordeSide({ mission, endpoint, seed, from = null, by = '',
     marks: H.marks.list,
     hazards: H.hazards,
     plots: H.plots,
+    props: H.props,
     cheers: H.cheers.list,
     escapes: H.escapes.list,
     shrines: H.shrines,
@@ -587,6 +596,7 @@ export function createHordeSide({ mission, endpoint, seed, from = null, by = '',
       const enemies = H.enemies;
       for (let i = 0; i < enemies.length; i++) if (!enemies[i].dead) stepEnemy(H, enemies[i]);
       stepTraps(H);
+      stepRoof(H);
       if (H.hazards.length > 0) stepHazards(H);
       stepBarrage(H);
       stepMarks(H);

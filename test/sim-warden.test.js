@@ -82,7 +82,7 @@ test('perk shieldWall: the shield stays up while she throws, and sends arrows ba
   const before = lost(rig, archer);
   rig.horde.spawnShot({ x: rig.h.x + 150, y: GROUND - 28, vx: -380, vy: 0, damage: 10 });
   rig.run(1.2);
-  assert.ok(near(lost(rig, archer) - before, T.shove.deflectDamage), 'returned to sender');
+  assert.ok(near(lost(rig, archer) - before, T.deflect.damage), 'returned to sender');
 });
 
 // ---------------------------------------------------------------- weapons

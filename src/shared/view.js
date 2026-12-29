@@ -30,10 +30,15 @@ export const floorBelow = (mission, y) => (isTower(mission) ? floorUnder(mission
 /** The rock over somebody at height `y`: the y of its underside, or -Infinity where there is only sky. */
 export const roofOver = (mission, y) => (mission.roof ? floorBelow(mission, y) - mission.roof : -Infinity);
 
+/** px further up that there is rock again over a hole in the roof (MissionDef.holes) */
+export const HOLE = 90;
+/** Is there a hole at `x` in the rock over somebody at height `y`? */
+export const holeOver = (mission, x, y) => Boolean(mission.holes) && mission.holes.some((h) => x > h.x0 && x < h.x1 && h.y === roofOver(mission, y));
+
 const EDGE = 12; // px past the end of a rock at which it is still in the way of somebody
-/** The same at `x`, where rock may hang lower (a platform with `hangs`). */
+/** The rock at `x`, where it may hang lower (a platform with `hangs`), or have come down. */
 export function ceilingOver(mission, x, y) {
-  let at = roofOver(mission, y);
+  let at = roofOver(mission, y) - (holeOver(mission, x, y) ? HOLE : 0);
   for (const p of mission.platforms) if (p.hangs && x > p.x - EDGE && x < p.x + p.w + EDGE) at = Math.max(at, p.y + p.h);
   return at;
 }

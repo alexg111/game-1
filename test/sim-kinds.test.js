@@ -137,13 +137,13 @@ test('mole: goes underneath, where nothing touches him, and says where he will c
   assert.ok(all.slice(down + 2).some((s) => s === 'stun'), 'he is out of breath when he gets there');
 });
 
-test('mole: a shove spoils his hole, and he is never lost under a floor', () => {
+test('mole: a hard knock spoils his hole, and he is never lost under a floor', () => {
   const rig = rigOf('warren');
   const id = rig.spawn(ENEMY.MOLE, rig.h.x + 260);
   let spoiled = false;
   watch(rig, id, 20, (e) => {
     assert.ok(e.y <= GROUND + 1);
-    if (e.state === 'dig' && !spoiled) { spoiled = true; rig.H.reportFrom('h1', { enemyId: id, damage: 0, knockX: 400, cause: 'shove' }); assert.equal(e.state, 'move'); }
+    if (e.state === 'dig' && !spoiled) { spoiled = true; rig.H.reportFrom('h1', { enemyId: id, damage: 0, knockX: 400, cause: 'hit' }); assert.equal(e.state, 'move'); }
   });
   assert.ok(spoiled);
 });
@@ -192,7 +192,7 @@ test('trolley: with no wall to turn at, it turns some way past the hero', () => 
   assert.ok(least < 3000 - ENEMIES.trolley.past + 60 && least > 3000 - ENEMIES.trolley.past - 160, `${least}`);
 });
 
-test('musical box: finds its distance, opens, and plays slow notes a row at a time that a shove sends back', () => {
+test('musical box: finds its distance, opens, and plays slow notes a row at a time', () => {
   const def = ENEMIES.musicbox;
   const rig = rigOf('clockwork');
   rig.place(2000);

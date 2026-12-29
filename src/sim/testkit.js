@@ -12,7 +12,7 @@ import { createSession, testHeroStats } from './session.js';
 export function makeInput(over = {}) {
   return {
     moveX: 0, down: false, jump: false, aimX: 0, aimY: 0,
-    fire: false, heavy: false, dodge: false, shove: false, ability: false, interact: false,
+    fire: false, heavy: false, dodge: false, ability: false, interact: false,
     ...over,
   };
 }

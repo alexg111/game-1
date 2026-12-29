@@ -131,6 +131,9 @@ What the ground is made of and what stands on it is data too, and the same in ev
   The Sexton leaves more of it as he digs (`leaveEarth` in `src/sim/sexton.js`). That is the horde side's: it is published (`plots` in the view, which has only his), and a hero side counts it with the mission's own.
 - `ropes`: his as well, and only in his tower. Each is a trap: `hang` while nobody is at it, `taut` while he pulls it, which is the only time a hit does anything, and `fall` once it is
   cut, when the bell at the top comes down as a trap of its own.
+- `props`: what holds up the roof over the Pit Boss, a quarter of it each (`src/sim/roof.js`). What is published of each is one number, `left`: null while it stands, the seconds until its quarter comes down, or 0 once that has.
+  What has come down is a hole in the roof and a heap on the floor for the rest of the mission. Each side has a room of its own (`ownRoom`), the mission with `ramps` and `holes` that go by those numbers (`fitRoom`), so
+  whoever asks where the roof is (`ceilingOver`, `holeOver`), what one can stand on or what stops a shot is told how it is now, and nobody has to know why. A heap is two ramps with a `base`, the floor it lies on.
 - `belts`: they carry whoever stands on them, on either side, at `v`.
 - `rails`, `presses`: a timetable, `every` so many seconds from `at` (`src/sim/machines.js`). Where a cart or a press is follows from the clock, so both sides
   work it out for themselves and nothing is sent: the hero side hurts its own hero, the horde side its enemies.
@@ -168,7 +171,8 @@ What the four have in common is in `src/sim/boss.js`, and `isBoss` (`src/data/en
   (`wearParts`), and publishes which are `broken`. A hero side that sees another bit of it set raises `FX.PART`, so everybody sees the same one go. How far a part is worn is not published.
   `partAt` is the part a hero at a given height aims at, for a thumb (`src/touch/aim.js`) and for the stand-in.
 - **A press** dazes a boss that has `pressed` in its numbers (`pressBoss`), as often as that says.
-- **What has caught him.** The Sexton's own earth and his bells daze him for longer than anything else does. Which of them it was is published (`caught`, 'earth' or 'bell'), for as long as it lasts:
+- **What has caught him.** The Sexton's own earth and his bells daze him for longer than anything else does. What gets hold of the Pit Boss is the roof, a cart of his own
+  that is sent back (a dodge into it does that, `stepShots`), and the end of the roof when he goes along it. Which it was is published (`caught`: 'earth', 'bell', 'roof', 'cart' or 'hole'), for as long as it lasts:
   it is a picture of its own, and a hero side that sees it begin raises `FX.CAUGHT`.
 
 Anything may **mark** a spot before something comes down on it (`src/sim/marks.js`): the horde side puts where, how wide and how long
@@ -240,11 +244,12 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Gravity, hero run speed, jump speed | 2400 px/s², 330 px/s, 880 px/s |
 | Hero box, level-1 health | 28 × 56 px, 100 |
 | Dodge | 220 px in 0.18 s, immune for 0.25 s, 0.9 s cooldown |
-| Ground moves | dash as above; slide 340 px, low; sprint 60% faster for 1.5 s, the cooldown after it; blink 240 px at once; slam 3 x primary damage over 120 px; stomp 2.5 x primary on a head, and a bounce; barge 260 px straight through, 0.8 x primary each and a hard shove aside; dig in for 1.2 s, on the spot, 70% off every blow |
-| Air moves | an air jump at 0.92 of a jump; glide at 110 px/s; hover for 1.6 s in all; updraft at 1.25 times a jump, every 4 s; air dash as the dodge; dive at 620 by 900 px/s, 1.5 x primary over 95 px on landing; slates, one dropped a dodge, 1.5 x primary over 60 px. Three cloaks have none, and something else in its place |
+| Ground moves | dash as above; slide 340 px, low; sprint 60% faster for 1.5 s, the cooldown after it; blink 240 px at once; slam 3 x primary damage over 120 px; stomp 2.5 x primary on a head, and a bounce; barge 260 px straight through, 0.8 x primary each and thrown aside; dig in for 1.2 s, on the spot, 70% off every blow |
+| Air moves | an air jump at 0.92 of a jump; glide at 110 px/s; hover for 1.6 s in all; updraft at 1.25 times a jump, every 4 s, and 0.4 x primary to whoever is under it; air dash as the dodge; dive at 620 by 900 px/s, 1.5 x primary over 95 px on landing; slates, one dropped a dodge, 1.5 x primary over 60 px. Three cloaks have none, and something else in its place |
 | What is left lying about | a trap waits 60 s for a foot and holds whoever it is for 4 s, an elite for 1.6; mud lies 4 s and halves the pace of whoever walks in; a card draws everybody within 320 px for 3 s, and goes off |
 | Heavies that are not thrown | a drink mends 30% of full health over 3 s and hurries its drinker by a quarter for 5; a rush goes 500 px in half a second, through everybody |
-| Shove | reach 70 px, 4 damage, knockback 420 px/s, 0.6 s cooldown, turns hostile shots around |
+| A shot sent back (Whirl, the Bottled Draught, the Warden's shield with a talent) | 1.4 times as fast as it came, 30 damage |
+| A shield, a door | stops everything from in front until it has stopped a fifth of its bearer's health (an elite) or as much as all of it (a pikeman's door), or a hit from behind, a barge or a stomp; a blast breaks a door too |
 | Primary weapons (level 1) | `src/data/items.js`: 48 of them, ten or twelve for each class and four that anybody can hold, from 4 damage 14 times a second to 132 in one blow, 95 px to right across the screen; a common enemy has 10 health. Every weapon also changes its owner's health, damage reduction or speed |
 | A hero's blow | 10, 10, 12 and 13 for the Fletcher, Reaver, Hexer and Warden: what abilities, moves and most perks go by, whatever is in the hand (`HeroStats.blow`) |
 | A swing | lands at once on whoever is in reach (speed x life + size) and inside its arc (`spread`), 1 + pierce of them; knocks hostile shots down; one that comes back is worth half |
@@ -274,7 +279,7 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Support | 60 health, holds 300 to 460 px away; every 7 s, after a 0.9 s tell, 30 health and 25% more haste for 4 s to whoever is within 260 px, and bone piles get up |
 | Thief | 90 health, 235 to 250 px/s, 180 with something in the bag; five coins at most, a 5 s run, 1.6 s to dig; pays back double |
 | Ramps | at most 0.6 up for 1 along; heroes and enemies keep their speed on them |
-| Barrel | 30 health, 0.4 s fuse, 150 px blast, 67 to enemies and 100 to a grave; a shove rolls it off at 320 px/s, and downhill it gains speed until it meets somebody |
+| Barrel | 30 health, 0.4 s fuse, 150 px blast, 67 to enemies and 100 to a grave; the hit that lights it sends it off at 320 px/s, it bursts on whoever it meets, and downhill it gains speed and gets to the bottom first |
 | Hanging load | 8 health; where it lands, 135 to enemies within 130 px and 160 to a grave |
 | Bed | a jump from it starts 1.45 times as fast, which is about twice as high |
 | Fresh earth | 0.6 s on it and somebody has hold: two fifths of the usual speed, until a jump |
@@ -296,12 +301,12 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Ballista crew (Standing Army) | 120 health, 330 to 480 px away; 1.4 s along a line that no longer moves for the last 0.5; a bolt of 26 damage at 1250 px/s, every 4.4 s |
 | Risen twist | 20% of rushers leave a bone pile that reassembles after 2.5 s unless hit again, burned or blasted; the second death gives no reward |
 | Warren-folk twist | up any wall in the way at 260 px/s; 40% of the rushers from the sides come along the roof, hang 0.5 s over a mark, and drop; no swing for 0.4 s after |
-| The Pit Boss | 1000 health before the mission's sixfold; a prop, 22 damage after 0.8 s; a cart, 14, at 430 px/s, to the wall and back; from two thirds a drop from the roof, 22 over 120 px after a mark of 0.85 s; from one third a whistle for 3 more |
+| The Pit Boss | 1150 health before the mission's sixfold; a prop, 22 damage after 0.8 s, which breaks at a tenth of his health; a cart, 14, at 430 px/s, to the wall and back, which dazes him for 1 s if it is sent back, as a dodge into it does; from two thirds a drop from the roof, 22 over 120 px after a mark of 0.85 s; from one third a whistle for 3 more. Without a prop his rests are a fifth shorter and he wrenches the next out in 1 s; 1.5 s later that quarter of the roof comes down on 200 px to either side of a mark: 24 to a hero, 1000 to him and 2.5 s dazed. Coming off the end of the roof dazes him for 1.8 s |
 | The Sexton | 1150 health before the mission's sixfold; the spade, 22 damage after 0.7 s; five clods, 8 each; from two thirds he digs, and comes up under a hero 0.85 s after his mark, 22 over 115 px, then 1.3 s of rest; 120 px of fresh earth where he went in and where he came up, 6 at most; from one third he hurries to a rope at 250 px/s and rings twice in 1.9 s, 12 a ripple. His own earth or a bell (750 damage) has him for 2.5 s |
 | Clockwork twist | 85% of its pace at first; from 3 s on it winds up to 135%, over 15 s; champions and hasted elites do not wind; a Tinker mends 60 instead of 30 |
 | Any boss | dazed, twice the damage; a hero dazes it for one second in five at most; between two phases nothing hurts it for 1.1 to 1.65 s |
 | The Great Escapement | 1000 health before the mission's sevenfold; the pendulum, 22 damage after 0.9 s, 150 px to both sides and 56 up; weights, 3 over 89 px after a mark of 0.95 s, one every 0.55 s, 3 / 4 / 5 by phase; from two thirds a swing along the beam, 22, up to 280 px to either side of its mark; from one third every other 178 px of the floor and 1.35 s later the rest, then 1.9 s run down. Three parts, each with 15% of its health: one that breaks dazes it for 1.5 s, and every rest is a fifth shorter from then on. A press dazes it for 1.5 s, once in 8 s |
-| Standing Army twist | 20% of rushers carry a door: nothing from in front until a shove, a blast or a hit from behind; loaves are 1.3 s in the air and burst over 54 px on a marked spot; the cavalry's charge gains or loses up to 90% of a slope's steepness |
+| Standing Army twist | 20% of rushers carry a door: nothing from in front until a blast, a hit from behind or as much as the bearer's own health; loaves are 1.3 s in the air and burst over 54 px on a marked spot; the cavalry's charge gains or loses up to 90% of a slope's steepness |
 | The Bellfounder | 1000 health before the mission's fourfold; the ladle, 22 damage in front of him after 0.8 s, 138 px; bronze, 8 a touch, 560 px along the floor from 0.9 s, 0.6 s in any one place, then he is busy for 1.4 s; a row of bells, 14 over 74 px after a mark of 0.95 s, one every 0.2 s and 172 px, with one missing; from two thirds 2 small bells at a time, 26 health, a pikeman every 5 s each |
 | Roof | 470 px above the ground; in Deepwarren's shaft, 480 above each floor; none in the Foundry or the keep, whose floors are 500 apart |
 | Spawner | 400 health, three stages by thirds, one enemy every 2.1 / 3.2 / 4.6 s, never more than 17 of its own alive |

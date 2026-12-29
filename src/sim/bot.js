@@ -25,7 +25,7 @@ const HOLD_COUNT = 4;
 const CORNERED = 230; // this close to a wall, backing away stops being an option
 const TOO_HIGH = 260; // a grave further up than this is climbed to before it is shot at (a heavy axe is not thrown even that high)
 const HARMLESS_NEAR = new Set([ENEMY.SHOOTER, ENEMY.FLYER, ENEMY.SUPPORT, ENEMY.THIEF, ENEMY.TROLLEY, ENEMY.MUSICBOX, ENEMY.BALLOON, ENEMY.BALLISTA]); // there is no need to back away from these
-const COMES_DOWN = new Set(['weight', 'pendulum', 'bell', 'lob', 'boulder']); // marks to be out from under
+const COMES_DOWN = new Set(['weight', 'pendulum', 'bell', 'lob', 'boulder', 'roof']); // marks to be out from under
 const ERRAND = 900; // how far it goes out of its way for a shrine or a chest
 const STEP_UP = 150; // the most one plain jump climbs, with a little to spare
 const STEP_ACROSS = 150;
@@ -75,6 +75,13 @@ function baitFor(view, me, digger, def) {
 function ropeFor(view, kinds) {
   const he = view.enemies.find((e) => e.type === ENEMY.SEXTON && (e.state === 'pull' || (e.state === 'move' && Math.abs(e.vx) > kinds[e.type].speedMax + 10)));
   return he && view.traps.filter((p) => p.kind === 'rope').sort((a, b) => Math.abs(a.x - he.x) - Math.abs(b.x - he.x))[0];
+}
+
+/** The prop that the Pit Boss is off to with nothing in his hands, or has his arms round. */
+function propFor(view) {
+  const he = view.enemies.find((e) => e.type === ENEMY.PITBOSS);
+  const props = he ? view.props.filter((p) => (he.state === 'wrench' ? p.left > TUNING.roof.falls : he.broken & 1 && p.left === null)) : [];
+  return props.length > (he && he.state === 'wrench' ? 0 : 1) ? props.sort((a, b) => Math.abs(a.x - he.x) - Math.abs(b.x - he.x))[0] : undefined;
 }
 
 /** The ramp the hero is standing on, or null. */
@@ -184,9 +191,11 @@ function climbTo(mission, me, onGround, x, y) {
  * @param {import('../shared/contracts.js').ViewState} view
  * @param {import('../shared/contracts.js').HeroStats} [stats]  the hero's stats, if known: the bot then allows
  *   for its weapon's speed, range and drop. Without them it assumes a fast, straight-shooting bow.
- * @param {{leave?:string, spend?:'now'|'dazed', lead?:boolean, earth?:boolean, bells?:boolean}} [plan]  what it has in mind for a boss. leave: the part that is to be left at the end.
+ * @param {{leave?:string, spend?:'now'|'dazed', lead?:boolean, earth?:boolean, bells?:boolean, passes?:boolean, roof?:boolean}} [plan]  what it has in mind for a boss. leave: the part that is to be left at the end.
  *   spend: it uses its heavy weapon and its ability on him as well, as soon as it has them, or only while he is dazed. lead: it goes where he has to come
  *   under a press to get to it. earth: it waits for the Sexton on earth he has left, for him to come up there. bells: it hits the rope he is ringing at.
+ *   passes: it lets the Pit Boss's carts go by, and sends none back.
+ *   roof: it waits on the floor for the cart he sends from the next prop, as far off as it takes for that to be back while he is at it.
  *   Left out, it breaks whatever is nearest to its own height, and keeps the other two for crowds.
  * @returns {import('../shared/contracts.js').HeroInput}
  */
@@ -195,7 +204,7 @@ export function botInput(view, stats, plan = {}) {
   const hud = view.hud;
   const input = {
     moveX: 0, down: false, jump: false, aimX: me.x + me.facing * 200, aimY: me.y - MUZZLE_Y,
-    fire: false, heavy: false, dodge: false, shove: false, ability: false, interact: false,
+    fire: false, heavy: false, dodge: false, ability: false, interact: false,
   };
   if (me.down || hud.state !== MISSION_STATE.PLAYING) return input;
 
@@ -236,7 +245,6 @@ export function botInput(view, stats, plan = {}) {
   let midLeft = 0; // and within HOLD
   let midRight = 0;
   let hugging = 0; // enemies within 62 px
-  let frontHug = 0;
   let crowdLeft = 0; // head count within 600 px on each side, for the ability
   let crowdRight = 0;
   let nearest = Infinity;
@@ -252,7 +260,6 @@ export function botInput(view, stats, plan = {}) {
   let chargeRight = Infinity;
   let chargingLeft = false;
   let chargingRight = false;
-  let breakShield = false;
   let holdForCharge = false;
   let leapHigh = false;
   let champion = null; // the slay zone's target, once it has appeared
@@ -281,7 +288,6 @@ export function botInput(view, stats, plan = {}) {
     }
     if (adx < 62 && level && !pile) {
       hugging++;
-      if (dx * me.facing >= 0) frontHug++;
     }
     if (e.type === ENEMY.BURSTER && d < 200 && (e.state === 'fuse' || (d < 125 && !brawler))) runFrom(dx, 2);
     if (brawler && !pile && d < (prey ? prey.d : CHASE) && !(e.type === ENEMY.BURSTER && e.state === 'fuse') && Math.abs(e.y - me.y) < (e.type === ENEMY.FLYER ? 260 : 130) && !shotBlocked(mission, me.x, eyeY, e.x, cy)) prey = { x: e.x, y: cy, d, flies: e.type === ENEMY.FLYER, part };
@@ -307,11 +313,7 @@ export function botInput(view, stats, plan = {}) {
     if (e.type === ENEMY.RUSHER && e.state === 'hang' && adx < 60) runFrom(dx || 1, 1); // about to come down on its head
     if (e.type === ENEMY.ESCAPEMENT && level && (e.state === 'windup' || e.state === 'attack') && adx < def.reach + 60) runFrom(dx, 3); // round both sides of it
 
-    // a shield shrugs off anything from the front: shove it, do not shoot it
-    const shielded = e.shield && dx * e.facing < 0;
-    if (shielded && adx < 74 && level && dx * me.facing >= 0) breakShield = true;
     let score = 1000 - d;
-    if (shielded) score -= 6000;
     if (d < 170) score += 2000;
     if (e.type === ENEMY.SHOOTER) score += 500;
     else if (e.type === ENEMY.SUPPORT || e.type === ENEMY.MUSICBOX || e.type === ENEMY.BALLISTA || (e.type === ENEMY.THIEF && e.bag > 0)) score += 600;
@@ -386,14 +388,8 @@ export function botInput(view, stats, plan = {}) {
     }
   }
 
-  // ---- hostile shots close enough to bat away (dodging the rest is decided once the bot knows where it is going)
-  let batAt = null;
-  for (const s of view.shots) {
-    if (s.deflected) continue;
-    const dx = s.x - me.x;
-    if (dx * s.vx >= 0) continue; // going away
-    if (Math.abs(dx) < 88 && Math.abs(s.y - (me.y - 28)) < 80) batAt = s;
-  }
+  // ---- a cart of the Pit Boss's that is close enough to dodge into, which sends it back
+  const cart = plan.passes ? undefined : view.shots.find((s) => s.kind === 'cart' && !s.deflected && (s.x - me.x) * s.vx < 0 && Math.abs(s.x - me.x) < 240 && Math.abs(s.y - (me.y - 28)) < 80);
 
   // ---- fire left on the ground by a molten elite: get out of it
   let alight = 0; // how much of the floor just here is, or is about to be
@@ -408,7 +404,8 @@ export function botInput(view, stats, plan = {}) {
   // ---- somewhere something is about to come down: out from under it, to whichever side has less of it
   for (const a of view.areas) {
     if (a.kind !== 'telegraph' || !COMES_DOWN.has(a.by) || Math.abs(a.x - me.x) > a.r + 40) continue;
-    runFrom(Math.abs(a.x - me.x) < 20 ? -Math.sign(me.vx) || 1 : a.x - me.x, 4);
+    const shut = a.by !== 'roof' ? 0 : a.x - a.r < 30 ? -1 : a.x + a.r > mission.width - 30 ? 1 : 0; // (of those quarters that have only one way out)
+    runFrom(shut || (Math.abs(a.x - me.x) < 20 ? -Math.sign(me.vx) || 1 : a.x - me.x), 4);
   }
 
   // ---- what the place itself has going: a cart to be jumped, a press to be out from under, earth that has hold of its feet
@@ -475,16 +472,20 @@ export function botInput(view, stats, plan = {}) {
     for (const o of wanted) if (!errand || Math.abs(o.x - me.x) < Math.abs(errand.x - me.x)) errand = o;
     if (errand && Math.abs(errand.y - me.y) > 3) {
       climb = climbTo(mission, me, onGround, errand.x, errand.y);
+      if (!climb && onGround && zone.floor === undefined && climbTo(mission, { ...me, y: mission.groundY }, true, errand.x, errand.y)) climb = { dir: Math.sign(errand.x - me.x), jump: false }; // no way up from here, but one from the floor: down, on that side
       if (!climb) errand = null;
       else if (!onGround && climb.dir === 0) climb.dir = Math.sign(errand.x - me.x); // on over whatever it is jumping
     }
   }
   if (climb && prey && prey.d < 150) climb = null; // whoever is in the way first
+  const fetched = plan.roof && !climb && !(prey && prey.d < 150 && !prey.part) ? propFor(view) : undefined;
   const lure = plan.lead && !climb && champion && kinds[champion.type].pressed && champion.state !== 'stun' && !(prey && prey.d < 150) ? beyondPress(view, me, floor, champion.x, brawler ? 110 : 230) : null;
   if (climb) {
     wish = climb.dir;
   } else if (bait !== null) {
     wish = Math.abs(bait - me.x) < 20 ? 0 : Math.sign(bait - me.x);
+  } else if (fetched) {
+    wish = brawler ? band(fetched.x, 90, 200) : band(fetched.x, 230, 420);
   } else if (rope && !brawler) {
     wish = band(rope.x, 0, range * 0.7);
   } else if (food) {
@@ -509,6 +510,7 @@ export function botInput(view, stats, plan = {}) {
     // press on to the middle, where the champion appears; then let it come, and keep out of its charge
     if (!champion) wish = 1;
     else if (brawler || champion.type === ENEMY.SUPPORT) wish = band(champion.x, 0, range * 0.7); // (he hits nobody, and does not come)
+    else if (view.props.some((p) => p.left === 0) && shotBlocked(mission, me.x, eyeY, champion.x, champion.y - 60)) wish = Math.sign(champion.x - me.x); // a heap is in the way: over it
     else if (Math.abs(champion.x - me.x) < Math.min(CHAMPION_NEAR, range * 0.8)) wish = champion.x > me.x ? -1 : 1;
   } else if (target && !target.spawner && target.d < 300) {
     wish = 0; // finish what is in front first
@@ -576,6 +578,7 @@ export function botInput(view, stats, plan = {}) {
     else if (under) move = me.x - under.x < under.x + under.w - me.x ? -1 : 1;
   }
 
+  if (fetched && away === 0 && onGround && me.y < floor - 60) drop = true;
   if ((brawler || rolls) && !prey && onGround && goalSpawner && goalSpawner.y > me.y + 30 && Math.abs(goalSpawner.x - me.x) <= (rolls ? standOff + 90 : 60) && (objective.lock === 'graves' || objective.lock === 'bell')) {
     const under = standingOn(mission, me);
     const between = rolls && tallWall(mission, { x: me.x, y: goalSpawner.y }, Math.sign(goalSpawner.x - me.x), Math.abs(goalSpawner.x - me.x)); // from down there it would only meet that
@@ -589,7 +592,7 @@ export function botInput(view, stats, plan = {}) {
 
   // ---- dodge shots: if the plan walks into one, look for a small change that does not
   let hop = false;
-  if (view.shots.length > 0 && shotWouldHit(view, me, onGround, move * 330, leap)) {
+  if (view.shots.length > 0 && !(fetched && view.shots.some((s) => s.kind === 'cart')) && shotWouldHit(view, me, onGround, move * 330, leap)) {
     const options = [[move, true], [-move || 1, false], [-move || 1, true], [0, false], [0, true], [move || -1, false]];
     for (const [m, j] of options) {
       if ((m < 0 && roomLeft < 40) || (m > 0 && roomRight < 40)) continue;
@@ -613,21 +616,15 @@ export function botInput(view, stats, plan = {}) {
   else if (hop) input.jump = onGround ? press : airJump && tick % 6 < 3; // over (or, with an air jump, out of the way of) a shot
   else if (leap) input.jump = onGround ? press : airJump && tick % 6 < 3 && me.vy > (leapHigh ? -60 : 100);
 
-  // ---- shove, dodge, ability, heavy
-  if (batAt) {
-    input.shove = press;
-    input.aimX = batAt.x; // face the shot to bat it
-    input.aimY = batAt.y;
-  } else if (breakShield || (!brawler && (frontHug >= 2 || (hugging >= 2 && frontHug >= 1)))) {
-    input.shove = press;
-  } else if (hugging >= 2 && !brawler) {
-    input.shove = press;
-    input.aimX = me.x - me.facing * 100; // turn on whoever is behind
-  }
+  // ---- dodge, ability, heavy
   if (onGround && ((hugging >= 4 && !brawler) || flee !== 0)) input.dodge = press;
   if (tilts && onGround && prey && prey.d < 230 && prey.d > 90 && (prey.x - me.x) * move > 0) input.dodge = press;
   if (onGround && through !== 0) {
     input.moveX = through;
+    input.dodge = press;
+  }
+  if (onGround && cart) {
+    input.moveX = Math.sign(cart.x - me.x);
     input.dodge = press;
   }
   if (hud.use && hud.use.ready && (hud.use.kind === 'chest' || champion || crowdLeft + crowdRight >= 3)) input.interact = press; // a blessing is not for an empty field
@@ -650,12 +647,12 @@ export function botInput(view, stats, plan = {}) {
     }
   }
   if (hud.heavyCharges > 0 && boss && (plan.spend === 'dazed' || open < Infinity)) {
-    if (open > 60 && open < 300 && !batAt) {
+    if (open > 60 && open < 300) {
       input.heavy = press;
       input.aimX = boss.x;
       input.aimY = boss.y - 60;
     }
-  } else if (hud.heavyCharges > 0 && target && !batAt && target.d > 130 && target.d < 520) {
+  } else if (hud.heavyCharges > 0 && target && target.d > 130 && target.d < 520) {
     const worth = target.spawner ? objective.lock === 'graves' : target.type === ENEMY.BRUTE || crowdLeft + crowdRight >= 14;
     if (worth) {
       input.heavy = press;

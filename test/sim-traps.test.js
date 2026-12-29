@@ -21,12 +21,12 @@ test('barrels: a few hits light one, and it bursts among the horde to the credit
   const far = rig.spawn('rusher', 900 + T.barrel.blastRadius + 60, GROUND, { inert: true });
   const { hp } = rig.view.traps[0];
   assert.equal(hp, 1);
-  rig.horde.debug.reportFrom('h1', { enemyId: trap(rig).id, damage: T.barrel.health * 0.6 });
+  rig.horde.debug.reportFrom('h1', { enemyId: trap(rig).id, damage: T.barrel.health * 0.6, fromX: 600 });
   rig.run(1);
   assert.equal(rig.view.traps.length, 1, 'one knock does not do it');
   assert.ok(rig.view.traps[0].hp < 0.5);
-  rig.horde.debug.reportFrom('h1', { enemyId: trap(rig).id, damage: T.barrel.health * 0.6 });
-  rig.run(T.barrel.fuse / 2);
+  rig.horde.debug.reportFrom('h1', { enemyId: trap(rig).id, damage: T.barrel.health * 0.6, fromX: 600 });
+  rig.run(T.barrel.fuse / 4);
   assert.equal(rig.view.traps[0].state, 'fuse', 'there is a moment to see it coming');
   rig.run(T.barrel.fuse);
   assert.equal(rig.view.traps.length, 0);
@@ -53,33 +53,37 @@ test('barrels: every way of hitting things hits one, and it does the hero no har
   }
 });
 
-test('barrels: a shove sends one rolling until it meets somebody', () => {
+test('barrels: the hit that lights one sends it rolling the way it was hit, and it bursts on whoever it meets', () => {
   const rig = createRig({ mission: field() });
-  rig.place(860);
+  rig.place(700);
   rig.run(0.1);
-  const id = rig.spawn('rusher', 1250, GROUND, { inert: true });
-  rig.step(rig.aim({ shove: true }), 20);
-  assert.equal(rig.view.traps[0].state, 'roll');
-  assert.ok(rig.view.traps[0].x > 930, `it is at ${rig.view.traps[0].x}`);
-  rig.run(2);
-  assert.equal(rig.view.traps.length, 0);
+  const id = rig.spawn('rusher', 990, GROUND, { inert: true });
+  rig.horde.debug.reportFrom('h1', { enemyId: trap(rig).id, damage: 1e6, fromX: 700 });
+  rig.run(0.1);
+  assert.equal(rig.view.traps[0].state, 'fuse');
+  assert.ok(rig.view.traps[0].x > 915, `it is at ${rig.view.traps[0].x}`);
+  rig.run(T.barrel.fuse / 2);
+  assert.equal(rig.view.traps.length, 0, 'before its time is up');
   assert.equal(rig.enemy(id), null);
+  const barged = createRig({ mission: field() });
+  barged.horde.debug.reportFrom('h1', { enemyId: trap(barged).id, damage: 0, cause: 'through', knockX: -400 });
+  barged.run(0.1);
+  assert.ok(barged.view.traps[0].state === 'fuse' && barged.view.traps[0].x < 900, 'whoever barges into one does not have to hit it three times');
 });
 
-test('barrels: on the level one comes to rest, and down a bank it goes on', () => {
+test('barrels: on the level one does not get far, and down a bank it goes on to the bottom', () => {
   const roll = (ramps) => {
     const rig = createRig({ mission: field({ barrels: [{ x: 1000, y: ramps ? GROUND - 100 : GROUND }], ramps, platforms: ramps ? [{ x: 900, y: GROUND - 100, w: 160, h: 100, oneWay: false }] : [] }) });
-    const from = trap(rig).x;
-    rig.horde.debug.reportFrom('h1', { enemyId: trap(rig).id, cause: 'shove', knockX: 200 });
-    rig.run(9);
-    return { far: rig.view.traps[0].x - from, trap: rig.view.traps[0] };
+    rig.horde.debug.reportFrom('h1', { enemyId: trap(rig).id, damage: 1e6, fromX: 900 });
+    rig.run(3);
+    const [bang] = rig.fx(FX.EXPLODE);
+    return { far: bang.x - 1000, y: bang.y };
   };
   const flat = roll();
   const hill = roll([{ x: 1060, w: 240, y0: GROUND - 100, y1: GROUND, oneWay: false }]);
-  assert.equal(flat.trap.state, 'still');
-  assert.ok(flat.far > 200);
-  assert.ok(hill.far > flat.far * 1.5, `${hill.far} against ${flat.far}`);
-  assert.equal(hill.trap.y, GROUND);
+  assert.ok(flat.far > 60 && flat.far < T.barrel.blastRadius, `${flat.far}`);
+  assert.ok(hill.far > 300, `${hill.far} against ${flat.far}`);
+  assert.equal(hill.y, flat.y, 'at the bottom');
 });
 
 test('barrels: one lights the next, a burster lights one too, and a grave feels it', () => {

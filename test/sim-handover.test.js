@@ -110,6 +110,41 @@ for (const [id, seed] of [['barrowfields-1', 2], ['barrowfields-4', 3], ['barrow
   });
 }
 
+test('handover: what has come down in the Pit Boss\'s room is down for whoever takes over, what is about to does, and his hands are as empty as they were', () => {
+  const mission = MISSIONS['deepwarren-5'];
+  const top = mission.zones.at(-1).floor;
+  const last = { ...mission, groundY: top, platforms: mission.platforms.filter((p) => p.y < top), ramps: [], barrels: [], rails: [], beds: [], chests: [], shrines: [], zones: mission.zones.slice(4) };
+  const crew = createCrew({ mission: last, heroes: ['h1', 'h2'].map((id) => ({ id, stats: { ...testHeroStats('fletcher'), maxHealth: 1e9 } })), wire: LINE });
+  crew.run(2);
+  crew.horde.debug.props[1].left = 0.02;
+  const boss = () => crew.horde.debug.enemies.find((e) => e.type === ENEMY.PITBOSS);
+  Object.assign(boss(), { broken: 1, x: 1290 });
+  for (let i = 0; i < 300 && crew.horde.debug.props[3].left === null; i++) crew.step();
+  assert.ok(crew.horde.debug.props[3].left > 0, 'he is at the next');
+  const was = crew.clients.map((c) => c.view.props.map((p) => p.left));
+  crew.run(1.4);
+  assert.equal(was[0][1], 0);
+  const { left } = crew.horde.debug.props[3];
+  crew.host = 'h2';
+  crew.run(0.1);
+  const H = crew.horde.debug;
+  near(H.props[3].left, left, 0.25, 'as near to coming down as it was');
+  assert.deepEqual(H.props.map((p) => p.left === null), [true, false, true, false]);
+  crew.run(1.6);
+  for (const side of [crew.horde.debug, ...crew.clients.map((c) => c.ctx)]) {
+    assert.deepEqual(side.mission.holes.map((h) => h.x0), [440, 1240], 'the holes');
+    assert.deepEqual(side.level.ramps.map((r) => r.x), [500, 600, 1500, 1600], 'and the heaps');
+  }
+  boss().broken = 1;
+  boss().x = 1000;
+  crew.run(0.3);
+  crew.host = 'h1';
+  crew.run(0.1);
+  assert.equal(boss().broken, 1);
+  crew.run(4);
+  assert.deepEqual(crew.horde.debug.props.map((p) => p.left !== null), [false, true, true, true], 'so off he goes for the next');
+});
+
 test('handover: every report counts once, whoever was in charge when it arrived', () => {
   const crew = createCrew({ heroes: ['h1', 'h2'].map((id) => ({ id, stats: testHeroStats('fletcher') })), quiet: true, wire: LINE });
   const [one, other] = crew.clients;

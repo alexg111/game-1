@@ -178,12 +178,12 @@ async function phone(name, width, height) {
   await fingers('touchEnd');
   await wait(100);
 
-  const [vx, vy] = await centre('.shove');
+  const [vx, vy] = await centre('.ability');
   await inputs();
   await fingers('touchStart', [7, vx, vy]);
   await fingers('touchEnd');
   await wait(120);
-  check((await inputs()).some((i) => i.shove), 'a very quick tap still shoves');
+  check((await inputs()).some((i) => i.ability), 'a very quick tap on a button still counts');
 
   const overlaps = await page.evaluate(() => {
     const all = [...document.querySelectorAll('#touch button')].map((el) => { const r = el.getBoundingClientRect(); return { name: el.className, x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2, out: r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight }; });
@@ -474,6 +474,62 @@ async function ropes() {
   check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
 }
 
+/** The Pit Boss, with thumbs that never drag: from a ledge what goes is his prop, and a tap on Dodge, into the cart he sends from the next one, sends it back, so that the roof lands on him. */
+async function props() {
+  const t = await open('props', { viewport: { width: 750, height: 340 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 'fletcher');
+  const { page, check, fingers, wait } = t;
+  await page.touchscreen.tap(300, 200); // fingers are what is being used
+  const { floor } = MISSIONS['deepwarren-5'].zones.find((z) => z.lock.enemy === 'pitboss');
+  await page.evaluate(async (y) => {
+    await window.__bb.startMission('deepwarren-5');
+    const { session, hero, stats } = window.__bb.run; // nobody else about
+    const { horde } = session;
+    horde.setSpawning(false);
+    for (const s of horde.debug.spawners) horde.hurt(s.id, 1e9);
+    for (const e of [...horde.debug.enemies]) horde.hurt(e.id, 1e9);
+    stats.damageReduction = 0.9;
+    Object.assign(hero.debug.hero, { x: 640, y: y - 120, vx: 0, vy: 0 });
+    window.__boss = horde.spawnEnemy('pitboss', 860, y, { inert: true });
+    window.__got = []; // what has had hold of him, in the order it happened
+    const step = session.step;
+    session.step = (inputs, dt) => {
+      const cart = window.__bb.view.shots.find((s) => s.kind === 'cart' && !s.deflected && s.vx < 0 && s.x > hero.debug.hero.x);
+      if (cart && cart.x < hero.debug.hero.x + 75 && !inputs['hero-1'].dodge && !hero.debug.hero.move) return; // all of it waits for the finger, which is late on a slow machine
+      step(inputs, dt);
+      const { caught } = horde.debug.byId.get(window.__boss);
+      if (caught && window.__got.at(-1) !== caught) window.__got.push(caught);
+    };
+  }, floor);
+  await page.locator('#touch .shoot').waitFor(); // it comes with the next frame
+  const middle = async (what) => { const r = await page.locator(`#touch ${what}`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  const shoot = [2, ...await middle('.shoot')];
+  const dodge = [3, ...await middle('.dodge')];
+  const boss = () => page.evaluate(() => { const { hp, maxHp, broken } = window.__bb.run.session.horde.debug.byId.get(window.__boss); return { hp: hp / maxHp, broken }; });
+  const until = async (done) => { const end = Date.now() + 40000; while (!(await done()) && Date.now() < end) await wait(100); };
+  await wait(600);
+  await fingers('touchStart', shoot);
+  await until(async () => (await boss()).broken !== 0);
+  await fingers('touchEnd');
+  const { hp, broken } = await boss();
+  check(broken === 1 && hp > 0.8, `without a drag, on a ledge, what goes is his prop (${broken}, ${hp.toFixed(2)})`);
+  await t.shot('prop');
+  await page.evaluate((y) => {
+    const { session, hero } = window.__bb.run;
+    Object.assign(hero.debug.hero, { x: 640, y, vx: 0, vy: 0 });
+    const boss = session.horde.debug.byId.get(window.__boss);
+    Object.assign(boss, { inert: false, hp: boss.hp * 6, maxHp: boss.maxHp * 6 }); // the health he has in the tower, or one roof would be the end of him
+  }, floor);
+  await until(async () => {
+    if (await page.evaluate(() => window.__bb.view.shots.some((s) => s.kind === 'cart' && !s.deflected && s.x < window.__bb.view.heroes[0].x + 90))) await t.tap(dodge);
+    return page.evaluate(() => window.__bb.view.props.some((p) => p.left === 0));
+  });
+  await wait(300);
+  await t.shot('roof');
+  const got = await page.evaluate(() => window.__got);
+  check(got.join() === 'cart,roof', `and a dodge into his cart sends it back to him, and the roof comes down on him (${got.join() || 'nothing'})`);
+  check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
+}
+
 async function everything() {
   const t = await open('finger, keys and mouse', { viewport: { width: 1280, height: 720 }, hasTouch: true });
   const { page, wait, check } = t;
@@ -507,6 +563,7 @@ try {
   await Promise.all([phone('phone', 750, 340), phone('short phone', 667, 280), everything(), tower('tower', 'barrowfields-5', [[290, 0], [410, 45], [745, 45], [830, -45], [610, 0]]), shield()]);
   await Promise.all([using('using', 750, 340), using('using, short', 667, 280), tower('shaft', 'deepwarren-5', [[240, 0], [350, 45], [710, 45], [950, 0]]), tower('clock tower', 'foundry-5', [[270, 0], [385, 45], [800, 0], [800, 0]]), parts(), tower('keep', 'siege-5', [[240, 0], [560, 0], [900, 0]])]);
   await ropes();
+  await props();
 } catch (e) {
   failures.push(e.message);
   console.error(e);

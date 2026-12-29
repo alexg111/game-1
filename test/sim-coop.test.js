@@ -48,7 +48,7 @@ test('two heroes over the same poor link climb the Belfry, beat the Sexton in al
   const top = mission.zones.findIndex((z) => z.lock.enemy === ENEMY.SEXTON);
   const kit = (id) => defaultHeroStats(id, 9);
   const heroes = [{ id: 'h1', stats: kit('fletcher') }, { id: 'h2', stats: kit('reaver') }];
-  const session = createSession({ mission, heroes, link: { rateHz: 15, delayMs: 150, loss: 0.05 }, seed: 4 });
+  const session = createSession({ mission, heroes, link: { rateHz: 15, delayMs: 150, loss: 0.05 }, seed: 5 });
   const sides = heroes.map((h) => session.hero(h.id));
   const views = sides.map((s) => s.view());
   const seen = sides.map(() => ({ states: new Set(), graves: new Set(), earth: new Set(), ropes: 0, highest: 600, hp: 2 }));

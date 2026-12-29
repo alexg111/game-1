@@ -75,7 +75,7 @@ test('thief: with nothing to steal it waits a while at a distance, and then goes
   assert.equal(rig.fx(FX.ESCAPE).length, 0, 'nobody lost anything, so nobody is told');
 });
 
-test('thief: with nowhere to run it digs, which takes a moment, and a shove puts it off', () => {
+test('thief: with nowhere to run it digs, which takes a moment, and a hard knock puts it off', () => {
   const mission = flatMission({ width: 1300, zones: [{ x0: 0, x1: 1250, spawners: [], mix: { rusher: 1 }, tollSize: 0 }], end: { x: 1280 }, start: { x: 650 } });
   const rig = createRig({ mission });
   drop(rig.ctx, 1050);
@@ -83,8 +83,7 @@ test('thief: with nowhere to run it digs, which takes a moment, and a shove puts
   rig.run(2);
   const digging = rig.view.enemies.find((e) => e.id === id);
   assert.equal(digging.state, 'dig');
-  rig.place(digging.x - 40);
-  rig.step(rig.aim({ shove: true }), 4);
+  rig.H.reportFrom('h1', { enemyId: id, damage: 0, knockX: 420, cause: 'hit' });
   assert.notEqual(rig.enemy(id).state, 'dig');
   rig.run(def.run + def.dig + 1);
   assert.equal(rig.enemy(id), null, 'but it gets there in the end');

@@ -1,7 +1,7 @@
 // Deepwarren, mission 1: a March through four encounters, down the stairs behind the door the clapper fits.
 //   1. graves:  two tunnel mouths, one of them under a roof low enough to mind, and the first of them to come along it.
 //   2. holdout: 85 seconds in the sorting room, where whatever comes down here is put in heaps, and a cart takes it away again.
-//   3. slay:    the Doorman, a furniture mover with a door, between two walls. A shove gets past it.
+//   3. slay:    the Doorman, a furniture mover with a door, between two walls. It does not last for ever.
 //   4. graves:  three more, two of them down a long low tunnel with a cart in it and no lamps.
 // The walls are new here: heroes go over them by the ledges on either side. So are the carts, which go by the clock (sim/machines.js). A shrine
 // stands on the block of 1 and on top of the first wall of 3; the chest is where the tunnel of 4 comes out. Nobody makes tea in the first encounter.

@@ -161,7 +161,7 @@ test('lock slay: the champion\'s death is flagged for the drop roller, and its b
   // an arrow flying level, 20 px above where an ordinary shooter's target box ends
   const height = ENEMIES[ENEMY.SHOOTER].hitH + 20;
   const before = c.hp;
-  rig.run(1.2, () => ({ moveX: 0, down: false, jump: false, aimX: c.x, aimY: 600 - height, fire: true, heavy: false, dodge: false, shove: false, ability: false, interact: false }));
+  rig.run(1.2, () => ({ moveX: 0, down: false, jump: false, aimX: c.x, aimY: 600 - height, fire: true, heavy: false, dodge: false, ability: false, interact: false }));
   assert.ok(c.hp < before, `at ${TUNING.slay.scale} times the size, a shot over an ordinary shooter's head hits the champion`);
   rig.horde.hurt(rig.spawn(ENEMY.RUSHER, c.x - 300, 600, { inert: true }), 1e9, { by: 'h1' });
   rig.horde.hurt(c.id, 1e9, { by: 'h1' });

@@ -5,6 +5,7 @@ import { ENEMY, FX } from '../src/shared/contracts.js';
 import { ENEMIES } from '../src/data/enemies.js';
 import { createRig, flatMission } from '../src/sim/testkit.js';
 import { testHeroStats } from '../src/sim/session.js';
+import { deflectShot } from '../src/sim/hero-attacks.js';
 
 const GROUND = 600;
 const ROOF = 480;
@@ -87,8 +88,25 @@ test('pit boss: a cart runs along the floor to the wall and comes back once, can
   b.y = GROUND;
   const hp = b.hp;
   rig.horde.spawnShot({ kind: 'cart', x: 900, y: GROUND - def.cartSize, vx: -def.cartSpeed, vy: 0, damage: 5, life: def.cartLife, size: def.cartSize, turns: 1 });
-  rig.run(3, (tick) => { rig.place(600); rig.h.facing = 1; return rig.aim({ shove: tick % 4 < 2 }); });
+  rig.run(3, () => { rig.place(300); for (const s of rig.ctx.shots) if (!s.deflected && s.x < 700) deflectShot(rig.ctx, s); return null; });
   assert.ok(b.hp < hp, 'he does not enjoy it');
+});
+
+test('pit boss: whoever dodges into his cart sends it back, with a shield up or down and in nearly any boots, and nobody else does', () => {
+  const meets = (stats, dodge) => {
+    const rig = createRig({ stats: tank(stats) });
+    rig.run(0.1);
+    rig.horde.spawnShot({ kind: 'cart', x: rig.h.x + 400, y: GROUND - def.cartSize, vx: -def.cartSpeed, vy: 0, damage: 5, life: def.cartLife, size: def.cartSize, turns: 1 });
+    rig.horde.spawnShot({ kind: 'arrow', x: rig.h.x + 400, y: GROUND - 30, vx: -def.cartSpeed, vy: 0, damage: 5, life: 3, size: 5 });
+    rig.run(1.2, () => rig.aim({ dodge: dodge && rig.view.shots.some((s) => s.kind === 'cart' && s.x < rig.h.x + 70) }));
+    const sent = rig.fx(FX.DEFLECT).filter((e) => e.kind === 'cart').length > 0 && rig.view.shots.some((s) => s.kind === 'cart' && s.deflected);
+    assert.ok(!rig.view.shots.some((s) => s.kind === 'arrow' && s.deflected), 'an arrow goes by, as ever');
+    return { sent, hits: rig.ctx.totals.hurtBy.shot };
+  };
+  for (const groundMove of ['dash', 'slide', 'sprint', 'barge', 'dig']) assert.equal(meets({ groundMove }, true).sent, true, groundMove);
+  assert.equal(meets({ ...testHeroStats('warden') }, true).sent, true, 'and from behind a door');
+  assert.deepEqual(meets({ groundMove: 'blink' }, true), { sent: false, hits: 0 }, 'a blink is past it before they meet');
+  assert.deepEqual(meets({}, false), { sent: false, hits: 1 }, 'standing there does not do it');
 });
 
 test('pit boss: at two thirds and one third of his health he whistles, tunnels open, and he learns something new', () => {
@@ -156,10 +174,10 @@ test('pit boss: he goes along the roof, marks the floor under him for long enoug
   assert.ok(Math.abs(b.y - GROUND) < 1, 'on the floor again');
 });
 
-test('pit boss: he can be shot on the roof, a shove does not move him, and frost slows him without stopping him', () => {
+test('pit boss: he can be shot on the roof, a knock does not move him, and frost slows him without stopping him', () => {
   const rig = meet();
   const b = rig.boss();
-  rig.H.reportFrom('h1', { enemyId: b.id, damage: 1, knockX: 900, cause: 'shove' });
+  rig.H.reportFrom('h1', { enemyId: b.id, damage: 1, knockX: 900, cause: 'hit' });
   assert.equal(b.knockT, 0);
   for (let i = 0; i < 12; i++) rig.H.reportFrom('h1', { enemyId: b.id, damage: 1, element: 'frost', elementPower: 1 });
   rig.run(0.1, rig.stand());

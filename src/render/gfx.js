@@ -127,12 +127,6 @@ export function createGfx(ctx) {
     ctx.drawImage(s.img, -s.ox, -s.oy);
     g.mode = -1;
   };
-  /** Blit mirrored left to right about the anchor (and scaled by k): a large sprite facing the other way, without a second copy. */
-  g.blitFlip = (s, x, y, k = 1) => {
-    ctx.setTransform(-k, 0, 0, k, Math.round(x * g.S) + g.ox, Math.round(y * g.S) + g.oy);
-    ctx.drawImage(s.img, -s.ox, -s.oy);
-    g.mode = -1;
-  };
   /**
    * Blit only the top part of a sprite, cut at the anchor line: `p` in 0..1 of the sprite has risen. `k` scales it;
    * `flip` mirrors it left to right.

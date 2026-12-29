@@ -4,12 +4,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CLASS, SLOT } from '../src/shared/contracts.js';
 import { createRng, hash32 } from '../src/shared/rng.js';
+import { MAX_LEVEL } from '../src/shared/scaling.js';
 import { CLASSES } from '../src/data/classes.js';
 import { BASE_BY_ID } from '../src/data/items.js';
 import { AFFIX_BY_ID } from '../src/data/affixes.js';
 import { LEGENDARIES } from '../src/data/legendaries.js';
 import { TALENT_BY_ID } from '../src/data/talents.js';
 import { AFFIX_COUNT, generateItem, itemPower, sellValue } from '../src/game/items.js';
+import { affixMods, affixRange } from '../src/game/modifiers.js';
+import { sanitizeItem } from '../src/game/saveformat.js';
 import { computeHeroStats, defaultHeroStats } from '../src/game/stats.js';
 import { FIRST_MISSION_GOLD, FIRST_MISSION_XP, STARTING_GOLD } from '../src/game/pacing.js';
 import { respecCost, talentPoints, xpToNext } from '../src/game/progression.js';
@@ -1108,4 +1111,11 @@ test('save: an exported code from an old release imports through the same migrat
   const again = importSave(code, { migrations: { 0: () => { throw new Error('never called for a current save'); } } });
   assert.equal(again.ok, true);
   assert.deepEqual(again.save, current);
+});
+
+test('saves: a bonus to shoving, from when there was such a thing, is knockback now, and no more of it than anybody can find', () => {
+  const old = sanitizeItem({ uid: 'i1', base: 'ringmail', rarity: 1, ilvl: 8, affixes: [{ id: 'shove', value: 0.9 }], name: 'Burly Ring Mail' });
+  assert.equal(old.name, 'Burly Ring Mail');
+  assert.equal(old.affixes[0].value, affixRange(AFFIX_BY_ID.shove, MAX_LEVEL).max);
+  assert.deepEqual(affixMods(AFFIX_BY_ID.shove, old.affixes[0].value, old.slot).map((m) => m.stat), ['primary.knockback']);
 });

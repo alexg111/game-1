@@ -9,7 +9,8 @@ const NO_WALLS = Object.freeze([]);
 
 /**
  * @typedef {{x0:number, x1:number, y0:number, y1:number}} Rect
- * @typedef {{x:number, w:number, y0:number, y1:number, oneWay:boolean}} Ramp  as in MissionDef.ramps
+ * @typedef {{x:number, w:number, y0:number, y1:number, oneWay:boolean, base?:number}} Ramp  as in MissionDef.ramps; with a `base` it is
+ *   part of a heap on the floor of a tower at that height (roof.js), and nothing to whoever is below
  * @typedef {{x:number, w:number, y:number, v:number}} Belt  as in MissionDef.belts
  * @typedef {{groundY:number, width:number, solids:Rect[], oneWays:Rect[], ramps:Ramp[], belts:Belt[], ground:Rect}} Level
  * @typedef {Object} Body
@@ -64,7 +65,7 @@ function carriedAt(level, body) {
 function rampUnder(level, body, x, y, follow) {
   let best = null;
   for (const r of level.ramps) {
-    if (x < r.x || x > r.x + r.w) continue;
+    if (x < r.x || x > r.x + r.w || r.base < body.y - 1) continue;
     const at = heightOn(r, x);
     if (r.oneWay && (body.dropT > 0 || body.vy < 0 || body.y > heightOn(r, body.x) + EPS)) continue;
     const reach = follow ? (body.w / 2 + Math.abs(x - body.x)) * steepness(r) + 1 : 0;
@@ -164,9 +165,9 @@ export function moveBody(level, body, dt, walls = NO_WALLS) {
         body.vy = 0;
       }
     }
-    for (let i = 0; i < walls.length; i++) { // a shut hatch overhead; the walls of a gate have no underside to meet
+    for (let i = 0; i < walls.length; i++) { // a shut hatch overhead, or rock; the walls of a gate have no underside to meet
       const s = walls[i];
-      if (prevTop >= s.y1 - EPS && y - body.h < s.y1) {
+      if (x + half > s.x0 && x - half < s.x1 && prevTop >= s.y1 - EPS && y - body.h < s.y1) {
         y = s.y1 + body.h;
         body.vy = 0;
       }
@@ -199,7 +200,7 @@ export function surfaceBelow(level, x, y) {
   for (const s of level.solids) if (x >= s.x0 && x <= s.x1 && s.y0 >= y - 2 && s.y0 < floor) floor = s.y0;
   for (const s of level.oneWays) if (x >= s.x0 && x <= s.x1 && s.y0 >= y - 2 && s.y0 < floor) floor = s.y0;
   for (const r of level.ramps) {
-    if (x < r.x || x > r.x + r.w) continue;
+    if (x < r.x || x > r.x + r.w || r.base < y - 1) continue;
     const at = heightOn(r, x);
     if (at < floor && (at >= y - 2 || !r.oneWay)) floor = at;
   }
@@ -218,7 +219,7 @@ export function solidAt(level, x, y) {
     const s = solids[i];
     if (x > s.x0 && x < s.x1 && y > s.y0 && y < s.y1) return s;
   }
-  for (const r of level.ramps) if (!r.oneWay && x > r.x && x < r.x + r.w && y > heightOn(r, x)) return surfaceOf(r, x);
+  for (const r of level.ramps) if (!r.oneWay && x > r.x && x < r.x + r.w && y > heightOn(r, x) && !(r.base < y)) return surfaceOf(r, x);
   return null;
 }
 

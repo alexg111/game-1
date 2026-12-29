@@ -83,7 +83,10 @@ const PART_LINES = table({
   pendulum: ['It has lost its swing.', 'Everything else it does, it now does sooner.'],
   weights: ['That is a weight off.', 'Two, in fact. It was keeping those for visitors, and is in more of a hurry without.'],
   key: ['Nobody can wind it up any more.', 'It was wound up already, and is not going to slow down on your account.'],
+  prop: ['He needs another prop.', 'The roof was using it.'],
 });
+/** The same, of the one there is no replacing. */
+const LAST_PROP = ['He leaves the last one.', 'Even he has read the regulations.'];
 /** What held the gate that has just opened. The objective may already be the next encounter's, so the gate's place says which it was. */
 function lockOf(ev, view) {
   const won = view.mission && list(view.mission.zones)[ev.zone];
@@ -125,9 +128,15 @@ const FIRSTS = table({
   press: ['It has been inspected.', 'It comes down where the floor goes red, on whoever is there. It does not take sides.'],
   barrage: ['Something is coming over the wall.', 'Nobody has told them who is standing where. Mind the marks, or lend one to somebody.'],
   rope: ['He has gone for the bell rope.', 'There is a bell on the other end of it. Hit the rope while he is under it.'],
+  wound: ['That one is wound right up.', 'The longer they are about, the faster they go. Do not leave any for later.'],
+});
+/** The same, of a boss: what has got hold of him, and whose doing that is. */
+const CAUGHT_LINES = table({
   bell: ['His bell has come down.', 'It is still ringing, and so is he.'],
   earth: ['The ground has got hold of him.', 'It was never particular.'],
-  wound: ['That one is wound right up.', 'The longer they are about, the faster they go. Do not leave any for later.'],
+  roof: ['The roof has come down on him.', 'He did take away the thing that was holding it up.'],
+  cart: ['His cart has come back.', 'He sent it, so it is only right that he should sign for it.'],
+  hole: ['He has run out of roof.', 'He was warned about that, by a notice that he took down.'],
 });
 /** The first good word of a mission, by faction: who it is that looks after the others, and that he should not be let. */
 const CHEER_LINES = table({
@@ -260,11 +269,11 @@ export function createHud() {
       if (!zone || zone.floor === undefined) show('gate', GATE_LINES[how] || GATE_LINES.graves);
       else if (lock !== 'bell') show('gate', HATCH_LINES[zone.hatch === undefined ? zone.lock.enemy : how]);
     }
-    else if (ev.type === FX.PART) { if (PART_LINES[ev.kind]) show('part', PART_LINES[ev.kind]); }
+    else if (ev.type === FX.PART) { if (PART_LINES[ev.kind]) show('part', ev.kind === 'prop' && list(view.props).filter((p) => p.left === null).length < 2 ? LAST_PROP : PART_LINES[ev.kind]); }
     else if (ev.type === FX.SHRINE) { if (SHRINE_LINES[ev.kind]) show('shrine', SHRINE_LINES[ev.kind]); }
     else if (ev.type === FX.CAUGHT) {
-      if (banner && banner.kind === 'rope') banner = null; // that has been seen to
-      first(ev.kind, FIRSTS[ev.kind]);
+      if (banner && (banner.kind === 'rope' || (banner.kind === 'part' && ev.kind === 'roof'))) banner = null; // that has been seen to
+      first(`caught-${ev.kind}`, CAUGHT_LINES[ev.kind]);
     }
     else if (ev.type === FX.CHEER) first('cheer', CHEER_LINES[view.mission && view.mission.faction]);
     else if (ev.type === FX.SNATCH) first('thief', FIRSTS.thief);
