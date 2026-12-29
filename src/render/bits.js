@@ -54,11 +54,13 @@ export function softSprite(g, key, x0, y0, x1, y1, draw) {
 
 /** Paint a box pixel by pixel, for things made of noise. at(x, y, out) writes [r, g, b, alpha 0..1] for a point in local units. */
 export function pixels(c, x0, y0, x1, y1, at) {
-  const m = c.getTransform(); // never turned: these are only used in upright sprites
-  const px = Math.floor(m.e + x0 * m.a);
-  const py = Math.floor(m.f + y0 * m.d);
-  const w = Math.ceil((x1 - x0) * m.a);
-  const h = Math.ceil((y1 - y0) * m.d);
+  const m = c.getTransform();
+  const upright = m.b === 0 && m.c === 0 && m.a > 0 && m.d > 0;
+  const [kx, ky, ox, oy] = upright ? [m.a, m.d, m.e, m.f] : [Math.hypot(m.a, m.b), Math.hypot(m.c, m.d), 0, 0]; // in a hand that is turned it is painted upright, and laid in the way it is held
+  const px = Math.floor(ox + x0 * kx);
+  const py = Math.floor(oy + y0 * ky);
+  const w = Math.ceil((x1 - x0) * kx);
+  const h = Math.ceil((y1 - y0) * ky);
   const tile = makeCanvas(w, h);
   const t = tile.getContext('2d');
   const img = t.createImageData(w, h);
@@ -66,14 +68,15 @@ export function pixels(c, x0, y0, x1, y1, at) {
   for (let j = 0, i = 0; j < h; j++) {
     for (let k = 0; k < w; k++, i += 4) {
       out[3] = 0;
-      at((px + k + 0.5 - m.e) / m.a, (py + j + 0.5 - m.f) / m.d, out);
+      at((px + k + 0.5 - ox) / kx, (py + j + 0.5 - oy) / ky, out);
       if (out[3] <= 0) continue;
       img.data[i] = out[0]; img.data[i + 1] = out[1]; img.data[i + 2] = out[2]; img.data[i + 3] = out[3] * 255;
     }
   }
   t.putImageData(img, 0, 0);
   c.save();
-  c.setTransform(1, 0, 0, 1, 0, 0);
+  if (upright) c.setTransform(1, 0, 0, 1, 0, 0);
+  else c.scale(1 / kx, 1 / ky);
   c.drawImage(tile, px, py);
   c.restore();
 }

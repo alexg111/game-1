@@ -16,6 +16,7 @@ import { createServer } from 'node:net';
 import os from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CLASSES, CLASS_IDS } from '../../src/data/classes.js';
 import { ZOOM } from '../../src/render/camera.js';
 
 // Should the test runner ever be pointed at this file (`node --test` with no file list runs everything under test/),
@@ -194,6 +195,27 @@ try {
   console.log('checks');
   await atOnce(FROZEN, async (query) => { const page = await open(query); await page.close(); });
   console.log(`  ${FROZEN.length} scenes drawn from deep-frozen views (the renderer does not write to its input)`);
+
+  // every class with everything it can hold or wear, as a mission bakes it while it loads: whatever throws there leaves the loading screen up for good
+  await atOnce(CLASS_IDS, async (classId) => {
+    const page = await open('scene=portraits&frame=0');
+    const got = await page.evaluate(async ({ classId, starter }) => {
+      const [{ createGfx }, { warmHero }, { warmProjectiles }, { BASES }] = await Promise.all(['render/gfx', 'render/heroes', 'render/projectiles', 'data/items'].map((m) => import(`/src/${m}.js`)));
+      const g = createGfx(document.createElement('canvas').getContext('2d'));
+      const mine = BASES.filter((b) => b.slot !== 'trinket' && (!b.classId || b.classId === classId));
+      const broken = [];
+      for (const { id, slot, weapon } of mine) {
+        const look = { primary: starter, [slot]: id };
+        try {
+          for (const job of [...warmHero(g, { classId, look }), ...warmProjectiles(g, look.primary, weapon ? weapon.element : null)]) job();
+        } catch (e) { broken.push(`a ${classId} with the ${id}: ${e.message}`); }
+      }
+      return { n: mine.length, broken };
+    }, { classId, starter: CLASSES[classId].starterPrimary });
+    await page.close();
+    for (const what of got.broken) fail(what);
+    if (got.broken.length === 0) console.log(`  a ${classId} with each of ${got.n} things in hand or on, drawn as they are while a mission loads`);
+  });
 
   { // the same URL twice must give the same pixels
     const a = await open('scene=crowd&frame=60');
