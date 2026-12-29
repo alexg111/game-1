@@ -92,7 +92,7 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
 16. "Remove shove and rebalance what is affected (talents and items that boosted it)", having never used it. Done: `docs/DECISIONS.md`, 241 to 250. Shields wear out now, the hit that lights a barrel rolls it, and a dodge into the Pit Boss's cart sends it back.
 17. "The 'hold out' sections can be boring because the waves are defeated relatively quickly and then player has to wait", and, asked how: "Fixed number of enemies, sent at either the usual interval or whenever the previous wave is defeated - whichever is shorter".
    Then: "Can the hold out timer show time to next wave instead", and "Can the waves pile up if player does not clear fast enough (not a bad thing)?", then "Holdouts may stack to even more than 22".
-   Done: `docs/DECISIONS.md`, 266 to 271. Measured, not yet played by a person.
+   Done: `docs/DECISIONS.md`, 266 to 271. It is on `main` at the owner's word; measured, and only bots have played it.
 
 ## Next steps, in order
 
