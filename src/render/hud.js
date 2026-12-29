@@ -9,7 +9,6 @@
 import { BLESSING, ENEMY, FX, MISSION_STATE, PICKUP, VIEW_H, VIEW_W } from '../shared/contracts.js';
 import { CLASSES } from '../data/classes.js';
 import { FACTIONS } from '../data/enemies.js';
-import { roundAt } from '../sim/rounds.js';
 import { glow } from './art/paint.js';
 import { rgba } from './art/color.js';
 import { BLOOD, BODY, CREAM, GILT, GREEN, HEAD, INK, SHOUT, banner as paintBanner, bell, blankTag, capsule, crown, halo, heart, live, liveBar, put, sign, stud } from './art/ui.js';
@@ -20,7 +19,7 @@ import { touchMode } from '../touch/touch.js';
 import { SEEN_W, ZOOM } from './camera.js';
 import { DOWN_LINES, FRIEND_LINES, RAISE, drawCompany, markFallen, othersIn, warmCompany } from './company.js';
 import { textStyle } from './gfx.js';
-import { BLESSING_WORDS, abilityName, championName, className, itemName } from './names.js';
+import { BLESSING_WORDS, abilityName, championName, className, holdoutSigns, itemName } from './names.js';
 import { TAU } from './shapes.js';
 import { clamp, clamp01, commas, easeOut, easeOutBack, list, num, table } from './util.js';
 
@@ -464,6 +463,7 @@ export function createHud() {
     let text;
     let urgent = false;
     let here = false; // a slay target that is up and has to come down
+    let due = hud.tollIn == null ? null : { what: 'Toll in', next: num(hud.tollIn) };
     if (o.gateOpen) text = 'Gate open. Onward.';
     else if (me && storey && storey.floor !== undefined && num(me.y) > storey.floor + 60) text = 'Hatch open. Up you go.';
     else if (lock === 'bell') text = 'Break the bell';
@@ -477,8 +477,11 @@ export function createHud() {
         watch = begun;
       }
       urgent = left > 0 && left <= URGENT;
-      const round = !urgent && storey && storey.lock && storey.lock.type === 'holdout' && roundAt(storey, left);
-      text = `${vigil ? 'Until dawn' : 'Hold out'}: ${round ? `wave ${round.wave} of ${round.waves}` : clock(left)}`;
+      if (storey && storey.lock && storey.lock.type === 'holdout') {
+        const signs = holdoutSigns(storey, left, vigil);
+        text = signs.text;
+        if (signs.what) due = signs;
+      } else text = `Hold out: ${clock(left)}`;
     } else if (lock === 'slay') {
       // the target is known from the start; its health is null until it has appeared
       here = !over && !!o.target && o.targetHp != null;
@@ -542,10 +545,9 @@ export function createHud() {
       }
     }
 
-    if (hud.tollIn != null && !over) {
-      const left = num(hud.tollIn);
-      const hot = left <= TOLL_URGENT;
-      const label = g.label(hot ? PILL_HOT : PILL, `Toll in ${clock(left)}`);
+    if (due && !over) {
+      const hot = due.next <= TOLL_URGENT;
+      const label = g.label(hot ? PILL_HOT : PILL, `${due.what} ${clock(due.next)}`);
       const x = MID + half + 14;
       const w = label.tw + 52;
       g.blit(blankTag(g, w, 29, hot ? SHOUT : null), x + w / 2, 36.5);

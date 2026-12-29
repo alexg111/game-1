@@ -6,6 +6,7 @@ import { BLESSING } from '../shared/contracts.js';
 import { FACTIONS } from '../data/enemies.js';
 import { BASE_BY_ID } from '../data/items.js';
 import { titleFromId } from './util.js';
+import { roundAt } from '../sim/rounds.js';
 
 const has = Object.prototype.hasOwnProperty;
 /** table[key] when `key` is a string the table really holds, else null. */
@@ -71,4 +72,13 @@ export function championName(mission, objective) {
   const target = objective ? objective.target : null;
   const skin = faction ? own(faction.skins, target) : null;
   return `the ${typeof skin === 'string' && skin ? skin : titleFromId(typeof target === 'string' ? target : '') || 'champion'}`;
+}
+
+/** What the signs say in a hold-out with `left` seconds on its clock: which wave it is, and what is due next, in how long. No clock before it has begun. */
+export function holdoutSigns(zone, left, vigil) {
+  const { wave, waves, left: next } = roundAt(zone, left);
+  const until = vigil ? 'Until dawn' : 'Hold out';
+  if (left >= zone.lock.seconds) return { text: `${until}: ${waves} waves`, what: null, next: null };
+  if (wave < waves) return { text: `${until}: wave ${wave} of ${waves}`, what: 'Next wave in', next };
+  return { text: `${until}: last wave`, what: vigil ? 'Dawn in' : 'Over in', next };
 }
