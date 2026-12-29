@@ -6,6 +6,7 @@ import { CLASS_IDS } from '../src/data/classes.js';
 import { ENEMIES } from '../src/data/enemies.js';
 import { MISSIONS } from '../src/data/missions/index.js';
 import { TUNING } from '../src/data/tuning.js';
+import { botInput } from '../src/sim/bot.js';
 import { createRig, flatMission, makeInput } from '../src/sim/testkit.js';
 import { testHeroStats } from '../src/sim/session.js';
 
@@ -342,6 +343,43 @@ test('sexton: what is shot at a rope that he is not ringing goes by it, and one 
   assert.equal(rig.view.traps.length, 0);
   assert.equal(b.hp, hp);
   assert.equal(rig.fx(FX.CAUGHT).length, told, 'it lands on nobody');
+});
+
+test('sexton: in the last phase the first thing he does is ring, and he hurries to it, as he does for nothing else', () => {
+  for (const seed of [1, 2, 3]) {
+    const rig = meet({ seed });
+    reach(rig, 1);
+    until(rig, 'move');
+    let fastest = 0;
+    rig.run(20, () => { if (rig.boss().state === 'move') fastest = Math.max(fastest, Math.abs(rig.boss().vx)); return rig.stand(-330)(); });
+    assert.ok(fastest <= def.speedMax, `${fastest} px/s`);
+    until(rig, 'move');
+    rig.horde.hurt(rig.boss().id, rig.boss().maxHp);
+    rig.states.length = 0;
+    until(rig, 'pull', () => { fastest = Math.max(fastest, Math.abs(rig.boss().vx)); return rig.stand(-330)(); }, 12);
+    assert.deepEqual(rig.states.filter((s) => s !== 'move'), ['ring'], 'nothing in between');
+    assert.ok(fastest > def.speedMax + 10, `${fastest} px/s`);
+  }
+});
+
+test('sexton: a stand-in told to makes for his earth while he digs, and for the rope while he rings', () => {
+  const rig = meet();
+  reach(rig, 1);
+  until(rig, 'under');
+  rig.H.plots.push({ id: 9999, x: 1040, w: 120, y: GROUND });
+  rig.boss().x = 1700;
+  rig.place(900);
+  for (let i = 0; i < 300 && rig.boss().state === 'under'; i++) rig.step(botInput(rig.view, rig.ctx.stats, { earth: true }));
+  rig.run(def.fuse + 0.1, () => botInput(rig.view, rig.ctx.stats, { earth: true }));
+  assert.equal(rig.view.enemies.find((e) => e.id === rig.boss().id).caught, 'earth');
+  assert.equal(rig.ctx.totals.hurtBy.blast || 0, 0, 'and is off it in time');
+
+  until(rig, 'move');
+  reach(rig, 1);
+  until(rig, 'pull', () => { rig.place(rig.boss().x - 330); return null; });
+  for (let i = 0; i < 120 && rig.boss().state === 'pull'; i++) rig.step(botInput(rig.view, rig.ctx.stats, { bells: true }));
+  assert.equal(ropes(rig).length, 1);
+  assert.equal(rig.boss().caught, 'bell');
 });
 
 test('sexton: with one rope gone he goes to the other; with both gone he cannot ring, and digs more often; the ring that opens a phase stays', () => {
