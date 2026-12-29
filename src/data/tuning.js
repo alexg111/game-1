@@ -41,9 +41,9 @@ export const TUNING = Object.freeze({
   // the ground of a realm: the fresh earth of the Barrowfields, which after `takes` seconds has hold of whoever is on it: they go nowhere for `root` seconds, and have this
   // share of their speed for as long as they stay on it and `lasts` more. It does not hold the same one again for `again` seconds;
   grip: Object.freeze({ takes: 0.3, root: 0.6, pace: 0.4, lasts: 1.5, again: 4 }),
-  // the carts of Deepwarren (what they do to a hero, and to an enemy, at level 1) and the presses of the Foundry, with how high off it they still have somebody;
+  // the carts of Deepwarren (what they do to a hero, and to an enemy, at level 1) and the presses of the Foundry (to an enemy: a hero goes down in one), with how high off it they still have somebody;
   cart: Object.freeze({ w: 78, h: 46, speed: 560, warn: 1.3, hero: 16, enemy: 340, knock: 460, toss: 380 }),
-  press: Object.freeze({ w: 116, flat: 70, warn: 0.9, fall: 0.12, rest: 0.45, rise: 0.8, hero: 22, enemy: 430, knock: 300 }),
+  press: Object.freeze({ w: 116, flat: 70, warn: 0.9, fall: 0.12, rest: 0.45, rise: 0.8, enemy: 430 }),
   // and what comes over the wall in the siege: the first after `first` seconds of an encounter, one within `aim` px of each hero and the others `near` to `far` off, `gap` seconds apart
   barrage: Object.freeze({ first: 6, after: 1.35, gap: 0.16, aim: 30, near: 120, far: 460, r: 64, blastRadius: 64, blastHero: 16, blastEnemy: 250, blastGrave: 50 }),
   updraft: Object.freeze({ speedMult: 1.25, rest: 4, radius: 150, damageMult: 0.4, knockback: 420 }),

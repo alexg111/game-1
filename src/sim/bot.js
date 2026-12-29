@@ -221,6 +221,30 @@ function keepDry(dry, me, onGround, move, hop) {
   return { move: off(under) === 0 ? 0 : Math.sign(under.x + under.w / 2 - me.x), leap: false };
 }
 
+const RED = 16; // px from the edge of a red floor that it keeps, if it can
+const AHEAD = 0.14; // seconds ahead that it looks for one, twice that from up on a ledge
+const LEAPS = 340; // px: as far as any dodge goes
+
+/**
+ * A floor that has gone red is about to have a press on it, and that is the end of whoever is there: which way to go instead of `move`, whether that is to get out from under one
+ * (by the nearer edge, or the one it is going for anyway) or only to stay out of it, and whether a dodge that way would end up on another.
+ */
+function keepOut(view, me, onGround, move) {
+  const { w, flat } = TUNING.press;
+  const red = view.presses.filter((p) => p.warn > 0 && me.y < p.y + 3 && me.y > p.y - JUMP_REACH - STEP_UP).map((p) => ({ x0: p.x - w / 2 - RED, x1: p.x + w / 2 + RED, y: p.y }));
+  const over = (x) => red.find((r) => x > r.x0 && x < r.x1);
+  const at = me.x + me.vx * AHEAD;
+  const ledge = onGround && red.some((r) => me.y < r.y - flat) ? standingOn(view.mission, me) : null; // it is over it, and only has to stay up there
+  const under = !ledge && (over(at) || over(me.x));
+  if (under) move = at - under.x0 < under.x1 - at ? -1 : 1;
+  else if (move !== 0) {
+    const next = at + move * RUN * AHEAD;
+    if (over(next) && !(ledge && next > ledge.x && next < ledge.x + ledge.w)) move = 0;
+  }
+  const way = move || me.facing;
+  return { move, out: Boolean(under), blind: red.some((r) => r !== under && (way > 0 ? r.x1 > me.x && r.x0 < me.x + LEAPS : r.x0 < me.x && r.x1 > me.x - LEAPS)) };
+}
+
 /**
  * Decide one tick of input for the hero that `view` belongs to.
  * @param {import('../shared/contracts.js').ViewState} view
@@ -448,7 +472,6 @@ export function botInput(view, stats, plan = {}) {
 
   // ---- what the place itself has going: a cart to be jumped, a press to be out from under, earth that has hold of its feet
   for (const c of view.carts) if (c.running && Math.abs(c.y - me.y) < 70 && (me.x - c.x) * c.dir > 0 && Math.abs(me.x - c.x) < 230) leap = true;
-  for (const p of view.presses) if ((p.warn > 0.25 || (p.drop > 0 && p.warn > 0)) && Math.abs(p.y - me.y) < 60 && Math.abs(p.x - me.x) < TUNING.press.w / 2 + 50) runFrom(p.x - me.x || 1, 4);
   const digger = plan.earth ? view.enemies.find((e) => e.type === ENEMY.SEXTON && e.state === 'under') : undefined;
   const bait = digger ? baitFor(view, me, digger, kinds[digger.type]) : null;
   const stuck = me.held === 1 && (bait === null || Math.abs(bait - me.x) > 60);
@@ -655,6 +678,9 @@ export function botInput(view, stats, plan = {}) {
     leap = leap || way.leap;
     if (view.areas.some((a) => a.by === 'bell' && a.ttl < 0.5 && Math.abs(a.x - me.x) < a.r + 14 && Math.abs(a.y - me.y) < 60)) leap = true; // there is nowhere to run to: over it
   }
+  const red = keepOut(view, me, onGround, move);
+  move = red.move;
+  if (red.out) leap = hop = false; // there is no getting out of it upwards
   input.moveX = move;
   if (tilts && move !== 0 && !(target && (target.x - me.x) * move > 0)) { // facing the way it runs
     input.aimX = me.x + move * 200;
@@ -670,7 +696,7 @@ export function botInput(view, stats, plan = {}) {
   else if (leap) input.jump = onGround ? press : airJump && tick % 6 < 3 && me.vy > (leapHigh ? -60 : 100);
 
   // ---- dodge, ability, heavy
-  if (onGround && ((hugging >= 4 && !brawler) || flee !== 0 || (stuck && hugging > 0))) input.dodge = press;
+  if (onGround && ((hugging >= 4 && !brawler) || flee !== 0 || red.out || (stuck && hugging > 0))) input.dodge = press;
   if (tilts && onGround && prey && prey.d < 230 && prey.d > 90 && (prey.x - me.x) * move > 0) input.dodge = press;
   if (onGround && through !== 0) {
     input.moveX = through;
@@ -680,6 +706,7 @@ export function botInput(view, stats, plan = {}) {
     input.moveX = Math.sign(cart.x - me.x);
     input.dodge = press;
   }
+  if (red.blind || (red.out && stats && stats.groundMove === 'dig')) input.dodge = false; // that would be on to another, or to stay where it is
   if (wet && onGround && !inside(standingOn(dry, me) || { x: 0, w: 0 }, me.x + (input.moveX || me.facing) * TUNING.slide.distance, 0)) input.dodge = false; // that would be over the end
   if (hud.use && hud.use.ready && (hud.use.kind === 'chest' || champion || crowdLeft + crowdRight >= 3)) input.interact = press; // a blessing is not for an empty field
   const boss = plan.spend && champion && isBoss({ def: kinds[champion.type] }) ? champion : null;

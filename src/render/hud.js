@@ -127,7 +127,7 @@ const FIRSTS = table({
   hands: ['Somebody has you by the ankles.', 'They only want company. A dodge tears you loose. Next time, jump over.'],
   ghost: ['She is not here to be hit.', 'Not until she has something to say. Wait for it, and then answer back.'],
   cart: ['A lamp is lit.', 'That means a cart, and carts do not stop for anybody. Be up, or over, or elsewhere.'],
-  press: ['It has been inspected.', 'It comes down where the floor goes red, on whoever is there. It does not take sides.'],
+  press: ['It has been inspected.', 'It comes down where the floor goes red. Once is enough, for anybody.'],
   barrage: ['Something is coming over the wall.', 'Nobody has told them who is standing where. Mind the marks, or lend one to somebody.'],
   rope: ['He has gone for the bell rope.', 'There is a bell on the other end of it. Hit the rope while he is under it.'],
   wound: ['That one is wound right up.', 'The longer they are about, the faster they go. Do not leave any for later.'],

@@ -1,7 +1,8 @@
 // The bot on ground that is not flat, and among things that can be set off: it stands in for a person when missions are measured.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRig, flatMission } from '../src/sim/testkit.js';
+import { ENEMY } from '../src/shared/contracts.js';
+import { createRig, flatMission, handicapBot } from '../src/sim/testkit.js';
 import { testHeroStats } from '../src/sim/session.js';
 import { botInput } from '../src/sim/bot.js';
 
@@ -64,4 +65,28 @@ test('bot: a barrel with a crowd round it is what it shoots at first', () => {
   rig.run(0.2);
   const input = botInput(rig.view, rig.ctx.stats);
   assert.ok(input.fire && Math.abs(input.aimX - 900) < 30, `it aims at ${input.aimX}`);
+});
+
+/** Three presses side by side, as in the finishing shop, and how often the stand-in for a person is caught under one in ten seconds, from here and with that on its feet, whenever they start. */
+function caughtUnder(groundMove, x, y) {
+  let caught = 0;
+  for (let phase = 0; phase < 3.6; phase += 0.45) {
+    const presses = [1500, 1660, 1820].map((at, i) => ({ x: at, y: GROUND, every: 3.6, at: phase + 0.6 * i }));
+    const stats = { ...testHeroStats('fletcher'), groundMove, maxHealth: 1e6 };
+    const rig = createRig({ mission: flatMission({ faction: 'clockwork', presses, platforms: [{ x: 1500, y: GROUND - 260, w: 220, h: 16, oneWay: true }] }), stats });
+    const think = handicapBot(botInput);
+    rig.place(x, y);
+    rig.spawn(ENEMY.RUSHER, 2000, GROUND, { hp: 1e6 });
+    rig.run(10, () => think(rig.view || rig.side.view(), stats));
+    caught += rig.ctx.totals.hurtBy.press || 0;
+  }
+  return caught;
+}
+
+test('bot: it gets off a floor that has gone red, and does not dig in on it', () => {
+  assert.deepEqual(['dash', 'dig', 'barge'].map((move) => caughtUnder(move, 1300, GROUND)), [0, 0, 0]);
+});
+
+test('bot: it looks before it comes down on a floor that has gone red', () => {
+  assert.deepEqual(['dash', 'dig', 'barge'].map((move) => caughtUnder(move, 1600, GROUND - 260)), [0, 0, 0]);
 });

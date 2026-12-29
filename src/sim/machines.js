@@ -7,7 +7,7 @@ import { feetBoxOverlap } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { isHidden } from '../data/enemies.js';
 import { pressBoss } from './boss.js';
-import { hurtHero } from './hero-body.js';
+import { crushHero, hurtHero } from './hero-body.js';
 import { emit } from './fx.js';
 import { toughnessOf } from './statuses.js';
 
@@ -45,7 +45,7 @@ export function pressOn(press, t) {
 }
 /** Has it landed between the one moment and the other? */
 const landed = (press, t0, t1) => t1 >= press.at && Math.floor((t1 - press.at) / press.every) > Math.floor((t0 - press.at) / press.every);
-const underPress = (p, o) => Math.abs(o.x - p.x) < (PRESS.w + o.w) / 2 && o.y <= p.y + 2 && o.y > p.y - PRESS.flat;
+const underPress = (p, o, w) => Math.abs(o.x - p.x) < (PRESS.w + w) / 2 && o.y <= p.y + 2 && o.y > p.y - PRESS.flat;
 const inTheWay = (c, o, h) => c.running && feetBoxOverlap(c.x, c.y, CART.w, CART.h, o.x, o.y, o.w, h);
 
 const canHear = (h, o) => Math.abs(o.x - h.x) < 900 && Math.abs(o.y - h.y) < 450; // not through a floor of a tower
@@ -67,7 +67,7 @@ export function stepMachines(ctx) {
   for (const p of presses) {
     if (!landed(p, was, ctx.clock)) continue;
     if (canHear(h, p)) emit(ctx, FX.MACHINE, p.x, p.y, { kind: 'press' });
-    if (underPress(p, h) && hurtHero(ctx, PRESS.hero * ctx.enemyDamage, p.x, PRESS.knock)) ctx.totals.hurtBy.press = (ctx.totals.hurtBy.press || 0) + 1;
+    if (underPress(p, h, 0) && crushHero(ctx)) ctx.totals.hurtBy.press = (ctx.totals.hurtBy.press || 0) + 1; // (it is the middle of a hero that counts: whoever has got off the red is out of it)
   }
 }
 
@@ -96,7 +96,7 @@ export function runMachines(H) {
   for (const p of presses) {
     if (!landed(p, H.t - H.dt, H.t)) continue;
     for (const e of H.enemies) {
-      if (e.dead || isHidden(e.type, e.state) || !underPress(p, e)) continue;
+      if (e.dead || isHidden(e.type, e.state) || !underPress(p, e, e.w)) continue;
       H.hurt(e, PRESS.enemy * H.healthScale, nearestHero(H, e.x, e.y), 'blast', true);
       pressBoss(H, e);
     }

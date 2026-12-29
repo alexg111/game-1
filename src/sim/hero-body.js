@@ -506,3 +506,20 @@ export function hurtHero(ctx, amount, fromX, knock = T.hero.hurtKnockX) {
   if (h.hp <= 0) goDown(ctx);
   return true;
 }
+
+/**
+ * Something that nobody gets up from by being well dressed has come down on the hero: all the health there is, whatever they wear, hold up or stand
+ * behind. Whoever cannot be touched just then gets away with it, as from any blow.
+ * @returns {boolean} true if it had them
+ */
+export function crushHero(ctx) {
+  const h = ctx.hero;
+  if (isUntouchable(ctx) || warded(ctx)) return false;
+  ctx.hurtAt = ctx.t;
+  h.move = null;
+  h.slamming = false;
+  emit(ctx, FX.HERO_HURT, h.x, h.y - h.h / 2, { value: h.hp, hero: ctx.heroId });
+  fervorHit(ctx);
+  goDown(ctx);
+  return true;
+}

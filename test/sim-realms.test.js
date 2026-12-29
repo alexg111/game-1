@@ -190,19 +190,51 @@ test('presses: come down on the beat, and say so first', () => {
 });
 
 test('presses: flatten whoever is under one, hero or footman, and nobody beside it or above it', () => {
-  const { w, hero, enemy } = TUNING.press;
+  const { w, enemy } = TUNING.press;
   const rig = rigOf({ faction: 'clockwork', presses: [PRESS], platforms: [{ x: 900, y: 360, w: 200, h: 16, oneWay: true }] });
   rig.place(1000 + w / 2 - 5);
   const under = rig.spawn(ENEMY.BRUTE, 990, GROUND, { inert: true, hp: 1000 });
   const beside = rig.spawn(ENEMY.BRUTE, 1000 + w / 2 + 70, GROUND, { inert: true });
   const above = rig.spawn(ENEMY.BRUTE, 1000, 360, { inert: true });
   rig.run(3.5);
-  const hurts = rig.fx(FX.HERO_HURT);
-  assert.equal(hurts.length, 1);
-  assert.ok(near(hurts[0].value, hit(hero)));
+  assert.equal(rig.fx(FX.HERO_HURT).length, 1);
+  assert.equal(rig.fx(FX.HERO_DOWN).length, 1);
   assert.ok(near(1000 - rig.enemy(under).hp, enemy));
   for (const id of [beside, above]) assert.equal(rig.enemy(id).hp, rig.enemy(id).maxHp);
   assert.equal(rig.view.presses.length, 1);
+});
+
+test('presses: once is enough for a hero, whatever they wear, stand behind or have dug in with', () => {
+  const pressed = (over, input = () => null) => {
+    const rig = rigOf({ faction: 'clockwork', presses: [PRESS] }, tank({ damageReduction: 0.6, ...over }));
+    rig.place(PRESS.x);
+    rig.run(PRESS.at + 0.1, () => input(rig));
+    return rig;
+  };
+  const perks = (more) => ({ perks: { ...tank().perks, ...more } });
+  for (const [what, rig] of Object.entries({
+    armour: pressed(),
+    'being dug in': pressed({ groundMove: 'dig' }, (r) => r.aim({ dodge: r.ctx.t > PRESS.at - 0.5 })),
+    'a blow that is paid over time': pressed(perks({ owes: { time: 3, rest: 8 } })),
+  })) assert.ok(rig.h.down && rig.h.hp === 0 && rig.ctx.totals.downs === 1, `${what} is no help`);
+  const stands = pressed(perks({ lastStand: { healPct: 0.75 } }));
+  assert.ok(!stands.h.down && stands.ctx.stood, 'what saves a hero from going down still does, once');
+});
+
+test('presses: it is the middle of a hero that counts, so whoever has got off the red is out of it', () => {
+  for (const [off, hurts] of [[TUNING.press.w / 2 - 2, 1], [TUNING.press.w / 2 + 2, 0]]) {
+    const rig = rigOf({ faction: 'clockwork', presses: [PRESS] });
+    rig.place(PRESS.x + off);
+    rig.run(PRESS.at + 0.1);
+    assert.equal(rig.fx(FX.HERO_DOWN).length, hurts, `${off} px from the middle`);
+  }
+});
+
+test('presses: whoever dodges as it lands is not there to be hit', () => {
+  const rig = rigOf({ faction: 'clockwork', presses: [PRESS] });
+  rig.place(PRESS.x);
+  rig.run(PRESS.at + 0.1, () => rig.aim({ dodge: rig.ctx.t > PRESS.at - 0.05, moveX: 0 }));
+  assert.equal(rig.fx(FX.HERO_HURT).length, 0);
 });
 
 // ---- the siege
