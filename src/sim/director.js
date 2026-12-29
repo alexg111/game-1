@@ -61,8 +61,8 @@ export function crowdCap(H) {
   return Math.round((TUNING.crowd.base + TUNING.crowd.perExtraHero * (Math.max(1, heroes) - 1)) * crowdOf(H));
 }
 
-/** How crowded the mission is, where 1 is usual: how many at once, how many to a Toll, a guard or an escort, and how often the rest come. */
-export const crowdOf = (H) => H.mission.crowd || 1;
+/** How crowded the mission is, of all that it asks for: how many at once, how many to a Toll, a guard or an escort, and how often the rest come. */
+export const crowdOf = (H) => (H.mission.crowd || 1) * TUNING.crowd.share;
 
 /** How many stand guard at a grave that has just opened. */
 export const guardOf = (H) => Math.round(SPAWNER.garrison * crowdOf(H));

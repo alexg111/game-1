@@ -69,7 +69,7 @@ export default {
     {
       x0: 2500,
       x1: 5200,
-      lock: { type: 'slay', enemy: 'rusher', elite: 'hasted', healthMult: 73, scale: 2.1, name: 'the First Footman' },
+      lock: { type: 'slay', enemy: 'rusher', elite: 'hasted', healthMult: 58, scale: 2.1, name: 'the First Footman' },
       spawners: [{ x: 2800, y: GROUND }, { x: 3620, y: TIER2 }],
       mix: { rusher: 64, trolley: 3, musicbox: 6, shooter: 7, flyer: 6, burster: 4, brute: 6, support: 2, thief: 2 },
       tollSize: 13,

@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FX, NO_PERKS } from '../src/shared/contracts.js';
+import { SPAWNER } from '../src/data/enemies.js';
 import { TUNING } from '../src/data/tuning.js';
 import { arenaMission, createRig, flatMission } from '../src/sim/testkit.js';
 import { testHeroStats } from '../src/sim/session.js';
@@ -227,5 +228,5 @@ test('a swing does not go through a wall', () => {
 test('a grave takes a second of whatever stays in it, at once', () => {
   const rig = createRig({ stats: stats({ damage: 4, barbs: 0.8 }), mission: arenaMission({ spawners: [{ x: 1580, y: GROUND }] }) });
   once(rig);
-  assert.ok(Math.abs(rig.view.spawners[0].hp * 400 - (400 - 4 * 1.8)) < 1e-6);
+  assert.ok(Math.abs((1 - rig.view.spawners[0].hp) * SPAWNER.health - 4 * 1.8) < 1e-6);
 });

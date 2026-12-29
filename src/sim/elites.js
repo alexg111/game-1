@@ -1,4 +1,4 @@
-// Elites: any behaviour with five times the health and one modifier, or two at a harder tier (data/tiers.js).
+// Elites: any behaviour with four times the health and one modifier, or two at a harder tier (data/tiers.js).
 //   shielded:  blocks hits from the front until it has stopped so many of them, or is hit from behind
 //   molten:    leaves fire where it walks, and bursts when it dies
 //   splitting: two smaller copies on death

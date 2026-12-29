@@ -18,7 +18,7 @@ export function defaultDropRoller(death, ctx) {
   const def = death.type === 'spawner' ? SPAWNER : ENEMIES[death.type];
   if (!def) return drops;
   const rng = createRng(ctx.seed);
-  const worth = rewardScale(death.level) * (1 + TUNING.fervor.goldXpPerStep * ctx.fervorStep) * (death.elite ? ELITE_REWARD : 1);
+  const worth = rewardScale(death.level) * (1 + TUNING.fervor.goldXpPerStep * ctx.fervorStep) * (death.elite ? ELITE_REWARD : 1) * (death.old ? TUNING.oldHand.worth : 1);
   drops.gold = Math.round(def.gold * worth * ctx.goldFind * rng.range(0.8, 1.2));
   drops.xp = Math.round(def.xp * worth * ctx.xpGain);
   drops.food = rng.next() < TUNING.food.dropChance * ctx.foodFind;

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DT, ENEMY, FX, PICKUP } from '../src/shared/contracts.js';
 import { TUNING } from '../src/data/tuning.js';
+import { CLASSES } from '../src/data/classes.js';
 import { ENEMIES } from '../src/data/enemies.js';
 import { createRig, flatMission } from '../src/sim/testkit.js';
 import { createSession, defaultDropRoller, testHeroStats } from '../src/sim/session.js';
@@ -50,7 +51,7 @@ test('thief: caught, it gives back twice what it took, on top of what it is wort
   assert.equal(goldOf(rig), 7 + 25 * TUNING.thief.paysBack);
   assert.equal(rig.fx(FX.ESCAPE).length, 0);
   assert.equal(TUNING.thief.paysBack, 2);
-  assert.equal(def.health, 90, 'nine ordinary hits');
+  assert.equal(Math.ceil(def.health / CLASSES.fletcher.blow), 10, 'ten ordinary blows');
 });
 
 test('thief: what is on its way to the hero is the hero\'s, and it does not rob the pocket', () => {

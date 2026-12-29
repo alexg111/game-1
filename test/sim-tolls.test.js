@@ -14,7 +14,7 @@ const tank = () => ({ ...testHeroStats('fletcher'), maxHealth: 1e9 });
 
 /** Everybody who came with the first `tolls` Tolls, in the order they came, with the moment they did. */
 function wave(over, { tolls = 1, tollSize = 12 } = {}) {
-  const rig = createRig({ mission: arenaMission({ spawners: [{ x: 400, y: GROUND }], gateX: 5600, width: 6000, tollSize, ...over }), stats: tank(), quiet: false });
+  const rig = createRig({ mission: arenaMission({ spawners: [{ x: 400, y: GROUND }], gateX: 5600, width: 6000, tollSize, crowd: 1 / TUNING.crowd.share, ...over }), stats: tank(), quiet: false });
   const came = [];
   const known = new Set();
   let toll = 0;

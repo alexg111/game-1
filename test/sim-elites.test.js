@@ -20,7 +20,7 @@ function shoot(rig, n = 1, dx = 300) {
   rig.run(0.3, () => rig.aim({}, dx, 0));
 }
 
-test('elites: five times the health, one modifier, flagged in views and deaths', () => {
+test('elites: four times the health, one modifier, flagged in views and deaths', () => {
   const seen = [];
   const roller = (death, ctx) => {
     seen.push(death);
@@ -35,8 +35,8 @@ test('elites: five times the health, one modifier, flagged in views and deaths',
   assert.equal(e.elite, ELITE_MOD.HASTED);
   assert.equal(rig.view.enemies.find((v) => v.id === id).elite, ELITE_MOD.HASTED);
   assert.equal(rig.view.enemies.find((v) => v.id === plain).elite, null);
-  shoot(rig, 17);
-  assert.ok(rig.enemy(id) && rig.enemy(id).hp === 5, 'seventeen hits in: nearly there');
+  shoot(rig, 21);
+  assert.ok(rig.enemy(id) && rig.enemy(id).hp === 10, 'twenty-one hits in: nearly there');
   const xpBefore = rig.view.hud.xp;
   shoot(rig, 1);
   assert.equal(rig.enemy(id), null);
@@ -178,8 +178,8 @@ test('splitting: two smaller copies on death', () => {
   }
   assert.equal(rig.view.enemies.length, 2);
   assert.ok(rig.view.enemies.every((v) => v.scale === L.splitScale), 'the view says how small they are');
-  shoot(rig, 6, 300);
-  assert.equal(rig.H.enemies.length, 0, 'half health: three hits each, and they do not split again');
+  shoot(rig, 8, 300);
+  assert.equal(rig.H.enemies.length, 0, 'half health: four hits each, and they do not split again');
 });
 
 test('hasted: half as fast again', () => {

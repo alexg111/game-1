@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ELITE_MOD, ENEMY, FX } from '../src/shared/contracts.js';
 import { TUNING } from '../src/data/tuning.js';
+import { CLASSES } from '../src/data/classes.js';
 import { ENEMIES } from '../src/data/enemies.js';
 import { createRig, arenaMission } from '../src/sim/testkit.js';
 
@@ -91,7 +92,7 @@ test('support: a champion does not listen, and a hasted elite goes back to its o
   assert.equal(rig.enemy(hasted).haste, TUNING.elite.hasteMult);
 });
 
-test('support: a hard knock shuts it up, and killing it takes eight ordinary hits', () => {
+test('support: a hard knock shuts it up, and killing it takes eight ordinary blows', () => {
   const rig = createRig();
   const id = ready(rig, 50);
   const other = wounded(rig, 160);
@@ -101,7 +102,7 @@ test('support: a hard knock shuts it up, and killing it takes eight ordinary hit
   assert.notEqual(rig.enemy(id).state, 'windup');
   rig.run(def.every - 1);
   assert.equal(rig.enemy(other).hp, 1);
-  assert.equal(def.health, 80);
+  assert.equal(Math.ceil(def.health / CLASSES.fletcher.blow), 8);
 });
 
 test('support: it does nothing for them from off the screen', () => {

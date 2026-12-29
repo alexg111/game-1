@@ -21,7 +21,7 @@ const ORBIT = { speed: 5, flat: 0.75, size: 9, every: 0.5 }; // radians a second
 const POST_SHOT = { speed: 640, size: 7 }; // what a planted thing shoots
 const ROLL = { step: 16, pull: 1500, settle: 400, least: 0.5, most: 2 }; // px it gets over; px/s2 down a slope, and back to its own speed on the level; how slow and how fast it can get, as a share of that
 const HANDLE = 110; // px: how high the handle of a rake comes up, for whoever flies over it
-const BOUND = { off: 0.7, hop: 420, up: 0.82, least: 300 }; // how a ball comes off a wall or a body (a share of its speed, and px/s up), and off the ground
+const BOUND = { off: 0.7, hop: 620, up: 0.82, least: 450 }; // how a ball comes off a wall or a body (a share of its speed, and px/s up), and off the ground
 const NOBODY = [];
 let hitT = 0; // where along its step the last firstHit() struck
 

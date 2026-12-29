@@ -310,6 +310,7 @@ export const NO_PERKS = Object.freeze({
  * @property {string|null} element  element of the killing blow
  * @property {number} power     elementPower of the killing blow, 0 without an element
  * @property {boolean} champion true for a zone's 'slay' target
+ * @property {boolean} [old]     true for an old hand (TUNING.oldHand)
  */
 
 /**
@@ -512,6 +513,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} barbs     0..1 how full of barbs it is
  * @property {number} flash     seconds since last damaged (for hit flash), large if never
  * @property {number} scale     size relative to normal, for drawing and for its hit box; 1 for ordinary enemies
+ * @property {boolean} old      true for an old hand: an ordinary enemy with more health than most (TUNING.oldHand)
  * @property {boolean} shield   true while a shielded elite's shield is still up
  * @property {boolean} champion true for the zone's 'slay' target
  * @property {boolean} cheered  true while a support's good word is still making it hurry

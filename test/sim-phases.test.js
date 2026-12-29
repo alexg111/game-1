@@ -12,9 +12,9 @@ const tank = () => ({ ...testHeroStats('fletcher'), maxHealth: 1e9 });
 const night = (over = {}, more = {}) => flatMission({
   width: 2700,
   zones: [{
-    x0: 0, x1: 2600, spawners: [{ x: 500, y: GROUND }, { x: 2100, y: GROUND, phase: 1 }], mix: { rusher: 1 }, tollSize: 4,
+    x0: 0, x1: 2600, spawners: [{ x: 500, y: GROUND }, { x: 2100, y: GROUND, phase: 1 }], mix: { rusher: 1 }, tollSize: 5,
     lock: { type: 'holdout', seconds: 30 },
-    phases: [{ from: 10, mix: { shooter: 1 }, tollSize: 7 }, { from: 20, mix: { flyer: 1 }, build: 3, breather: 2 }],
+    phases: [{ from: 10, mix: { shooter: 1 }, tollSize: 8 }, { from: 20, mix: { flyer: 1 }, build: 3, breather: 2 }],
     ...over,
   }],
   start: { x: 1300 },

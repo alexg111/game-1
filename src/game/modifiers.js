@@ -5,7 +5,8 @@
 //   { stat, op, value }
 //   stat   a HeroStats field ('maxHealth'), or a field of its weapon, heavy, ability or perks
 //          ('primary.damage', 'heavy.charges', 'ability.duration', 'perks.returning').
-//          'attackSpeed' is shorthand for every time the primary goes by: see ATTACK_SPEED_FIELDS.
+//          'attackSpeed' is shorthand for every time the primary goes by: see ATTACK_SPEED_FIELDS. 'damage' is
+//          shorthand for the primary's, the heavy's and what the heavy leaves behind: see DAMAGE_FIELDS.
 //   op     'add'  value is added
 //          'pct'  the field is multiplied by 1 + the sum of the values (0.1 is +10%)
 //          'rate' the field is divided by 1 + the sum of the values (a time made 10% faster)
@@ -114,6 +115,7 @@ export function affixMods(affix, value, slot) {
 }
 
 const ATTACK_SPEED_FIELDS = ['primary.interval', 'primary.burstGap', 'primary.chargeTime', 'primary.again', 'primary.sentry.every'];
+const DAMAGE_FIELDS = ['primary.damage', 'heavy.damage', 'heavy.pool.dps'];
 
 /** The object and key a dotted stat path points at, or null when the path leads nowhere (no heavy equipped). */
 function locate(stats, path) {
@@ -161,6 +163,7 @@ export function applyMods(stats, mods) {
   for (const mod of mods) {
     if (mod.op === 'perk') mergePerk(stats.perks, mod.stat.slice('perks.'.length), mod.value);
     else if (mod.stat === 'attackSpeed') for (const field of ATTACK_SPEED_FIELDS) group(field).rate += mod.value;
+    else if (mod.stat === 'damage') for (const field of DAMAGE_FIELDS) group(field).pct += mod.value;
     else if (mod.op === 'set') group(mod.stat).set = mod.value;
     else if (mod.op === 'add' || mod.op === 'pct' || mod.op === 'rate') group(mod.stat)[mod.op] += mod.value;
   }
@@ -245,7 +248,7 @@ const share = (label) => (v) => `${signedPercent(v)} ${label}`;
 
 /** Wording for each stat and operation the data tables use. null: a detail of the line next to it. */
 const WORDING = {
-  'primary.damage|pct': share('primary damage'),
+  'damage|pct': share('damage'),
   'primary.count|add': (v, w) => {
     const worth = percent(v * TUNING.swing.extra);
     const [more, harder] = [`+${v} ${plural(v, 'projectile', 'projectiles')} and ${worth} more damage per shot`, `${worth} harder`];
@@ -272,8 +275,6 @@ const WORDING = {
   'primary.barbs|add': (v) => `Every hit stays in: ${percent(v)} of it again each second for ${TUNING.barbs.time} s, up to ${TUNING.barbs.max} at once`,
   'primary.chill|add': (v) => `Every hit chills: ${Math.ceil(1 / v)} quick ones freeze`,
   'attackSpeed|pct': share('attack speed'),
-  'heavy.damage|pct': share('heavy damage'),
-  'heavy.pool.dps|pct': null,
   'heavy.cooldown|rate': share('heavy attack speed'),
   'heavy.charges|add': (v) => `+${v} heavy ${plural(v, 'charge', 'charges')}`,
   'ability.power|pct': share('ability damage'),
@@ -388,7 +389,7 @@ const WORDING = {
 };
 
 /**
- * One modifier in plain words, numbers written plainly: "+10% primary damage".
+ * One modifier in plain words, numbers written plainly: "+10% damage".
  * @param {{stat:string, op:string, value:*}} mod
  * @param {import('../shared/contracts.js').WeaponSpec} [weapon]  the weapon it is on, if it is known: some read differently on one that swings
  * @returns {string|null}  null for a modifier that has no line of its own

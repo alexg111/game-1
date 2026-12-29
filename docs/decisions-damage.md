@@ -3,6 +3,7 @@
 Made on 29 December 2026, when the owner said, of the game as `decisions-difficulty.md` left it: the hands in the Barrowfields' earth slow a hero to barely any effect, and should root for a moment and then slow; the Hexer's Q wipes the whole screen where the others wipe a portion;
 everything still dies in seemingly one hit, which makes high damage weak beside attack speed, area and pierce; pierce and more projectiles are very strong, even beside other upgrades; and the heavy weapons are not balanced, and want variety, some of them with many uses, which a pickup gives back many of as well.
 All of it was measured with the stand-in that aims (`mild`), and no person has played it. "Before" is the game of the day before.
+Later the same day the numbers of 3 and 5 were replaced: `decisions-blows.md`.
 
 1. **The hands root, and then slow.** They used to need 0.6 s of standing still, and a hero runs across a patch in less than that, so whoever kept going never met them. Now 0.3 s with feet on the earth is enough, running or not: 0.6 s of going nowhere and no jumping, then two fifths of the usual pace for as long
    as the hero stays on it and 1.5 s more, and then 4 s of peace. A jump clears a patch and a dodge tears loose of all of it, so both stay worth knowing. Shooting goes on as usual. The Sexton's earth is the same earth. The stand-in learned both ways out. They cost it 0.05 more knock-outs a mission at the first tier.

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { ENEMY } from '../src/shared/contracts.js';
 import { FACTIONS } from '../src/data/enemies.js';
 import { ARTS, ENEMY_ART } from '../src/render/enemy-art.js';
-import { artOf, frameOf } from '../src/render/enemies.js';
+import { artOf, frameOf, hasBar } from '../src/render/enemies.js';
 
 const STATES = readFileSync(new URL('../src/shared/contracts.js', import.meta.url), 'utf8').match(/@property \{('spawn'[^}]*)\} state/)[1].split('|').map((s) => s.slice(1, -1));
 const ROOF = ['cling', 'hang']; // along the roof goes the mob, and nobody else but the Pit Boss
@@ -37,4 +37,8 @@ test('enemies: a boss with parts has a picture without each of them, and without
   assert.deepEqual(seen, [...looks], 'a different one each time');
   assert.equal(new Set(seen).size, 7);
   assert.equal(artOf(ARTS.clockwork, { type: ENEMY.ESCAPEMENT }, 3), looks[0], 'and whole, if nobody says');
+});
+
+test('enemies: a health bar for whoever has been hurt, so that a blow that did not finish them is seen to count; and for an old hand from the start', () => {
+  assert.deepEqual([{ hp: 1 }, { hp: 0.6 }, { hp: 0 }, { hp: 1, old: true }, {}].map(hasBar), [false, true, false, true, false]);
 });

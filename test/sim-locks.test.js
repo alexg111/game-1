@@ -122,9 +122,9 @@ test('lock slay: a champion appears when a hero passes the middle of the zone, a
   assert.equal(rig.view.enemies.filter((e) => e.champion).length, 1);
   assert.ok(c.bornX > 3000 - 400 && c.bornX < 3000, `near the far end of the zone, at ${c.bornX}`);
   const escort = rig.H.enemies.filter((e) => e.from === 'escort');
-  assert.equal(escort.length, TUNING.slay.escort, 'with an escort from the zone mix');
+  assert.equal(escort.length, Math.round(TUNING.slay.escort * TUNING.crowd.share), 'with an escort from the zone mix');
   for (const e of escort) assert.ok(Math.abs(e.bornX - c.bornX) <= TUNING.slay.escortSpread + 1 && e.type === ENEMY.RUSHER);
-  assert.ok(rig.H.enemies.length >= before + 1 + TUNING.slay.escort);
+  assert.ok(rig.H.enemies.length >= before + 1 + escort.length);
   assert.equal(rig.view.hud.objective.targetHp, 1, 'now the HUD has a health bar to show');
   assert.equal(rig.view.enemies.find((e) => e.id === c.id).hp, 1);
 
@@ -169,7 +169,7 @@ test('lock slay: the champion\'s death is flagged for the drop roller, and its b
   assert.equal(deaths.length, 2);
   assert.equal(deaths.find((d) => d.enemyId === c.id).champion, true);
   assert.equal(deaths.find((d) => d.enemyId !== c.id).champion, false);
-  assert.deepEqual(Object.keys(deaths[0]).sort(), ['cause', 'champion', 'element', 'elite', 'enemyId', 'killerId', 'level', 'power', 'rewarded', 'seq', 'type', 'x', 'y'], 'a death carries exactly the contract\'s DeathInfo');
+  assert.deepEqual(Object.keys(deaths[0]).sort(), ['cause', 'champion', 'element', 'elite', 'enemyId', 'killerId', 'level', 'old', 'power', 'rewarded', 'seq', 'type', 'x', 'y'], 'a death carries exactly the contract\'s DeathInfo');
 });
 
 test('lock slay: the champion is not subject to the crowd cap, its escort is', () => {

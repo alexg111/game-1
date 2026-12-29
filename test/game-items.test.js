@@ -155,7 +155,7 @@ test('items: bonus ranges scale with item level', () => {
   assert.equal(AFFIXES.filter((a) => a.scale === 'fixed').length, 2, 'only the two "one more" bonuses stay as they are');
   // Flat numbers keep pace with weapons; percentages grow gently and never run away.
   assert.ok(Math.abs(affixRange(AFFIX_BY_ID.maxHealth, 30).max / AFFIX_BY_ID.maxHealth.max - Math.pow(1.08, 29)) < 0.05);
-  assert.ok(affixRange(AFFIX_BY_ID.damage, 30).max < 0.25);
+  assert.ok(affixRange(AFFIX_BY_ID.damage, 30).max < 0.3);
   assert.ok(affixRange(AFFIX_BY_ID.critChance, 30).max < 0.12);
 });
 
@@ -265,7 +265,7 @@ test('items: descriptions are plain, complete and in the item\'s own words', () 
   assert.equal(plain.rarityName, 'Common');
   assert.equal(plain.slotName, 'Primary');
   assert.equal(plain.flavor, BASE_BY_ID.shortbow.flavor);
-  assert.ok(plain.lines.some((line) => /\b7\.5 damage\b/.test(line)), plain.lines.join(' | '));
+  assert.ok(plain.lines.some((line) => /\b13 damage\b/.test(line)), plain.lines.join(' | '));
   assert.deepEqual([...RARITY_NAMES], ['Common', 'Fine', 'Rare', 'Epic', 'Legendary']);
 
   for (const item of generateMany(3000, 16)) {
@@ -284,10 +284,10 @@ test('items: descriptions are plain, complete and in the item\'s own words', () 
   }
   // Level shows: the same base reads stronger at a higher item level.
   const strong = describeItem(generateItem({ ilvl: 30, classId: 'fletcher', rng: createRng(3), base: 'shortbow', rarity: 0 }));
-  assert.ok(strong.lines.some((line) => /\b69\.9 damage\b/.test(line)), strong.lines.join(' | '));
+  assert.ok(strong.lines.some((line) => /\b121 damage\b/.test(line)), strong.lines.join(' | '));
   // A bonus is spelled out with its number.
   const keen = { ...shortbow, rarity: 1, affixes: [{ id: 'damage', value: 0.1 }] };
-  assert.ok(describeItem(keen).lines.includes('+10% primary damage'), describeItem(keen).lines.join(' | '));
+  assert.ok(describeItem(keen).lines.includes('+10% damage'), describeItem(keen).lines.join(' | '));
   const fiery = { ...shortbow, rarity: 1, affixes: [{ id: 'fire', value: 1.1 }] };
   assert.ok(describeItem(fiery).lines.some((line) => /fire/i.test(line)));
   const lines = (base) => describeItem(generateItem({ ilvl: 1, classId: 'warden', rng: createRng(3), base, rarity: 0 })).lines;
@@ -335,7 +335,7 @@ test('items: sale value grows with level and rarity', () => {
 });
 
 test('items: every modifier in the data tables can be put into plain words', () => {
-  const hidden = new Set(['primary.spread|add', 'heavy.pool.dps|pct', 'primary.grow|pct', 'primary.trail.radius|pct', 'heavy.elementPower|pct']); // details of the line next to them
+  const hidden = new Set(['primary.spread|add', 'primary.grow|pct', 'primary.trail.radius|pct', 'heavy.elementPower|pct']); // details of the line next to them
   const check = (mod, value, where) => {
     const text = describeMod({ ...mod, value });
     if (hidden.has(`${mod.stat}|${mod.op}`)) return assert.equal(text, null, `${where}: ${mod.stat} is folded into its neighbour`);

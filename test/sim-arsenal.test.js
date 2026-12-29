@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FX, NO_PERKS } from '../src/shared/contracts.js';
+import { ENEMIES } from '../src/data/enemies.js';
 import { TUNING } from '../src/data/tuning.js';
 import { hurtHero } from '../src/sim/hero-body.js';
 import { createRig, flatMission } from '../src/sim/testkit.js';
@@ -100,7 +101,7 @@ test('held: it follows the aim for as long as fire is held, no further than its 
   assert.ok(Math.abs(mine(rig)[0].x - rig.h.x + 300) < 12, 'round to the other side, at the end of the string');
   const id = rig.spawn('brute', rig.h.x - 300, GROUND, { inert: true });
   hold(rig, 1, -900, 0);
-  assert.ok(left(rig, id) < 160 - 4 * 3 * 0.99, 'grinding away at whoever is there');
+  assert.ok(left(rig, id) < ENEMIES.brute.health - 4 * 3 * 0.99, 'grinding away at whoever is there');
   rig.run(0.6, () => rig.aim());
   assert.equal(mine(rig).length, 0);
 });

@@ -434,12 +434,12 @@ test('escapement: a press that comes down on it dazes it, but not every time, an
   const from = rig.H.t;
   let last = 0;
   const at = [];
-  rig.run(30, () => { b.x = 800; if (b.stunT > last + 0.5) at.push(rig.H.t - from); last = b.stunT; if (b.state !== 'stun') { b.state = 'move'; b.cd = 1; } rig.place(500); return null; });
+  rig.run(30, () => { b.x = 800; b.hp = b.maxHp; if (b.stunT > last + 0.5) at.push(rig.H.t - from); last = b.stunT; if (b.state !== 'stun') { b.state = 'move'; b.cd = 1; } rig.place(500); return null; });
   assert.ok(at.length >= 3 && at.length <= 4, `${at.map((t) => t.toFixed(1))}`);
   for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= def.pressed.again);
   const led = meet({ over: { presses: [{ x: 800, y: GROUND, every: 3.2, at: 2 }] } });
   led.boss().x = 500;
   let under = false;
-  led.run(20, () => { led.note(); led.place(950); under ||= Math.abs(led.boss().x - 800) < 40; return null; });
+  led.run(20, () => { led.note().hp = 1000; led.place(950); under ||= Math.abs(led.boss().x - 800) < 40; return null; });
   assert.ok(under);
 });

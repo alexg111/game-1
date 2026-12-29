@@ -20,15 +20,15 @@ export const CHAMPION_REWARD_MULT = 5;
 export const FERVOR_REWARD_STEP = TUNING.fervor.goldXpPerStep;
 /** Fervor has five steps above none. */
 export const FERVOR_MAX_STEP = TUNING.fervor.steps.length - 1;
-/** Chance of food from any rewarded death, before the hero's food find (0.032). */
+/** Chance of food from any rewarded death, before the hero's food find (0.037). */
 export const FOOD_CHANCE = TUNING.food.dropChance;
-/** Chance of one heavy-weapon charge: about 12 a mission of 365 kills, 3 elites and 3 spawners. */
-export const CHARGE_CHANCE = Object.freeze({ common: 0.021, spawner: 0.5, elite: 1 });
+/** Chance of one heavy-weapon charge: about 12 a mission of 310 kills, 3 elites and 3 spawners. */
+export const CHARGE_CHANCE = Object.freeze({ common: 0.025, spawner: 0.5, elite: 1 });
 /**
  * Chance of a piece of gear; a champion always has one. Whatever comes up below the tier's `least` (data/tiers.js) is not left:
  * nothing common at the first tier, nothing below rare at the others. About 7 pieces a mission, before the chest.
  */
-export const GEAR_CHANCE = Object.freeze({ common: 1 / 56, spawner: 1 / 3, elite: 1 });
+export const GEAR_CHANCE = Object.freeze({ common: 1 / 48, spawner: 1 / 3, elite: 1 });
 /** An elite's item is at least this rarity (fine). */
 export const ELITE_RARITY_FLOOR = 1;
 /** Chance that an elite had a key to a chest on it. */
@@ -62,8 +62,8 @@ function roundByChance(rng, value) {
  * Make the DropRoller for one hero in one mission.
  *
  * Gold and XP: the kind's worth in data/enemies.js, x7 for an elite, x5 for a champion, x rewardScale(level),
- * x (1 + 0.25 x Fervor step), x the hero's gold find or XP gain. Food 3.2% x food find. A heavy charge from 2.1%
- * of deaths, half of spawners and every elite. Gear from 1 death in 56, 1 spawner in 3, every elite (fine or
+ * x (1 + 0.25 x Fervor step), x the hero's gold find or XP gain. Food 3.7% x food find. A heavy charge from 2.5%
+ * of deaths, half of spawners and every elite. An old hand is worth two of anybody else in all of that. Gear from 1 death in 48, 1 spawner in 3, every elite (fine or
  * better) and every champion (rare or better), at the death's level, unless it is below what the tier bothers with; a key
  * from 1 elite in 4. A death that is not rewarded, and a bone pile, give nothing. A locked chest (type 'chest') gives two
  * or three items, one of them rare or better.
@@ -100,19 +100,20 @@ export function createDropRoller({ missionLevel = 1, classId, tier = 1, itemLeve
     const champion = death.champion === true && !spawner;
     const level = clampLevel(death.level === undefined || death.level === null ? fallbackLevel : death.level);
     const fervor = Math.min(FERVOR_MAX_STEP, Math.max(0, Math.floor(Number(hero.fervorStep)) || 0));
-    const scale = rewardScale(level) * (1 + FERVOR_REWARD_STEP * fervor)
+    const more = death.old ? TUNING.oldHand.worth : 1;
+    const scale = rewardScale(level) * (1 + FERVOR_REWARD_STEP * fervor) * more
       * (elite ? ELITE_REWARD_MULT : 1) * (champion ? CHAMPION_REWARD_MULT : 1);
 
     const kindWorth = worthOf(death.type);
     const worth = champion && kindWorth.gold < ENEMIES[ENEMY.BRUTE].gold ? ENEMIES[ENEMY.BRUTE] : kindWorth; // a champion is never worth less than a brute
     drops.gold = roundByChance(rng, amount(worth.gold) * scale * multiplier(hero.goldFind));
     drops.xp = roundByChance(rng, amount(worth.xp) * scale * multiplier(hero.xpGain));
-    drops.food = rng.chance(FOOD_CHANCE * multiplier(hero.foodFind));
+    drops.food = rng.chance(FOOD_CHANCE * multiplier(hero.foodFind) * more);
 
     const kind = elite ? 'elite' : spawner ? 'spawner' : 'common';
-    drops.charge = rng.chance(CHARGE_CHANCE[kind]);
+    drops.charge = rng.chance(CHARGE_CHANCE[kind] * more);
     const floor = champion ? CHAMPION_RARITY_FLOOR : elite ? ELITE_RARITY_FLOOR : 0;
-    const rarity = rng.chance(champion ? 1 : GEAR_CHANCE[kind]) ? rollRarity(rng, floor, odds) : -1;
+    const rarity = rng.chance(champion ? 1 : GEAR_CHANCE[kind] * more) ? rollRarity(rng, floor, odds) : -1;
     if (rarity >= least) {
       drops.items.push(generateItem({ ilvl: Math.min(level, itemLevel), classId: hero.classId || classId, rng, rarity, uid: `d${seed.toString(36)}` }));
     }

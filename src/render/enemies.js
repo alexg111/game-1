@@ -13,7 +13,7 @@ import { ENEMIES, FACTIONS } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMY, SPAWN_TIME } from '../shared/contracts.js';
 import { ARTS, ENEMY_ART, PILE } from './enemy-art.js';
-import { aura, barCrown, barFill, barFrame, dress, earth, eliteStud, ice, mote, shaft, tick, veil, wasp } from './art/marks.js';
+import { aura, barCrown, barFill, barFrame, dress, earth, eliteStud, ice, mote, shaft, stripes, tick, veil, wasp } from './art/marks.js';
 import { bang, bubble, flame, smallStar, snow, zap } from './bits.js';
 import { bake, makeCanvas } from './sprites.js';
 import { lump } from './art/roof.js';
@@ -66,6 +66,9 @@ const SIZE_MIN = 8; // 0.4
 const SIZE_MAX = 50; // 2.5
 const MAX_SPRITE_PX = 140000;
 const SET_KEEP = 20; // seconds a set of poses outlives the last enemy drawn from it
+
+/** Whether an ordinary enemy has a health bar over it: once it is hurt, to show what the blow was worth; and an old hand always, to be known by. */
+export const hasBar = (e) => e.old === true || (num(e.hp, 1) < 1 && num(e.hp) > 0);
 
 const stepOf = (sc) => (typeof sc === 'number' && sc > 0 && sc !== 1 ? clamp(Math.round(sc / SIZE_STEP), SIZE_MIN, SIZE_MAX) : SIZE_ONE);
 
@@ -423,6 +426,7 @@ export function createEnemies(options = {}) {
     let under = skinOf(e, e.elite2);
     if (LAYER[under] > LAYER[skin]) [skin, under] = [under, skin];
     const z = setFor(g, stepOf(e.scale), skin, under);
+    if (e.old === true) z.lent.set(k, setFor(g, SIZE_ONE, 0)); // the same picture as the rest of them, drawn a little larger
     for (let b = z; b; b = b.base) b.seen = g.t;
     if (options.prewarm && (z.q === SIZE_ONE || e.champion === true)) for (const job of jobs(g, e.type, e.scale, e.broken)) todo.push(job);
     const right = num(e.facing, num(e.vx) > 0 ? 1 : -1) > 0 ? 1 : 0;
@@ -677,7 +681,7 @@ export function createEnemies(options = {}) {
   // ---- over the bodies ----
 
   /** Whether anything is drawn over this one at all: most have nothing. */
-  const marked = (o) => o.skin || num(o.e.wound) > WOUND_FROM || o.art.as === 'brute' || o.e.champion === true || o.e.state === 'stun' || o.e.state === 'frozen' || o.e.state === 'hang' || o.e.cheered === true ||
+  const marked = (o) => o.skin || hasBar(o.e) || num(o.e.wound) > WOUND_FROM || o.art.as === 'brute' || o.e.champion === true || o.e.state === 'stun' || o.e.state === 'frozen' || o.e.state === 'hang' || o.e.cheered === true ||
     (o.e.state === 'windup' && TELLS.has(o.art.as)) ||
     num(o.e.burn) > 0.05 || num(o.e.frost) > 0.05 || num(o.e.shock) > 0.05 || num(o.e.blight) > 0.05 || num(o.e.barbs) > 0;
 
@@ -789,16 +793,19 @@ export function createEnemies(options = {}) {
     }
     let top = ALOFT.has(st) && st !== 'swing' ? y + 30 * sc : y - h - 9; // where the next thing above the head goes (or under the feet, of whoever has the roof there)
     if (as === 'pitboss' && ALOFT.has(st)) top = y + 116;
-    if (as === 'brute' || skin || champion) {
+    const special = as === 'brute' || skin || champion;
+    if (special || (hasBar(e) && !hidden(e))) {
       const big = as === 'brute';
-      const bw = Math.round((big ? 76 : 46) * (champion ? 1.38 : clamp(sc, 0.75, 1.25))); // a champion's bar is wider, whatever its size
-      const bh = champion ? 11 : big ? 10 : 9;
+      const bw = Math.round((big ? 76 : special ? 46 : 34) * (champion ? 1.38 : clamp(sc, 0.75, 1.25))); // a champion's bar is wider, whatever its size
+      const bh = champion ? 11 : big ? 10 : special ? 9 : 8;
       top -= bh + 3;
       healthBar(g, x, top, bw, bh, num(e.hp, 1));
       if (champion) g.blit(barCrown(g), x - bw / 2 - 12, top + bh / 2);
       if (skin) g.blit(eliteStud(g, SKIN_NAME[skin], skin === SPENT), champion ? x + bw / 2 + 11 : x - bw / 2 - 7, top + bh / 2);
       if (under) g.blit(eliteStud(g, SKIN_NAME[under], false), champion ? x + bw / 2 + 30 : x + bw / 2 + 7, top + bh / 2);
-    } else if (e.cheered === true) g.blitK(tick(g), x + w * 0.5, top - 5, 0.95 + 0.12 * Math.sin(t * 9 + id)); // present, and correct
+      if (e.old === true) g.blit(stripes(g), x - bw / 2 - 5, top + bh / 2);
+    }
+    if (!special && e.cheered === true) g.blitK(tick(g), x + w * 0.5, top - 5, 0.95 + 0.12 * Math.sin(t * 9 + id)); // present, and correct
     if ((st === 'windup' && as !== 'rusher' && as !== 'mole') || st === 'reach' || (as === 'escapement' && st === 'chime' && num(e.stateT) < CLOCK.chimeAt) || (st === 'pour' && num(e.stateT) < FOUND.pourAt) || (st === 'peal' && num(e.stateT) < FOUND.pealAt)) {
       const big = as === 'brute' || as === 'sexton' || as === 'pitboss' || as === 'escapement' || as === 'bellfounder' ? 1.5 : 1;
       g.blitK(bang(g), x, top - 14 * big, big * (1 + 0.14 * Math.sin(t * 26)));

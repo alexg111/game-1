@@ -9,7 +9,8 @@
 //
 // mods say what the bonus does, as modifiers on HeroStats or WeaponSpec fields (see game/modifiers.js). A
 // modifier without a value takes the rolled value. On a heavy item, a weapon bonus changes that heavy
-// instead of the primary: heavyMods. `prefix` and `suffix` are the fragments item names are built from.
+// instead of the primary: heavyMods. Damage is the exception: wherever it is, it counts for both.
+// `prefix` and `suffix` are the fragments item names are built from.
 
 import { ELEMENT } from '../shared/contracts.js';
 
@@ -51,9 +52,8 @@ const element = (id, prefix, suffix) => ({
 /** @type {Affix[]} */
 export const AFFIXES = deepFreeze([
   // ---------------------------------------------------------------- offense
-  pct('damage', 'offense', ['primary', 'heavy', 'helm', 'trinket'], 0.06, 0.12, 'Spiteful', 'of Mild Peril',
-    [{ stat: 'primary.damage', op: 'pct' }],
-    { heavyMods: [{ stat: 'heavy.damage', op: 'pct' }, { stat: 'heavy.pool.dps', op: 'pct' }], fits: (w) => !w || w.damage > 0 }),
+  pct('damage', 'offense', ['primary', 'heavy', 'helm', 'trinket'], 0.1, 0.18, 'Spiteful', 'of Mild Peril',
+    [{ stat: 'damage', op: 'pct' }], { fits: (w) => !w || w.damage > 0 }),
   pct('attackSpeed', 'offense', ['primary', 'heavy', 'trinket'], 0.05, 0.1, 'Impatient', 'of Unseemly Haste',
     [{ stat: 'attackSpeed', op: 'pct' }],
     { heavyMods: [{ stat: 'heavy.cooldown', op: 'rate' }] }),

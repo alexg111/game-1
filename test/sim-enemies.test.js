@@ -217,8 +217,8 @@ test('burster: sprints in, burns a half-second fuse and explodes, hurting heroes
   assert.equal(boom.r, 120);
   assert.equal(rig.h.hp, 100 - hit(25));
   assert.equal(rig.enemy(id), null);
-  assert.equal(rig.enemy(bystander), null, '67 to other enemies kills a rusher');
-  assert.ok(Math.abs(rig.enemy(brute).maxHp - rig.enemy(brute).hp - 67 * 0.8) < 1e-9, 'a brute shrugs off a fifth of it');
+  assert.equal(rig.enemy(bystander), null, '110 to other enemies kills a rusher');
+  assert.ok(Math.abs(rig.enemy(brute).maxHp - rig.enemy(brute).hp - 110 * 0.8) < 1e-9, 'a brute shrugs off a fifth of it');
   assert.equal(rig.view.hud.kills, 0, 'nobody is credited when it blows itself up');
 });
 

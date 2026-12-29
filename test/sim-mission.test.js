@@ -94,7 +94,7 @@ test('a bot hero completes barrowfields-1 in between 3 and 12 simulated minutes,
   const session = createSession({ mission, heroes: [{ id: 'h1', stats: fresh }], seed: 5 });
   const side = session.hero('h1');
   let view = side.view();
-  const cap = TUNING.crowd.base;
+  const cap = Math.round(TUNING.crowd.base * TUNING.crowd.share * mission.crowd);
   const crowded = Math.round(cap * 0.4); // "a crowd": two fifths of the cap alive at once
   let peak = 0;
   let crowdTicks = 0;

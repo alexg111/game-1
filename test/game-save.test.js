@@ -903,7 +903,7 @@ test('save: items are put in order on load', () => {
   assert.equal(loaded.status, 'loaded');
   assertValidSave(loaded.save, 'items in order');
   const fixedBow = loaded.save.stash.find((item) => item.uid === 'i9');
-  assert.deepEqual(fixedBow.affixes, [{ id: 'damage', value: 0.19 }, { id: 'fire', value: 1 }, { id: 'critChance', value: 0.04 }],
+  assert.deepEqual(fixedBow.affixes, [{ id: 'damage', value: 0.284 }, { id: 'fire', value: 1 }, { id: 'critChance', value: 0.04 }],
     'a bonus is capped at its best level-30 roll; a repeat and a second element are dropped; an epic keeps three');
   assert.deepEqual([fixedBow.slot, fixedBow.classId, fixedBow.legendary, fixedBow.name], ['primary', 'fletcher', null, 'Odd Bow']);
   assert.deepEqual(loaded.save.stash.find((item) => item.uid === 'i10').affixes, [{ id: 'goldFind', value: 0.1 }], 'a fine item keeps one bonus');
