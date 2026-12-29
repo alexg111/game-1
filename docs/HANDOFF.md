@@ -117,7 +117,7 @@ plan doc's Build briefs tab.
    only bots have played it (`docs/DECISIONS.md`, 197 to 211): what holds for all four bosses (dazed they take double, and every phase is announced in safety), and the Great Escapement, with three parts of which two can be broken off, and two presses over its floor.
    The second (B) is the Sexton: his fresh earth, which has hold of him as well, and his two ropes, each with a bell to be brought down on him (212 to 224). It is built, measured and looked at, and is on `main` at the owner's word; only bots have played it.
    The third (C) is the Pit Boss: four props under his roof, one of which he fights with. Break it and he wrenches out the next, and that quarter comes down for good; send his cart back while he is at it and it comes down on him (225 to 240).
-   It is built, measured and looked at on `claude/brief-7-batch-c`, and waits for the owner's word to go on `main`; only bots have played it.
+   It is built, measured and looked at, and is on `main` at the owner's word; only bots have played it.
    The Bellfounder (D) is not started; the brief's Status says when he may be, and from which branch.
 
 ## Balance, as it stands
