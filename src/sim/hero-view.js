@@ -9,6 +9,7 @@ import { fervorFill } from './fervor.js';
 import { heldBy, mostHealth } from './hero-body.js';
 import { abilityArea, abilityReady, usesLeft } from './hero-specials.js';
 import { cartsSeen, pressesSeen } from './machines.js';
+import { bronzeSeen } from './bronze.js';
 
 const NEVER = 99; // "flash" for something that has never been hurt
 
@@ -188,5 +189,5 @@ export function buildView(ctx) {
 
   const events = ctx.events;
   ctx.events = [];
-  return { t, me: ctx.heroId, mission: ctx.mission, heroes, enemies, spawners, traps, gates, shots, projectiles, pickups, areas, chests, shrines, plots, props, carts: cartsSeen(ctx), presses: pressesSeen(ctx), events, hud: hudView(ctx) };
+  return { t, me: ctx.heroId, mission: ctx.mission, heroes, enemies, spawners, traps, gates, shots, projectiles, pickups, areas, chests, shrines, plots, props, carts: cartsSeen(ctx), presses: pressesSeen(ctx), bronze: bronzeSeen(ctx), events, hud: hudView(ctx) };
 }

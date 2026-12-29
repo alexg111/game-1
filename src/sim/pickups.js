@@ -6,6 +6,7 @@ import { hash32 } from '../shared/rng.js';
 import { TUNING } from '../data/tuning.js';
 import { SPAWNER } from '../data/enemies.js';
 import { moveBody } from './level.js';
+import { inBronze } from './bronze.js';
 import { emit } from './fx.js';
 import { healHero, mostHealth } from './hero-body.js';
 import { plainReport } from './hero-damage.js';
@@ -115,9 +116,10 @@ export function stepPickups(ctx) {
       p.vy = 0;
     } else {
       p.pulled = false;
-      if (!p.onGround || p.vx !== 0 || ctx.level.belts.length > 0) {
+      if (!p.onGround || p.vx !== 0 || ctx.level.belts.length > 0 || ctx.level.flood) {
         p.vy = Math.min(p.vy + T.gravity * dt, T.hero.maxFall);
         moveBody(ctx.level, p, dt);
+        if (inBronze(ctx.level, p)) Object.assign(p, { y: ctx.level.flood.y0, vy: 0, onGround: true });
         if (p.onGround) p.vx = 0;
         if (p.onGround && !p.landed) {
           p.landed = true;

@@ -24,6 +24,7 @@ import { addShot, onExplosion, stepHazards, stepMarked, stepShots, stepSwings } 
 import { litterOf, payBack, rollDrops, spawnPickup, stepPickups, stepThieves } from './pickups.js';
 import { createChests, stepBlessing, stepUse } from './use.js';
 import { stepMachines } from './machines.js';
+import { stepBronze } from './bronze.js';
 import { fitRoom, ownRoom } from './roof.js';
 import { blendSeen, createSeen, receiveHeroes, receiveHorde } from './seen.js';
 import { blastAt, blowOf, dealDamage, isLow } from './hero-damage.js';
@@ -420,6 +421,7 @@ export function createHeroSide({ heroId, stats, mission: built, endpoint, dropRo
     stepHazards(ctx);
     stepMarked(ctx);
     stepMachines(ctx);
+    stepBronze(ctx);
     stepPickups(ctx);
     stepThieves(ctx);
     if (!ctx.over) stepFervor(ctx);

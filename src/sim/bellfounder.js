@@ -4,19 +4,37 @@
 //   pour             tips it out: bronze runs along the floor the way he is facing (from one third, both ways), where it was marked, and
 //                    burns until it has set. Get off the floor. Then he has to see to the ladle, and that is the time to hit him
 //   peal             a row of bells comes down from one wall to the other, one after another. One of them was cracked, and is not in it
-//   muster           from the second phase: hangs small bells that ring for more of the army (sim/traps.js) until somebody hits them. He
-//                    also does this at the start of each phase, which is when more tents open (`phases` in the mission's data)
+//   muster           in the second phase, and to begin it: hangs small bells that ring for more of the army (sim/traps.js) until somebody
+//                    hits them. One that comes down on him dazes him. More tents open with each phase (`phases` in the mission's data)
+//   tip              to begin the third: tips the furnace. The bronze comes up over the floor (bronze.js), and he goes up ahead of it on a
+//                    hoist between two chains. The ladle hangs on one of them and his row of bells on the other. One can be broken, and
+//                    what he does with that is over; the other stays, and comes sooner
+// Where there is nothing to tip, the third phase is as the second.
 // He has a bell on his head, and hears nothing. Like every enemy he knows heroes only as the link reports them.
 
+import { approach } from '../shared/math.js';
+import { partsLeft } from '../data/enemies.js';
 import { isDue, openPhase } from './boss.js';
 import { onScreen, setState, walk } from './enemy-ai.js';
+import { surfaceBelow } from './level.js';
 import { mark } from './marks.js';
 import { hang } from './traps.js';
 
 const REPERTOIRE = [['pour', 'peal'], ['pour', 'peal', 'muster'], ['pour', 'peal', 'muster']]; // by phase; the ladle is always to hand
+const ON = { pour: 'ladle', windup: 'ladle', peal: 'bells' }; // what he does up there, and which chain that hangs on
 const EDGE = 80; // px from the walls
 
 const musterBells = (H) => H.traps.some((p) => p.kind === 'muster' && p.state === 'hang');
+
+/** On the hoist he is wherever that is, whatever becomes of him: in the middle of the room, a little under the ledge that is next to stand on. */
+export function hoist(H, e, up) {
+  const { floor, x } = H.mission.bronze;
+  const { hoistSpeed, hoistHigh } = e.def;
+  e.x = approach(e.x, x, hoistSpeed * H.dt);
+  e.y = approach(e.y, floor - up - hoistHigh, hoistSpeed * H.dt);
+  e.vx = 0;
+  e.vy = 0;
+}
 
 /** Where the bronze will run, and when each stretch of it gets there. */
 function runOf(e, dirs, left, right) {
@@ -39,11 +57,15 @@ export function bellfounder(H, e, target) {
   const phase = Math.min(zone ? zone.phase : 0, REPERTOIRE.length - 1);
   if (e.last === undefined) { e.last = null; e.done = 0; e.run = []; }
   const begin = (state) => { setState(e, state); e.last = state; e.done = 0; };
-  const rest = () => { setState(e, 'move'); e.cd = def.rest[phase]; };
+  const rest = () => { setState(e, 'move'); e.cd = pause; };
   const seen = onScreen(H, e, target); // out of sight he only comes closer
-  if (isDue(H, e) && seen && e.onGround) {
+  const aloft = H.bronze !== null;
+  const pause = def.rest[phase] * (aloft && e.broken ? def.sooner : 1);
+  /** What he sends down lands on the floor, and from the hoist on whatever there is at the height of whoever he is after. */
+  const landing = (x) => (aloft ? surfaceBelow(H.level, x, target.y - 2) : floor);
+  if (isDue(H, e) && seen && (e.onGround || aloft)) {
     openPhase(H, e);
-    begin('muster');
+    begin(phase === 2 && H.mission.bronze ? 'tip' : 'muster');
   }
   const dx = target.x - e.x;
 
@@ -62,15 +84,16 @@ export function bellfounder(H, e, target) {
         e.done = 1;
         e.facing = dx >= 0 ? 1 : -1;
         e.run = runOf(e, phase === 2 ? [e.facing, -e.facing] : [e.facing], left, right);
-        for (const { x, at } of e.run) mark(H, e, { x, y: floor - 8, r: def.moltenRadius, after: at, what: 'pour' });
+        for (const p of e.run) mark(H, e, { x: p.x, y: (p.y = landing(p.x)) - 8, r: def.moltenRadius, after: p.at, what: 'pour' });
       }
       while (e.run.length > 0 && e.stateT >= e.run[0].at) {
-        H.hazards.push({ id: H.nextId++, x: e.run.shift().x, y: floor, r: def.moltenRadius, ttl: def.moltenTime, damage: def.moltenDamage * H.damageScale, element: 'fire' });
+        const { x, y } = e.run.shift();
+        H.hazards.push({ id: H.nextId++, x, y, r: def.moltenRadius, ttl: def.moltenTime, damage: def.moltenDamage * H.damageScale, element: 'fire' });
       }
       if (e.run.length === 0 && e.stateT >= def.pourTime) {
         e.stunT = def.empty;
         setState(e, 'stun');
-        e.cd = def.rest[phase];
+        e.cd = pause;
       }
       return;
     case 'peal': {
@@ -82,7 +105,7 @@ export function bellfounder(H, e, target) {
       }
       while (e.done < n && e.stateT >= def.pealAt + e.done * def.peal) {
         const x = (e.dir > 0 ? left + EDGE : right - EDGE) + e.dir * e.done * def.pealWide;
-        if (e.done !== e.cracked) mark(H, e, { x, y: floor - 34, r: def.bellRadius, after: def.fuse, what: 'bell', damage: def.bellHero * H.damageScale });
+        if (e.done !== e.cracked) mark(H, e, { x, y: landing(x) - 34, r: def.bellRadius, after: def.fuse, what: 'bell', damage: def.bellHero * H.damageScale });
         e.done += 1;
       }
       if (e.stateT >= def.pealAt + n * def.peal + def.fuse * 0.6) rest();
@@ -93,17 +116,27 @@ export function bellfounder(H, e, target) {
       if (e.done === 0 && e.stateT >= def.musterAt) {
         e.done = 1;
         const n = def.musters[phase];
-        if (!musterBells(H)) for (let i = 0; i < n; i++) hang(H, 'muster', left + ((i + 1) * (right - left)) / (n + 1), floor - def.musterHigh, e);
+        if (!musterBells(H)) for (let i = 0; i < n; i++) hang(H, 'muster', (left + right) / 2 + (i - (n - 1) / 2) * def.musterApart, floor - def.musterHigh, e);
       }
       if (e.stateT >= def.musterTime) rest();
       return;
+    case 'tip':
+      walk(H, e, 0, 0);
+      if (!H.bronze && e.stateT >= def.tipAt) {
+        H.bronze = { at: H.t, down: null };
+        e.broken = 0; // (until now there was nothing on those chains to break)
+      }
+      if (e.stateT >= def.tipTime) rest();
+      return;
     default: {
+      e.caught = null;
       e.facing = dx >= 0 ? 1 : -1;
       walk(H, e, Math.abs(dx) > def.reach * 0.6 ? e.facing : 0, def.speedMin + (def.speedMax - def.speedMin) * (phase / 2));
-      if (e.cd > 0 || !e.onGround || !seen) return;
-      if (e.last !== 'windup' && Math.abs(dx) <= def.reach * 0.85 && Math.abs(target.y - e.y) <= def.reachUp) { begin('windup'); return; }
-      const choice = REPERTOIRE[phase].filter((s) => s !== e.last && !(s === 'muster' && musterBells(H)));
-      begin(H.rng.pick(choice));
+      if (e.cd > 0 || !(e.onGround || aloft) || !seen) return;
+      const has = (s) => !aloft || partsLeft(def, e.broken).some((p) => p.id === ON[s]);
+      if (has('windup') && e.last !== 'windup' && Math.abs(dx) <= def.reach * (aloft ? 1 : 0.85) && Math.abs(target.y - e.y) <= def.reachUp) { begin('windup'); return; }
+      const can = REPERTOIRE[phase].filter((s) => has(s) && !(s === 'muster' && musterBells(H)));
+      begin(H.rng.pick(can.length > 1 ? can.filter((s) => s !== e.last) : can));
     }
   }
 }

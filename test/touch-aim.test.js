@@ -148,3 +148,16 @@ test('it goes for the rope a boss is ringing at, and for no other', () => {
   assert.ok(at('taut', { weapon: blade, me: 1360 }).aimY > 450, 'a blade stays on him while it cannot reach that high');
   assert.equal(at('taut', { weapon: blade, me: 1360, feet: 500 }).aimY, middle, 'and in a jump it can');
 });
+
+test('it goes for one of the small bells while the Bellfounder is under it, and otherwise for whatever is nearest', () => {
+  const middle = 300 - TUNING.traps.muster.h / 2;
+  const at = (x, { feet = 600, me = 600 } = {}) => {
+    const v = view([enemy(1, x, { type: 'bellfounder', champion: true, broken: 3, y: feet })], { traps: [{ id: 7, kind: 'muster', x: 1240, y: 300, state: 'hang' }] });
+    v.heroes[0].y = me;
+    return createThumbAim()(v, BOW, null, 0);
+  };
+  assert.deepEqual(at(1240), { aimX: 1240, aimY: middle });
+  assert.ok(at(1150).aimY > 450, 'at him, who is nearer and not under it');
+  assert.deepEqual(at(1500), { aimX: 1240, aimY: middle }, 'it rings, and nobody is nearer');
+  assert.ok(at(1240, { feet: 200, me: 200 }).aimY < middle, 'he has gone up past it, and is nearer');
+});

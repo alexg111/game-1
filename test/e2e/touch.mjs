@@ -530,6 +530,82 @@ async function props() {
   check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
 }
 
+/** The Bellfounder, with thumbs that never drag: his own bell comes down on him, one chain or the other goes by which ledge the hero is on, and a thumb gets up out of the bronze all the way. */
+async function hoist() {
+  const t = await open('hoist', { viewport: { width: 750, height: 340 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 'fletcher');
+  const { page, check, fingers, wait } = t;
+  await page.touchscreen.tap(300, 200); // fingers are what is being used
+  const { floor } = MISSIONS['siege-5'].bronze;
+  await page.evaluate(async () => {
+    await window.__bb.startMission('siege-5');
+    const { session, stats } = window.__bb.run; // nobody else about, and he does nothing but hang there
+    const { horde } = session;
+    horde.setSpawning(false);
+    for (const s of horde.debug.spawners) if (!s.bell) horde.hurt(s.id, 1e9);
+    for (const e of [...horde.debug.enemies]) horde.hurt(e.id, 1e9);
+    stats.damageReduction = 0.9;
+    const { hang } = await import('/src/sim/traps.js');
+    /** Him with all his health at x, the hero `off` px from him and `up` over the floor, and the bronze where it is after `ago` seconds, if there is any. */
+    window.__meet = ({ x, off, up, ago, floor: y, hp }) => {
+      if (window.__him) horde.hurt(window.__him, 1e9);
+      horde.debug.bronze = ago === null ? null : { at: horde.debug.t - ago, down: null };
+      Object.assign(window.__bb.run.hero.debug.hero, { x: x + off, y: y - up, vx: 0, vy: 0 });
+      window.__him = horde.spawnEnemy('bellfounder', x, y, { inert: true });
+      const him = horde.debug.byId.get(window.__him);
+      Object.assign(him, { champion: true, hp, maxHp: hp });
+      if (ago === null) hang(horde.debug, 'muster', x, y - him.def.musterHigh, him); else him.broken = 0;
+      window.__went = null; // the first thing that happened to him
+      window.__ago = ago;
+    };
+    window.__left = Infinity;
+    window.__falls = new Set(); // a slow page plays several ticks a frame, and has the same event in each of them
+    const step = session.step.bind(session);
+    session.step = (inputs, dt) => {
+      if (window.__left <= 0) return;
+      window.__left--;
+      if (window.__ago) horde.debug.bronze.at = horde.debug.t - window.__ago; // it waits
+      step(inputs, dt);
+      const him = horde.debug.byId.get(window.__him);
+      if (him && !window.__went) window.__went = him.caught || (window.__ago && him.broken) || null;
+      for (const e of window.__bb.run.hero.debug.events) if (e.type === 'heroHurt' && e.kind === 'bronze') window.__falls.add(e);
+    };
+  });
+  await page.locator('#touch .shoot').waitFor(); // it comes with the next frame
+  const r = await page.locator('#touch .shoot').boundingBox();
+  const shoot = [2, r.x + r.width / 2, r.y + r.height / 2];
+  for (const [what, name, at] of [
+    ['muster', 'under a bell of his own, that is what comes down, on him', { x: 1240, off: -240, up: 0, ago: null, hp: 1e6 }],
+    [1, 'from the ledge beside him what goes is the chain with the ladle', { x: 800, off: -150, up: 240, ago: 12, hp: 2000 }],
+    [2, 'and from the one above it the one with the bells', { x: 800, off: -150, up: 360, ago: 12, hp: 2000 }],
+  ]) {
+    await page.evaluate((o) => window.__meet(o), { ...at, floor });
+    await wait(600);
+    await fingers('touchStart', shoot);
+    const until = Date.now() + 30000;
+    while (await page.evaluate(() => window.__went) === null && Date.now() < until) await wait(100);
+    await t.shot(what);
+    await fingers('touchEnd');
+    const went = await page.evaluate(() => window.__went);
+    check(went === what, `without a drag, ${name} (${went})`);
+  }
+  // and from here on the game only moves while a gesture is being played
+  await page.evaluate((o) => { window.__left = 0; window.__falls.clear(); window.__meet(o); }, { x: 800, off: -200, up: 480, ago: 0, floor, hp: 1e6 });
+  const play = async (ms) => { await page.evaluate((n) => { window.__left = n; }, Math.ceil(ms * 0.06)); await page.waitForFunction(() => window.__left === 0, null, { timeout: 60000, polling: 16 }); };
+  const now = () => page.evaluate(() => { const { view } = window.__bb; return { y: view.heroes[0].y, next: view.bronze && view.bronze.next, wet: view.bronze ? view.bronze.y : Infinity }; });
+  await play(100); // the bronze of the last scene is gone, and then the hero may go down
+  await page.evaluate((y) => Object.assign(window.__bb.run.hero.debug.hero, { y, vy: 0 }), floor);
+  for (let i = 0; i < 90; i++) {
+    const { y, next, wet } = await now();
+    if (y > Math.min(wet, next || Infinity) - 40) { await fingers('touchStart', [1, 100, 250]); await fingers('touchMove', [1, 100, 195]); await play(480); await fingers('touchEnd'); }
+    await play(320);
+  }
+  const { y, wet } = await now();
+  const falls = await page.evaluate(() => window.__falls.size);
+  await t.shot('climbed');
+  check(floor - wet > 350 && y < wet && falls === 0, `a thumb gets up out of the bronze all the way (${floor - y} px, over ${floor - wet} of it, in it ${falls} times)`);
+  check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
+}
+
 async function everything() {
   const t = await open('finger, keys and mouse', { viewport: { width: 1280, height: 720 }, hasTouch: true });
   const { page, wait, check } = t;
@@ -564,6 +640,7 @@ try {
   await Promise.all([using('using', 750, 340), using('using, short', 667, 280), tower('shaft', 'deepwarren-5', [[240, 0], [350, 45], [710, 45], [950, 0]]), tower('clock tower', 'foundry-5', [[270, 0], [385, 45], [800, 0], [800, 0]]), parts(), tower('keep', 'siege-5', [[240, 0], [560, 0], [900, 0]])]);
   await ropes();
   await props();
+  await hoist();
 } catch (e) {
   failures.push(e.message);
   console.error(e);

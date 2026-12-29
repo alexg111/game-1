@@ -108,7 +108,7 @@ test('contract parser: finds the view typedefs', () => {
   for (const name of ['ViewState', 'HeroView', 'EnemyView', 'SpawnerView', 'FxEvent', 'HudView', 'MissionResult']) {
     assert.ok(DEFS[name] && DEFS[name].length > 3, `${name} parsed`);
   }
-  assert.deepEqual(DEFS.ViewState.map((p) => p.name), ['t', 'me', 'mission', 'heroes', 'enemies', 'spawners', 'gates', 'traps', 'shots', 'projectiles', 'pickups', 'areas', 'chests', 'shrines', 'plots', 'props', 'carts', 'presses', 'events', 'hud']);
+  assert.deepEqual(DEFS.ViewState.map((p) => p.name), ['t', 'me', 'mission', 'heroes', 'enemies', 'spawners', 'gates', 'traps', 'shots', 'projectiles', 'pickups', 'areas', 'chests', 'shrines', 'plots', 'props', 'carts', 'presses', 'bronze', 'events', 'hud']);
 });
 
 test('view: matches the contract before the first step', () => {

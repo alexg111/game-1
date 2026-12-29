@@ -4,7 +4,8 @@
 //   2. holdout: 100 seconds in the great hall, with an engine at either end of it that somebody has brought in out of the rain.
 //   3. slay:    the Castellan, who has the keys, and splits them.
 //   4. graves:  five more, in the bellfounder's workshop.
-//   5. slay:    the Bellfounder, under the last bell. Two tents open at two thirds of his health and two more at one third.
+//   5. slay:    the Bellfounder, under the last bell. Two tents open at two thirds of his health and two more at one third, when he casts the
+//               floor: from then on it is under bronze, further up all the time, and so are the tents, until he is beaten.
 //   6. bell:    the bell itself, which is the last there is.
 // Breaking it ends the mission where the hero stands. There is a shrine on the second floor and on the last, and a chest on the fourth.
 
@@ -35,7 +36,11 @@ export default {
     ...on(1, [[0, 0, WIDTH], [80, 120, 260], [1260, 120, 260], [420, 240, 300], [880, 240, 300], [640, 360, 320]]),
     ...on(2, [[0, 0, WIDTH], [240, 120, 1120], [100, 240, 240], [1260, 240, 240], [560, 240, 480], [640, 360, 320]]),
     ...on(3, [[0, 0, WIDTH], [60, 120, 240], [1300, 120, 240], [360, 240, 320], [920, 240, 320], [620, 120, 360], [600, 360, 400]]),
-    ...on(4, [[0, 0, WIDTH], [130, 120, 210], [480, 120, 190], [930, 120, 190], [1260, 120, 210]]),
+    // one above the other as far up as the bronze will drive anybody, with a gap in the middle for the hoist
+    ...on(4, [[0, 0, WIDTH], [130, 120, 210], [480, 120, 220], [900, 120, 220], [1260, 120, 210],
+      [30, 240, 280], [390, 240, 310], [900, 240, 310], [1290, 240, 280],
+      [60, 360, 220], [360, 360, 340], [900, 360, 340], [1320, 360, 220],
+      [30, 480, 280], [390, 480, 310], [900, 480, 310], [1290, 480, 280]]),
   ],
   ramps: [
     lean(0, 260, 200, 120, 240), lean(0, 640, 200, 240, 360), lean(0, 1060, 200, 360, 240),
@@ -47,8 +52,9 @@ export default {
     { x: 620, y: FLOOR[0] }, { x: 1180, y: FLOOR[0] }, { x: 640, y: FLOOR[1] }, { x: 960, y: FLOOR[1] },
     { x: 560, y: FLOOR[2] - 120 }, { x: 1040, y: FLOOR[2] - 120 }, { x: 640, y: FLOOR[3] }, { x: 960, y: FLOOR[3] },
   ],
-  slings: [{ x: 100, y: FLOOR[1], dir: 1 }, { x: 1500, y: FLOOR[1], dir: -1 }, { x: 100, y: FLOOR[3], dir: 1 }, { x: 1500, y: FLOOR[3], dir: -1 }],
+  slings: [{ x: 100, y: FLOOR[1], dir: 1 }, { x: 1500, y: FLOOR[1], dir: -1 }, { x: 100, y: FLOOR[3], dir: 1 }, { x: 1500, y: FLOOR[3], dir: -1 }, { x: 100, y: FLOOR[4], dir: 1 }, { x: 1500, y: FLOOR[4], dir: -1 }],
   beds: [{ x: 800, y: FLOOR[2] }],
+  bronze: { floor: FLOOR[4], x: 800 },
   zones: [
     {
       x0: 0,
@@ -94,7 +100,7 @@ export default {
       x0: 0,
       x1: WIDTH,
       floor: FLOOR[4],
-      lock: { type: 'slay', enemy: 'bellfounder', elite: null, healthMult: 4, scale: 1, name: 'the Bellfounder' },
+      lock: { type: 'slay', enemy: 'bellfounder', elite: null, healthMult: 11, scale: 1, name: 'the Bellfounder' },
       spawners: [
         { x: 230, y: FLOOR[4], phase: 1 }, { x: 1380, y: FLOOR[4], phase: 1 },
         { x: 575, y: FLOOR[4] - 120, phase: 2 }, { x: 1025, y: FLOOR[4] - 120, phase: 2 },

@@ -22,8 +22,10 @@ const field = () => flatMission({
   start: { x: 820 },
   end: { x: W - 5 }, // so that it is not over when he is
 });
-function meet({ stats = tank(), dx = -300 } = {}) {
-  const rig = createRig({ mission: field(), stats });
+function meet({ stats = tank(), dx = -300, healthMult = 1 } = {}) {
+  const mission = field();
+  mission.zones[0].lock.healthMult = healthMult;
+  const rig = createRig({ mission, stats });
   rig.boss = () => rig.H.enemies.find((e) => e.type === ENEMY.BELLFOUNDER);
   rig.states = [];
   rig.stand = (at = dx) => () => {
@@ -107,9 +109,10 @@ test('bellfounder: from two thirds he hangs small bells that ring for more of th
   rig.run(TUNING.traps.muster.every * 2 + 0.5, rig.stand());
   const came = rig.H.counters.spawned - before;
   assert.ok(came >= 2, `${came} came`);
-  for (const p of [...rig.H.traps]) rig.H.reportFrom('h1', { enemyId: p.id, damage: 1e6 });
+  const hung = bells().map((p) => p.id);
+  for (const id of hung) rig.H.reportFrom('h1', { enemyId: id, damage: 1e6 });
   rig.run(1.5, rig.stand());
-  assert.equal(bells().length, 0);
+  assert.deepEqual(bells().filter((p) => hung.includes(p.id)), []);
 });
 
 test('bellfounder: when he goes, so does everything he hung', () => {
@@ -133,4 +136,42 @@ test('bellfounder: every other realm\'s boss has a phase to open tents in, and s
   rig.wear(0.3);
   rig.run(0.2, rig.stand());
   assert.equal(rig.H.spawners.length, 3);
+});
+
+test('bellfounder: a small bell that comes down where he is has him dazed for a moment, and that is told; beside him it does nothing of the kind', () => {
+  const caught = (dx) => {
+    const rig = meet({ healthMult: 11 }); // as much as he has in the tower
+    rig.wear(0.6);
+    rig.until('muster');
+    rig.until('move');
+    const [bell] = rig.H.traps;
+    const b = rig.boss();
+    Object.assign(b, { x: bell.x + dx, vx: 0 });
+    rig.H.reportFrom('h1', { enemyId: bell.id, damage: 1e6 });
+    let time = 0;
+    let what = null;
+    rig.run(4, () => { if (b.state === 'stun' && b.last !== 'pour') { time += DT; what = rig.view.enemies.find((e) => e.id === b.id).caught || what; } b.vx = 0; return rig.stand()(); });
+    return { time, what, told: rig.fx(FX.CAUGHT).map((e) => e.kind) };
+  };
+  const { time, what, told } = caught(0);
+  assert.ok(Math.abs(time - TUNING.traps.muster.daze) < 0.1 && Math.abs(time - 1.5) < 0.1, `${time} s`);
+  assert.equal(what, 'muster');
+  assert.deepEqual(told, ['muster']);
+  assert.deepEqual(caught(110).told, []);
+});
+
+test('bellfounder: a small bell that comes down on him while he says what comes next does not stop him saying it', () => {
+  const rig = meet();
+  rig.wear(0.6);
+  rig.until('muster');
+  rig.until('move');
+  const [bell] = rig.H.traps;
+  rig.run(0.2, rig.stand());
+  rig.wear(0.3);
+  rig.until('muster', 3);
+  Object.assign(rig.boss(), { x: bell.x });
+  rig.H.reportFrom('h1', { enemyId: bell.id, damage: 1e6 });
+  rig.run(0.6, rig.stand());
+  assert.equal(rig.boss().state, 'muster');
+  assert.deepEqual(rig.fx(FX.CAUGHT), []);
 });

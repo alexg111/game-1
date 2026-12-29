@@ -76,7 +76,7 @@ const BOSS_LINES = table({
   sexton: [['He rings for help.', 'Two graves open. He dug them himself, he is quite proud of them.'], ['He rings again.', 'Two more. He has run out of patience, not graves.']],
   pitboss: [['He blows the whistle.', 'Two tunnels open, and all of it is overtime.'], ['He blows it again.', 'Two more. Nobody down here has ever seen the end of a shift.']],
   escapement: [['It strikes the hour.', 'Two forges open. More staff have been sent for.'], ['It strikes thirteen.', 'Two more forges, and it has stopped being polite.']],
-  bellfounder: [['He hangs a few small ones.', 'Hit them, or they will go on ringing. Two tents open as well.'], ['He hangs some more.', 'Two more tents, and he is pouring with both hands.']],
+  bellfounder: [['He hangs a few small ones.', 'They ring until they are hit, and then they come down. He never looks up.'], ['He is casting the floor.', 'Mind the step. There was one.']],
 });
 /** What is said as each of a boss's parts goes: what it can no longer do, and that this has a price. */
 const PART_LINES = table({
@@ -84,6 +84,8 @@ const PART_LINES = table({
   weights: ['That is a weight off.', 'Two, in fact. It was keeping those for visitors, and is in more of a hurry without.'],
   key: ['Nobody can wind it up any more.', 'It was wound up already, and is not going to slow down on your account.'],
   prop: ['He needs another prop.', 'The roof was using it.'],
+  ladle: ['He has dropped the ladle.', 'The other chain is holding, and he is in more of a hurry on it.'],
+  bells: ['He has lost his bells.', 'Not his temper, so far. The ladle comes round sooner.'],
 });
 /** The same, of the one there is no replacing. */
 const LAST_PROP = ['He leaves the last one.', 'Even he has read the regulations.'];
@@ -132,6 +134,7 @@ const FIRSTS = table({
 });
 /** The same, of a boss: what has got hold of him, and whose doing that is. */
 const CAUGHT_LINES = table({
+  muster: ['He heard that one.', 'It is the first thing he has heard since he was nineteen.'],
   bell: ['His bell has come down.', 'It is still ringing, and so is he.'],
   earth: ['The ground has got hold of him.', 'It was never particular.'],
   roof: ['The roof has come down on him.', 'He did take away the thing that was holding it up.'],

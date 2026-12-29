@@ -22,8 +22,12 @@ const RISE_EASE = 80; // px over which it comes to climb as fast as the hero doe
 export const isTower = (mission) => !!mission && !!mission.zones && !!mission.zones[0] && mission.zones[0].floor !== undefined;
 /** The floors of a tower, lowest first. */
 export const floorsOf = (mission) => [...new Set((mission.zones || []).map((z) => z.floor))].sort((a, b) => b - a);
-/** The floor of a tower that somebody at height `y` is over: what the view, the shadows and falling debris go by. */
-export const floorUnder = (mission, y) => { const all = floorsOf(mission); return all.filter((f) => f >= y - 1).at(-1) ?? all[0]; };
+/** The floor of a tower that somebody at height `y` is over, or the bronze that is over that one by now (MissionDef.flooded): what the view, the shadows and falling debris go by. */
+export const floorUnder = (mission, y) => {
+  if (y - 1 <= mission.flooded) return mission.flooded;
+  const all = floorsOf(mission);
+  return all.filter((f) => f >= y - 1).at(-1) ?? all[0];
+};
 
 /** The ground, or in a tower the floor, under somebody at height `y`. */
 export const floorBelow = (mission, y) => (isTower(mission) ? floorUnder(mission, y) : mission.groundY);

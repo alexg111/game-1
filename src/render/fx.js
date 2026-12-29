@@ -21,7 +21,7 @@ import { warmPickups } from './pickups.js';
 import { clamp, list, num } from './util.js';
 
 /** What comes off a boss with each of his parts, and how many of it. */
-const PART_BITS = { pendulum: [['shard', 7], ['bob', 1], ['cog', 2]], weights: [['ingot', 2], ['nut', 5], ['coil', 1]], key: [['bigkey', 1], ['cog', 4], ['coil', 2]], prop: [['slat', 9], ['chip', 6], ['nut', 2]] };
+const PART_BITS = { pendulum: [['shard', 7], ['bob', 1], ['cog', 2]], weights: [['ingot', 2], ['nut', 5], ['coil', 1]], key: [['bigkey', 1], ['cog', 4], ['coil', 2]], prop: [['slat', 9], ['chip', 6], ['nut', 2]], ladle: [['pot', 1], ['nut', 5]], bells: [['smallbell', 4], ['nut', 5]] };
 const MAX_SHAKE = 13; // px at full trauma
 const CONE_HALF = (num(TUNING.heavy && TUNING.heavy.coneHalfAngle, 35) * Math.PI) / 180; // how wide a horn blows
 
@@ -769,7 +769,8 @@ export function createFx() {
           for (const d of [-1, 1]) for (let i = 0; i < 4; i++) emit('steam', x + d * 58, y - 5, d * (90 + rng.next() * 170), -10 - rng.next() * 24, 0.5, 1 + 0.2 * i, PUFF);
           spray('spark', x, y - 6, some(6), 380, 0.3, 1.1, DEBRIS, 400, 0.4);
           shake(0.16);
-        } else for (let i = 0; i < 5; i++) emit('earth', x + jitter() * 40, y - 6, jitter() * 160, -20 - rng.next() * 30, 0.6, 1.3, PUFF); // out of the tunnel
+        } else if (ev.kind === 'bronze') shake(0.22);
+        else for (let i = 0; i < 5; i++) emit('earth', x + jitter() * 40, y - 6, jitter() * 160, -20 - rng.next() * 30, 0.6, 1.3, PUFF); // out of the tunnel
         break;
       case FX.TOLL: { // the event is at the hero; the waves start from the bell
         const bell = hooks && hooks.bell ? hooks.bell : { x, y };

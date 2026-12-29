@@ -85,6 +85,7 @@ export function takeOver(H, state, addSpawner) {
   H.plots = state.plots.map((p) => ({ ...p }));
   H.props = state.props.map((p) => ({ ...p }));
   fitRoom(H, H.props);
+  H.bronze = state.bronze && { ...state.bronze };
 
   const active = Math.min(state.zone, H.zones.length - 1);
   for (const wire of state.enemies) bringBack(H, wire, active);

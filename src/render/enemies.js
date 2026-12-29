@@ -18,6 +18,7 @@ import { bang, bubble, flame, smallStar, snow, zap } from './bits.js';
 import { bake, makeCanvas } from './sprites.js';
 import { lump } from './art/roof.js';
 import { door } from './art/soldier.js';
+import { musterOf } from './traps.js';
 import { dart, mineCart } from './weapon-art.js';
 import { clamp, clamp01, easeOut, easeOutBack, frac, hash2, idNum, list, num, table } from './util.js';
 
@@ -177,6 +178,7 @@ export function artOf(arts, e, id) {
     case ENEMY.THIEF: return its[num(e.bag) > 0 ? 1 : 0];
     case ENEMY.ESCAPEMENT: return its[num(e.broken)]; // one for each lot of parts it may have lost
     case ENEMY.PITBOSS: return its[num(e.broken) & 1]; // with a prop, or having broken it
+    case ENEMY.BELLFOUNDER: return its[num(e.broken) === 1 ? 1 : 0]; // (until he is up on his hoist nothing of his can be broken, and all of it counts as gone)
     default: return its[0];
   }
 }
@@ -259,6 +261,7 @@ export function frameOf(g, k, e, id, sc) {
       if (st === 'pour') return F.POUR + (stT < FOUND.pourAt * 0.4 ? 0 : stT < FOUND.pourAt * 0.9 ? 1 : stT < FOUND.pourAt + 0.35 ? 2 : 3);
       if (st === 'peal') return F.PEAL + (stT < FOUND.pealAt * 0.8 ? 0 : 1 + (Math.floor(stT / FOUND.peal) & 1));
       if (st === 'muster') return F.MUSTER + (stT < FOUND.musterAt * 0.8 ? 0 : 1);
+      if (st === 'tip') return stT < FOUND.tipAt * 0.4 ? F.POUR : stT < FOUND.tipAt ? F.POUR + 1 : F.PEAL;
       if (st === 'stun') return F.STUN + (Math.floor(g.t * 7) & 1);
       return still || st === 'spawn' ? idle(g, st, id, F) : F.WALK + step(F.WALK_N);
     case 'support':
@@ -644,6 +647,7 @@ export function createEnemies(options = {}) {
     }
 
     if (st === 'stun' && e.caught === 'cart') g.blit(cartOver(g, o.right), x + (o.right ? 34 : -34), y);
+    if (st === 'stun' && e.caught === 'muster') g.blitRot(musterOf(g), x + (o.right ? 41 : -41), y - 183, (o.right ? 0.5 : -0.5) + 0.12 * Math.sin(g.t * 19)); // on top of the one he had on
 
     const struck = g.t - num(e.flash, 99);
     let from = lit.get(o.id);

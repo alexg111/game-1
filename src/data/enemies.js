@@ -249,11 +249,15 @@ export const ENEMIES = Object.freeze({
   // The last of them, at the top of the siege: what he does with these numbers is in sim/bellfounder.js.
   [ENEMY.BELLFOUNDER]: Object.freeze({
     w: 54, h: 124, hitW: 88, hitH: 178, health: 1000, toughness: 0.2, noFreeze: true, speedMin: 80, speedMax: 120, accel: 900,
-    rest: Object.freeze([1.6, 1.35, 1.1]), // seconds between one thing and the next, by phase
+    rest: Object.freeze([2.8, 2.2, 1.6]), // seconds between one thing and the next, by phase
     damage: 22, opens: 1.2, reach: 138, reachUp: 60, reachDown: 30, front: true, inView: 50, windup: 0.8, attackTime: 0.45, swingWindow: 0.16, heroKnock: 560,
-    pourAt: 0.9, pourLong: 560, pourStep: 56, pourEvery: 0.06, pourTime: 1.7, moltenRadius: 32, moltenTime: 0.6, moltenDamage: 8, empty: 1.4, // the ladle, how far it runs, how long that burns, and how long he takes to see to it
-    pealAt: 0.6, peal: 0.2, pealWide: 172, fuse: 0.95, bellRadius: 74, bellHero: 14, // a row of bells: the first after pealAt, another every `peal`, each on a spot marked for `fuse`
-    musterAt: 0.6, musterTime: 1.2, musters: Object.freeze([0, 2, 2]), musterHigh: 215, // small bells, by phase, and how high they hang
+    pourAt: 0.9, pourLong: 560, pourStep: 56, pourEvery: 0.06, pourTime: 1.7, moltenRadius: 32, moltenTime: 0.6, moltenDamage: 4, empty: 1.4, // the ladle, how far it runs, how long that burns, and how long he takes to see to it
+    pealAt: 0.6, peal: 0.2, pealWide: 172, fuse: 0.95, bellRadius: 74, bellHero: 7, // a row of bells: the first after pealAt, another every `peal`, each on a spot marked for `fuse`
+    musterAt: 0.6, musterTime: 1.2, musters: Object.freeze([0, 3, 3]), musterHigh: 300, musterApart: 440, // small bells, by phase, how high they hang, and how far from one to the next
+    tipAt: 0.7, tipTime: 1.3, hoistSpeed: 260, hoistHigh: 105, // the furnace; how fast the hoist goes, and how far over the bronze it keeps
+    // the chains it hangs between, and what is on them: as the Escapement's parts are (above), but for not being there before he is up on it
+    breakable: Object.freeze([{ id: 'ladle', bit: 1, high: 72 }, { id: 'bells', bit: 2, high: 122 }].map(Object.freeze)), notYet: 3,
+    partHealth: 0.1, partDaze: 3, sooner: 0.7,
     gold: 150, xp: 150, killPoints: 30, flies: false,
   }),
   // What a fallen rusher sometimes leaves. Gets back up after `reassemble` seconds unless it is hit first.

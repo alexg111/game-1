@@ -9,6 +9,7 @@ import { TUNING } from '../data/tuning.js';
 import { SPAWNER } from '../data/enemies.js';
 import { ceilingOver, holeOver } from '../shared/view.js';
 import { standY, surfaceBelow } from './level.js';
+import { dryAt } from './bronze.js';
 
 const D = TUNING.director;
 const PACK_GAP = 46; // px from one of a pack to the next
@@ -52,7 +53,9 @@ export function resetDirector(H, zone) {
 }
 
 /** Where something that arrives at `x` stands: on its encounter's own floor in a tower, elsewhere on the ground. */
-export const arrivalY = (H, zone, x) => (zone.floor === undefined ? standY(H.level, x) : surfaceBelow(H.level, x, zone.floor));
+export const arrivalY = (H, zone, x) => (zone.floor === undefined ? standY(H.level, x) : H.level.flood ? dryAt(H.level, x).y : surfaceBelow(H.level, x, zone.floor));
+/** `x`, or with bronze on the floor the nearest to it that there is anything to stand on at. */
+export const arrivalX = (H, x) => (H.level.flood ? dryAt(H.level, x).x : x);
 
 /** How many enemies may be alive at once: TUNING.crowd.base for one hero, perExtraHero more for each extra hero still in the fight. */
 export function crowdCap(H) {
@@ -130,6 +133,7 @@ function spawnArrival(H, zone, side, from, rank = null) {
   const min = zone.x0 + 20;
   const max = zone.x1 - 20;
   if (x < min || x > max) x = clamp(clamp(x, min, max) + H.rng.range(-30, 30), min, max);
+  x = arrivalX(H, x);
   let onScreen = false;
   for (const s of living) if (Math.abs(s.x - x) < VIEW_W / 2 + 10) onScreen = true;
   const type = (rank && rank.type) || H.rng.weighted(zone.mix);
@@ -235,7 +239,7 @@ function startBreather(H, zone) {
   let mid = 0;
   for (const s of living) mid += s.x;
   mid /= living.length;
-  const x = clamp(mid + H.rng.range(-D.foodSpread, D.foodSpread), zone.x0 + 40, zone.x1 - 40);
+  const x = arrivalX(H, clamp(mid + H.rng.range(-D.foodSpread, D.foodSpread), zone.x0 + 40, zone.x1 - 40));
   H.boons.push({ kind: PICKUP.FOOD, x, y: arrivalY(H, zone, x) - 24 }, H.t);
 }
 
