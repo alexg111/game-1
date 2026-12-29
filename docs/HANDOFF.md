@@ -1,6 +1,6 @@
 # Handoff: where the work stands
 
-Written on 27 December 2026, and brought up to date on the 28th, for whoever continues, human or model. The public page is https://alexg111.github.io/game-1/,
+Written on 27 December 2026, and brought up to date on the 29th, for whoever continues, human or model. The public page is https://alexg111.github.io/game-1/,
 served by GitHub Pages from `main`. Read `CLAUDE.md` first, then this file. For anything visual, read
 `docs/art/README.md` (the look) and `docs/art/HOW.md` (how it is made). Private links (the plan doc, the playable
 preview, the design canvas) are not in this repository: they are in the plan doc's Build briefs tab, under "Handoff".

@@ -262,7 +262,10 @@ export function createHud() {
     }
     else if (ev.type === FX.PART) { if (PART_LINES[ev.kind]) show('part', PART_LINES[ev.kind]); }
     else if (ev.type === FX.SHRINE) { if (SHRINE_LINES[ev.kind]) show('shrine', SHRINE_LINES[ev.kind]); }
-    else if (ev.type === FX.CAUGHT) first(ev.kind, FIRSTS[ev.kind]);
+    else if (ev.type === FX.CAUGHT) {
+      if (banner && banner.kind === 'rope') banner = null; // that has been seen to
+      first(ev.kind, FIRSTS[ev.kind]);
+    }
     else if (ev.type === FX.CHEER) first('cheer', CHEER_LINES[view.mission && view.mission.faction]);
     else if (ev.type === FX.SNATCH) first('thief', FIRSTS.thief);
     else if (ev.type === FX.CHEST) first('chest', FIRSTS.chest);
