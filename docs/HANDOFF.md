@@ -16,7 +16,7 @@ A slice for one player, or for up to four together, playable from title to camp 
   (`docs/DECISIONS.md`, 108 to 120). It is on `main` at the owner's word, and only bots have played it;
 - the Foundry, the third realm: five more, opened by Deepwarren's clapper, against a clockwork household whose guests never
   came. They start slowly and wind themselves up the longer they are about; the Great Escapement keeps the bell at the top of the clock
-  tower (`docs/DECISIONS.md`, 121 to 134). It is on `main` at the owner's word, and only bots have played it. The Escapement now comes apart, on branch `claude/brief-7-batch-a` (197 to 211);
+  tower (`docs/DECISIONS.md`, 121 to 134). It is on `main` at the owner's word, and only bots have played it. The Escapement now comes apart (197 to 211);
 - the Long Siege, the fourth realm: five more, opened by the Foundry's clapper, against an army that has been outside a castle for eleven
   years and was never told to stop. Some of them carry doors, the cooks throw bread over things, and the Bellfounder himself is at the top of the keep
   (`docs/decisions-siege.md`). It is on `main` at the owner's word, and only bots have played it;
@@ -113,8 +113,8 @@ plan doc's Build briefs tab.
 6. More items, and weapons for anybody (Brief 6), came in four batches. All four are built, measured and looked at, and nobody but a bot has played them: what you wear (`docs/DECISIONS.md`, 146 to 154), how you move and what you carry (155 to 167),
    and what you hold, with new numbers for the first twenty legendaries (168 to 179). Seven of those twenty still fall short, and a hero in the eight safest goes down once in 30 missions (171 and 172): both are for the owner to decide.
    The fourth is four primaries that anybody can hold and two legendaries on them (180 to 196). Its figures are from before the game was made harder again, if it has been since: take them again then, with the two tools below.
-7. Bosses with moves of their own (Brief 7), in four batches, one boss each. The first is built, measured and looked at, on branch `claude/brief-7-batch-a`,
-   and waits for the owner's word to go on `main` (`docs/DECISIONS.md`, 197 to 211): what holds for all four bosses (dazed they take double, and every phase is announced in safety), and the Great Escapement, with three parts of which two can be broken off, and two presses over its floor.
+7. Bosses with moves of their own (Brief 7), in four batches, one boss each. The first is built, measured and looked at, and is on `main` at the owner's word;
+   only bots have played it (`docs/DECISIONS.md`, 197 to 211): what holds for all four bosses (dazed they take double, and every phase is announced in safety), and the Great Escapement, with three parts of which two can be broken off, and two presses over its floor.
    The other three bosses are batches B, C and D. None of them is started; the brief's Status says when each may be, and from which branch.
 
 ## Balance, as it stands
