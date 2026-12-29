@@ -385,6 +385,7 @@ async function parts() {
     for (const s of horde.debug.spawners) horde.hurt(s.id, 1e9);
     for (const e of [...horde.debug.enemies]) horde.hurt(e.id, 1e9);
   });
+  await page.locator('#touch .shoot').waitFor(); // it comes with the next frame
   const r = await page.locator('#touch .shoot').boundingBox();
   const shoot = [2, r.x + r.width / 2, r.y + r.height / 2];
   const { breakable } = ENEMIES.escapement;
@@ -437,6 +438,7 @@ async function ropes() {
     for (const s of horde.debug.spawners) horde.hurt(s.id, 1e9);
     for (const e of [...horde.debug.enemies]) horde.hurt(e.id, 1e9);
   });
+  await page.locator('#touch .shoot').waitFor(); // it comes with the next frame
   const r = await page.locator('#touch .shoot').boundingBox();
   const shoot = [2, r.x + r.width / 2, r.y + r.height / 2];
   for (const [i, [weapon, away]] of [['shortbow', 220], ['handaxe', 60]].entries()) {
