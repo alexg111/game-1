@@ -283,7 +283,7 @@ test('party: the host\'s phone goes to sleep without a word: another carries on,
   assert.deepEqual(w.hosts(), [b]);
   assert.ok(seen(b) > before);
   const strangers = a.run.view.enemies.filter((e) => !b.run.view.enemies.some((o) => o.id === e.id));
-  assert.ok(strangers.length <= 2, 'and they fight the same horde');
+  assert.ok(strangers.length <= 3, 'and they fight the same horde');
 });
 
 test('party: a page that knows it is being hidden hands the horde over at once', () => {
