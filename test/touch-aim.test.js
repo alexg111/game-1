@@ -121,6 +121,19 @@ test('of a boss with parts it takes the one nearest to the height the hero stand
   assert.equal(at(480, 5), 65, 'with one left, which stays, it is a body like any other');
 });
 
+test('from the floor it shoots at the Pit Boss, from a ledge at what he has in his hands for as long as he has it, and never through a heap', () => {
+  const at = (y, broken = 0, ramps = []) => {
+    const v = view([enemy(1, 1400, { type: 'pitboss', champion: true, broken })], { mission: { groundY: 600, platforms: [], ramps } });
+    v.heroes[0].y = y;
+    const { aimX, aimY } = createThumbAim()(v, BOW, null, 0);
+    return aimX === 1400 ? 600 - aimY : null;
+  };
+  const [prop, himself] = ENEMIES.pitboss.breakable.map((p) => p.high);
+  assert.deepEqual([at(600), at(480), at(480, 1)], [himself, prop, ENEMIES.pitboss.h / 2]);
+  const heap = [{ x: 1080, w: 100, y0: 600, y1: 540, oneWay: false, base: 600 }, { x: 1180, w: 100, y0: 540, y1: 600, oneWay: false, base: 600 }];
+  assert.deepEqual([at(600, 0, heap), at(540, 0, heap)], [null, himself], 'on top of it he is in plain view');
+});
+
 test('it goes for the rope a boss is ringing at, and for no other', () => {
   const middle = 440 - TUNING.traps.rope.h / 2;
   const at = (state, { weapon = BOW, drag = null, feet = 600, me = 1000 } = {}) => {

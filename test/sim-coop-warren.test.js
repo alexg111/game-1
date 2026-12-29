@@ -8,6 +8,7 @@ import { botInput } from '../src/sim/bot.js';
 import { defaultHeroStats } from '../src/game/stats.js';
 
 const PAIRS = [['fletcher', 'warden'], ['hexer', 'reaver']];
+const PLAN = { leave: 'himself', roof: true }; // they go for what the last boss fights with, and wait for the cart he sends from the next
 
 MISSION_ORDER.filter((id) => MISSIONS[id].realm === 'deepwarren').forEach((id, n) => {
   test(`two heroes over a 15 Hz link with 150 ms delay and 5% loss finish ${id}, and every side counts the same deaths`, (t) => {
@@ -18,7 +19,7 @@ MISSION_ORDER.filter((id) => MISSIONS[id].realm === 'deepwarren').forEach((id, n
     const views = sides.map((s) => s.view());
     const seen = sides.map(() => ({ gobs: new Set(), boss: new Set(), carts: new Set() }));
     for (let ticks = 0; sides.some((s) => !s.result()) && ticks < 16 * 3600; ticks++) {
-      session.step({ h1: botInput(views[0], heroes[0].stats), h2: botInput(views[1], heroes[1].stats) }, DT);
+      session.step({ h1: botInput(views[0], heroes[0].stats, PLAN), h2: botInput(views[1], heroes[1].stats, PLAN) }, DT);
       sides.forEach((side, i) => {
         const v = views[i] = side.view();
         for (const e of v.enemies) {
@@ -38,8 +39,11 @@ MISSION_ORDER.filter((id) => MISSIONS[id].realm === 'deepwarren').forEach((id, n
       assert.equal(sides[i].debug.totals.deathsSeen, counters.deaths, `hero ${i + 1} saw every death`);
       for (const state of ['cling', 'hang']) assert.ok(seen[i].gobs.has(state), `hero ${i + 1} saw them ${state}: ${[...seen[i].gobs]}`);
       if (mission.type !== 'belfry') continue;
-      for (const state of ['cart', 'leap', 'cling', 'hang', 'whistle']) assert.ok(seen[i].boss.has(state), `hero ${i + 1} saw the Pit Boss ${state}: ${[...seen[i].boss]}`);
+      for (const state of ['cart', 'wrench', 'leap', 'cling', 'hang', 'whistle']) assert.ok(seen[i].boss.has(state), `hero ${i + 1} saw the Pit Boss ${state}: ${[...seen[i].boss]}`);
       assert.ok(seen[i].carts.size > 0);
+      assert.ok(views[i].props.some((p) => p.left === 0), 'some of the roof is down');
+      assert.deepEqual(views[i].props.map((p) => p.left), session.horde.debug.props.map((p) => p.left), `hero ${i + 1} has the same of it down`);
+      assert.deepEqual([views[i].mission.holes, views[i].mission.ramps], [session.horde.debug.mission.holes, session.horde.debug.mission.ramps], 'and the same room to show for it');
     }
     assert.equal(counters.reports, sides[0].debug.reports.seq + sides[1].debug.reports.seq, 'every damage report was applied exactly once');
   });

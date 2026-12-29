@@ -98,7 +98,7 @@ export default {
       x0: 0,
       x1: WIDTH,
       floor: FLOOR[4],
-      lock: { type: 'slay', enemy: 'pitboss', elite: null, healthMult: 7, scale: 1, name: 'the Pit Boss' },
+      lock: { type: 'slay', enemy: 'pitboss', elite: null, healthMult: 6, scale: 1, name: 'the Pit Boss' },
       spawners: [
         { x: 240, y: FLOOR[4], phase: 1 }, { x: 1380, y: FLOOR[4], phase: 1 },
         { x: 570, y: FLOOR[4] - 120, phase: 2 }, { x: 1030, y: FLOOR[4] - 120, phase: 2 },

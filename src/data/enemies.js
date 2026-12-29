@@ -216,7 +216,7 @@ export const ENEMIES = Object.freeze({
   }),
   // The boss of Deepwarren: what he does with these numbers is in sim/pitboss.js.
   [ENEMY.PITBOSS]: Object.freeze({
-    w: 60, h: 124, hitW: 96, hitH: 168, health: 1000, toughness: 0.2, noFreeze: true, speedMin: 85, speedMax: 125, accel: 900,
+    w: 60, h: 124, hitW: 96, hitH: 168, health: 1150, toughness: 0.2, noFreeze: true, speedMin: 85, speedMax: 125, accel: 900,
     rest: Object.freeze([1.6, 1.35, 1.1]), // seconds between one thing and the next, by phase
     damage: 22, opens: 1.1, reach: 132, reachUp: 150, reachDown: 30, front: true, inView: 50, windup: 0.8, attackTime: 0.45, swingWindow: 0.16, heroKnock: 560,
     cartAt: 0.65, cartTime: 1.1, cartSpeed: 430, cartDamage: 14, cartLife: 7, cartSize: 22,
