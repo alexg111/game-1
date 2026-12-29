@@ -115,7 +115,7 @@ plan doc's Build briefs tab.
    The fourth is four primaries that anybody can hold and two legendaries on them (180 to 196). Its figures are from before the game was made harder again, if it has been since: take them again then, with the two tools below.
 7. Bosses with moves of their own (Brief 7), in four batches, one boss each. The first (A) is built, measured and looked at, and is on `main` at the owner's word;
    only bots have played it (`docs/DECISIONS.md`, 197 to 211): what holds for all four bosses (dazed they take double, and every phase is announced in safety), and the Great Escapement, with three parts of which two can be broken off, and two presses over its floor.
-   The second (B) is the Sexton: his fresh earth, which has hold of him as well, and his two ropes, each with a bell to be brought down on him (212 to 224). It is built, measured and looked at, and is on `claude/brief-7-batch-b`; whether it goes on `main` is for the owner to say.
+   The second (B) is the Sexton: his fresh earth, which has hold of him as well, and his two ropes, each with a bell to be brought down on him (212 to 224). It is built, measured and looked at, and is on `main` at the owner's word; only bots have played it.
    The Pit Boss (C) and the Bellfounder (D) are not started; the brief's Status says when each may be, and from which branch.
 
 ## Balance, as it stands
