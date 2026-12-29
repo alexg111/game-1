@@ -21,18 +21,18 @@ function kills(rig, n, type = 'rusher') {
 }
 
 test('fervor: the step table', () => {
-  assert.deepEqual([0, 7, 8, 19, 20, 35, 36, 55, 56, 79, 80, 500].map(fervorStepFor), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+  assert.deepEqual([0, 2, 3, 6, 7, 12, 13, 19, 20, 29, 30, 500].map(fervorStepFor), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
 });
 
 test('fervor: chained kills raise the meter through its five steps', () => {
   const rig = createRig({ stats: stats() });
   rig.place(3000);
-  const expected = [[7, 0], [1, 1], [11, 1], [1, 2], [15, 2], [1, 3], [19, 3], [1, 4], [23, 4], [1, 5], [30, 5]];
+  const expected = [[2, 0], [1, 1], [3, 1], [1, 2], [5, 2], [1, 3], [6, 3], [1, 4], [9, 4], [1, 5], [10, 5]];
   for (const [more, step] of expected) {
     kills(rig, more);
     assert.equal(rig.view.hud.fervorStep, step, `after ${rig.view.hud.kills} kills`);
   }
-  assert.equal(rig.view.hud.kills, 110);
+  assert.equal(rig.view.hud.kills, 40);
   assert.equal(rig.view.hud.fervorFill, 1, 'the meter is full at the top step');
   assert.equal(rig.fx(FX.FERVOR_UP).length, 5);
   assert.equal(rig.ctx.fervor.peak, 5);
@@ -41,52 +41,52 @@ test('fervor: chained kills raise the meter through its five steps', () => {
 test('fervor: fill shows progress to the next step', () => {
   const rig = createRig({ stats: stats() });
   rig.place(3000);
-  kills(rig, 4);
-  assert.equal(rig.view.hud.fervorFill, 0.5, '4 of the 8 kills that step 1 needs');
-  kills(rig, 4);
+  kills(rig, 1);
+  assert.ok(Math.abs(rig.view.hud.fervorFill - 1 / 3) < 1e-9, '1 of the 3 kills that step 1 needs');
+  kills(rig, 2);
   assert.equal(rig.view.hud.fervorFill, 0);
-  kills(rig, 3);
-  assert.equal(rig.view.hud.fervorFill, 0.25, '3 of the 12 kills between step 1 and step 2');
+  kills(rig, 1);
+  assert.equal(rig.view.hud.fervorFill, 0.25, '1 of the 4 kills between step 1 and step 2');
 });
 
-test('fervor: three seconds without a kill starts to drain it, and a kill stops the drain', () => {
+test('fervor: five seconds without a kill start to drain it, and a kill stops the drain', () => {
   const rig = createRig({ stats: stats() });
   rig.place(3000);
-  kills(rig, 24);
+  kills(rig, 9);
   assert.equal(rig.view.hud.fervorStep, 2);
-  rig.run(2.8);
-  assert.equal(rig.ctx.fervor.points, 24, 'nothing drains in the first three seconds');
-  rig.run(2.2); // 5.1 s since the last kill: about 2 s of drain
-  const drained = 24 - rig.ctx.fervor.points;
+  rig.run(4.8);
+  assert.equal(rig.ctx.fervor.points, 9, 'nothing drains in the first five seconds');
+  rig.run(2.2); // 7.1 s since the last kill: about 2 s of drain
+  const drained = 9 - rig.ctx.fervor.points;
   assert.ok(Math.abs(drained - TUNING.fervor.drainPerSecond * 2.1) < 0.5, `drained ${drained}`);
-  assert.equal(rig.view.hud.fervorStep, 1, 'fell below 20');
+  assert.equal(rig.view.hud.fervorStep, 1, 'fell below 7');
   assert.equal(rig.fx(FX.FERVOR_DOWN).length, 1);
   kills(rig, 1);
   const held = rig.ctx.fervor.points;
   rig.run(2.5);
-  assert.equal(rig.ctx.fervor.points, held, 'the kill reset the three seconds');
+  assert.equal(rig.ctx.fervor.points, held, 'the kill reset the five seconds');
 });
 
 test('fervor: taking a hit costs the progress towards the next step, never a step', () => {
   const rig = createRig({ stats: stats() });
   rig.place(3000);
-  kills(rig, 40);
+  kills(rig, 15);
   assert.equal(rig.view.hud.fervorStep, 3);
   rig.horde.spawnShot({ x: rig.h.x + 60, y: GROUND - 30, vx: -380, vy: 0, damage: 10 });
   rig.run(0.5);
   assert.equal(rig.fx(FX.HERO_HURT).length, 1);
   assert.equal(rig.view.hud.fervorStep, 3, 'the step is kept');
-  assert.equal(rig.ctx.fervor.points, 36, 'back to the start of it');
+  assert.equal(rig.ctx.fervor.points, 13, 'back to the start of it');
   assert.equal(rig.fx(FX.FERVOR_DOWN).length, 0);
   rig.run(TUNING.hero.hurtImmune);
   rig.horde.spawnShot({ x: rig.h.x + 60, y: GROUND - 30, vx: -380, vy: 0, damage: 10 });
   rig.run(0.5);
   assert.equal(rig.fx(FX.HERO_HURT).length, 2);
-  assert.equal(rig.ctx.fervor.points, 36, 'a second hit costs no more');
+  assert.equal(rig.ctx.fervor.points, 13, 'a second hit costs no more');
 
   const fresh = createRig({ stats: stats() });
   fresh.place(3000);
-  kills(fresh, 5);
+  kills(fresh, 2);
   fresh.horde.spawnShot({ x: fresh.h.x + 60, y: GROUND - 30, vx: -380, vy: 0, damage: 10 });
   fresh.run(0.5);
   assert.equal(fresh.ctx.fervor.points, 0, 'at step 0 a hit empties the meter');
@@ -99,7 +99,7 @@ test('fervor: each step adds 25% gold and XP', () => {
   kills(rig, 1, 'brute');
   const xpBase = rig.view.hud.xp;
   assert.ok(xpBase > 0);
-  kills(rig, 60); // step 4
+  kills(rig, 22); // step 4
   assert.equal(rig.view.hud.fervorStep, 4);
   const before = rig.view.hud.xp;
   kills(rig, 1, 'brute');
@@ -109,6 +109,6 @@ test('fervor: each step adds 25% gold and XP', () => {
 test('fervor: fervorGain multiplies the kills that count', () => {
   const rig = createRig({ stats: stats({ fervorGain: 2 }) });
   rig.place(3000);
-  kills(rig, 4);
-  assert.equal(rig.view.hud.fervorStep, 1, '4 kills count as 8');
+  kills(rig, 2);
+  assert.equal(rig.view.hud.fervorStep, 1, '2 kills count as 4');
 });

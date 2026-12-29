@@ -77,7 +77,7 @@ export default {
     {
       x0: 5000,
       x1: 7600,
-      lock: { type: 'slay', enemy: 'flyer', elite: null, healthMult: 60, scale: 2.5, name: 'the Dispatch' },
+      lock: { type: 'slay', enemy: 'flyer', elite: null, healthMult: 75, scale: 2.5, name: 'the Dispatch' },
       spawners: [{ x: 5640, y: GROUND }, { x: 6420, y: TIER2 }],
       mix: { rusher: 60, balloon: 9, shooter: 13, flyer: 5, burster: 4, brute: 5, support: 3, thief: 1 },
       tollSize: 14,
@@ -94,7 +94,7 @@ export default {
     {
       x0: 10200,
       x1: 12800,
-      lock: { type: 'slay', enemy: 'brute', elite: 'shielded', healthMult: 9, name: 'the General' },
+      lock: { type: 'slay', enemy: 'brute', elite: 'shielded', healthMult: 4.5, name: 'the General' },
       barrage: { every: 8, count: 4, first: 10 },
       spawners: [{ x: 10560, y: GROUND }, { x: 11100, y: GROUND - 130 }, { x: 12040, y: GROUND - 130 }],
       mix: { rusher: 60, balloon: 6, ballista: 5, shooter: 14, flyer: 3, burster: 5, brute: 5, thief: 2 },

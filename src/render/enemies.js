@@ -429,7 +429,7 @@ export function createEnemies(options = {}) {
     let under = skinOf(e, e.elite2);
     if (LAYER[under] > LAYER[skin]) [skin, under] = [under, skin];
     const z = setFor(g, stepOf(e.scale), skin, under);
-    if (e.old === true) z.lent.set(k, setFor(g, SIZE_ONE, 0)); // the same picture as the rest of them, drawn a little larger
+    if (z.q !== SIZE_ONE && (e.old === true || (e.scale < 1 && skin === 0 && under === 0))) z.lent.set(k, setFor(g, SIZE_ONE, 0)); // the same picture as the rest of them, drawn a little larger, or smaller
     for (let b = z; b; b = b.base) b.seen = g.t;
     if (options.prewarm && (z.q === SIZE_ONE || e.champion === true)) for (const job of jobs(g, e.type, e.scale, e.broken)) todo.push(job);
     const right = num(e.facing, num(e.vx) > 0 ? 1 : -1) > 0 ? 1 : 0;

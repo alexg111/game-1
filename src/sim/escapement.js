@@ -91,6 +91,7 @@ export function escapement(H, e, target) {
         mark(H, e, { x: e.low, y: floor - 50, r: def.swingMark, after: def.grip + def.swingTime / 2, what: 'pendulum' });
       }
       e.vx = 0;
+      e.onGround = false; // or, cut short low in its swing, it would take the floor for a ledge to get down from
       const u = Math.min(1, e.stateT / def.grip);
       e.y = floor - def.swingHigh * u * u;
       if (u >= 1) { e.atk += 1; setState(e, 'swing'); }

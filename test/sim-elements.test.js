@@ -230,7 +230,7 @@ test('radiant: bonus damage, and its kills can leave a small healing mote', () =
   assert.ok(close(lost(rig, id), 10 * E.radiantBonus * 1.5), `bonus and weakness multiply: ${lost(rig, id)}`);
 
   const sure = createRig({ stats: stats(ELEMENT.RADIANT, 1 / E.moteChance) }); // enough power to make the mote certain
-  const rushers = [200, 215, 230, 245, 260].map((dx) => sure.spawn(ENEMY.RUSHER, sure.h.x + dx, GROUND, { inert: true }));
+  const rushers = [200, 215, 230, 245, 260].map((dx) => sure.spawn(ENEMY.RUSHER, sure.h.x + dx, GROUND, { inert: true, hp: 60 }));
   sure.run(0.1);
   shoot(sure, 10, 200);
   assert.ok(rushers.every((r) => sure.enemy(r) === null));

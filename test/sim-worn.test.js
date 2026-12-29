@@ -61,10 +61,10 @@ test('fervorPace: each step of Fervor is attack speed and move speed', () => {
   const perk = { fervorPace: { haste: 0.03, speed: 0.02 } };
   const speed = testHeroStats('reaver').moveSpeed;
   assert.deepEqual(pace(perk, 0).slice(0, 2), [1, speed]);
-  const [haste, vx, , step] = pace(perk, 36);
+  const [haste, vx, , step] = pace(perk, 13);
   assert.equal(step, 3);
   assert.ok(near(haste, 1.09) && near(vx, speed * 1.06), `${haste}, ${vx}`);
-  assert.deepEqual(pace({}, 36).slice(0, 2), [1, speed]);
+  assert.deepEqual(pace({}, 13).slice(0, 2), [1, speed]);
 });
 
 test('killCharge: every so many kills give back a heavy charge, and one that is not needed yet is kept', () => {

@@ -75,7 +75,7 @@ export default {
     {
       x0: 5000,
       x1: 7700,
-      lock: { type: 'slay', enemy: 'brute', elite: 'shielded', healthMult: 8, name: 'the Doorman' },
+      lock: { type: 'slay', enemy: 'brute', elite: 'shielded', healthMult: 4.1, name: 'the Doorman' },
       spawners: [{ x: 5260, y: GROUND }, { x: 6310, y: TIER2 }],
       mix: { rusher: 62, mole: 4, coat: 8, shooter: 3, flyer: 5, burster: 10, brute: 2, support: 2, thief: 4 },
       tollSize: 13,

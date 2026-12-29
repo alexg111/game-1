@@ -13,11 +13,11 @@ export const itemScale = (ilvl) => Math.pow(1.08, ilvl - 1);
 const plainPace = (level) => itemScale(level) * (1 + 0.028 * (level - 1));
 
 /**
- * Health of ordinary enemies at `level` relative to level 1, elites among them. By level 21 it is 1.4 times what a plain
+ * Health of ordinary enemies at `level` relative to level 1, elites among them. By level 21 it is 1.6 times what a plain
  * weapon keeps up with, and it stays there: what a hero adds in bonuses, talents and better weapons has to have something to go into.
  * The rest of that is the old hands among them (below).
  */
-export const enemyHealthScale = (level) => plainPace(level) * (1 + 0.02 * Math.min(20, level - 1));
+export const enemyHealthScale = (level) => plainPace(level) * (1 + 0.03 * Math.min(20, level - 1));
 
 /** How many of the ordinary enemies the horde sends at `level` are old hands (TUNING.oldHand): none at the first level, nearly half from 24 on. */
 export const oldHandShare = (level) => Math.min(0.45, 0.02 * (level - 1));

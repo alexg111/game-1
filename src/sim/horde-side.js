@@ -67,22 +67,28 @@ function stageOf(spawner) {
   return share > 2 / 3 ? 0 : share > 1 / 3 ? 1 : 2;
 }
 
+/** Larger or smaller than its kind. */
+function resize(e, scale) {
+  e.scale = scale;
+  e.w = e.def.w * scale;
+  e.h = e.def.h * scale;
+}
+
 /** One that has been at it for longer than the rest (TUNING.oldHand). `fresh`: its health is not what somebody else had left of it. */
 function makeOld(e, fresh) {
   const { healthMult, scale, haste } = T.oldHand;
   e.old = true;
-  e.scale = scale;
-  e.w *= scale;
-  e.h *= scale;
+  resize(e, scale);
   e.haste *= haste;
   if (fresh) e.hp = e.maxHp *= healthMult;
 }
 
-/** Bring an enemy into the world. Returns it. */
+/** Bring an enemy into the world. Returns it. `small`: one of the small ones of its kind, if there are any (data/enemies.js), who only come as a swarm. */
 function spawn(H, type, x, y, opts = {}) {
   const def = H.kinds[type];
   const rng = H.rng;
-  const maxHp = opts.hp !== undefined ? opts.hp : H.healthOf(def, opts.healthMult);
+  const little = opts.small === true && def.small;
+  const maxHp = opts.hp !== undefined ? opts.hp : little ? H.healthOf(little) : H.healthOf(def, opts.healthMult);
   const state = opts.state || 'move';
   const e = {
     id: H.nextId++, type, def, x, y, vx: 0, vy: 0, w: def.w, h: def.h,
@@ -94,7 +100,7 @@ function spawn(H, type, x, y, opts = {}) {
     phase: rng.range(0, 6.28),
     cd: rng.range(0.2, 0.6), jumpCd: 0,
     timer: type === ENEMY.SHOOTER ? rng.range(0.5, 1.4) : def.flies ? rng.range(1, 2.2) : 0,
-    slow: 1, haste: 1, wind: 1, wound: 0, about: 0, cheerT: 0, cheerBy: 1, bag: 0, stunT: 0, pinAt: 0, dazeAt: 0, pressAt: 0, opened: 0, safeTill: 0, caught: null, broken: def.notYet || 0, worn: [0, 0, 0], knockT: 0, shield: false, stopped: 0, scale: 1, trailT: 0,
+    slow: 1, haste: 1, wind: 1, wound: 0, about: 0, cheerT: 0, cheerBy: 1, bag: 0, stunT: 0, pinAt: 0, dazeAt: 0, pressAt: 0, opened: 0, safeTill: 0, caught: null, broken: def.notYet || 0, worn: [0, 0, 0], knockT: 0, shield: false, stopped: 0, scale: 1, counts: def.swarm || opts.small ? T.swarm.counts : 1, trailT: 0,
     ...freshStatuses(),
     sx: 0, sy: 0, ex: 0, ty: 0, aim: null,
     spawnerId: opts.spawnerId || 0, zone: opts.zone === undefined ? -1 : opts.zone, wave: false, champion: false, guard: null,
@@ -105,12 +111,14 @@ function spawn(H, type, x, y, opts = {}) {
     dead: false, exploded: false, dying: false, killer: null,
     net: null,
   };
-  const mod = opts.elite || (ROLLS_ELITE.has(e.from) ? rollElite(H, e.zone) : null);
+  if (little) resize(e, little.scale);
+  const byChance = ROLLS_ELITE.has(e.from) && !def.swarm; // (nobody in a swarm is anybody in particular)
+  const mod = opts.elite || (byChance ? rollElite(H, e.zone) : null);
   if (mod) {
     makeElite(e, mod, opts.elite2 || rollSecond(H, mod, opts.from === 'champion'), opts.healthMult ? 1 : undefined); // a champion's health comes from its lock, not from the usual five times
     H.counters.elites += 1;
   }
-  if (opts.old || (!mod && H.oldHands > 0 && ROLLS_ELITE.has(e.from) && !def.toughness && rng.next() < H.oldHands)) makeOld(e, opts.hp === undefined);
+  if (opts.old || (!mod && H.oldHands > 0 && byChance && !def.toughness && rng.next() < H.oldHands)) makeOld(e, opts.hp === undefined);
   if (!mod && type === ENEMY.RUSHER && H.faction.shields && ROLLS_ELITE.has(e.from)) e.shield = rng.next() < H.faction.shields;
   e.net = {
     id: e.id, type, x, y, vx: 0, facing: -1, hp: e.hp, max: e.maxHp, state, stateT: 0, elite: e.elite, elite2: e.elite2, old: e.old, atk: 0,
@@ -147,11 +155,11 @@ function leavePile(H, e) {
   pile.offset = H.rng.range(-24, 24);
 }
 
-/** Not a gentleman at all, then: as many gobs as there was room for in the coat. */
+/** Not a gentleman at all, then: as many small gobs as there was room for in the coat. */
 function comeApart(H, e) {
   for (let i = 0; i < e.def.parts; i++) {
     const side = i - (e.def.parts - 1) / 2;
-    const gob = spawn(H, ENEMY.RUSHER, e.x + side * 20, e.y, { from: 'coat', inert: e.inert, pile: false, count: false, zone: e.zone });
+    const gob = spawn(H, ENEMY.RUSHER, e.x + side * 20, e.y, { from: 'coat', small: true, inert: e.inert, pile: false, count: false, zone: e.zone });
     Object.assign(gob, { vx: side * 170, vy: -300 - 90 * i, knockT: 0.25 });
   }
 }
@@ -172,7 +180,7 @@ function killEnemy(H, e, killerId, cause, element = null, power = 0) {
     enemyId: e.id, type: e.type, elite: e.elite, x: e.x, y: e.y - e.h / 2,
     killerId: killerId || null, cause, level: H.mission.level, rewarded: e.rewarded,
     element, power, // of the killing blow: a radiant kill can leave a mote
-    champion: e.champion, old: e.old,
+    champion: e.champion, worth: e.counts * (e.old ? T.oldHand.worth : 1),
   }, H.t);
   const burning = e.burnT > 0;
   if (burning) spreadFire(H, e);

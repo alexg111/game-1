@@ -4,6 +4,7 @@ Made on 29 December 2026, when the owner said, of the game as `decisions-damage.
 Still no reason to build damage since everything is one shot. Also some items are very similar: the pig bladder, cheese wheel, and another one all do the same roll against the ground and since everything one shots, any damage vs attack speed differences are not noticeable.
 In shoot many robots, many primaries are just guns, but they feel different due to tradeoffs between damage, fire rate, accuracy, etc".
 It was the fourth time that everything fell to one blow, and each time before only the numbers had been turned up. All of it was measured with the stand-in that aims (`mild`), and no person has played it. "Before" is the game as `decisions-damage.md` left it.
+The owner has played it since. What it says of healths, numbers of enemies, elites, old hands and heavies has changed: `decisions-swarms.md`. What each weapon gives up stands.
 
 **What that game does,** as far as its players' wiki says (<https://shootmanyrobots.fandom.com>: Primary Weapons, Secondary Weapons, Robots, Head Gear, Power Ups; the reviews could not be opened from here).
 Every primary is one row of the same few columns: damage, rate of fire, accuracy, range, crits, pierce, knock-back, and for the heavy ones a loss of speed. None is good at all of them. The basic gun does about 20 times as much at level 50 as at level 1, and gear that raises *all* damage does most of the rest.

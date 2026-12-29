@@ -69,11 +69,11 @@ function giveCharge(ctx) {
 }
 
 /** Perk killCharge: one more kill of the hero's own, and every nth is worth a charge, as soon as there is room for it. */
-export function countKill(ctx) {
+export function countKill(ctx, worth = 1) {
   const { heavy, stats } = ctx;
   const { killCharge } = stats.perks;
   if (!killCharge || !stats.heavy) return;
-  heavy.kills += 1;
+  heavy.kills += worth;
   if (heavy.kills < killCharge.n || !roomForCharge(ctx)) return;
   heavy.kills = 0;
   giveCharge(ctx);

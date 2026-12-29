@@ -515,7 +515,7 @@ test('fervorFrenzy: a new step of Fervor doubles attack speed for a while, and a
   const rig = createRig({ mission: flatMission({ shrines: [{ x: 400, y: GROUND, gives: BLESSING.FRENZY }] }), stats: stats({ fervorFrenzy: { time: 3 } }) });
   const kill = (n) => { for (let i = 0; i < n; i++) rig.horde.hurt(rig.spawn(ENEMY.SHOOTER, 3000 + i, GROUND, { inert: true }), 1e9, { by: 'h1' }); rig.run(0.1); };
   rig.run(0.1);
-  kill(7);
+  kill(2);
   assert.equal(attackHaste(rig.ctx), 1);
   kill(1);
   assert.equal(attackHaste(rig.ctx), TUNING.shrine.frenzy);
@@ -525,7 +525,7 @@ test('fervorFrenzy: a new step of Fervor doubles attack speed for a while, and a
   assert.ok(rig.view.hud.fervorStep === 0 && attackHaste(rig.ctx) === 1, 'on the way up, not on the way down');
   rig.step(rig.aim({ interact: true }), 1);
   rig.run(0.2);
-  kill(8);
+  kill(4);
   assert.equal(rig.view.hud.fervorStep, 1, 'the same step again is a step again');
   assert.equal(attackHaste(rig.ctx), TUNING.shrine.frenzy);
 });

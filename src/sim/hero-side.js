@@ -131,17 +131,18 @@ function onDeath(ctx, death, was) {
   payBack(ctx, death);
   if (death.killerId !== ctx.heroId) return;
   totals.kills += 1;
-  fervorKill(ctx);
+  const worth = death.worth ?? 1;
+  fervorKill(ctx, worth);
   const stats = ctx.stats;
-  const points = (body ? body.killPoints : 1) * (1 + T.fervor.abilityPerStep * ctx.fervor.step) * stats.abilityGain;
+  const points = (body ? body.killPoints : 1) * worth * (1 + T.fervor.abilityPerStep * ctx.fervor.step) * stats.abilityGain;
   chargeAbility(ctx, points);
-  countKill(ctx);
+  countKill(ctx, worth);
   // kills that heal: the healOnKill stat, and the lowHealthFrenzy perk while under its threshold
   const h = ctx.hero;
   const frenzy = stats.perks.lowHealthFrenzy;
   let heal = stats.healOnKill;
   if (frenzy && isLow(ctx, frenzy.below)) heal += h.maxHp * frenzy.healPct;
-  if (heal > 0) healHero(ctx, heal);
+  if (heal > 0) healHero(ctx, heal * worth);
   const pyre = stats.perks.killBlast;
   if (pyre) blastAt(ctx, death.x, death.y, pyre.radius, blowOf(stats) * pyre.mult, { element: ELEMENT.FIRE, power: 1, knockback: 0, kind: 'pyre' });
   if (stats.perks.airKillJump && !h.onGround) h.airJumpsLeft = Math.min(h.airJumpsLeft + 1, Math.max(1, stats.airJumps));

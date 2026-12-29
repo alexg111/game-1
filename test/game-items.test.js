@@ -155,7 +155,7 @@ test('items: bonus ranges scale with item level', () => {
   assert.equal(AFFIXES.filter((a) => a.scale === 'fixed').length, 2, 'only the two "one more" bonuses stay as they are');
   // Flat numbers keep pace with weapons; percentages grow gently and never run away.
   assert.ok(Math.abs(affixRange(AFFIX_BY_ID.maxHealth, 30).max / AFFIX_BY_ID.maxHealth.max - Math.pow(1.08, 29)) < 0.05);
-  assert.ok(affixRange(AFFIX_BY_ID.damage, 30).max < 0.3);
+  assert.ok(affixRange(AFFIX_BY_ID.damage, 30).max < 0.36);
   assert.ok(affixRange(AFFIX_BY_ID.critChance, 30).max < 0.12);
 });
 

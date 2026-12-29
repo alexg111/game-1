@@ -20,7 +20,7 @@ function shoot(rig, n = 1, dx = 300) {
   rig.run(0.3, () => rig.aim({}, dx, 0));
 }
 
-test('elites: four times the health, one modifier, flagged in views and deaths', () => {
+test('elites: two and a half times the health, one modifier, flagged in views and deaths', () => {
   const seen = [];
   const roller = (death, ctx) => {
     seen.push(death);
@@ -35,18 +35,18 @@ test('elites: four times the health, one modifier, flagged in views and deaths',
   assert.equal(e.elite, ELITE_MOD.HASTED);
   assert.equal(rig.view.enemies.find((v) => v.id === id).elite, ELITE_MOD.HASTED);
   assert.equal(rig.view.enemies.find((v) => v.id === plain).elite, null);
-  shoot(rig, 21);
-  assert.ok(rig.enemy(id) && rig.enemy(id).hp === 10, 'twenty-one hits in: nearly there');
+  shoot(rig, 37);
+  assert.ok(rig.enemy(id) && rig.enemy(id).hp === 5, 'thirty-seven hits in: nearly there');
   const xpBefore = rig.view.hud.xp;
   shoot(rig, 1);
   assert.equal(rig.enemy(id), null);
   const death = seen.find((d) => d.enemyId === id);
   assert.equal(death.elite, ELITE_MOD.HASTED, 'the drop roller is told it was an elite');
   assert.equal(death.type, ENEMY.RUSHER);
-  assert.equal(rig.view.hud.xp - xpBefore, Math.round(ENEMIES[ENEMY.RUSHER].xp * 7), 'and pays seven times as much by default');
+  assert.equal(rig.view.hud.xp - xpBefore, Math.round(ENEMIES[ENEMY.RUSHER].xp * 3), 'and pays three times as much by default');
 });
 
-test('elites: roughly 1 in 112 spawns from the second zone on, none in the first, and every modifier turns up', () => {
+test('elites: roughly 1 in 48 spawns from the second zone on, none in the first, and every modifier turns up', () => {
   const tank = { ...testHeroStats('fletcher'), maxHealth: 1e9 };
   const count = (zones, seconds) => {
     const mission = flatMission({ zones, start: { x: 1500 }, end: { x: zones[zones.length - 1].x1 + 300 } });
@@ -74,14 +74,14 @@ test('elites: roughly 1 in 112 spawns from the second zone on, none in the first
   };
   const spawners = [{ x: 600, y: GROUND }, { x: 2400, y: GROUND }, { x: 2700, y: GROUND }];
   const first = count([zone({ spawners })], 600);
-  assert.ok(first.total > 600, `plenty of spawns: ${first.total}`);
+  assert.ok(first.total > 300, `plenty of spawns: ${first.total}`);
   assert.equal(first.elites, 0, 'no elites in the first zone');
 
-  assert.equal(L.chance, 1 / 112);
+  assert.equal(L.chance, 1 / 48);
   const second = count([zone({ x1: 100, spawners: [] }), zone({ x0: 100, spawners })], 1900);
-  assert.ok(second.total > 1500, `plenty of spawns: ${second.total}`);
+  assert.ok(second.total > 1000, `plenty of spawns: ${second.total}`);
   const share = second.elites / second.total;
-  assert.ok(share > L.chance * 0.5 && share < L.chance * 1.8, `about 1 in 112: ${second.elites} of ${second.total}`);
+  assert.ok(share > L.chance * 0.5 && share < L.chance * 1.8, `about 1 in 48: ${second.elites} of ${second.total}`);
   assert.ok(Object.keys(second.mods).every((m) => Object.values(ELITE_MOD).includes(m)));
   assert.ok(Object.keys(second.mods).length >= 4, `the modifiers vary: ${JSON.stringify(second.mods)}`);
 });
@@ -178,8 +178,8 @@ test('splitting: two smaller copies on death', () => {
   }
   assert.equal(rig.view.enemies.length, 2);
   assert.ok(rig.view.enemies.every((v) => v.scale === L.splitScale), 'the view says how small they are');
-  shoot(rig, 8, 300);
-  assert.equal(rig.H.enemies.length, 0, 'half health: four hits each, and they do not split again');
+  shoot(rig, 22, 300);
+  assert.equal(rig.H.enemies.length, 0, 'half health: eleven hits each, and they do not split again');
 });
 
 test('hasted: half as fast again', () => {
@@ -200,15 +200,15 @@ test('leeching: heals the enemies around it when it lands a hit', () => {
   const hurt = rig.spawn(ENEMY.BRUTE, rig.h.x + 100, GROUND, { inert: true });
   const farAway = rig.spawn(ENEMY.BRUTE, rig.h.x + 100 + L.leechRadius + 300, GROUND, { inert: true });
   rig.run(0.1);
-  rig.horde.hurt(hurt, 100);
-  rig.horde.hurt(farAway, 100);
+  rig.horde.hurt(hurt, 200);
+  rig.horde.hurt(farAway, 200);
   const hp = rig.enemy(hurt).hp;
   for (let i = 0; i < 400 && rig.fx(FX.HERO_HURT).length === 0; i++) rig.step();
   assert.equal(rig.fx(FX.HERO_HURT).length, 1, 'the leech lands a hit');
   rig.run(0.2);
   const healed = rig.enemy(hurt).hp - hp;
   assert.ok(Math.abs(healed - rig.enemy(hurt).maxHp * L.leechHealShare) < 1e-6, `the brute beside it is healed: ${healed}`);
-  assert.equal(rig.enemy(farAway).hp, rig.enemy(farAway).maxHp - 100, 'out of its reach: not healed');
+  assert.equal(rig.enemy(farAway).hp, rig.enemy(farAway).maxHp - 200, 'out of its reach: not healed');
   assert.ok(rig.enemy(leech));
   rig.run(1.5);
   assert.ok(rig.enemy(hurt).hp <= rig.enemy(hurt).maxHp, 'never above full health');

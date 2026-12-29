@@ -62,7 +62,7 @@ export default {
     {
       x0: 2500,
       x1: 5200,
-      lock: { type: 'slay', enemy: 'rusher', elite: 'shielded', healthMult: 58, scale: 2.1, name: 'the Drill Sergeant' },
+      lock: { type: 'slay', enemy: 'rusher', elite: 'shielded', healthMult: 27, scale: 2.1, name: 'the Drill Sergeant' },
       barrage: { every: 8, count: 4 },
       spawners: [{ x: 3060, y: GROUND }, { x: 4570, y: GROUND - 280 }],
       mix: { rusher: 62, balloon: 6, ballista: 2, shooter: 14, flyer: 4, burster: 4, brute: 4, support: 2, thief: 2 },

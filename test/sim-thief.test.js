@@ -51,7 +51,7 @@ test('thief: caught, it gives back twice what it took, on top of what it is wort
   assert.equal(goldOf(rig), 7 + 25 * TUNING.thief.paysBack);
   assert.equal(rig.fx(FX.ESCAPE).length, 0);
   assert.equal(TUNING.thief.paysBack, 2);
-  assert.equal(Math.ceil(def.health / CLASSES.fletcher.blow), 10, 'ten ordinary blows');
+  assert.equal(Math.ceil(def.health / CLASSES.fletcher.blow), 16, 'sixteen ordinary blows');
 });
 
 test('thief: what is on its way to the hero is the hero\'s, and it does not rob the pocket', () => {

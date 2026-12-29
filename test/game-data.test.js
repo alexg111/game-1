@@ -497,7 +497,7 @@ test('talents: the capstones change how the class plays', () => {
   assert.equal(perk(capstone('fletcher', 'skirmisher'), 'dodgeBurst'), 8);
 
   assert.equal(perk(capstone('reaver', 'butcher'), 'returning'), true);
-  assert.deepEqual(perk(capstone('reaver', 'berserk'), 'lowHealthFrenzy'), { below: 0.35, haste: 0.6, healPct: 0.03 });
+  assert.deepEqual(perk(capstone('reaver', 'berserk'), 'lowHealthFrenzy'), { below: 0.35, haste: 0.6, healPct: 0.07 });
   assert.equal(perk(capstone('reaver', 'juggernaut'), 'shockwave'), true);
 
   assert.ok(perk(capstone('hexer', 'pyre'), 'killBlast').radius > 0);

@@ -324,6 +324,21 @@ test('escapement: fire on the floor, burning and thorns are for the boss, and fo
   assert.deepEqual(b.worn, [0, 0, 0]);
 });
 
+test('escapement: cut short at the bottom of its swing it stands on its own floor, and does not fall through to the storey below', () => {
+  const zones = field().zones.map((z) => ({ ...z, floor: GROUND }));
+  const rig = meet({ over: { zones, groundY: GROUND + 500, platforms: [{ x: 0, y: GROUND, w: W, h: 16, oneWay: true }] } });
+  const stay = () => { const at = rig.note() || { x: 1120 }; rig.place(at.x < W / 2 ? at.x + 300 : at.x - 300, GROUND); return null; };
+  rig.run(1.2, stay); // it is up here, and so is the hero
+  const b = rig.boss();
+  rig.wear(0.6);
+  rig.until('swing', 40, stay);
+  while (b.state === 'swing' && b.stateT < def.swingTime / 2) rig.step(stay);
+  assert.ok(b.state === 'swing' && GROUND - b.y < 80, `${b.state}, ${Math.round(GROUND - b.y)} up`);
+  b.state = 'move';
+  rig.run(1, stay);
+  assert.equal(b.y, GROUND);
+});
+
 test('escapement: a part breaks when it has had its share, which dazes it for a moment, and every hero is told once', () => {
   const rig = meet();
   rig.until('move');

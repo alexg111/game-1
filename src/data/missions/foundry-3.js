@@ -70,7 +70,7 @@ export default {
     {
       x0: 0,
       x1: 2400,
-      lock: { type: 'slay', enemy: 'flyer', elite: 'splitting', healthMult: 41, scale: 1.9, name: 'the Half Hour' },
+      lock: { type: 'slay', enemy: 'flyer', elite: 'splitting', healthMult: 51, scale: 1.9, name: 'the Half Hour' },
       spawners: [{ x: 620, y: GROUND }, { x: 1740, y: TIER2 }],
       mix: { rusher: 64, trolley: 6, musicbox: 3, shooter: 8, flyer: 8, burster: 4, brute: 5, thief: 2 },
       tollSize: 13,
@@ -102,7 +102,7 @@ export default {
     {
       x0: 9900,
       x1: 12600,
-      lock: { type: 'slay', enemy: 'brute', elite: 'molten', healthMult: 9, name: 'the Flambé' },
+      lock: { type: 'slay', enemy: 'brute', elite: 'molten', healthMult: 4.5, name: 'the Flambé' },
       spawners: [{ x: 10380, y: TIER2 }, { x: 12020, y: TIER2 }, { x: 12200, y: GROUND }],
       mix: { rusher: 58, trolley: 8, musicbox: 7, shooter: 7, flyer: 6, burster: 5, brute: 8, thief: 1 },
       tollSize: 15,

@@ -148,15 +148,15 @@ test('mole: a hard knock spoils his hole, and he is never lost under a floor', (
   assert.ok(spoiled);
 });
 
-test('gentleman: is three gobs in a coat', () => {
+test('gentleman: is five small gobs in a coat', () => {
   const rig = rigOf('warren');
   const id = rig.spawn(ENEMY.COAT, rig.h.x + 500, GROUND, { inert: true });
   rig.horde.hurt(id, 1e6, { by: 'h1', cause: 'hit' });
   rig.step();
   const left = rig.H.enemies;
   assert.deepEqual(left.map((e) => e.type), Array(ENEMIES.coat.parts).fill(ENEMY.RUSHER));
-  for (const e of left) assert.equal(e.maxHp, kindsOf('warren').rusher.health);
-  assert.ok(new Set(left.map((e) => Math.round(e.x))).size === 3, 'not all in one place');
+  for (const e of left) assert.equal(e.maxHp, kindsOf('warren').rusher.small.health);
+  assert.ok(new Set(left.map((e) => Math.round(e.x))).size === ENEMIES.coat.parts, 'not all in one place');
   const far = rigOf('warren');
   far.spawn(ENEMY.COAT, far.h.x + 100);
   far.run(2);

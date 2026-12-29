@@ -13,7 +13,7 @@ import { ceilingOver, floorBelow, holeOver, roofOver } from '../shared/view.js';
 import { TUNING } from '../data/tuning.js';
 import { isDue, openPhase } from './boss.js';
 import { onScreen, setState, walk } from './enemy-ai.js';
-import { crowdCap } from './director.js';
+import { hasRoom } from './director.js';
 
 const PROP = 1; // its bit in `broken`
 const AT_IT = 6; // px from a prop that he can take hold of it, once he has pulled up
@@ -45,15 +45,14 @@ const heapBetween = (H, e, x) => H.level.ramps.some((r) => r.base !== undefined 
 /** Has a piece of the roof between him and `x` come down? He looks before he goes up, and not after. */
 const brokenRoof = (H, e, x) => (H.mission.holes || []).some((o) => o.x0 < Math.max(e.x, x) && o.x1 > Math.min(e.x, x));
 
-/** The next shift: as many of them as there is room for, along the roof, round about whoever he is after; up through the floor where there is none. */
+/** The next shift, the small ones: as many of them as there is room for, along the roof, round about whoever he is after; up through the floor where there is none. */
 function callShift(H, e, target) {
-  const room = crowdCap(H) - H.enemies.length;
-  for (let i = 0; i < Math.min(e.def.whistled, room); i++) {
+  for (let i = 0; i < e.def.whistled && hasRoom(H); i++) {
     const side = i % 2 ? -1 : 1;
     const x = target.x + side * (e.def.whistleSpread + i * 60);
     const at = Math.min(H.level.width - 20, Math.max(20, x));
     const hole = holeOver(H.mission, at, e.y);
-    H.spawn(ENEMY.RUSHER, at, hole ? floorBelow(H.mission, e.y) : roofOver(H.mission, e.y) + H.kinds[ENEMY.RUSHER].h, { state: hole ? 'spawn' : 'cling', from: 'whistle', zone: e.zone });
+    H.spawn(ENEMY.RUSHER, at, hole ? floorBelow(H.mission, e.y) : roofOver(H.mission, e.y) + H.kinds[ENEMY.RUSHER].h, { state: hole ? 'spawn' : 'cling', from: 'whistle', small: true, zone: e.zone });
   }
 }
 

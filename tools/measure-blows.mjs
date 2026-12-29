@@ -10,16 +10,18 @@ import { ENEMY } from '../src/shared/contracts.js';
 import { createRng } from '../src/shared/rng.js';
 import { BASES } from '../src/data/items.js';
 import { ENEMIES } from '../src/data/enemies.js';
+import { TUNING } from '../src/data/tuning.js';
 import { TALENT_TREES } from '../src/data/talents.js';
 import { generateItem } from '../src/game/items.js';
 import { computeHeroStats } from '../src/game/stats.js';
 import { botInput } from '../src/sim/bot.js';
+import { crowdNow } from '../src/sim/director.js';
 import { arenaMission, createRig, handicapBot } from '../src/sim/testkit.js';
 
 const SECONDS = 40;
-const CROWD = 14; // kept up to this many
+const CROWD = 8; // kept up to this many, or of a swarm so many more
 const MIX = { rusher: 62, hound: 8, shooter: 12, flyer: 12, brute: 3, support: 3 };
-const PLAIN = new Set([ENEMY.RUSHER, ENEMY.HOUND, ENEMY.SHOOTER, ENEMY.FLYER, ENEMY.SUPPORT]);
+const PLAIN = new Set([ENEMY.RUSHER, ENEMY.SHOOTER, ENEMY.FLYER, ENEMY.SUPPORT]); // (hounds come as a swarm, and are meant to fall)
 const WORN = ['helm', 'armor', 'boots', 'cloak', 'trinket1', 'trinket2'];
 
 /** A hero of `level` in what somebody of that level has on (nothing but the weapon below 4), a level behind, with their talents spent. */
@@ -59,12 +61,12 @@ function go(baseId, level, seed, more) {
   let last = 0;
   let view = rig.step(undefined).view;
   for (let tick = 0; tick < SECONDS * 60; tick++) {
-    if (H.enemies.length < CROWD && tick >= last) {
+    if (crowdNow(H) < CROWD && tick >= last) {
       const type = rng.weighted(MIX);
       const side = rng.next() < 0.5 ? -1 : 1;
       const def = ENEMIES[type];
       const x = Math.min(2550, Math.max(50, rig.h.x + side * (520 + rng.next() * 120)));
-      for (let i = 0; i < (def.pack || 1); i++) H.spawn(type, x + i * 40 * side, def.flies ? 400 : 600, { state: 'move', from: 'trickle' });
+      for (let i = 0; i < (def.swarm ? TUNING.swarm.pack : 1); i++) H.spawn(type, x + i * 40 * side, def.flies ? 400 : 600, { state: 'move', from: 'trickle' });
       last = tick + 12;
     }
     const before = new Map(H.enemies.map((e) => [e.id, [e.hp, e.type]]));

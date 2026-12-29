@@ -71,7 +71,7 @@ export default {
     {
       x0: 4900,
       x1: 8600,
-      lock: { type: 'slay', enemy: 'brute', elite: null, healthMult: 4.5, name: 'the Barrow Giant' },
+      lock: { type: 'slay', enemy: 'brute', elite: null, healthMult: 2.3, name: 'the Barrow Giant' },
       spawners: [{ x: 5540, y: GROUND - 80 }, { x: 6350, y: GROUND - 260 }, { x: 7580, y: GROUND }],
       mix: { rusher: 60, hound: 5, ghost: 4, shooter: 11, flyer: 9, burster: 6, brute: 4, thief: 1 },
       tollSize: 15,

@@ -5,6 +5,7 @@ import { DT, ENEMY } from '../src/shared/contracts.js';
 import { TUNING } from '../src/data/tuning.js';
 import { MISSIONS } from '../src/data/missions/index.js';
 import { createSession, testHeroStats } from '../src/sim/session.js';
+import { crowdNow } from '../src/sim/director.js';
 import { botInput } from '../src/sim/bot.js';
 import { defaultHeroStats } from '../src/game/stats.js';
 
@@ -21,7 +22,7 @@ test('two heroes over a 15 Hz link with 150 ms delay and 5% loss both finish, an
     session.step({ h1: botInput(views[0], heroes[0].stats), h2: botInput(views[1], heroes[1].stats) }, DT);
     views[0] = sides[0].view();
     views[1] = sides[1].view();
-    peak = Math.max(peak, session.horde.debug.enemies.length);
+    peak = Math.max(peak, crowdNow(session.horde.debug));
     ticks++;
   }
   for (let i = 0; i < 180; i++) session.step({}, DT); // let the last states arrive
@@ -38,7 +39,7 @@ test('two heroes over a 15 Hz link with 150 ms delay and 5% loss both finish, an
   assert.equal(counters.reports, sides[0].debug.reports.seq + sides[1].debug.reports.seq, 'every damage report was applied exactly once');
   const [solo, duo] = [TUNING.crowd.base, TUNING.crowd.base + TUNING.crowd.perExtraHero].map((n) => Math.round(n * TUNING.crowd.share));
   assert.ok(peak > solo + 1 && peak <= duo + 1, `two heroes raise the crowd cap from ${solo} to ${duo} (plus the champion): peak ${peak}`);
-  assert.ok(results[0].kills + results[1].kills > 200);
+  assert.ok(results[0].kills + results[1].kills > 90);
   assert.notEqual(results[0].gold, results[1].gold, 'loot is rolled separately for each hero');
 });
 

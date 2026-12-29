@@ -52,7 +52,7 @@ const element = (id, prefix, suffix) => ({
 /** @type {Affix[]} */
 export const AFFIXES = deepFreeze([
   // ---------------------------------------------------------------- offense
-  pct('damage', 'offense', ['primary', 'heavy', 'helm', 'trinket'], 0.1, 0.18, 'Spiteful', 'of Mild Peril',
+  pct('damage', 'offense', ['primary', 'heavy', 'helm', 'trinket'], 0.13, 0.22, 'Spiteful', 'of Mild Peril',
     [{ stat: 'damage', op: 'pct' }], { fits: (w) => !w || w.damage > 0 }),
   pct('attackSpeed', 'offense', ['primary', 'heavy', 'trinket'], 0.05, 0.1, 'Impatient', 'of Unseemly Haste',
     [{ stat: 'attackSpeed', op: 'pct' }],
@@ -93,7 +93,7 @@ export const AFFIXES = deepFreeze([
     mods: [{ stat: 'maxHealth', op: 'add' }] },
   pct('damageReduction', 'defense', ['helm', 'armor', 'trinket'], 0.02, 0.04, 'Padded', 'of Reasonable Caution',
     [{ stat: 'damageReduction', op: 'add' }]),
-  { id: 'healOnKill', group: 'defense', slots: ['primary', 'armor', 'trinket'], min: 0.15, max: 0.3, scale: 'item', step: 0.01, weight: 1,
+  { id: 'healOnKill', group: 'defense', slots: ['primary', 'armor', 'trinket'], min: 0.35, max: 0.7, scale: 'item', step: 0.01, weight: 1,
     prefix: 'Nourishing', suffix: 'of Small Mercies',
     mods: [{ stat: 'healOnKill', op: 'add' }] },
   { id: 'thorns', group: 'defense', slots: ['helm', 'armor', 'trinket'], min: 2, max: 4, scale: 'item', step: 0.1, weight: 1,

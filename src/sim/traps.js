@@ -6,7 +6,7 @@ import { approach, feetBoxOverlap } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { SPAWNER, isBoss } from '../data/enemies.js';
 import { isSafe } from './boss.js';
-import { arrivalX, arrivalY, crowdCap } from './director.js';
+import { arrivalX, arrivalY, hasRoom } from './director.js';
 import { setState } from './enemy-ai.js';
 import { heightOn, moveBody } from './level.js';
 
@@ -38,7 +38,7 @@ export function dropBasket(H, x, y, by) {
 
 /** A small bell rings, and somebody comes, by whichever wall is nearer. */
 function ring(H, p) {
-  if (H.enemies.length >= crowdCap(H)) return;
+  if (!hasRoom(H)) return;
   const zone = H.mission.zones[p.owner.zone] || { x0: 0, x1: H.level.width };
   const x = p.x < (zone.x0 + zone.x1) / 2 ? zone.x0 + 30 : zone.x1 - 30;
   H.spawn(ENEMY.RUSHER, arrivalX(H, x), arrivalY(H, zone, x), { state: 'spawn', from: 'muster', zone: p.owner.zone });

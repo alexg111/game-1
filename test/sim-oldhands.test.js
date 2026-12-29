@@ -41,10 +41,10 @@ test('old hands: whoever is looking can tell, and what they leave is worth it', 
   assert.equal(rig.view.enemies.find((e) => e.id === id).old, true);
   assert.ok(rig.view.enemies.some((e) => e.old === false));
   rig.H.hurt(rig.H.byId.get(id), 1e9, 'h1', 'hit', true);
-  assert.equal(rig.H.deaths.list.at(-1).old, true);
+  assert.equal(rig.H.deaths.list.at(-1).worth, OLD.worth);
 
   const roll = createDropRoller({ missionLevel: 24 });
-  const paid = (old) => { let gold = 0; let gear = 0; for (let seed = 1; seed < 6000; seed++) { const d = roll({ type: ENEMY.RUSHER, elite: null, old, level: 24, rewarded: true, champion: false }, { seed, classId: 'fletcher', fervorStep: 0, goldFind: 1, xpGain: 1, foodFind: 1 }); gold += d.gold; gear += d.items.length; } return [gold, gear]; };
-  const [plain, more] = [paid(false), paid(true)];
+  const paid = (worth) => { let gold = 0; let gear = 0; for (let seed = 1; seed < 6000; seed++) { const d = roll({ type: ENEMY.RUSHER, elite: null, worth, level: 24, rewarded: true, champion: false }, { seed, classId: 'fletcher', fervorStep: 0, goldFind: 1, xpGain: 1, foodFind: 1 }); gold += d.gold; gear += d.items.length; } return [gold, gear]; };
+  const [plain, more] = [paid(1), paid(OLD.worth)];
   for (let i = 0; i < 2; i++) assert.ok(Math.abs(more[i] / plain[i] - OLD.worth) < 0.45, `${more[i]} against ${plain[i]}`);
 });

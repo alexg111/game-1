@@ -36,8 +36,8 @@ test('phases: a holdout changes what arrives, how much of it and how fast, at th
     return null;
   });
   assert.deepEqual(kinds.map((k) => [...k]), [['rusher'], ['shooter'], ['flyer']]);
-  assert.equal(tolls[0][1], 4);
-  assert.ok(tolls.filter(([t]) => t > 10 && t < 20).every(([, n]) => n === 7) && tolls.some(([t]) => t > 10 && t < 20), JSON.stringify(tolls));
+  assert.equal(tolls[0][1], 2);
+  assert.ok(tolls.filter(([t]) => t > 10 && t < 20).every(([, n]) => n === 3) && tolls.some(([t]) => t > 10 && t < 20), JSON.stringify(tolls));
   assert.ok(tolls.filter(([t]) => t > 20).length >= 1, 'the last phase is quicker, so there is time for another Toll');
 });
 

@@ -42,8 +42,8 @@ test('rusher: runs at the hero at 150 to 190 px/s, winds up briefly and swings',
   });
   assert.ok(states.windup >= 12 && states.windup <= 18, `a quarter-second wind-up before the swing: ${states.windup} ticks`);
   assert.ok(states.attack >= 1, 'then the swing');
-  assert.equal(rig.h.hp, 100 - hit(8));
-  assert.equal(rig.fx(FX.HERO_HURT)[0].value, hit(8));
+  assert.equal(rig.h.hp, 100 - hit(ENEMIES[ENEMY.RUSHER].damage));
+  assert.equal(rig.fx(FX.HERO_HURT)[0].value, hit(ENEMIES[ENEMY.RUSHER].damage));
 });
 
 test('rusher: jumps up to a hero on a platform', () => {
@@ -134,8 +134,8 @@ test('shooter: fires a slow, visible shot about every 3.2 s after a 0.4 s tell',
   assert.ok(Math.abs(speed - def.shotSpeed) < 1, `shot speed ${speed}`);
   const hurt = rig.fx(FX.HERO_HURT);
   assert.ok(hurt.length >= 2, 'a hero who stands still gets hit');
-  assert.equal(hurt[0].value, hit(10));
-  assert.ok(Math.abs(rig.h.hp - Math.max(0, 100 - hit(10) * hurt.length)) < 1e-9);
+  assert.equal(hurt[0].value, hit(def.shotDamage));
+  assert.ok(Math.abs(rig.h.hp - Math.max(0, 100 - hit(def.shotDamage) * hurt.length)) < 1e-9);
 });
 
 test('shooter: a crowd of them takes turns, so more archers do not mean more arrows', () => {
@@ -186,7 +186,7 @@ test('flyer: stays in the air, ignores platforms, and swoops down to hurt on con
     return rig.h.hp < 100;
   });
   assert.ok(above && below, 'it flew straight through a solid platform');
-  assert.equal(rig.h.hp, 100 - hit(6), `a swoop does its damage (took ${took} s)`);
+  assert.equal(rig.h.hp, 100 - hit(ENEMIES[ENEMY.FLYER].damage), `a swoop does its damage (took ${took} s)`);
   assert.ok(lowestWhileCruising < GROUND - 100, `between swoops it keeps its height, lowest feet at ${lowestWhileCruising}`);
   const states = seenStates(rig, id, 0.1);
   assert.ok(states.attack >= 1, 'it is in its dive when it hits');
@@ -215,10 +215,10 @@ test('burster: sprints in, burns a half-second fuse and explodes, hurting heroes
   rig.run(0.3);
   const boom = rig.fx(FX.EXPLODE)[0];
   assert.equal(boom.r, 120);
-  assert.equal(rig.h.hp, 100 - hit(25));
+  assert.equal(rig.h.hp, 100 - hit(ENEMIES[ENEMY.BURSTER].blastHero));
   assert.equal(rig.enemy(id), null);
-  assert.equal(rig.enemy(bystander), null, '110 to other enemies kills a rusher');
-  assert.ok(Math.abs(rig.enemy(brute).maxHp - rig.enemy(brute).hp - 110 * 0.8) < 1e-9, 'a brute shrugs off a fifth of it');
+  assert.equal(rig.enemy(bystander), null, '250 to other enemies kills a rusher');
+  assert.ok(Math.abs(rig.enemy(brute).maxHp - rig.enemy(brute).hp - 250 * 0.8) < 1e-9, 'a brute shrugs off a fifth of it');
   assert.equal(rig.view.hud.kills, 0, 'nobody is credited when it blows itself up');
 });
 
@@ -226,7 +226,7 @@ test('burster: explodes when it is killed, and one blast sets off the next', () 
   const rig = createRig({ stats: stats() });
   const chain = [400, 490, 580].map((dx) => rig.spawn(ENEMY.BURSTER, rig.h.x + dx, GROUND, { inert: true }));
   const last = rig.spawn(ENEMY.RUSHER, rig.h.x + 670, GROUND, { inert: true });
-  until(rig, 3, () => rig.enemy(chain[0]) === null, () => rig.aim({ fire: true }));
+  until(rig, 6, () => rig.enemy(chain[0]) === null, () => rig.aim({ fire: true }));
   rig.run(1);
   for (const id of chain) assert.equal(rig.enemy(id), null);
   assert.equal(rig.enemy(last), null);
@@ -248,7 +248,7 @@ test('brute: winds up for 0.8 s, then charges at 520 px/s and knocks hard', () =
   });
   assert.ok(windup >= 46 && windup <= 50, `0.8 s wind-up: ${windup} ticks`);
   assert.equal(chargeSpeed, ENEMIES[ENEMY.BRUTE].chargeSpeed);
-  assert.equal(rig.h.hp, 1000 - hit(30));
+  assert.equal(rig.h.hp, 1000 - hit(ENEMIES[ENEMY.BRUTE].damage));
   assert.ok(Math.abs(rig.h.vx) > 400, `sent flying at ${rig.h.vx} px/s`);
   const before = rig.enemy(id).x;
   rig.run(0.2);

@@ -5,7 +5,8 @@ The builders keep their own lists in `docs/decisions-sim.md`, `docs/decisions-re
 What makes each realm its own (enemies, ground, Tolls, layouts) is in `docs/decisions-variety.md`.
 How hard it is, for whom, and how that was measured is in `docs/decisions-difficulty.md`.
 What a hit, an upgrade, an ability and a heavy are worth against each other is in `docs/decisions-damage.md`.
-How many blows an enemy takes, and what each weapon gives up for what it does, is in `docs/decisions-blows.md`: the newest of these, and right where they differ.
+How many blows an enemy takes, and what each weapon gives up for what it does, is in `docs/decisions-blows.md`.
+How few enemies there are, how tough, and which of them come as a swarm is in `docs/decisions-swarms.md`: the newest of these, and right where they differ.
 
 1. **Solo play runs through the co-op seam.** Even with one player, the hero side and the horde side only talk through the link (an in-memory loopback at 60 updates a second). Alternative: a simpler direct solo game, at the cost of a rewrite for co-op.
 2. **Hits are decided on the shooter's side, damage to a hero on that hero's side.** This is the plan's model. It trusts clients. Alternative: the horde side decides everything, which needs prediction code and a server for fairness.

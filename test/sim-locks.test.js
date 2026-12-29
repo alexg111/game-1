@@ -169,7 +169,7 @@ test('lock slay: the champion\'s death is flagged for the drop roller, and its b
   assert.equal(deaths.length, 2);
   assert.equal(deaths.find((d) => d.enemyId === c.id).champion, true);
   assert.equal(deaths.find((d) => d.enemyId !== c.id).champion, false);
-  assert.deepEqual(Object.keys(deaths[0]).sort(), ['cause', 'champion', 'element', 'elite', 'enemyId', 'killerId', 'level', 'old', 'power', 'rewarded', 'seq', 'type', 'x', 'y'], 'a death carries exactly the contract\'s DeathInfo');
+  assert.deepEqual(Object.keys(deaths[0]).sort(), ['cause', 'champion', 'element', 'elite', 'enemyId', 'killerId', 'level', 'power', 'rewarded', 'seq', 'type', 'worth', 'x', 'y'], 'a death carries exactly the contract\'s DeathInfo');
 });
 
 test('lock slay: the champion is not subject to the crowd cap, its escort is', () => {

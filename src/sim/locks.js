@@ -10,7 +10,7 @@
 
 import { BEAT } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
-import { arrivalY, crowdCap, crowdOf, resetDirector, startToll } from './director.js';
+import { arrivalY, bringAll, crowdCap, crowdNow, crowdOf, resetDirector, startToll } from './director.js';
 
 const T = TUNING;
 
@@ -61,17 +61,20 @@ function spawnChampion(H, index) {
     state: 'spawn', from: 'champion', zone: index, healthMult: lock.healthMult, elite: lock.elite || null, pile: false,
   });
   champion.champion = true;
+  champion.counts = 1;
   champion.scale = lock.scale || T.slay.scale; // bigger than its kind: body and target box both
   champion.w = def.w * champion.scale;
   champion.h = def.h * champion.scale;
   z.champion = champion;
   if (!H.spawning) return; // the director is stopped (tests): the champion comes alone
   const cap = crowdCap(H);
-  for (let i = 0; i < Math.round(T.slay.escort * crowdOf(H)) && H.enemies.length < cap + 1; i++) {
-    const ex = Math.min(zone.x1 - 20, Math.max(zone.x0 + 20, x + H.rng.range(-T.slay.escortSpread, T.slay.escortSpread)));
+  for (let i = 0; i < Math.round(T.slay.escort * crowdOf(H)) && crowdNow(H) < cap + 1; i++) {
     const type = H.rng.weighted(zone.mix);
-    const eg = arrivalY(H, zone, ex);
-    H.spawn(type, ex, H.kinds[type].flies ? eg - H.kinds[type].hoverMin : eg, { state: 'spawn', from: 'escort', zone: index });
+    bringAll(H, type, () => {
+      const ex = Math.min(zone.x1 - 20, Math.max(zone.x0 + 20, x + H.rng.range(-T.slay.escortSpread, T.slay.escortSpread)));
+      const eg = arrivalY(H, zone, ex);
+      H.spawn(type, ex, H.kinds[type].flies ? eg - H.kinds[type].hoverMin : eg, { state: 'spawn', from: 'escort', zone: index });
+    });
   }
 }
 

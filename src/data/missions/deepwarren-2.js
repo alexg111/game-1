@@ -75,7 +75,7 @@ export default {
     {
       x0: 5200,
       x1: 8000,
-      lock: { type: 'slay', enemy: 'flyer', elite: 'hasted', healthMult: 53, scale: 2.5, name: 'the Canary' },
+      lock: { type: 'slay', enemy: 'flyer', elite: 'hasted', healthMult: 24, scale: 2.5, name: 'the Canary' },
       spawners: [{ x: 5600, y: GROUND }, { x: 6880, y: TIER2 }],
       mix: { rusher: 60, mole: 4, coat: 6, shooter: 3, flyer: 10, burster: 10, brute: 2, support: 2, thief: 3 },
       tollSize: 14,

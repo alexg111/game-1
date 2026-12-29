@@ -12,7 +12,7 @@ import { standY, surfaceBelow } from './level.js';
 import { dryAt } from './bronze.js';
 
 const D = TUNING.director;
-const PACK_GAP = 46; // px from one of a pack to the next
+const PACK_GAP = 46; // px from one of a swarm to the next
 const PLOT_EDGE = 18; // and from the edge of a plot to whoever climbs out of it
 const RANK_GAP = 30; // and from one place in a rank to the next
 
@@ -67,6 +67,18 @@ export function crowdCap(H) {
 /** How crowded the mission is, of all that it asks for: how many at once, how many to a Toll, a guard or an escort, and how often the rest come. */
 export const crowdOf = (H) => (H.mission.crowd || 1) * TUNING.crowd.share;
 
+/** How much of a crowd there is now: one of a swarm is less of one than anybody else. */
+export const crowdNow = (H) => H.enemies.reduce((sum, e) => sum + e.counts, 0);
+
+/** Is there room for one more? */
+export const hasRoom = (H) => crowdNow(H) < crowdCap(H) - 1e-6;
+
+/** `bring` one of `type`, and if they come as a swarm the rest of it, as far as there is room: it is told how many there are before each. */
+export function bringAll(H, type, bring) {
+  const all = H.kinds[type].swarm ? TUNING.swarm.pack : 1;
+  for (let i = 0; i < all && (i === 0 || hasRoom(H)); i++) bring(i);
+}
+
 /** How many stand guard at a grave that has just opened. */
 export const guardOf = (H) => Math.round(SPAWNER.garrison * crowdOf(H));
 
@@ -104,17 +116,15 @@ function plotNear(H, zone, near) {
   return plots.length > 0 ? plots[Math.floor(H.rng.next() * plots.length)] : null;
 }
 
-/** The rest of a pack, at the heels of the first of them. */
-function bringPack(H, first, side, state, from) {
-  for (let i = 1; i < (first.def.pack || 1) && H.enemies.length < crowdCap(H); i++) {
-    H.spawn(first.type, clamp(first.x + side * i * PACK_GAP, 20, H.level.width - 20), first.y, { state, from, zone: H.director.zone });
-  }
+/** The rest of a swarm, at the heels of the first of them. */
+function bringRest(H, first, side, state, from) {
+  bringAll(H, first.type, (i) => i > 0 && H.spawn(first.type, clamp(first.x + side * i * PACK_GAP, 20, H.level.width - 20), first.y, { state, from, zone: H.director.zone }));
 }
 
 /**
  * Bring one enemy from the zone's mix in from just outside the heroes' view, on the given side (-1 left, 1 right),
  * clamped to the zone. If that lands on screen it climbs out of the ground instead of running in. Of a faction that
- * climbs, some of the rushers come in along the roof; of the Risen, some of a Toll come up out of fresh earth nearby. A pack comes together.
+ * climbs, some of the rushers come in along the roof; of the Risen, some of a Toll come up out of fresh earth nearby. A swarm comes together.
  * `rank`: { type, back }, for one who keeps a place in a rank: what stands there, and how many px behind the first
  */
 function spawnArrival(H, zone, side, from, rank = null) {
@@ -140,7 +150,7 @@ function spawnArrival(H, zone, side, from, rank = null) {
   const plot = toll.way === 'plots' && !H.kinds[type].flies ? plotNear(H, zone, toll.near) : null;
   if (plot && H.rng.next() < toll.share) {
     const up = H.spawn(type, H.rng.range(plot.x + PLOT_EDGE, plot.x + plot.w - PLOT_EDGE), plot.y, { state: 'spawn', from, zone: H.director.zone });
-    bringPack(H, up, 1, 'spawn', from);
+    bringRest(H, up, 1, 'spawn', from);
     return up;
   }
   const ground = arrivalY(H, zone, x);
@@ -151,36 +161,40 @@ function spawnArrival(H, zone, side, from, rank = null) {
   const flying = H.kinds[type].flies && !onScreen;
   const state = onScreen ? 'spawn' : 'move';
   const e = H.spawn(type, x, flying ? ground - H.rng.range(180, 260) : ground, { state, from, zone: H.director.zone });
-  bringPack(H, e, side, state, from);
+  bringRest(H, e, side, state, from);
   return e;
 }
 
-function stepSpawners(H, zone, cap) {
+function stepSpawners(H, zone) {
   const spawners = H.spawners;
   for (let i = 0; i < spawners.length; i++) {
     const s = spawners[i];
     if (s.dead || s.bell || s.zone !== H.director.zone) continue;
-    if (s.garrison > 0 && s.alive < SPAWNER.maxAlive && H.enemies.length < cap) {
+    if (s.garrison > 0 && s.alive < SPAWNER.maxAlive && hasRoom(H)) {
       // its guard climbs out of the ground around it, one a tick, as far as the crowd cap allows
       s.garrison -= 1;
-      const gx = clamp(s.x + H.rng.range(-SPAWNER.garrisonSpread, SPAWNER.garrisonSpread), zone.x0 + 20, zone.x1 - 20);
       const kind = H.rng.weighted(zone.mix);
-      const ground = arrivalY(H, zone, gx);
-      const guard = H.spawn(kind, gx, H.kinds[kind].flies ? ground - H.kinds[kind].hoverMin : ground, { state: 'spawn', from: 'garrison', spawnerId: s.id, zone: s.zone });
-      guard.guard = s; // it stands by its grave until woken (see enemy-ai.js)
-      s.alive += 1;
+      bringAll(H, kind, () => {
+        const gx = clamp(s.x + H.rng.range(-SPAWNER.garrisonSpread, SPAWNER.garrisonSpread), zone.x0 + 20, zone.x1 - 20);
+        const ground = arrivalY(H, zone, gx);
+        const guard = H.spawn(kind, gx, H.kinds[kind].flies ? ground - H.kinds[kind].hoverMin : ground, { state: 'spawn', from: 'garrison', spawnerId: s.id, zone: s.zone });
+        guard.guard = s; // it stands by its grave until woken (see enemy-ai.js)
+        s.alive += 1;
+      });
     }
     s.timer -= H.dt;
     if (s.timer > 0) continue;
-    if (s.alive >= SPAWNER.maxAlive || H.enemies.length >= cap) {
+    if (s.alive >= SPAWNER.maxAlive || !hasRoom(H)) {
       s.timer = 0; // full: let one out as soon as there is room
       continue;
     }
     s.timer += SPAWNER.intervals[s.stage] / crowdOf(H);
     const type = H.rng.weighted(zone.mix);
-    H.spawn(type, s.x + H.rng.range(-24, 24), s.y, { state: 'spawn', from: 'spawner', spawnerId: s.id, zone: s.zone });
-    s.alive += 1;
-    H.counters.fromSpawners += 1;
+    bringAll(H, type, () => {
+      H.spawn(type, s.x + H.rng.range(-24, 24), s.y, { state: 'spawn', from: 'spawner', spawnerId: s.id, zone: s.zone });
+      s.alive += 1;
+      H.counters.fromSpawners += 1;
+    });
   }
 }
 
@@ -258,15 +272,14 @@ export function stepDirector(H) {
   }
   const dt = H.dt;
   const pace = holdoutPace(H);
-  const cap = crowdCap(H);
   d.beatT += dt;
 
   if (d.beat === BEAT.BUILD) {
-    stepSpawners(H, zone, cap);
+    stepSpawners(H, zone);
     d.trickleT -= dt;
     if (d.trickleT <= 0) {
       d.trickleT += D.trickleEvery / crowdOf(H);
-      if (H.enemies.length < cap) {
+      if (hasRoom(H)) {
         d.side = -d.side;
         spawnArrival(H, zone, d.side, 'trickle');
       }
@@ -275,9 +288,9 @@ export function stepDirector(H) {
     if (d.beatT >= length) startToll(H);
     else d.tollIn = length - d.beatT;
   } else if (d.beat === BEAT.TOLL) {
-    stepSpawners(H, zone, cap);
+    stepSpawners(H, zone);
     d.waveT -= dt;
-    while (d.waveLeft > 0 && d.waveT <= 0 && H.enemies.length < cap) {
+    while (d.waveLeft > 0 && d.waveT <= 0 && hasRoom(H)) {
       const e = nextOfWave(H, zone);
       if (!e) break;
       e.wave = true;

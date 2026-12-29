@@ -71,9 +71,9 @@ const worn = (id, slot, name, flavor, mods) => ({ id, slot, classId: null, famil
 /** @type {ItemBase[]} */
 export const BASES = deepFreeze([
   // What sets the primaries apart, more than their damage: how close they work, how fast, how many they reach at once, what
-  // they do besides hurting, and what carrying one does to its owner (body). A foot soldier of level 1 has 55 health: a rapid
-  // weapon takes five blows or more over one, a steady one two or three, a slow one leaves them just standing, and only what was
-  // drawn back first fells them at once. Whatever hits one at a time hits hardest; whatever reaches a crowd is softer on each of
+  // they do besides hurting, and what carrying one does to its owner (body). A foot soldier of level 1 has 150 health: a rapid
+  // weapon takes nine blows or more over one, a steady one five to eight, a slow one three or four, and what was drawn back first
+  // two or three. Nothing plain fells them at once. Whatever hits one at a time hits hardest; whatever reaches a crowd is softer on each of
   // them (test/game-blows.test.js). The first of a family is the plain case of its style and the second crosses it with another.
   // `style` says it in plain words.
   // Abilities and moves do not care which is in the hand: they go by the hero's blow (data/classes.js).
@@ -101,7 +101,7 @@ export const BASES = deepFreeze([
   primary('breadknives', CLASS.FLETCHER, 'knife', 'Bread Knives', 'Very fast melee and critical hits',
     'Long teeth and no conversation. The bread never stood a chance.',
     { ...swung(95, 12, 90), damage: 17, interval: 0.13, pierce: 1, knockback: 30 },
-    [{ stat: 'critChance', op: 'add', value: 0.12 }, { stat: 'dodgeCooldown', op: 'rate', value: 0.15 }, { stat: 'healOnKill', op: 'add', value: 1.2, scale: 'item' }, ...body({ health: 0.28, guard: 0.2, speed: 0.06 })]),
+    [{ stat: 'critChance', op: 'add', value: 0.12 }, { stat: 'dodgeCooldown', op: 'rate', value: 0.15 }, { stat: 'healOnKill', op: 'add', value: 2.8, scale: 'item' }, ...body({ health: 0.28, guard: 0.2, speed: 0.06 })]),
   primary('toastingfork', CLASS.FLETCHER, 'knife', 'Toasting Fork', 'Long, narrow jabs that keep them off you',
     'Three points. All of them are about personal space.',
     { ...swung(175, 10, 24), damage: 36, interval: 0.4, pierce: 2, knockback: 220 }, [{ stat: 'critChance', op: 'add', value: 0.1 }, ...body({ health: 0.46, guard: 0.28, speed: 0.04 })]),
@@ -125,7 +125,7 @@ export const BASES = deepFreeze([
   primary('handaxe', CLASS.REAVER, 'handaxe', 'Hand Axe', 'Fast melee that heals with every kill',
     'For chopping wood, and anything that behaves like wood.',
     { ...swung(105, 16, 110), damage: 17, interval: 0.15, pierce: 2, knockback: 90 },
-    [{ stat: 'healOnKill', op: 'add', value: 1, scale: 'item' }, ...body({ health: 0.18, guard: 0.12, speed: 0.06 })]),
+    [{ stat: 'healOnKill', op: 'add', value: 2.3, scale: 'item' }, ...body({ health: 0.18, guard: 0.12, speed: 0.06 })]),
   primary('hatchets', CLASS.REAVER, 'handaxe', 'Twin Hatchets', 'Chops up close, throws at whoever is not',
     'Two hatchets. One for company, one to send on ahead.',
     { path: 'arc', damage: 17, interval: 0.42, count: 2, spread: 9, speed: 820, gravity: 900, life: 0.7, pierce: 1, size: 8, knockback: 110, chop: 105 }, body({ health: 0.28, guard: 0.12, speed: 0.04 })),
@@ -188,7 +188,7 @@ export const BASES = deepFreeze([
   primary('overduebook', CLASS.HEXER, 'tome', 'Overdue Book', 'Quick melee that freezes whoever comes close',
     'Due back in the autumn. The library sends its coldest regards.',
     { ...swung(110, 16, 130), damage: 28, interval: 0.3, pierce: 4, knockback: 70, element: ELEMENT.FROST, elementPower: 1.1 },
-    [{ stat: 'healOnKill', op: 'add', value: 0.9, scale: 'item' }, ...body({ health: 0.55, guard: 0.28 })]),
+    [{ stat: 'healOnKill', op: 'add', value: 2, scale: 'item' }, ...body({ health: 0.55, guard: 0.28 })]),
   // Light through glass gets there at once.
   primary('burningglass', CLASS.HEXER, 'glass', 'Burning Glass', 'A long beam that burns hotter the longer it stays',
     'Meant for reading small print. The small print has gone.',
@@ -236,7 +236,7 @@ export const BASES = deepFreeze([
     { path: 'lance', ...sent(160, 800), size: 12, damage: 34, interval: 0.4, spread: 56, again: 0.45, pierce: 7, knockback: 300 }, body({ health: 0.12, guard: 0.08, speed: 0.14 })),
   primary('wheelbarrow', CLASS.WARDEN, 'charge', 'Wheelbarrow', 'Scoops them up and takes them with you',
     'One wheel, two handles, and no plan for the far end.',
-    { path: 'lance', ...sent(120, 400), size: 16, damage: 14, interval: 0.15, spread: 110, again: 0.15, pierce: 12, carry: true, knockback: 0 }, body({ health: 0.36, guard: 0.2, speed: 0.04 })),
+    { path: 'lance', ...sent(120, 400), size: 16, damage: 17, interval: 0.15, spread: 110, again: 0.15, pierce: 12, carry: true, knockback: 0 }, body({ health: 0.36, guard: 0.2, speed: 0.04 })),
 
   // ------------------------------------------------------------------ primaries anybody can hold
   // Four that no class has a claim to, each a way of fighting that none of them has. They have to be fair in all four pairs of hands.
@@ -256,45 +256,45 @@ export const BASES = deepFreeze([
   // ------------------------------------------------------------------ heavies: siege gear anyone can carry
   siege('firepot', 'Firepot',
     'A clay pot of bad intentions. Leaves a puddle.',
-    { kind: 'lob', damage: 65, blastRadius: 110, charges: 3, cooldown: 1.5, knockback: 260,
-      pool: { duration: 3, dps: 18, radius: 90 }, element: ELEMENT.FIRE, elementPower: 1 }),
+    { kind: 'lob', damage: 105, blastRadius: 110, charges: 3, cooldown: 1.5, knockback: 260,
+      pool: { duration: 3, dps: 29, radius: 90 }, element: ELEMENT.FIRE, elementPower: 1 }),
   siege('jarofjanuary', 'Jar of January',
     'Kept from last winter. Nobody remembers putting the lid on.',
-    { kind: 'lob', damage: 50, blastRadius: 140, charges: 3, cooldown: 1.5, knockback: 120,
-      pool: { duration: 4, dps: 10, radius: 120 }, element: ELEMENT.FROST, elementPower: 1.2 }),
+    { kind: 'lob', damage: 80, blastRadius: 140, charges: 3, cooldown: 1.5, knockback: 120,
+      pool: { duration: 4, dps: 16, radius: 120 }, element: ELEMENT.FROST, elementPower: 1.2 }),
   siege('ballistabolt', 'Ballista Bolt',
     'Meant to be fired from a ballista. You make do.',
-    { kind: 'bolt', damage: 150, charges: 2, cooldown: 1.2, knockback: 520 }),
+    { kind: 'bolt', damage: 240, charges: 2, cooldown: 1.2, knockback: 520 }),
   siege('lightningrod', 'Lightning Rod',
     'Kept the lightning off a church for years. It has been saving it up.',
-    { kind: 'bolt', damage: 24, charges: 3, uses: 4, cooldown: 0.3, knockback: 140, element: ELEMENT.STORM, elementPower: 0.5 }),
+    { kind: 'bolt', damage: 38, charges: 3, uses: 4, cooldown: 0.3, knockback: 140, element: ELEMENT.STORM, elementPower: 0.5 }),
   siege('thunderhorn', 'Thunder Horn',
     'It plays one note. One is enough.',
-    { kind: 'cone', damage: 60, blastRadius: 260, charges: 3, cooldown: 1.5, stun: 2, knockback: 640 }),
+    { kind: 'cone', damage: 95, blastRadius: 260, charges: 3, cooldown: 1.5, stun: 2, knockback: 640 }),
   siege('smithsbellows', 'Smith\'s Bellows',
     'Borrowed from a forge. A certain amount of the forge came too.',
-    { kind: 'cone', damage: 16, blastRadius: 230, charges: 3, uses: 8, cooldown: 0.15, knockback: 60, element: ELEMENT.FIRE, elementPower: 1 }),
+    { kind: 'cone', damage: 26, blastRadius: 230, charges: 3, uses: 8, cooldown: 0.15, knockback: 60, element: ELEMENT.FIRE, elementPower: 1 }),
   siege('powderkeg', 'Powder Keg',
     'Put it down, then walk away. Briskly.',
-    { kind: 'placed', damage: 300, blastRadius: 230, charges: 1, cooldown: 1, fuse: 1.2, stun: 0.6, knockback: 760 }),
+    { kind: 'placed', damage: 480, blastRadius: 230, charges: 1, cooldown: 1, fuse: 1.2, stun: 0.6, knockback: 760 }),
   siege('beehive', 'Beehive',
     'Put it down gently. Do not hum.',
-    { kind: 'placed', damage: 60, blastRadius: 120, charges: 2, cooldown: 1, fuse: 0.7, knockback: 160,
-      pool: { duration: 5, dps: 36, radius: 130 } }),
+    { kind: 'placed', damage: 95, blastRadius: 120, charges: 2, cooldown: 1, fuse: 0.7, knockback: 160,
+      pool: { duration: 5, dps: 58, radius: 130 } }),
   siege('chamberpot', 'Chamber Pot',
     'Emptied from an upstairs window, as is traditional.',
-    { kind: 'lob', damage: 45, blastRadius: 110, charges: 3, cooldown: 1.5, knockback: 160,
-      pool: { duration: 4, dps: 20, radius: 110 }, element: ELEMENT.BLIGHT, elementPower: 1.2 }),
+    { kind: 'lob', damage: 70, blastRadius: 110, charges: 3, cooldown: 1.5, knockback: 160,
+      pool: { duration: 4, dps: 32, radius: 110 }, element: ELEMENT.BLIGHT, elementPower: 1.2 }),
   siege('largemousetrap', 'Mousetrap, Large',
     'For a mouse of about your height.',
-    { kind: 'placed', damage: 54, charges: 2, uses: 5, cooldown: 0.25, snare: 4, knockback: 0 }),
+    { kind: 'placed', damage: 85, charges: 2, uses: 5, cooldown: 0.25, snare: 4, knockback: 0 }),
   // and two that are not for throwing
   siege('medicinalbrandy', 'Medicinal Brandy',
     'For medicinal purposes. The purposes vary.',
     { kind: 'drink', damage: 0, charges: 2, cooldown: 3, knockback: 0, drink: { healPct: 0.3, over: 3, haste: 0.25, time: 5 } }),
   siege('churchpew', 'Church Pew',
     'Takes six to carry. You have momentum.',
-    { kind: 'rush', damage: 200, charges: 1, cooldown: 1, knockback: 620 }),
+    { kind: 'rush', damage: 320, charges: 1, cooldown: 1, knockback: 620 }),
 
   // ------------------------------------------------------------------ helms: offense and utility
   worn('kettlehelm', 'helm', 'Kettle Helm',
@@ -327,7 +327,7 @@ export const BASES = deepFreeze([
     [{ stat: 'damage', op: 'pct', value: 0.15 }, { stat: 'maxHealth', op: 'pct', value: -0.2 }]),
   worn('tallymanscap', 'helm', 'Tallyman\'s Cap',
     'It counts them as they fall. Every score, it hands you something to throw.',
-    [{ stat: 'perks.killCharge', op: 'perk', value: { n: 20 } }]),
+    [{ stat: 'perks.killCharge', op: 'perk', value: { n: 9 } }]),
   worn('bandmastershat', 'helm', 'Bandmaster\'s Hat',
     'Everybody near it keeps time. Nobody remembers agreeing to.',
     [{ stat: 'aura.haste', op: 'add', value: 0.06, scale: 'pct' }]),
@@ -351,7 +351,7 @@ export const BASES = deepFreeze([
     [{ stat: 'maxHealth', op: 'add', value: 20, scale: 'item' }, { stat: 'thorns', op: 'add', value: 4, scale: 'item' }]),
   worn('undertakerscoat', 'armor', 'Undertaker\'s Coat',
     'Cut for sad occasions. It cheers up as the day goes on.',
-    [{ stat: 'maxHealth', op: 'add', value: 18, scale: 'item' }, { stat: 'healOnKill', op: 'add', value: 0.3, scale: 'item' }]),
+    [{ stat: 'maxHealth', op: 'add', value: 18, scale: 'item' }, { stat: 'healOnKill', op: 'add', value: 0.7, scale: 'item' }]),
   worn('herringbarrel', 'armor', 'Herring Barrel',
     'Comes with braces. The herring have moved out, mostly.',
     [{ stat: 'maxHealth', op: 'add', value: 22, scale: 'item' }, { stat: 'damageReduction', op: 'add', value: 0.04, scale: 'pct' },
@@ -446,7 +446,7 @@ export const BASES = deepFreeze([
     [{ stat: 'perks.nthShotBlast', op: 'perk', value: { n: 6, radius: 90, mult: 1.5 } }]),
   worn('marrowcharm', 'trinket', 'Marrow Charm',
     'A small reward for a job well done. Best not to ask what is in it.',
-    [{ stat: 'healOnKill', op: 'add', value: 0.4, scale: 'item' }]),
+    [{ stat: 'healOnKill', op: 'add', value: 0.9, scale: 'item' }]),
   worn('bramblebrooch', 'trinket', 'Bramble Brooch',
     'Pinned on with care. Taken off with regret.',
     [{ stat: 'thorns', op: 'add', value: 6, scale: 'item' }]),
@@ -473,7 +473,7 @@ export const BASES = deepFreeze([
     [{ stat: 'abilityGain', op: 'add', value: 0.25, scale: 'pct' }]),
   worn('laststraw', 'trinket', 'Last Straw',
     'Somebody kept it. They said it would come in useful.',
-    [{ stat: 'perks.lowHealthFrenzy', op: 'perk', value: { below: 0.35, haste: 0.35, healPct: 0.015 } }]),
+    [{ stat: 'perks.lowHealthFrenzy', op: 'perk', value: { below: 0.35, haste: 0.35, healPct: 0.035 } }]),
   worn('shortruler', 'trinket', 'Short Ruler',
     'Measures an arm\'s length. Anything inside it is your business.',
     [{ stat: 'closeRangeBonus', op: 'add', value: 0.15, scale: 'pct' }]),

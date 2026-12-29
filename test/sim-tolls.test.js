@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { BEAT, ENEMY } from '../src/shared/contracts.js';
 import { TUNING } from '../src/data/tuning.js';
 import { FACTIONS } from '../src/data/enemies.js';
+import { crowdNow } from '../src/sim/director.js';
 import { arenaMission, createRig } from '../src/sim/testkit.js';
 import { testHeroStats } from '../src/sim/session.js';
 
@@ -86,17 +87,17 @@ test('tolls, the Standing Army: in ranks, by turns from either side, with the do
   }
 });
 
-test('hounds come in from the sides three at a time, and the crowd is no larger for it', () => {
+test('hounds come in from the sides five at a time, and the crowd is no larger for it', () => {
   const rig = createRig({ mission: arenaMission({ spawners: [{ x: 400, y: GROUND }], gateX: 5600, width: 6000, tollSize: 12, mix: { hound: 1 } }), stats: tank(), quiet: false });
   let most = 0;
   const born = new Map();
   rig.run(45, () => {
     rig.place(HERO);
-    most = Math.max(most, rig.H.enemies.length);
+    most = Math.max(most, crowdNow(rig.H));
     for (const e of rig.H.enemies) if (e.from === 'trickle' && !born.has(e.id)) born.set(e.id, Math.round(rig.H.t * 60));
     return null;
   });
   assert.ok(most <= TUNING.crowd.base, `${most}`);
   const together = [...born.values()].reduce((n, t) => n.set(t, (n.get(t) || 0) + 1), new Map());
-  assert.equal(together.values().next().value, 3);
+  assert.equal(together.values().next().value, TUNING.swarm.pack);
 });

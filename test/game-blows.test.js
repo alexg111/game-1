@@ -21,18 +21,17 @@ const wearing = (classId, level, items) => {
   return computeHeroStats({ classId, level, xp: 0, talents: {}, equipped: Object.fromEntries(stash.map((i) => [i.uid, i.uid])) }, { stash });
 };
 
-test('blows: nothing plain fells a foot soldier at one blow, unless it was drawn back first; and nobody who has been at it for longer falls to that', () => {
+test('blows: nothing plain takes off much more than half of a foot soldier at one blow, however long it was drawn back', () => {
   for (const { id, weapon: w } of PRIMARIES) {
-    if (w.mode === 'charge') assert.ok(share(w) >= 0.85 && share(w) <= 1.5, `${id}: ${share(w).toFixed(2)} of a foot soldier, held back for ${w.chargeTime} s`);
-    else assert.ok(share(w) < 1, `${id}: ${share(w).toFixed(2)} of a foot soldier`);
-    assert.ok(share(w) < TUNING.oldHand.healthMult, `${id}, on an old hand`);
+    if (w.mode === 'charge') assert.ok(share(w) >= 0.35 && share(w) <= 0.6, `${id}: ${share(w).toFixed(2)} of a foot soldier, held back for ${w.chargeTime} s`);
+    else assert.ok(share(w) < 0.4, `${id}: ${share(w).toFixed(2)} of a foot soldier`);
   }
 });
 
-test('blows: every class has weapons that take one or two of them, and weapons that take four or more', () => {
+test('blows: every class has weapons that take four of them or fewer, and weapons that take nine or more', () => {
   for (const classId of CLASS_IDS) {
     const takes = PRIMARIES.filter((b) => b.classId === classId).map((b) => Math.ceil(1 / share(b.weapon) - 1e-9));
-    assert.ok(takes.some((n) => n <= 2) && takes.some((n) => n >= 4) && new Set(takes).size >= 3, `${classId}: ${takes}`);
+    assert.ok(takes.some((n) => n <= 4) && takes.some((n) => n >= 9) && new Set(takes).size >= 3, `${classId}: ${takes}`);
   }
 });
 
@@ -51,10 +50,10 @@ test('blows: no two weapons of a class are the same bargain of damage, rate, rea
 
 test('blows: the wheel is slow and shoves, the ball starts softly and grows, the pot is what it leaves, and the rake waits', () => {
   const [wheel, ball, pot, rake] = ['wheelofcheese', 'pigsbladder', 'stockpot', 'rakeinthegrass'].map((id) => BASE_BY_ID[id].weapon);
-  assert.ok(shotRate(wheel) < 0.9 && share(wheel) > 0.75 && wheel.knockback >= 300 && wheel.size > 1.5 * ball.size, 'the wheel');
-  assert.ok(share(ball) < 0.45 && share(ball) * (1 + ball.boot.more * ball.boot.most) > 1.2, 'the ball');
-  assert.ok(share(pot) < 0.35 && pot.trail.share * pot.trail.duration > 2, 'the pot');
-  assert.ok(share(rake) > 0.7 && rake.pin > 0, 'the rake');
+  assert.ok(shotRate(wheel) < 0.9 && share(wheel) > 0.3 && wheel.knockback >= 300 && wheel.size > 1.5 * ball.size, 'the wheel');
+  assert.ok(share(ball) < 0.18 && share(ball) * (1 + ball.boot.more * ball.boot.most) > 0.6, 'the ball');
+  assert.ok(share(pot) < 0.14 && pot.trail.share * pot.trail.duration > 2, 'the pot');
+  assert.ok(share(rake) > 0.3 && rake.pin > 0, 'the rake');
 });
 
 test('damage: a bonus to it raises the primary, the heavy, what the heavy leaves and the hero\'s own blow, wherever it is worn', () => {
@@ -76,9 +75,9 @@ test('damage: one good bonus is worth as much as a good one to attack speed, and
 test('heavies: a throw is worth two or three seconds of the primary, and all of them are worth throwing', () => {
   for (const { id, heavy: h } of HEAVIES) {
     const one = h.damage * h.uses + (h.pool ? h.pool.dps * h.pool.duration : 0);
-    assert.ok(one >= 1 * FOOT && one <= 6 * FOOT, `${id}: a charge is ${(one / FOOT).toFixed(1)} foot soldiers`);
+    assert.ok(one >= 0.6 * FOOT && one <= 3.3 * FOOT, `${id}: a charge is ${(one / FOOT).toFixed(1)} foot soldiers`);
     const all = one * h.charges;
-    assert.ok(all >= 3 * FOOT && all <= 10 * FOOT, `${id}: all of it is ${(all / FOOT).toFixed(1)}`);
+    assert.ok(all >= 1.9 * FOOT && all <= 6 * FOOT, `${id}: all of it is ${(all / FOOT).toFixed(1)}`);
   }
 });
 

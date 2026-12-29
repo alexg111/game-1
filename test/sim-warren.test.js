@@ -106,10 +106,11 @@ test('warren: some of those who come in from the sides come along the roof, wher
     let came = 0;
     let above = 0;
     const known = new Set();
-    rig.run(50, () => {
+    rig.run(100, () => {
       rig.place(2800);
       for (const e of rig.H.enemies) {
-        if (known.has(e.id) || (e.from !== 'toll' && e.from !== 'trickle')) continue;
+        if (known.has(e.id)) continue;
+        if (e.from !== 'toll' && e.from !== 'trickle') { rig.horde.hurt(e.id, 1e9); continue; } // whoever else there is takes no room
         known.add(e.id);
         came++;
         if (e.bornState === 'cling') above++;
