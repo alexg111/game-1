@@ -53,7 +53,8 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
    starting from level 1". Done: enemies hit harder, from the first mission on, and are no more than they were (144), and no one blow takes half a bar (145).
    Then: "The game is still too easy. There doesn't seem to be much value in building damage since most things get one-shot", and "Earlier claims of too hard were
    due to not being able to aim or control properly on mobile". So the first two in this list are no verdict on how hard the game is. Done, with the owner's yes to each part: ordinary enemies stand half as much again at level 1 and more later,
-   there are 1.4 times as many, and tiers 2 and 3 are a real step up (`docs/decisions-difficulty.md`). The owner has not played that yet.
+   there are 1.4 times as many, and tiers 2 and 3 are a real step up (`docs/decisions-difficulty.md`). And then, having played it: "everything still dies in seemingly 1 hit, making high-damage builds weak compared to high-attack-speed or area-of-effect or pierce builds", with the hands in the earth
+   (too weak), the Hexer's Q (it cleared the screen), pierce and extra projectiles (overpowered) and the heavies ("some having many uses"). Done, all five (`docs/decisions-damage.md`). The owner has not played that yet.
    If it is too hard now, ask first on what: on a phone the controls may be to blame, and those are to be mended there.
 2. The art must be "Not cartoony but more realistic", keeping the humour: **"Mixed: keep the cleaner interface,
    grittier edges and wear. Light can be dependent on mission"**. Done, in the game and the camp.
@@ -134,13 +135,13 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
 - **A boss fight has a tool of its own.** `node tools/measure-bosses.mjs 5 6 mild all 3 foundry-5 floor <file>` fights one boss again and again with whoever got that far in a campaign, and keeps them in the file, so that before and after are the same people.
   A name like `mild+dazed+lead` or `mild+key` says what the stand-in has in mind: to save its best for a dazed boss and lead it under a press, or which part to leave. For the Sexton `mild+dazed+earth+bells` waits for him on his own earth and brings his bells down on him, and the tool says how often either came off.
 - **`test/sim-danger.test.js` holds the first mission** above what the owner found too easy, and makes sure that a new hero still gets through it. Anything that makes it fail has changed how hard the game is, whatever it was meant to do.
-- **Damage slows or speeds a weapon less than expected** once one blow fells a foot soldier. How often it strikes, how far it reaches and how many it strikes at once move it more.
-- **Hardest, for the stand-in:** tier 3 in nothing better than epics (about three first attempts in five), and there the Pig's Bladder in a Reaver's hands (15 times in 40), the Hand Axe and the Champion Conker (a little under half).
+- **Damage slows or speeds a weapon less than expected** once one blow fells a foot soldier, which about three in ten still do at the first tier (`docs/decisions-damage.md`, 3). How often it strikes, how far it reaches and how many it strikes at once move it more.
+- **Hardest, for the stand-in:** tier 3 in nothing better than epics (55% of first attempts), and there the Pig's Bladder in a Hexer's hands and the Rake in the Grass in the same (5 and 6 times in 20), and the Hand Axe, the War Darts and the Peppermill (7 in 20).
   The first weapons are held back by the first mission: whatever makes a Hand Axe better at tier 3 makes that one easier as well (`docs/decisions-difficulty.md`, 11).
   A hero who goes straight on from the Barrowfields finishes 61 of 80 first attempts at tier 2 and 56 at tier 3.
 - **Averages hide walls.** A tier in which nine first attempts in ten went well had one hero lose the same tower 307 times. Look at the longest run of losses as well; that is why towers have a smaller step (`inTower` in `src/data/tiers.js`).
 - **The numbers in `docs/decisions-balance.md` are from before the missions were laid out again** and before the stand-in learnt hills (it used to turn round for ever at the foot of one).
-  All four realms, and the 44 weapons at tier 3, were played through again since (`docs/decisions-variety.md`, 9), and again with more enemies that stand longer (`docs/decisions-difficulty.md`).
+  All four realms, and the 44 weapons at tier 3, were played through again since (`docs/decisions-variety.md`, 9), and again with more enemies that stand longer (`docs/decisions-difficulty.md`, and `docs/decisions-damage.md`).
 - **The stand-in in a party has a fault left:** it goes to a friend who is down but does not climb to one on a ledge above it (`src/sim/party-bot.js`), so now and then a party stands under somebody
   until the time runs out ("Dinner Was at Eight", `measure-party.mjs 4 1 weak`). The mission can be finished; the stand-in cannot jump to it.
 
@@ -196,8 +197,9 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
 - The final name is still to decide (see the plan).
 - What a person makes of Deepwarren, of the Foundry and of the Long Siege, on a phone above all, and of the harder tiers.
 - Whether it is hard enough now, with mouse and keyboard: the first mission above all, and whether the later realms and the harder tiers keep up with it (`docs/decisions-difficulty.md`). And how it is on a phone, for which nothing was made easier.
-- The plan doc still has the old numbers: hits to kill, 20 enemies at once, the spawners' pace, and what a harder tier is (`docs/decisions-difficulty.md` has the new ones).
-- What a person makes of the new enemies and of what the ground does (`docs/decisions-variety.md`): the dark stretches of Deepwarren on a phone out of doors, whether being held by the ankles is funny or a nuisance,
+- Whether damage is worth building now, whether the three heavies for using often are fun to hold down, and whether Cataclysm still feels like one (`docs/decisions-damage.md`).
+- The plan doc still has the old numbers: hits to kill, 20 enemies at once, the spawners' pace, and what a harder tier is (`docs/decisions-difficulty.md` and `docs/decisions-damage.md` have the new ones).
+- What a person makes of the new enemies and of what the ground does (`docs/decisions-variety.md`): the dark stretches of Deepwarren on a phone out of doors, whether being held by the ankles is funny or a nuisance (it holds harder since, `docs/decisions-damage.md`, 1),
   and whether the carts and presses can be read in time.
 - The plan doc still says the enemies are seven behaviours re-skinned for each faction, which is no longer so.
 - Three of the four newest cloaks give up the air move, as the item list has them (`docs/DECISIONS.md`, 157): whether that is a price or a punishment is for the owner's own hands to say.

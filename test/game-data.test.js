@@ -192,7 +192,7 @@ test('bases: the basic shortbow is exactly the architecture\'s starting weapon',
   assert.equal(BASE_BY_ID.shortbow.classId, 'fletcher');
   assert.deepEqual(
     { mode: w.mode, path: w.path, damage: w.damage, interval: w.interval, speed: w.speed, life: w.life, count: w.count, pierce: w.pierce, gravity: w.gravity },
-    { mode: 'auto', path: 'straight', damage: 6.5, interval: 0.115, speed: 1100, life: 0.7, count: 1, pierce: 0, gravity: 0 },
+    { mode: 'auto', path: 'straight', damage: 7.5, interval: 0.115, speed: 1100, life: 0.7, count: 1, pierce: 0, gravity: 0 },
   );
 });
 

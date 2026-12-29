@@ -31,7 +31,7 @@ test('tiers: a harder one is above the hero, or above the mission if that is hig
     assert.equal(atTier(FIRST, tier, MAX_LEVEL).level, Math.round(MAX_LEVEL * (1 + above)), 'the enemies go on past the level cap');
     assert.equal(atTier(MISSIONS['foundry-5'], tier, 3).level, atTier(MISSIONS['foundry-5'], tier, MISSIONS['foundry-5'].level).level, 'nobody makes it easier by sending a beginner');
   }
-  assert.deepEqual([11, 20, 30].map((level) => TIERS.slice(1).map(({ tier }) => atTier(FIRST, tier, level).level - level)), [[3, 6], [5, 10], [7, 15]]);
+  assert.deepEqual([11, 20, 30].map((level) => TIERS.slice(1).map(({ tier }) => atTier(FIRST, tier, level).level - level)), [[2, 4], [4, 7], [5, 11]]);
 });
 
 test('tiers: a bell tower is five floors on the same two second winds, so what is in it is only about half as far above', () => {

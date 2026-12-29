@@ -242,7 +242,7 @@ test('stats: a level-1 Fletcher with starter gear is the hero the architecture d
   assert.deepEqual(s.primary, { ...BASE_BY_ID.shortbow.weapon });
   assert.deepEqual(
     { mode: s.primary.mode, path: s.primary.path, damage: s.primary.damage, interval: s.primary.interval, speed: s.primary.speed, life: s.primary.life },
-    { mode: 'auto', path: 'straight', damage: 6.5, interval: 0.115, speed: 1100, life: 0.7 },
+    { mode: 'auto', path: 'straight', damage: 7.5, interval: 0.115, speed: 1100, life: 0.7 },
   );
   for (const [perk, value] of Object.entries(s.perks)) assert.ok(value === null || value === false || value === 0, `${perk} is off`);
   assert.deepEqual(s.look, { primary: 'shortbow', heavy: 'firepot', helm: null, armor: null, boots: null, cloak: null });
@@ -272,7 +272,7 @@ test('stats: a level-1 Reaver swings a hand axe and hits harder up close', () =>
 test('stats: attributes grow the hero as the architecture says', () => {
   // Fletcher at level 11 has 30 Might, 20 Guard, 50 Haste, 20 Arcana.
   const s = defaultHeroStats('fletcher', 11);
-  assertClose(s.primary.damage, 6.5 * itemScale(11) * 1.30, 'Might: +1% weapon damage a point');
+  assertClose(s.primary.damage, 7.5 * itemScale(11) * 1.30, 'Might: +1% weapon damage a point');
   assert.equal(s.maxHealth, 100 + 20 * 4, 'Guard: +4 max health a point');
   assertClose(s.damageReduction, 0.02, 'Guard: +0.1% damage reduction a point');
   assertClose(s.blow, 10 * itemScale(11) * 1.30, 'and on what abilities go by');

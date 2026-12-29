@@ -265,7 +265,7 @@ test('items: descriptions are plain, complete and in the item\'s own words', () 
   assert.equal(plain.rarityName, 'Common');
   assert.equal(plain.slotName, 'Primary');
   assert.equal(plain.flavor, BASE_BY_ID.shortbow.flavor);
-  assert.ok(plain.lines.some((line) => /\b6\.5 damage\b/.test(line)), plain.lines.join(' | '));
+  assert.ok(plain.lines.some((line) => /\b7\.5 damage\b/.test(line)), plain.lines.join(' | '));
   assert.deepEqual([...RARITY_NAMES], ['Common', 'Fine', 'Rare', 'Epic', 'Legendary']);
 
   for (const item of generateMany(3000, 16)) {
