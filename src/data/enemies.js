@@ -253,6 +253,10 @@ export const ENEMIES = Object.freeze({
     pourAt: 0.9, pourLong: 560, pourStep: 56, pourEvery: 0.06, pourTime: 1.7, moltenRadius: 32, moltenTime: 0.6, moltenDamage: 8, empty: 1.4, // the ladle, how far it runs, how long that burns, and how long he takes to see to it
     pealAt: 0.6, peal: 0.2, pealWide: 172, fuse: 0.95, bellRadius: 74, bellHero: 14, // a row of bells: the first after pealAt, another every `peal`, each on a spot marked for `fuse`
     musterAt: 0.6, musterTime: 1.2, musters: Object.freeze([0, 2, 2]), musterHigh: 215, // small bells, by phase, and how high they hang
+    tipAt: 0.7, tipTime: 1.3, hoistSpeed: 260, hoistHigh: 105, // the furnace; how fast the hoist goes, and how far over the bronze it keeps
+    // the chains it hangs between, and what is on them: as the Escapement's parts are (above), but for not being there before he is up on it
+    breakable: Object.freeze([{ id: 'ladle', bit: 1, high: 72 }, { id: 'bells', bit: 2, high: 122 }].map(Object.freeze)), notYet: 3,
+    partHealth: 0.1, partDaze: 1.5, sooner: 0.7,
     gold: 150, xp: 150, killPoints: 30, flies: false,
   }),
   // What a fallen rusher sometimes leaves. Gets back up after `reassemble` seconds unless it is hit first.

@@ -6,7 +6,9 @@
 // Nobody stands on it. It throws a living hero back up, for a share of their health but never the last of it, and one who is down onto the
 // nearest ledge that is clear of it. His people sink, tents and all. What has been dropped floats.
 
+import { ENEMY } from '../shared/contracts.js';
 import { TUNING } from '../data/tuning.js';
+import { hoist } from './bellfounder.js';
 import { bounce, scald } from './hero-body.js';
 
 const T = TUNING.bronze;
@@ -53,10 +55,12 @@ export function dryAt(level, x) {
   return best;
 }
 
-/** The horde side: whoever and whatever has gone under. */
+/** The horde side: the hoist goes up ahead of it, and whoever and whatever it reaches has gone under. */
 export function runBronze(H) {
   if (!H.bronze) return;
   flood(H, H.bronze, H.t);
+  const him = H.enemies.find((e) => e.type === ENEMY.BELLFOUNDER && !e.dead);
+  if (him) hoist(H, him, bronzeOn(H.bronze, H.t).up);
   if (!H.level.flood) return;
   for (const e of H.enemies) if (!e.dead && !e.champion && !e.def.flies && inBronze(H.level, e)) H.sink(e);
   for (const s of H.spawners) if (!s.dead && !s.bell && inBronze(H.level, s)) H.close(s);

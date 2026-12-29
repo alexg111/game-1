@@ -75,7 +75,7 @@ export function addProjectile(ctx, p) {
   return full;
 }
 
-/** What it meets first on its way. A rake goes over everybody's head, and strikes only what will never tread on it: a bell, a grave. */
+/** What it meets first on its way. A rake goes over everybody's head, and strikes only what will never tread on it: a bell, a grave, somebody on a hoist. */
 function firstHit(ctx, p, x0, y0) {
   const x1 = p.x;
   const y1 = p.y;
@@ -84,7 +84,7 @@ function firstHit(ctx, p, x0, y0) {
   const hi = Math.max(x0, x1) + r;
   let best = null;
   let bestT = 2;
-  const enemies = p.sentry ? NOBODY : ctx.seen.enemies;
+  const enemies = !p.sentry ? ctx.seen.enemies : ctx.seen.horde && ctx.seen.horde.bronze ? ctx.seen.enemies.filter((e) => e.type === ENEMY.BELLFOUNDER) : NOBODY;
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
     const half = e.w / 2;

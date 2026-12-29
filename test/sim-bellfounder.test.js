@@ -134,3 +134,41 @@ test('bellfounder: every other realm\'s boss has a phase to open tents in, and s
   rig.run(0.2, rig.stand());
   assert.equal(rig.H.spawners.length, 3);
 });
+
+test('bellfounder: a small bell that comes down where he is has him dazed for a moment, and that is told; beside him it does nothing of the kind', () => {
+  const caught = (dx) => {
+    const rig = meet();
+    rig.wear(0.6);
+    rig.until('muster');
+    rig.until('move');
+    const [bell] = rig.H.traps;
+    const b = rig.boss();
+    Object.assign(b, { x: bell.x + dx, vx: 0 });
+    rig.H.reportFrom('h1', { enemyId: bell.id, damage: 1e6 });
+    let time = 0;
+    let what = null;
+    rig.run(4, () => { if (b.state === 'stun' && b.last !== 'pour') { time += DT; what = rig.view.enemies.find((e) => e.id === b.id).caught || what; } b.vx = 0; return rig.stand()(); });
+    return { time, what, told: rig.fx(FX.CAUGHT).map((e) => e.kind) };
+  };
+  const { time, what, told } = caught(0);
+  assert.ok(Math.abs(time - TUNING.traps.muster.daze) < 0.1 && Math.abs(time - 1.5) < 0.1, `${time} s`);
+  assert.equal(what, 'muster');
+  assert.deepEqual(told, ['muster']);
+  assert.deepEqual(caught(110).told, []);
+});
+
+test('bellfounder: a small bell that comes down on him while he says what comes next does not stop him saying it', () => {
+  const rig = meet();
+  rig.wear(0.6);
+  rig.until('muster');
+  rig.until('move');
+  const [bell] = rig.H.traps;
+  rig.run(0.2, rig.stand());
+  rig.wear(0.3);
+  rig.until('muster', 3);
+  Object.assign(rig.boss(), { x: bell.x });
+  rig.H.reportFrom('h1', { enemyId: bell.id, damage: 1e6 });
+  rig.run(0.6, rig.stand());
+  assert.equal(rig.boss().state, 'muster');
+  assert.deepEqual(rig.fx(FX.CAUGHT), []);
+});

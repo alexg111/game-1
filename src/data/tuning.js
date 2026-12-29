@@ -55,7 +55,7 @@ export const TUNING = Object.freeze({
       w: 38, h: 48, health: 30, fuse: 0.4, blastRadius: 150, blastHero: 0, blastEnemy: 67, blastGrave: 100,
       push: 320, friction: 90, downhill: 1100, // px/s a shove gives it; px/s^2 it loses on the level, and gains on a slope as steep as it is long
     }),
-    muster: Object.freeze({ w: 36, h: 44, health: 26, every: 5, blastRadius: 90, blastHero: 0, blastEnemy: 60, blastGrave: 0 }), // the Bellfounder's: it rings for another of them every so often
+    muster: Object.freeze({ w: 36, h: 44, health: 26, every: 5, blastRadius: 90, blastHero: 0, blastEnemy: 60, blastGrave: 0, daze: 1.5 }), // the Bellfounder's: it rings for another of them every so often, and has him dazed for that long if it comes down on him
     basket: Object.freeze({ w: 44, h: 36, health: 1, blastRadius: 100, blastHero: 0, blastEnemy: 90, blastGrave: 40 }), // what is left of a balloon
     // the Sexton's: anything that hits the rope while he is ringing at it brings the bell down. `h` is the rope with the bell at the top. It dazes him for `daze` seconds
     rope: Object.freeze({ w: 34, h: 150, health: 1 }),

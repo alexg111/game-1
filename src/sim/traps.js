@@ -5,8 +5,10 @@ import { ENEMY } from '../shared/contracts.js';
 import { approach, feetBoxOverlap } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { SPAWNER, isBoss } from '../data/enemies.js';
-import { crowdCap } from './director.js';
-import { heightOn, moveBody, standY } from './level.js';
+import { isSafe } from './boss.js';
+import { arrivalX, arrivalY, crowdCap } from './director.js';
+import { setState } from './enemy-ai.js';
+import { heightOn, moveBody } from './level.js';
 
 const T = TUNING.traps;
 
@@ -39,7 +41,7 @@ function ring(H, p) {
   if (H.enemies.length >= crowdCap(H)) return;
   const zone = H.mission.zones[p.owner.zone] || { x0: 0, x1: H.level.width };
   const x = p.x < (zone.x0 + zone.x1) / 2 ? zone.x0 + 30 : zone.x1 - 30;
-  H.spawn(ENEMY.RUSHER, x, zone.floor === undefined ? standY(H.level, x) : zone.floor, { state: 'spawn', from: 'muster', zone: p.owner.zone });
+  H.spawn(ENEMY.RUSHER, arrivalX(H, x), arrivalY(H, zone, x), { state: 'spawn', from: 'muster', zone: p.owner.zone });
 }
 
 /** What every hero side is told of them. */
@@ -97,6 +99,15 @@ function ringerUnder(H, p) {
   return Boolean(e);
 }
 
+/** One of the small ones comes down on whoever hung it. Between two phases he does not notice. */
+function founderUnder(H, p) {
+  const e = p.owner;
+  if (e.dead || isSafe(H, e) || !feetBoxOverlap(p.x, p.y, p.w, p.h, e.x, e.y, e.w, e.h)) return false;
+  setState(e, 'stun');
+  Object.assign(e, { stunT: p.def.daze, caught: 'muster' });
+  return true;
+}
+
 export function stepTraps(H) {
   if (H.traps.length === 0) return;
   const { dt } = H;
@@ -117,7 +128,7 @@ export function stepTraps(H) {
     else p.vx = approach(p.vx, 0, T.barrel.friction * dt);
     p.vy = Math.min(p.vy + TUNING.gravity * dt, TUNING.hero.maxFall);
     moveBody(H.level, p, dt);
-    if (p.state === 'fuse' ? p.t >= p.def.fuse : p.state === 'fall' ? p.onGround || (p.kind === 'bell' && ringerUnder(H, p)) : meets(H, p)) bang(H, p);
+    if (p.state === 'fuse' ? p.t >= p.def.fuse : p.state === 'fall' ? p.onGround || (p.kind === 'bell' && ringerUnder(H, p)) || (p.kind === 'muster' && founderUnder(H, p)) : meets(H, p)) bang(H, p);
     else if (p.state === 'roll' && !slope && Math.abs(p.vx) < 1) p.state = 'still';
   }
   if (H.traps.some((p) => p.gone)) H.traps = H.traps.filter((p) => !p.gone);

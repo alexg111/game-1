@@ -83,7 +83,7 @@ function spawn(H, type, x, y, opts = {}) {
     phase: rng.range(0, 6.28),
     cd: rng.range(0.2, 0.6), jumpCd: 0,
     timer: type === ENEMY.SHOOTER ? rng.range(0.5, 1.4) : def.flies ? rng.range(1, 2.2) : 0,
-    slow: 1, haste: 1, wind: 1, wound: 0, about: 0, cheerT: 0, cheerBy: 1, bag: 0, stunT: 0, pinAt: 0, dazeAt: 0, pressAt: 0, opened: 0, safeTill: 0, caught: null, broken: 0, worn: [0, 0, 0], knockT: 0, shield: false, scale: 1, trailT: 0,
+    slow: 1, haste: 1, wind: 1, wound: 0, about: 0, cheerT: 0, cheerBy: 1, bag: 0, stunT: 0, pinAt: 0, dazeAt: 0, pressAt: 0, opened: 0, safeTill: 0, caught: null, broken: def.notYet || 0, worn: [0, 0, 0], knockT: 0, shield: false, scale: 1, trailT: 0,
     ...freshStatuses(),
     sx: 0, sy: 0, ex: 0, ty: 0, aim: null,
     spawnerId: opts.spawnerId || 0, zone: opts.zone === undefined ? -1 : opts.zone, wave: false, champion: false, guard: null,
@@ -102,7 +102,7 @@ function spawn(H, type, x, y, opts = {}) {
   if (!mod && type === ENEMY.RUSHER && H.faction.shields && ROLLS_ELITE.has(e.from)) e.shield = rng.next() < H.faction.shields;
   e.net = {
     id: e.id, type, x, y, vx: 0, facing: -1, hp: e.hp, max: e.maxHp, state, stateT: 0, elite: e.elite, elite2: e.elite2, atk: 0,
-    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: e.shield, scale: 1, champion: false, aim: null, cheered: false, bag: 0, wound: 0, spent: false, safe: false, broken: 0, caught: null,
+    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: e.shield, scale: 1, champion: false, aim: null, cheered: false, bag: 0, wound: 0, spent: false, safe: false, broken: e.broken, caught: null,
   };
   H.enemies.push(e);
   H.byId.set(e.id, e);
@@ -170,6 +170,7 @@ function killEnemy(H, e, killerId, cause, element = null, power = 0) {
   if (e.type === ENEMY.COAT) comeApart(H, e);
   if (e.type === ENEMY.BALLOON) dropBasket(H, e.x, e.y, killerId);
   if (e.type === ENEMY.SEXTON) H.plots.length = 0; // it settles
+  if (e.type === ENEMY.BELLFOUNDER && H.bronze) H.bronze = { ...H.bronze, down: H.t };
   // the Risen twist: some rushers leave a pile that gets back up, unless they were burned, blasted or shattered
   if (e.type === ENEMY.RUSHER && e.canPile && cause !== 'fire' && cause !== 'blast' && !burning && e.frozenT <= 0 && H.rng.next() < H.faction.piles) {
     leavePile(H, e);
