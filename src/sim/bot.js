@@ -416,7 +416,7 @@ export function botInput(view, stats, plan = {}) {
   for (const p of view.presses) if ((p.warn > 0.25 || (p.drop > 0 && p.warn > 0)) && Math.abs(p.y - me.y) < 60 && Math.abs(p.x - me.x) < TUNING.press.w / 2 + 50) runFrom(p.x - me.x || 1, 4);
   const digger = plan.earth ? view.enemies.find((e) => e.type === ENEMY.SEXTON && e.state === 'under') : undefined;
   const bait = digger ? baitFor(view, me, digger, kinds[digger.type]) : null;
-  if (me.held > 0.7 && (bait === null || Math.abs(bait - me.x) > 60)) leap = true;
+  const stuck = me.held === 1 && (bait === null || Math.abs(bait - me.x) > 60);
 
   // ---- aim and fire
   if (target) {
@@ -562,7 +562,7 @@ export function botInput(view, stats, plan = {}) {
   let seek = food;
   if (away === 0 && !food && !climb && !errand && !ball && nearest > 220) {
     for (const p of view.pickups) {
-      if (p.kind === PICKUP.FOOD || p.kind === PICKUP.MOTE || (p.kind === PICKUP.CHARGE && hud.heavyCharges >= hud.heavyMax)) continue;
+      if (p.kind === PICKUP.FOOD || p.kind === PICKUP.MOTE || (p.kind === PICKUP.CHARGE && hud.heavyCharges > hud.heavyMax - 1)) continue;
       const d = Math.abs(p.x - me.x);
       if (d < 380 && p.x < wallRight + 100 && p.y > floor - 140 && p.y < floor + 20 && (!seek || d < Math.abs(seek.x - me.x))) seek = p; // only what lies on the ground or a low block, on this side of the gate
     }
@@ -586,6 +586,7 @@ export function botInput(view, stats, plan = {}) {
   if (move < 0 && roomLeft < 30) move = 1;
   if (move > 0 && roomRight < 30) move = away !== 0 ? 0 : -1;
   if (move !== 0 && wallAhead(mission, me, move)) leap = true;
+  if (move !== 0 && bait === null && !onEarth(me.x) && onEarth(me.x + move * 40)) leap = true; // over it, not across it
 
   // ---- dodge shots: if the plan walks into one, look for a small change that does not
   let hop = false;
@@ -624,7 +625,7 @@ export function botInput(view, stats, plan = {}) {
     input.shove = press;
     input.aimX = me.x - me.facing * 100; // turn on whoever is behind
   }
-  if (onGround && ((hugging >= 4 && !brawler) || flee !== 0)) input.dodge = press;
+  if (onGround && ((hugging >= 4 && !brawler) || flee !== 0 || (stuck && hugging > 0))) input.dodge = press;
   if (tilts && onGround && prey && prey.d < 230 && prey.d > 90 && (prey.x - me.x) * move > 0) input.dodge = press;
   if (onGround && through !== 0) {
     input.moveX = through;

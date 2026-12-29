@@ -38,8 +38,9 @@ export const TUNING = Object.freeze({
   hover: Object.freeze({ time: 1.6 }), // in all, until the ground is touched again
   bed: Object.freeze({ speedMult: 1.45, half: 46 }), // a jump from this near the middle of one starts this much faster, which is about twice as high
   sling: Object.freeze({ speedMult: 1.25, throw: 880, half: 50, steer: 0.12 }), // a jump from this near the middle of one: how much faster up, how fast along (px/s), and how much of the usual say the hero has in it until they are down
-  // the ground of a realm: the fresh earth of the Barrowfields, which after `after` seconds has hold of whoever stands there, and leaves them this share of their speed;
-  grip: Object.freeze({ after: 0.6, pace: 0.4 }),
+  // the ground of a realm: the fresh earth of the Barrowfields, which after `takes` seconds has hold of whoever is on it: they go nowhere for `root` seconds, and have this
+  // share of their speed for as long as they stay on it and `lasts` more. It does not hold the same one again for `again` seconds;
+  grip: Object.freeze({ takes: 0.3, root: 0.6, pace: 0.4, lasts: 1.5, again: 4 }),
   // the carts of Deepwarren (what they do to a hero, and to an enemy, at level 1) and the presses of the Foundry, with how high off it they still have somebody;
   cart: Object.freeze({ w: 78, h: 46, speed: 560, warn: 1.3, hero: 16, enemy: 90, knock: 460, toss: 380 }),
   press: Object.freeze({ w: 116, flat: 70, warn: 0.9, fall: 0.12, rest: 0.45, rise: 0.8, hero: 22, enemy: 110, knock: 300 }),
@@ -70,7 +71,7 @@ export const TUNING = Object.freeze({
     cooldown: 0.6,
     deflectSpeed: 1.4, // a batted shot flies back this much faster
     wardKnock: 460, // px/s: how hard the ward power throws back whoever is near
-    deflectDamage: 30, // damage of a batted shot at level 1 (scaled like enemy health)
+    deflectDamage: 55, // damage of a batted shot at level 1 (scaled like enemy health): an archer's worth
   }),
   shockwave: Object.freeze({ speed: 700, life: 0.5, damageMult: 1.5, height: 44, knockback: 260 }),
 
@@ -85,7 +86,7 @@ export const TUNING = Object.freeze({
 
   volley: Object.freeze({ reach: 600, arrowsPerSecond: 18, fallSpeed: 1500, height: 660, slant: 0.12, size: 5 }),
   whirl: Object.freeze({ radius: 95, tick: 0.25, knockback: 160 }),
-  cataclysm: Object.freeze({ reach: 540, strikesPerSecond: 11, fallSpeed: 1300, height: 620, slant: 0.16, size: 9, splash: 75 }), // reach: to the edge of the screen
+  cataclysm: Object.freeze({ reach: 300, strikesPerSecond: 5, fallSpeed: 1300, height: 620, slant: 0.16, size: 9, splash: 75 }), // reach: to either side, so that it has as much ground as a volley
   shield: Object.freeze({ raise: 0.15 }), // the shield is up again this long after the last attack
   aura: Object.freeze({ radius: 260 }),
   // radius: heroes this near the banner take `cover` of any damage. draw: enemies this near it go for it. plant: how far the thump of planting it reaches
@@ -98,7 +99,9 @@ export const TUNING = Object.freeze({
   chargeWiden: 0.6, // how much wider a full charge makes a blast or a cloud
   // near: whoever is this close is struck wherever the swing is aimed. extra: each projectile more than one makes a blow this much
   // harder, and a shot too (game/stats.js), which shares it out among them. back: what a swing that comes back is worth, `backAfter` seconds later. chopArc: how wide a thrown weapon chops, degrees
-  swing: Object.freeze({ near: 24, extra: 0.3, back: 0.5, backAfter: 0.16, chopArc: 110 }),
+  swing: Object.freeze({ near: 24, extra: 0.2, back: 0.5, backAfter: 0.16, chopArc: 110 }),
+  beyond: 0.4, // the share of a blow for whoever is struck past as many as the weapon goes through by itself (WeaponSpec.beyond)
+  splinter: 0.5, // and what each of those is worth that a shot splits into
   round: 130, // how far the blow goes that a dodge burst becomes with a weapon there is no throwing eight of
   lance: Object.freeze({ full: 330, least: 0.15, most: 2.6 }), // the speed it does its own damage at, px/s; and the least and most of it
   brace: Object.freeze({ pace: 0.5, wind: 0.25, knock: 0.3 }), // behind something held back: how fast the hero goes, what a blow winds it up by, how much of the knock is felt

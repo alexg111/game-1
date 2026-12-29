@@ -127,8 +127,8 @@ export function createTouch(before, pause) {
       text('ability', ready ? abilityName(me.classId) : `${Math.floor(hud.ability * 100)}%`);
       $('ability').classList.toggle('ready', ready);
       $('ability').classList.toggle('off', !ready);
-      text('heavy', hud.heavyMax > 0 ? `${itemName(me.look.heavy)} ${hud.heavyCharges}` : 'Heavy');
-      $('heavy').classList.toggle('off', hud.heavyCharges <= 0);
+      text('heavy', hud.heavyMax > 0 ? `${itemName(me.look.heavy)} ${hud.heavyLeft}` : 'Heavy');
+      $('heavy').classList.toggle('off', hud.heavyLeft <= 0);
       const use = hud.use && hud.use.ready ? USE[hud.use.kind] : null; // (a chest without a key says so over itself)
       if (use) text('use', use);
       if ($('use').hidden === !!use) { $('use').hidden = !use; held.use = null; tapped.use = false; $('use').classList.remove('on'); }

@@ -54,10 +54,17 @@ function fireCone(ctx, spec) {
   });
 }
 
+/** How often one charge can be used. */
+const usesOf = (spec) => spec.uses || 1;
+/** How often the heavy can still be used. */
+export const usesLeft = ({ heavy, stats }) => (stats.heavy ? Math.round(heavy.charges * usesOf(stats.heavy)) : 0);
+/** Is there room for another whole charge? */
+export const roomForCharge = ({ heavy, stats }) => stats.heavy !== null && heavy.charges < stats.heavy.charges - 1 + 1e-6;
+
 /** A charge comes back by itself. */
 function giveCharge(ctx) {
   const { heavy, hero: h } = ctx;
-  heavy.charges += 1;
+  heavy.charges = Math.min(ctx.stats.heavy.charges, heavy.charges + 1);
   emit(ctx, FX.PICKUP, h.x, h.y, { kind: PICKUP.CHARGE, hero: ctx.heroId });
 }
 
@@ -67,7 +74,7 @@ export function countKill(ctx) {
   const { killCharge } = stats.perks;
   if (!killCharge || !stats.heavy) return;
   heavy.kills += 1;
-  if (heavy.kills < killCharge.n || heavy.charges >= stats.heavy.charges) return;
+  if (heavy.kills < killCharge.n || !roomForCharge(ctx)) return;
   heavy.kills = 0;
   giveCharge(ctx);
 }
@@ -76,7 +83,7 @@ export function countKill(ctx) {
 function regrow(ctx) {
   const { heavy } = ctx;
   const { heavyRegrow } = ctx.stats.perks;
-  if (!heavyRegrow || heavy.charges >= ctx.stats.heavy.charges) return;
+  if (!heavyRegrow || !roomForCharge(ctx)) return;
   heavy.regrowT += ctx.dt;
   if (heavy.regrowT < heavyRegrow.every) return;
   heavy.regrowT = 0;
@@ -93,7 +100,7 @@ function mend(ctx, drink) {
   if (whole(heavy.mendT) < before) healHero(ctx, (ctx.hero.maxHp * drink.healPct) / drink.over);
 }
 
-/** Use the heavy weapon on a fresh press, if a charge and the cooldown allow; and, with the heavyEcho power, once more by itself. */
+/** Use the heavy weapon on a fresh press, or for as long as it is held if a charge is good for several uses, if there is any of one left and the cooldown allows; and, with the heavyEcho power, once more by itself. */
 export function stepHeavy(ctx, input) {
   const spec = ctx.stats.heavy;
   const heavy = ctx.heavy;
@@ -109,8 +116,9 @@ export function stepHeavy(ctx, input) {
     heavy.echoT = 0;
     letGo(ctx, spec);
   }
-  if (!input.heavy || ctx.prevInput.heavy || heavy.cd > 0 || heavy.charges <= 0 || isGhost(ctx)) return;
-  heavy.charges -= 1;
+  const uses = usesOf(spec);
+  if (!input.heavy || (ctx.prevInput.heavy && uses === 1) || heavy.cd > 1e-9 || heavy.charges <= 0 || isGhost(ctx)) return;
+  heavy.charges = Math.round(heavy.charges * uses - 1) / uses;
   heavy.cd = spec.cooldown;
   const { heavyEcho } = ctx.stats.perks;
   if (heavyEcho) heavy.echoT = heavyEcho.delay;
@@ -216,7 +224,7 @@ function stepWhirl(ctx, spec) {
   });
 }
 
-/** Somebody on the hero's screen for the seeking perk's next strike: each in turn. Null when there is nobody. */
+/** Somebody under the storm for the seeking perk's next strike: each in turn. Null when there is nobody. */
 function nextSought(ctx) {
   const h = ctx.hero;
   const near = (e) => !e.dead && Math.abs(e.x - h.x) <= T.cataclysm.reach && Math.abs(e.y - h.y) <= T.cataclysm.reach;
@@ -224,7 +232,7 @@ function nextSought(ctx) {
   return all.length > 0 ? all[ctx.ability.count % all.length] : null;
 }
 
-/** cataclysm: the primary's element comes down all over the screen, and splashes where it lands. It keeps up with the hero. */
+/** cataclysm: the primary's element comes down all round the hero, and splashes where it lands. It keeps up with the hero. */
 function stepCataclysm(ctx, spec) {
   const a = ctx.ability;
   const C = T.cataclysm;

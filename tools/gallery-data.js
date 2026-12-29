@@ -72,6 +72,7 @@ export function hudOf(more, objective) {
   return {
     level: 6, hp: 100, maxHp: 100, fervorStep: 0, fervorFill: 0, ability: 0, abilityReady: false, gold: 0, xp: 0, kills: 0, heavyCharges: 2, heavyMax: 2,
     secondWinds: 2, keys: 0, blessing: null, use: null, objective: objectiveOf(objective), beat: 'build', tollIn: 20, state: MISSION_STATE.PLAYING, time: 0, ...more,
+    get heavyLeft() { return this.heavyCharges; },
   };
 }
 
@@ -803,7 +804,7 @@ function nonsense(frame) {
     ],
     hud: {
       level: 'six', hp: 'plenty', maxHp: null, fervorStep: 12, fervorFill: -1, ability: 4, gold: -50, xp: 'some', kills: NaN, heavyCharges: 99,
-      heavyMax: 99, secondWinds: -2, beat: 'jazz', tollIn: 'later', state: 'paused', time: -4,
+      heavyMax: 99, heavyLeft: 'lots', secondWinds: -2, beat: 'jazz', tollIn: 'later', state: 'paused', time: -4,
       objective: { zone: 'last', zones: 1e9, lock: 'riddle', spawnersLeft: 9, spawnersTotal: 2, timeLeft: 'soon', target: 'wobbler', targetHp: 7 },
     },
   });

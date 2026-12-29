@@ -81,8 +81,7 @@ test('perk splitOnHit: a projectile splits into extra projectiles on its first h
   });
   assert.equal(most, 2, 'the arrow became two more on its first hit');
   assert.equal(lost(rig, front), 10, 'the splits do not hit what they split on');
-  assert.ok(lost(rig, behind[0]) + lost(rig, behind[1]) >= 8, 'they fan out and hit what is behind');
-  const splitHits = Math.round(lost(rig, behind[0]) / 8 + lost(rig, behind[1]) / 10); // the brute shrugs a fifth off each
+  const splitHits = Math.round((lost(rig, behind[0]) / 8 + lost(rig, behind[1]) / 10) / TUNING.splinter); // a share of the damage each, and the brute shrugs a fifth off that
   assert.ok(splitHits >= 1 && splitHits <= 2);
   assert.equal(rig.fx(FX.HIT).length, 1 + splitHits, 'and they do not split again');
 });
@@ -94,10 +93,27 @@ test('perk critPierce: critical hits pierce every enemy', () => {
     rig.run(0.1);
     rig.step(rig.aim({ fire: true }), 1);
     rig.run(0.6, () => rig.aim());
-    return ids.filter((id) => rig.enemy(id) === null).length;
+    return ids.filter((id) => rig.enemy(id) === null || lost(rig, id) > 0).length;
   };
   assert.equal(run(false), 1);
   assert.equal(run(true), 5);
+});
+
+test('what a shot goes through beyond what its weapon does by itself takes a share of it: a bonus, a critical hit, and all of it anew on the way back', () => {
+  const through = (primary, over = {}, secs = 0.6) => {
+    const rig = createRig({ stats: stats({ primary: { ...stats().primary, ...primary }, ...over }) });
+    const ids = [200, 260, 320, 380].map((dx) => post(rig, dx));
+    rig.run(0.1);
+    rig.step(rig.aim({ fire: true }), 1);
+    rig.run(secs, () => rig.aim());
+    return ids.map((id) => Math.round(lost(rig, id) * 1000) / 1000);
+  };
+  const part = 10 * TUNING.beyond;
+  assert.deepEqual(through({ pierce: 3 }), [10, 10, 10, 10], 'by itself');
+  assert.deepEqual(through({ pierce: 3, beyond: 2 }), [10, 10, part, part], 'two of them a bonus');
+  assert.deepEqual(through({ pierce: 1 }, { critChance: 1, perks: perks({ critPierce: true }) }), [20, 20, 2 * part, 2 * part]);
+  assert.deepEqual(through({ pierce: 2, beyond: 2 }, { perks: perks({ pierceGrowth: 0.5 }) }), [10, 1.5 * part, 2.25 * part, 0], 'and what makes it worse for the next does so still');
+  assert.deepEqual(through({ pierce: 4, beyond: 4 }, { perks: perks({ returning: true }) }, 3), [10 + part, 2 * part, 2 * part, part + 10], 'on the way back the last is the first');
 });
 
 test('perk dodgeBurst: dodging fires primary projectiles in a ring', () => {

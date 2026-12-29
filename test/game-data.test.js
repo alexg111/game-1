@@ -340,8 +340,11 @@ test('bases: twelve heavies, two or three of each kind that bursts and one of ea
   for (const [id, element] of [['jarofjanuary', ELEMENT.FROST], ['chamberpot', ELEMENT.BLIGHT], ['lightningrod', ELEMENT.STORM], ['smithsbellows', ELEMENT.FIRE], ['beehive', null]]) {
     assert.equal(BASE_BY_ID[id].heavy.element, element, `${id}: another of its kind does something else`);
   }
+  const many = heavies.filter((b) => b.heavy.uses > 1);
+  assert.deepEqual(many.map((b) => b.id), ['lightningrod', 'smithsbellows', 'largemousetrap'], 'some are for using often');
+  for (const { heavy: h, id } of many) assert.ok(h.uses >= 3 && h.cooldown <= 0.5, id);
   // none is much better than the first of its kind: over all its charges, against one target
-  const worth = (h) => h.charges * (h.damage + (h.pool ? h.pool.dps * h.pool.duration : 0));
+  const worth = (h) => h.charges * h.uses * (h.damage + (h.pool ? h.pool.dps * h.pool.duration : 0));
   for (const kind of Object.keys(byKind)) {
     const [first, ...others] = heavies.filter((b) => b.heavy.kind === kind).map((b) => worth(b.heavy));
     for (const other of others) assert.ok(other < first * 2.6 && other > first * 0.6, `${kind}: ${other} against ${first}`);

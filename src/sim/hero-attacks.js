@@ -7,7 +7,7 @@ import { circleHitsFeetBox, clamp, feetBoxOverlap, weaponReach } from '../shared
 import { bounce, isGhost } from './hero-body.js';
 import { WORD_BACK, blastAt, blowOf, dealDamage, eachTargetInCircle, isLow, plainReport } from './hero-damage.js';
 import { beam, letFly, outThere, plantRoom, ring, stepLance, tip, whirl } from './arsenal.js';
-import { DEG, PIERCE_ALL, chest, harder, inFront, lobVelocity, muzzle, roll } from './blows.js';
+import { DEG, PIERCE_ALL, chest, harder, inFront, lobVelocity, muzzle, reaching, roll } from './blows.js';
 import { addPool } from './pools.js';
 import { addProjectile, grow, pushOf, setOff, splitOff } from './projectiles.js';
 
@@ -34,7 +34,7 @@ export function createWeapon() {
  */
 export function spawnPrimary(ctx, x, y, angle, { charge = 0, blast = null, calls = null, mult = 1 } = {}, more = null) {
   const { primary: spec, perks } = ctx.stats;
-  const { crit, damage, pierce, chill, power } = roll(ctx, { charge, blast, mult });
+  const { crit, damage, pierce, own, chill, power } = roll(ctx, { charge, blast, mult });
   const wide = 1 + T.chargeWiden * charge;
   const p = addProjectile(ctx, {
     kind: spec.id,
@@ -49,6 +49,7 @@ export function spawnPrimary(ctx, x, y, angle, { charge = 0, blast = null, calls
     crit,
     rolled: { charge, blast, mult },
     pierce,
+    own,
     ricochet: spec.ricochet,
     knockback: perks.drawsIn ? -2 * spec.knockback : spec.knockback,
     blastRadius: Math.max(blast ? blast.radius : 0, spec.blastRadius * wide) * (perks.drawsIn ? perks.drawsIn.reach : 1),
@@ -126,12 +127,12 @@ function swing(ctx, reach, arc, { charge = 0, blast = null, mult = 1, back = fal
   const struck = inFront(ctx, reach, arc).slice(0, all ? undefined : 1 + hit.pierce).map(([, e]) => e);
   let { damage } = hit;
   const { fallsOn, finishesFrozen } = perks;
-  for (const e of struck) {
-    const worth = damage;
+  for (const [n, e] of struck.entries()) {
+    const worth = damage * (all ? 1 : reaching(n, hit.own));
     const boss = Boolean(e.def && e.def.noFreeze); // (a grave has no def, and no frost)
     const frozen = finishesFrozen && e.frost >= (boss ? COLD : 1);
     const finish = frozen && !e.elite && !e.champion && !boss;
-    dealDamage(ctx, e, frozen ? damage * finishesFrozen.mult : damage, {
+    dealDamage(ctx, e, frozen ? worth * finishesFrozen.mult : worth, {
       ...shared, pin: spec.pin, fromX: h.x, knockX: pushOf(ctx, { vx: e.x - h.x, pull: spec.pull, knockback: spec.knockback }, e),
       ...(finish && { finish, cause: 'shove' }), // no shield stops that
       felled: fallsOn && ((death) => fallOn(ctx, death, e.x < h.x ? -1 : 1, worth, shared, fallsOn.n)),

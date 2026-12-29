@@ -354,8 +354,8 @@ test('items: every modifier in the data tables can be put into plain words', () 
   assert.equal(check({ stat: 'attackSpeed', op: 'pct' }, 0.123, 'example'), '+12.3% attack speed');
   assert.equal(check({ stat: 'maxHealth', op: 'add' }, 12, 'example'), '+12 max health');
   const count = { stat: 'primary.count', op: 'add', value: 1 };
-  assert.equal(describeMod(count), '+1 projectile and 30% more damage per shot, or swings 30% harder');
-  assert.deepEqual(['shortbow', 'handaxe'].map((id) => describeMod(count, BASE_BY_ID[id].weapon)), ['+1 projectile and 30% more damage per shot', 'Swings 30% harder']);
+  assert.equal(describeMod(count), '+1 projectile and 20% more damage per shot, or swings 20% harder');
+  assert.deepEqual(['shortbow', 'handaxe'].map((id) => describeMod(count, BASE_BY_ID[id].weapon)), ['+1 projectile and 20% more damage per shot', 'Swings 20% harder']);
   assert.equal(describeMod({ stat: 'no.such.stat', op: 'add', value: 1 }), null);
 });
 

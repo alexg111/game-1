@@ -62,7 +62,7 @@ test('support: nobody is healed past what they had', () => {
   const rig = createRig();
   ready(rig, 350);
   const id = rig.spawn(ENEMY.RUSHER, rig.h.x + 420, GROUND, { inert: true });
-  rig.enemy(id).hp = 4;
+  rig.enemy(id).hp = rig.enemy(id).maxHp - def.heal / 2;
   rig.run(1.2);
   assert.equal(rig.enemy(id).hp, rig.enemy(id).maxHp);
 });
@@ -91,7 +91,7 @@ test('support: a champion does not listen, and a hasted elite goes back to its o
   assert.equal(rig.enemy(hasted).haste, TUNING.elite.hasteMult);
 });
 
-test('support: a shove shuts it up, and killing it takes six ordinary hits', () => {
+test('support: a shove shuts it up, and killing it takes eight ordinary hits', () => {
   const rig = createRig();
   const id = ready(rig, 50);
   const other = wounded(rig, 160);
@@ -101,7 +101,7 @@ test('support: a shove shuts it up, and killing it takes six ordinary hits', () 
   assert.notEqual(rig.enemy(id).state, 'windup');
   rig.run(def.every - 1);
   assert.equal(rig.enemy(other).hp, 1);
-  assert.equal(def.health, 60);
+  assert.equal(def.health, 80);
 });
 
 test('support: it does nothing for them from off the screen', () => {

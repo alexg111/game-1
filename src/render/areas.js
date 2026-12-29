@@ -423,35 +423,36 @@ const thunderhead = (g, el, v) => softSprite(g, `area|cloud${el}${v}`, -104, -50
   c.fillStyle = lit; c.fillRect(-104, -50, 208, 104);
 });
 
-/** The Hexer's Cataclysm: the sky closes over the whole screen, and flickers. The strikes themselves are projectiles. */
+/** The Hexer's Cataclysm: the sky closes over whoever is near, and flickers. The strikes themselves are projectiles. */
 function cataclysm(g, a, id) {
   const { ctx } = g;
   const el = elementColor(a.element) ? a.element : 'storm';
   const [main] = elementColor(el);
   const ttl = num(a.ttl, 1);
   const k = Math.min(clamp01(num(a.age, 1) / 0.35), clamp01(ttl / 0.5));
+  const half = radius(a, 300) + 70; // to either side of the hero: a little wider than what comes down out of it
   g.dev();
-  const { width, height } = ctx.canvas;
-  const veil = ctx.createLinearGradient(0, 0, 0, height * 0.75);
-  veil.addColorStop(0, `rgba(16,11,28,${0.78 * k})`); veil.addColorStop(0.45, `rgba(20,14,34,${0.42 * k})`); veil.addColorStop(1, 'rgba(20,14,34,0)');
-  ctx.fillStyle = veil; ctx.fillRect(0, 0, width, height);
+  ctx.save();
+  ctx.translate(num(a.x) * g.S + g.ox, 0);
+  ctx.scale((half + 60) * g.S, ctx.canvas.height * 0.75);
+  const veil = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  veil.addColorStop(0, `rgba(16,11,28,${0.7 * k})`); veil.addColorStop(0.6, `rgba(20,14,34,${0.4 * k})`); veil.addColorStop(1, 'rgba(20,14,34,0)');
+  ctx.fillStyle = veil; ctx.fillRect(-1, 0, 2, 1);
+  ctx.restore();
   const top = -g.oy / g.S;
-  const x0 = -g.ox / g.S;
-  const wide = width / g.S;
   for (const [row, dy, size, speed] of [[0, 16, 1.5, 26], [1, 52, 1.15, -34]]) {
-    const step = 128 * size;
-    const n = Math.ceil(wide / step) + 2;
-    const drift = frac((g.t * speed) / (n * step)) * n * step;
+    const n = Math.ceil((2 * half) / (128 * size)) + 1;
     for (let i = 0; i < n; i++) {
       const s = thunderhead(g, el, (i + row) % 3);
-      ctx.globalAlpha = k * (row ? 0.95 : 0.9);
-      g.blitK(s, x0 - step + ((i * step + drift) % (n * step)), top + dy - (1 - k) * 60 + Math.sin(g.t * 1.4 + i * 2) * 4, size * s.up);
+      const x = (frac(i / n + (g.t * speed) / (2 * half)) * 2 - 1) * half; // they drift from one edge to the other, and are thin at both
+      ctx.globalAlpha = k * (row ? 0.95 : 0.9) * clamp01((half - Math.abs(x)) / 110);
+      g.blitK(s, num(a.x) + x, top + dy - (1 - k) * 60 + Math.sin(g.t * 1.4 + i * 2) * 4, size * s.up);
     }
   }
   if (hash2(Math.floor(g.t * 16), id) % 3 === 0) { // something moves inside it
     const l = light(g, main);
     ctx.globalAlpha = 0.8 * k;
-    g.blitXY(l, x0 + rand2(Math.floor(g.t * 16), 3) * wide, top + 50, 2.6 * l.up, 1.6 * l.up);
+    g.blitXY(l, num(a.x) + (rand2(Math.floor(g.t * 16), 3) * 2 - 1) * (half - 70), top + 50, 2.6 * l.up, 1.6 * l.up);
   }
   ctx.globalAlpha = 1;
 }

@@ -257,7 +257,7 @@ function heavyLines(h) {
   if (h.element) lines.push(`Deals ${h.element} damage`);
   if (h.stun > 0) lines.push(`Stuns for ${plainNumber(h.stun)} s`);
   if (h.pool) lines.push(`Leaves a pool for ${plainNumber(h.pool.duration)} s: ${plainNumber(h.pool.dps)} damage a second`);
-  lines.push(`Carries ${h.charges} ${h.charges === 1 ? 'charge' : 'charges'}`);
+  lines.push(`Carries ${h.charges} ${h.charges === 1 ? 'charge' : 'charges'}${h.uses > 1 ? `, each good for ${h.uses} uses` : ''}`);
   return lines;
 }
 

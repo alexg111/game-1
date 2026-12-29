@@ -27,18 +27,18 @@ test('weapon auto: fires every interval while fire is held, and only then', () =
   assert.equal(shots(rig), 11, 'ready again at once');
 });
 
-test('weapon feel: a common enemy takes two level-appropriate hits, a brute about twenty', () => {
+test('weapon feel: a common enemy takes four quick level-appropriate hits, a brute about twenty', () => {
   const rig = createRig({ stats: stats() });
   const rusher = rig.spawn('rusher', rig.h.x + 300, GROUND, { inert: true });
   const shoot = () => {
     rig.step(rig.aim({ fire: true }), 1);
     rig.run(0.5, () => rig.aim());
   };
-  shoot();
-  assert.ok(rig.enemy(rusher), 'one is not enough');
+  for (let i = 0; i < 3; i++) shoot();
+  assert.ok(rig.enemy(rusher), 'three are not enough');
   shoot();
   assert.equal(rig.enemy(rusher), null, 'the rusher is gone');
-  assert.equal(shots(rig), 2);
+  assert.equal(shots(rig), 4);
   assert.equal(rig.fx(FX.KILL).filter((e) => e.kind === 'rusher').length, 1);
   assert.equal(rig.view.hud.kills, 1);
 

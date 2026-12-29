@@ -22,12 +22,12 @@ export const enemyHealthScale = (level) => plainPace(level) * (1 + 0.05 * Math.m
 export const bigHealthScale = (level) => plainPace(level) * (1 + 0.02 * (level - 1));
 
 /**
- * Enemy damage at `level`, as times the numbers in data/enemies.js. This is how dangerous the whole game is: the 1.6 sets the first missions,
- * the 0.045 everything after them. It climbs steeply at first and levels off, as heroes do: by the end of the first realm they have something in
+ * Enemy damage at `level`, as times the numbers in data/enemies.js. This is how dangerous the whole game is: the 1.36 sets the first missions,
+ * the 0.038 everything after them. It climbs steeply at first and levels off, as heroes do: by the end of the first realm they have something in
  * every slot and are hit little more than half as often. At so many per cent a level the first realm was the hardest of all.
  * Enemies of a harder tier hit harder by their levels, and by `hits` on top (data/tiers.js).
  */
-export const enemyDamageScale = (level) => 1.6 + 0.045 * (level - 1) ** 2;
+export const enemyDamageScale = (level) => 1.36 + 0.038 * (level - 1) ** 2;
 
 /** Gold and XP value of an enemy at `level` relative to level 1. */
 export const rewardScale = (level) => 1 + 0.15 * (level - 1);

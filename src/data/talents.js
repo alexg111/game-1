@@ -44,7 +44,7 @@ export const TALENT_TREES = deepFreeze(Object.assign(Object.create(null), {
           [{ stat: 'attackSpeed', op: 'pct', value: 0.05 }]),
         talent('oneForLuck', 'One for Luck',
           'An extra arrow on the string. It takes a moment longer to find room for it.',
-          [{ stat: 'primary.count', op: 'add', value: 1 }, { stat: 'primary.spread', op: 'add', value: 6 }, { stat: 'attackSpeed', op: 'pct', value: -0.08 }]),
+          [{ stat: 'primary.count', op: 'add', value: 1 }, { stat: 'primary.spread', op: 'add', value: 6 }, { stat: 'attackSpeed', op: 'pct', value: -0.06 }]),
         talent('borrowedQuivers', 'Borrowed Quivers',
           'The arrows for a Volley have to come from somewhere. Best not to say where.',
           [{ stat: 'abilityGain', op: 'add', value: 0.08 }, { stat: 'ability.duration', op: 'add', value: 0.25 }]),

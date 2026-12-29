@@ -294,6 +294,18 @@ test('perks: what grows with every enemy it goes through grows with every one it
   assert.ok(Math.abs(b - 1.5 * a) < 1e-6 && a > 0);
 });
 
+test('a beam and a lance do a share of it to whoever they reach beyond what they do by themselves', () => {
+  for (const spec of [{ path: 'beam', interval: 0.1, speed: 3000, life: 0.2 }, { path: 'lance', speed: 1200, life: 0.2, spread: 50, again: 2 }]) {
+    const rig = rigWith({ ...spec, damage: 5, pierce: 2, beyond: 1 }, { classId: 'warden' });
+    const ids = [90, 120, 150].map((dx) => dummy(rig, 'shooter', dx));
+    settle(rig);
+    rig.step(rig.aim({ fire: true }), 1);
+    rig.step(rig.aim(), 1);
+    const [a, b, c] = ids.map((id) => 20 - left(rig, id));
+    assert.ok(a > 0 && Math.abs(a - b) < 1e-6 && Math.abs(c - TUNING.beyond * a) < 1e-6, `${spec.path}: ${a}, ${b}, ${c}`);
+  }
+});
+
 test('perks: every so many ticks of a beam go off with a bang where it falls', () => {
   const rig = rigWith({ path: 'beam', interval: 0.1, speed: 3000, life: 0.2 }, { perks: { nthShotBlast: { n: 3, radius: 90, mult: 2 } } });
   dummy(rig, 'brute', 250);

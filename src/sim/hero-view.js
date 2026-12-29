@@ -6,8 +6,8 @@ import { floorBelow } from '../shared/view.js';
 import { banners } from './allies.js';
 import { inCompany } from './company.js';
 import { fervorFill } from './fervor.js';
-import { mostHealth } from './hero-body.js';
-import { abilityArea, abilityReady } from './hero-specials.js';
+import { heldBy, mostHealth } from './hero-body.js';
+import { abilityArea, abilityReady, usesLeft } from './hero-specials.js';
 import { cartsSeen, pressesSeen } from './machines.js';
 
 const NEVER = 99; // "flash" for something that has never been hurt
@@ -18,7 +18,7 @@ function ownHeroView(ctx) {
     id: ctx.heroId, classId: ctx.stats.classId, x: h.x, y: h.y, vx: h.vx, vy: h.vy, facing: h.facing, aim: h.aim,
     anim: h.anim, animT: h.animT, hp: h.hp, maxHp: h.maxHp, down: h.down, invuln: h.invulnT > 0,
     firing: ctx.weapon.firing, charge: ctx.weapon.charge, ability: ctx.ability.activeT > 0 ? ctx.stats.ability.id : null, shield: ctx.shieldUp,
-    raise: h.down ? Math.min(1, h.raiseT / TUNING.raise.time) : 0, held: h.gripT / TUNING.grip.after, look: ctx.stats.look,
+    raise: h.down ? Math.min(1, h.raiseT / TUNING.raise.time) : 0, held: heldBy(ctx), look: ctx.stats.look,
   };
 }
 
@@ -88,6 +88,7 @@ function hudView(ctx) {
     kills: ctx.totals.kills,
     heavyCharges: ctx.heavy.charges,
     heavyMax: heavy ? heavy.charges : 0,
+    heavyLeft: usesLeft(ctx),
     secondWinds: inCompany(ctx) ? 0 : h.secondWinds,
     keys: ctx.keys,
     blessing: ctx.blessing,

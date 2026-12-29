@@ -76,8 +76,9 @@ test('fire: a burning enemy that dies ignites its neighbours, more weakly, and a
   const beside = post(rig, 300 + E.igniteRadius - 20);
   const far = post(rig, 300 + E.igniteRadius + 60);
   rig.run(0.1);
+  rig.enemy(first).hp = 15;
   shoot(rig);
-  assert.equal(rig.enemy(first), null, '15 fire damage kills the rusher');
+  assert.equal(rig.enemy(first), null, '15 fire damage finishes the rusher');
   assert.ok(rig.view.enemies.find((e) => e.id === beside).burn > 0, 'its neighbour caught fire');
   assert.equal(rig.view.enemies.find((e) => e.id === far).burn, 0, 'out of reach: no fire');
   rig.run(E.burnTime + 0.5);
@@ -231,7 +232,7 @@ test('radiant: bonus damage, and its kills can leave a small healing mote', () =
   const sure = createRig({ stats: stats(ELEMENT.RADIANT, 1 / E.moteChance) }); // enough power to make the mote certain
   const rushers = [200, 215, 230, 245, 260].map((dx) => sure.spawn(ENEMY.RUSHER, sure.h.x + dx, GROUND, { inert: true }));
   sure.run(0.1);
-  shoot(sure, 5, 200);
+  shoot(sure, 10, 200);
   assert.ok(rushers.every((r) => sure.enemy(r) === null));
   assert.equal(sure.view.pickups.filter((p) => p.kind === PICKUP.MOTE).length, 5, 'a mote for every radiant kill at this power');
   sure.h.hp = 50;
@@ -242,7 +243,7 @@ test('radiant: bonus damage, and its kills can leave a small healing mote', () =
   const plain = createRig({ stats: stats(null) });
   for (const dx of [200, 215, 230]) plain.spawn(ENEMY.RUSHER, plain.h.x + dx, GROUND, { inert: true });
   plain.run(0.1);
-  shoot(plain, 3, 200);
+  shoot(plain, 12, 200);
   assert.equal(plain.view.pickups.filter((p) => p.kind === PICKUP.MOTE).length, 0, 'no motes without radiant');
 
   let motes = 0;

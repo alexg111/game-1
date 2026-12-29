@@ -135,7 +135,7 @@ test('shooter: fires a slow, visible shot about every 3.2 s after a 0.4 s tell',
   const hurt = rig.fx(FX.HERO_HURT);
   assert.ok(hurt.length >= 2, 'a hero who stands still gets hit');
   assert.equal(hurt[0].value, hit(10));
-  assert.equal(rig.h.hp, Math.max(0, 100 - hit(10) * hurt.length));
+  assert.ok(Math.abs(rig.h.hp - Math.max(0, 100 - hit(10) * hurt.length)) < 1e-9);
 });
 
 test('shooter: a crowd of them takes turns, so more archers do not mean more arrows', () => {
@@ -217,8 +217,8 @@ test('burster: sprints in, burns a half-second fuse and explodes, hurting heroes
   assert.equal(boom.r, 120);
   assert.equal(rig.h.hp, 100 - hit(25));
   assert.equal(rig.enemy(id), null);
-  assert.equal(rig.enemy(bystander), null, '45 to other enemies kills a rusher');
-  assert.ok(Math.abs(rig.enemy(brute).maxHp - rig.enemy(brute).hp - 36) < 1e-9, 'a brute shrugs off a fifth of it');
+  assert.equal(rig.enemy(bystander), null, '67 to other enemies kills a rusher');
+  assert.ok(Math.abs(rig.enemy(brute).maxHp - rig.enemy(brute).hp - 67 * 0.8) < 1e-9, 'a brute shrugs off a fifth of it');
   assert.equal(rig.view.hud.kills, 0, 'nobody is credited when it blows itself up');
 });
 
