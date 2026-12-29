@@ -129,18 +129,19 @@ test('hold-out: whoever is not beaten in time is still there when the next wave 
 });
 
 test('hold-out: there is an end to the pile, and nobody there was no room for is let off: they come as it goes down', () => {
-  const rig = start();
+  const rig = start({ tollSize: 40 });
+  const wave = Math.round(40 * P.whole * TUNING.crowd.share);
   const all = new Set();
   let most = 0;
   const watch = () => { rig.place(HERO); for (const e of rig.H.enemies) all.add(e.id); most = Math.max(most, rig.H.enemies.length); return null; };
   rig.run(2 * P.round + 5, watch);
   assert.equal(most, crowdCap(rig.H), 'as many as there may be');
-  assert.equal(rig.H.director.waveLeft, 3 * WAVE - most, 'and the rest of all three waves waits');
+  assert.equal(rig.H.director.waveLeft, 3 * wave - most, 'and the rest of all three waves waits');
   for (let i = 0; i < 12 && rig.H.director.round === 3; i++) {
     for (const e of [...rig.H.enemies]) rig.horde.hurt(e.id, 1e9, { cause: 'blast' });
     rig.run(1, watch);
   }
-  assert.ok(all.size >= 3 * WAVE, `${all.size} of ${3 * WAVE}`);
+  assert.ok(all.size >= 3 * wave, `${all.size} of ${3 * wave}`);
 });
 
 test('hold-out: the next wave comes early once the pile is down, not only the last to arrive', () => {

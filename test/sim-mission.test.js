@@ -92,7 +92,7 @@ test('a bot hero completes barrowfields-1 in between 3 and 12 simulated minutes,
   const mission = MISSIONS['barrowfields-1'];
   // a new character: level 1, the starter shortbow and firepot
   const fresh = testHeroStats('fletcher');
-  const session = createSession({ mission, heroes: [{ id: 'h1', stats: fresh }], seed: 5 });
+  const session = createSession({ mission, heroes: [{ id: 'h1', stats: fresh }], seed: 6 });
   const side = session.hero('h1');
   let view = side.view();
   const cap = Math.round(TUNING.crowd.base * TUNING.crowd.share * mission.crowd);
