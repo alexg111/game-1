@@ -16,12 +16,11 @@ const string = (hz) => [ // a bowstring let go, the arrow leaving it, the bow's 
   { hz: [hz * 7, hz * 14], q: 1.2, decay: 0.16, attack: 0.006 },
   { hz: hz * 4.1, decay: 0.05, level: 0.6 },
 ];
-const bone = [ // struck bone rings like a short wooden bar, at once and briefly
-  { hz: 940, decay: 0.12 },
-  { hz: 2590, decay: 0.08, level: 0.6 },
-  { hz: 4300, decay: 0.04, level: 0.3 },
-  { hz: 2400, q: 0.8, decay: 0.05, level: 0.8 },
-  { hz: [250, 150], decay: 0.08, level: 0.5 },
+const bone = [ // a blow with some weight behind it, a dry crack, and the splinters. Hiss, not notes: a note rings like a hollow tube
+  { hz: [230, 95], decay: 0.13, level: 0.9 },
+  { hz: [680, 300], q: 0.8, decay: 0.12, attack: 0.003 },
+  { hz: [2700, 1300], q: 0.7, decay: 0.045, level: 0.8 },
+  { hz: 1900, q: 2.5, decay: 0.025, strikes: 5, over: 0.09, at: 0.02, stray: 0.45, level: 0.6 },
 ];
 const pan = (at, level) => [ // a saucepan, worn as a helmet
   { hz: 1210, at, decay: 0.45, level },
@@ -154,7 +153,7 @@ export const SOUNDS = {
   crit: { level: 0.34, max: 1, layers: [...bone, ...pan(0, 0.6)] },
   kill: { level: 0.4, max: 3, layers: [ // bones going down in a heap, and last of all the saucepan
     ...bone,
-    { hz: 860, decay: 0.09, strikes: 7, over: 0.32, stray: 0.35, level: 0.9 },
+    { hz: 620, q: 1.6, decay: 0.07, strikes: 7, over: 0.32, stray: 0.4, level: 0.9 },
     { hz: 2300, q: 2, decay: 0.06, strikes: 9, over: 0.34, stray: 0.4, level: 0.6 },
     ...pan(0.32, 0.25),
   ] },
