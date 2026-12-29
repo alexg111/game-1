@@ -1,4 +1,4 @@
-// The gob who knows a short cut. He digs himself in, which takes a moment that a shove spoils, goes along underneath, where nothing
+// The gob who knows a short cut. He digs himself in, which takes a moment that a hard knock spoils, goes along underneath, where nothing
 // touches him (ENEMIES.hides), and comes up under whoever he is after. The ground says where a moment before. Then he is out of breath,
 // and about for a while with his pick, like anybody else.
 

@@ -7,7 +7,7 @@ import { BASES } from '../src/data/items.js';
 import { computeHeroStats } from '../src/game/stats.js';
 import { createTrigger } from '../src/touch/shoot.js';
 
-const idle = { moveX: 0, down: false, jump: false, aimX: 9999, aimY: 300, heavy: false, dodge: false, shove: false, ability: false, interact: false };
+const idle = { moveX: 0, down: false, jump: false, aimX: 9999, aimY: 300, heavy: false, dodge: false, ability: false, interact: false };
 const PRIMARIES = BASES.filter((b) => b.slot === 'primary');
 /** Press and let go at the given ticks; returns the ticks at which the weapon went off. */
 function shots(baseId, downAt, upAt, ticks = 120) {

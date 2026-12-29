@@ -19,7 +19,7 @@ const server = spawn(process.execPath, ['tools/serve.js', String(port)], { cwd: 
 await new Promise((ok) => server.stdout.once('data', ok));
 const browser = await chromium.launch();
 const failures = [];
-const { A, B, X, Y, LB, RB, LT, RT, START, UP, DOWN, LEFT, RIGHT } = (await import('../../src/pad/read.js')).PAD;
+const { A, B, Y, LB, RB, LT, RT, START, UP, DOWN, LEFT, RIGHT } = (await import('../../src/pad/read.js')).PAD;
 
 async function open(name, path, { viewport = { width: 1280, height: 720 }, blocked = false } = {}) {
   const context = await browser.newContext({ viewport });
@@ -97,7 +97,7 @@ async function game() {
   ticks = await inputs();
   check(ticks.some((i) => i.jump) && Math.min(...ticks.map((i) => i.y)) < 520, 'LB jumps');
   await wait(700);
-  for (const [button, action, name] of [[RB, 'dodge', 'RB'], [X, 'shove', 'X'], [Y, 'ability', 'Y'], [LT, 'heavy', 'LT'], [B, 'interact', 'B']]) {
+  for (const [button, action, name] of [[RB, 'dodge', 'RB'], [Y, 'ability', 'Y'], [LT, 'heavy', 'LT'], [B, 'interact', 'B']]) {
     await inputs();
     await press(button);
     ticks = await inputs();

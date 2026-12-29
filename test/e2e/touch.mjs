@@ -178,12 +178,12 @@ async function phone(name, width, height) {
   await fingers('touchEnd');
   await wait(100);
 
-  const [vx, vy] = await centre('.shove');
+  const [vx, vy] = await centre('.ability');
   await inputs();
   await fingers('touchStart', [7, vx, vy]);
   await fingers('touchEnd');
   await wait(120);
-  check((await inputs()).some((i) => i.shove), 'a very quick tap still shoves');
+  check((await inputs()).some((i) => i.ability), 'a very quick tap on a button still counts');
 
   const overlaps = await page.evaluate(() => {
     const all = [...document.querySelectorAll('#touch button')].map((el) => { const r = el.getBoundingClientRect(); return { name: el.className, x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2, out: r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight }; });
@@ -474,7 +474,7 @@ async function ropes() {
   check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
 }
 
-/** The Pit Boss, with thumbs that never drag: from a ledge what goes is his prop, and a tap on Shove sends the cart he sends from the next one back, so that the roof lands on him. */
+/** The Pit Boss, with thumbs that never drag: from a ledge what goes is his prop, and a tap on Dodge, into the cart he sends from the next one, sends it back, so that the roof lands on him. */
 async function props() {
   const t = await open('props', { viewport: { width: 750, height: 340 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 'fletcher');
   const { page, check, fingers, wait } = t;
@@ -494,7 +494,7 @@ async function props() {
     const step = session.step;
     session.step = (inputs, dt) => {
       const cart = window.__bb.view.shots.find((s) => s.kind === 'cart' && !s.deflected && s.vx < 0 && s.x > hero.debug.hero.x);
-      if (cart && cart.x < hero.debug.hero.x + 75 && !inputs['hero-1'].shove) return; // all of it waits for the finger, which is late on a slow machine
+      if (cart && cart.x < hero.debug.hero.x + 75 && !inputs['hero-1'].dodge && !hero.debug.hero.move) return; // all of it waits for the finger, which is late on a slow machine
       step(inputs, dt);
       const { caught } = horde.debug.byId.get(window.__boss);
       if (caught && window.__got.at(-1) !== caught) window.__got.push(caught);
@@ -503,7 +503,7 @@ async function props() {
   await page.locator('#touch .shoot').waitFor(); // it comes with the next frame
   const middle = async (what) => { const r = await page.locator(`#touch ${what}`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
   const shoot = [2, ...await middle('.shoot')];
-  const shove = [3, ...await middle('.shove')];
+  const dodge = [3, ...await middle('.dodge')];
   const boss = () => page.evaluate(() => { const { hp, maxHp, broken } = window.__bb.run.session.horde.debug.byId.get(window.__boss); return { hp: hp / maxHp, broken }; });
   const until = async (done) => { const end = Date.now() + 40000; while (!(await done()) && Date.now() < end) await wait(100); };
   await wait(600);
@@ -520,13 +520,13 @@ async function props() {
     Object.assign(boss, { inert: false, hp: boss.hp * 6, maxHp: boss.maxHp * 6 }); // the health he has in the tower, or one roof would be the end of him
   }, floor);
   await until(async () => {
-    if (await page.evaluate(() => window.__bb.view.shots.some((s) => s.kind === 'cart' && !s.deflected && s.x < window.__bb.view.heroes[0].x + 90))) await t.tap(shove);
+    if (await page.evaluate(() => window.__bb.view.shots.some((s) => s.kind === 'cart' && !s.deflected && s.x < window.__bb.view.heroes[0].x + 90))) await t.tap(dodge);
     return page.evaluate(() => window.__bb.view.props.some((p) => p.left === 0));
   });
   await wait(300);
   await t.shot('roof');
   const got = await page.evaluate(() => window.__got);
-  check(got.join() === 'cart,roof', `and a tap on Shove sends his cart back to him, and the roof comes down on him (${got.join() || 'nothing'})`);
+  check(got.join() === 'cart,roof', `and a dodge into his cart sends it back to him, and the roof comes down on him (${got.join() || 'nothing'})`);
   check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
 }
 

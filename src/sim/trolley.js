@@ -1,5 +1,5 @@
 // The Clockwork Host's sweet trolley. It goes one way until there is a wall, the end of the encounter, or nobody left on that side to be
-// served; waits, turns, and comes back. It is not after anybody, and it does not stop for anybody either. A shove turns it round early.
+// served; waits, turns, and comes back. It is not after anybody, and it does not stop for anybody either. A hard knock turns it round early.
 
 import { setState, walk } from './enemy-ai.js';
 

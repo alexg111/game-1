@@ -578,7 +578,7 @@ export const FX_PERIOD = 90; // frames between two rounds of effects
 /** Where each demonstration stands, for the gallery's labels: [label, world x]. */
 export const FX_SPOTS = [
   ['hit', 90], ['crit', 170], ['kill', 250], ['kill: crow', 330], ['kill: brute', 430], ['explode 60', 540], ['explode 120', 690],
-  ['deflect', 820], ['shove', 900], ['hero hurt', 985], ['heal', 1060], ['pickups', 1140], ['fervor', 1220],
+  ['deflect', 820], ['hero hurt', 985], ['heal', 1060], ['pickups', 1140], ['fervor', 1220],
 ];
 export const FX_SPOTS_2 = [
   ['dodge', 1420], ['land, jump', 1520], ['grave stage', 1680], ['grave closed', 1900], ['gate opens', 2090], ['ability', 2230], ['heavy: firepot', 2350], ['spawn', 2440],
@@ -684,7 +684,6 @@ function fxScene(frame, page = 0) {
     events.push({ type: FX.EXPLODE, x: 540, y: y - 40, r: 60, element: ELEMENT.FIRE });
     events.push({ type: FX.EXPLODE, x: 690, y: y - 80, r: 120, element: round % 2 ? ELEMENT.FROST : null });
     events.push({ type: FX.DEFLECT, x: 820, y: y - 40, kind: 'bonearrow', hero: 'h2' });
-    events.push({ type: FX.SHOVE, x: 880 + 30, y: y - 28, hero: 'h2' });
     events.push({ type: FX.HERO_HURT, x: 985, y: y - 28, value: 12, hero: 'h3' });
     events.push({ type: FX.HEAL, x: 1060, y: y - 56, value: 25, hero: 'h4' });
     events.push({ type: FX.PICKUP, x: 1120, y, kind: PICKUP.GOLD, value: 5, hero: 'h1' });
@@ -700,7 +699,7 @@ function fxScene(frame, page = 0) {
     events.push({ type: FX.HEAVY, x: 2350 + 30, y: y - 40, kind: 'firepot', element: ELEMENT.FIRE, hero: 'h9' });
     events.push({ type: FX.SPAWN, x: 2440, y, kind: ENEMY.RUSHER });
     events.push({ type: FX.HEAVY, x: 2860 + 30, y: y - 40, kind: 'thunderhorn', element: null, r: 260, hero: 'h10' });
-    events.push({ type: FX.SHOVE, x: 3060 + 30, y: y - 28, hero: 'h11' });
+    events.push({ type: FX.LAND, x: 3060, y, hero: 'h11' });
     events.push({ type: FX.HEAVY, x: 3420 - 30, y: y - 40, kind: 'ballistabolt', element: null, r: 800, hero: 'h12' }); // (1400 in the game; shortened to stay on this page)
     for (const [x, kind, r, element] of [[4080, 'bulwark', 220, null], [4380, 'rally', 200, null], [4680, 'thunderclap', 190, ELEMENT.STORM], [4900, 'pyre', 90, ELEMENT.FIRE]]) events.push({ type: FX.EXPLODE, x, y: y - 30, r, kind, element, hero: 'h1' });
     for (const [x, kind, r] of [[5190, 'tentmallet', 70], [5320, 'anvilonastick', 115], [5470, 'dive', 95], [5630, 'beehive', 120]]) events.push({ type: FX.EXPLODE, x, y: y - 8, r, kind, element: null, hero: 'h1' });
@@ -736,7 +735,7 @@ function fxScene(frame, page = 0) {
     // a shielded elite, hit from behind at the start of every round: the shield is up for one frame, then gone
     enemy(2, ENEMY.RUSHER, 2680, y, { elite: ELITE_MOD.SHIELDED, shield: f < 1, hp: 0.8 }),
   ];
-  // the shockwave perk: a shove sends a wave along the ground (700 px/s for half a second)
+  // the shockwave perk: a landing sends a wave along the ground (700 px/s for half a second)
   const projectiles = s < 0.5 ? [{ id: 1, owner: 'h11', kind: 'wave', x: 3060 + 700 * s, y: y - 22, vx: 700, vy: 0, size: 22, element: null }] : [];
   heroes.push(hero('h16', CLASS.REAVER, 7280, y, { aim: 0 }));
   for (let i = 0; i < 5; i++) { const a = 5 * s + (i * Math.PI) / 4; projectiles.push({ id: 60 + i, owner: 'h16', kind: 'orbitgold', x: 7280 + Math.cos(a) * 72, y: y - 28 + Math.sin(a) * 54, vx: 0, vy: 0, size: 9, element: null }); }
@@ -796,7 +795,7 @@ function nonsense(frame) {
     events: [
       { type: 'confetti' }, { type: FX.HIT }, { type: FX.CRIT, x: 'left', y: null, value: 'lots' },
       { type: FX.KILL, x: 500, y: 600, kind: 'wobbler' }, { type: FX.EXPLODE, x: 500, y: 500, r: -50, element: 'jam' },
-      { type: FX.EXPLODE, x: 600, y: 500, r: 1e9 }, { type: FX.SHOVE, hero: 'ghost' }, { type: FX.DODGE, hero: 'ghost' },
+      { type: FX.EXPLODE, x: 600, y: 500, r: 1e9 }, { type: FX.DODGE, hero: 'ghost' },
       { type: FX.FERVOR_UP }, { type: FX.FERVOR_DOWN, hero: 12 }, { type: FX.TOLL }, { type: FX.GATE_OPEN },
       { type: FX.MISSION_END, kind: 'draw' }, { type: FX.PICKUP, kind: 'crown', value: {} }, { type: FX.HEAL, value: -5 },
       { type: FX.HERO_HURT, value: NaN }, { type: FX.BEAT, kind: 'interval' }, { type: FX.SPAWNER_DEAD }, { type: FX.ABILITY, kind: 'kazoo' },

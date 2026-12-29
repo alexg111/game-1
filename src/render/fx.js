@@ -560,13 +560,6 @@ export function createFx() {
         spray('spark', x, y, some(6), 330, 0.32, 1, DEBRIS, 500, 0.2);
         emit('glint', x, y, 0, 0, 0.2, 0.9, POP);
         break;
-      case FX.SHOVE: { // the event sits a little in front of the hero, at chest height
-        did(ev.hero, 'shove');
-        const h = heroOf(view, ev.hero);
-        fx.arc(h ? num(h.x) : x - 30, y, h && x < num(h.x) ? -1 : 1);
-        spray('earth', x, h ? num(h.y) - 4 : y + 24, 2, 110, 0.34, 0.7, PUFF);
-        break;
-      }
       case FX.HERO_HURT:
         if (ev.hero != null) info(ev.hero).hurt = now;
         emit('hurt', x, y, 0, 0, 0.26, 1, POP);
@@ -924,7 +917,7 @@ export function createFx() {
     /** Screen shake offset in world pixels at renderer time t. */
     shakeX: (t) => MAX_SHAKE * trauma * trauma * (Math.sin(t * 61) * 0.6 + Math.sin(t * 97 + 1.3) * 0.4),
     shakeY: (t) => MAX_SHAKE * trauma * trauma * (Math.sin(t * 73 + 2.1) * 0.6 + Math.sin(t * 113) * 0.4),
-    /** What the renderer remembers about a hero, as seconds ago, written into `out`; `deed`: the last heavy (its kind), shove or ability. */
+    /** What the renderer remembers about a hero, as seconds ago, written into `out`; `deed`: the last heavy (its kind) or ability. */
     heroInfo(id, out) {
       const h = heroInfo.get(id);
       out.sinceShot = h ? now - h.shot : 99;

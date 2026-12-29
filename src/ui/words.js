@@ -17,13 +17,12 @@ export const CONTROLS = Object.freeze([
   { action: 'Aim and shoot', keys: [['Mouse']], note: 'hold the left button' },
   { action: 'Heavy weapon', keys: [['Right button'], ['R']] },
   { action: 'Dodge', keys: [['Shift']] },
-  { action: 'Shove', note: 'enemies, arrows and barrels', keys: [['E']] },
   { action: 'Class ability', keys: [['Q']] },
   { action: 'Use a chest or a shrine', keys: [['F']] },
   { action: 'Pause', keys: [['Esc']] },
 ]);
 
-/** The same while the player is using fingers (touch/touch.js). Shove is written on its button, and so is Dodge, which has one as well; the button for a chest or a shrine turns up beside one. */
+/** The same while the player is using fingers (touch/touch.js). Dodge has a button as well, with its name on it; the button for a chest or a shrine turns up beside one. */
 export const TOUCH_CONTROLS = Object.freeze([
   { action: 'Move', keys: [['Drag left thumb']] },
   { action: 'Jump', keys: [['Tap it'], ['Push up']] },
@@ -44,7 +43,6 @@ export const PAD_CONTROLS = Object.freeze([
   { action: 'Shoot the nearest', keys: [['RT']], note: 'or wherever you aim' },
   { action: 'Heavy weapon', keys: [['LT']] },
   { action: 'Dodge', keys: [['RB']] },
-  { action: 'Shove', note: 'enemies, arrows and barrels', keys: [['X']] },
   { action: 'Class ability', keys: [['Y']] },
   { action: 'Use a chest or a shrine', keys: [['B']] },
   { action: 'Pause', keys: [['Start']] },

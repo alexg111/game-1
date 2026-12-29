@@ -111,7 +111,7 @@ export function drawTraps(g, view, left, right) {
     const fuse = p.state === 'fuse';
     const s = barrelOf(g);
     g.shadow(s, x, y + 1, 18, true);
-    if (p.state === 'roll' || (fuse && Math.abs(num(p.vx)) > 20)) g.blitRot(rollerOf(g), x, y - BARREL_R, x / BARREL_R);
+    if (fuse && Math.abs(num(p.vx)) > 20) g.blitRot(rollerOf(g), x, y - BARREL_R, x / BARREL_R);
     else if (fuse) g.blitXY(s, x, y, 1.08 + 0.05 * Math.sin(g.t * 60), 1.06 - 0.04 * Math.sin(g.t * 60)); // it has had enough
     else g.blitRot(s, x, y, num(p.flash, 99) < 0.25 ? 0.06 * Math.sin(p.flash * 50) : 0);
     if (!fuse) continue;

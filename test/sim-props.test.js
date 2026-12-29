@@ -144,15 +144,16 @@ test('props: the cart he sends first comes back while he is at it, for a hero wh
   for (const [off, share] of [[120, 0.12], [260, 0.12], [420, 0.12]]) {
     const rig = meet({ x: 900 });
     strike(rig, def.partHealth);
-    const shove = () => {
-      rig.place(900 - off); rig.h.facing = 1;
+    rig.place(900 - off);
+    const send = () => {
+      if (!rig.h.move) rig.h.x = 900 - off;
       const cart = rig.view.shots.find((s) => s.kind === 'cart' && !s.deflected);
-      return rig.aim({ shove: cart !== undefined && cart.x < rig.h.x + 80 });
+      return rig.aim({ dodge: cart !== undefined && cart.x < rig.h.x + 80 });
     };
-    until(rig, 4, shove, () => rig.boss().state === 'wrench');
+    until(rig, 4, send, () => rig.boss().state === 'wrench');
     const hp = rig.boss().hp;
-    until(rig, 4, shove, () => rig.H.props[2].left === 0);
-    rig.run(0.05, shove);
+    until(rig, 4, send, () => rig.H.props[2].left === 0);
+    rig.run(0.05, send);
     assert.deepEqual(caught(rig), ['cart', 'roof'], `from ${off} px off`);
     assert.ok(hp - rig.boss().hp > share * rig.boss().maxHp, `it is worth the trouble: ${(hp - rig.boss().hp) / rig.boss().maxHp}`);
   }
@@ -178,12 +179,13 @@ test('props: a cart that is sent back dazes him for about a second, and nobody e
     const gob = rig.spawn(ENEMY.BRUTE, 300, GROUND, { inert: true });
     rig.horde.spawnShot({ kind: 'cart', x: 760, y: GROUND - def.cartSize, vx: -def.cartSpeed, vy: 0, damage: 5, life: def.cartLife, size: def.cartSize, turns: 1 });
     const dazed = { boss: 0, gob: 0 };
+    rig.place(600);
     rig.run(4, () => {
       if (rig.boss().state === 'stun') dazed.boss += 1 / 60;
       if (rig.enemy(gob).state === 'stun') dazed.gob += 1 / 60;
-      rig.place(600); rig.h.facing = 1;
+      if (!rig.h.move) rig.h.x = 600;
       const cart = rig.view.shots.find((s) => !s.deflected);
-      return rig.aim({ shove: cart !== undefined && cart.x < 680 });
+      return rig.aim({ dodge: cart !== undefined && cart.x < 680 });
     });
     return { ...dazed, caught: caught(rig) };
   };

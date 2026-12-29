@@ -74,10 +74,15 @@ export function stepShots(ctx) {
     if (s.deflected) {
       const target = firstTargetTouching(ctx, s);
       if (target) {
-        dealDamage(ctx, target, T.shove.deflectDamage * ctx.enemyHealth, { knockX: (s.vx >= 0 ? 1 : -1) * 200, cause: s.kind === 'cart' ? 'cart' : 'hit', fromX: s.x - s.vx * dt, x: s.x, y: s.y });
+        dealDamage(ctx, target, T.deflect.damage * ctx.enemyHealth, { knockX: (s.vx >= 0 ? 1 : -1) * 200, cause: s.kind === 'cart' ? 'cart' : 'hit', fromX: s.x - s.vx * dt, x: s.x, y: s.y });
         continue;
       }
     } else if (!h.down && !holes && circleHitsFeetBox(s.x, s.y, s.size, h.x, h.y, h.w, hitHeight(h))) {
+      if (s.kind === 'cart' && ctx.t - ctx.dodgedAt <= T.dodge.immune) { // whoever dodges into it sends it back
+        deflectShot(ctx, s);
+        shots[kept++] = s;
+        continue;
+      }
       if (shieldStops(ctx, s)) {
         if (ctx.bracing) windUp(ctx);
         answerShot(ctx, s);

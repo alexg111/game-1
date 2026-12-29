@@ -82,7 +82,7 @@ function deepFreeze(value) {
 const HERO_BOUNDS = {
   level: [1, 30], blow: [10, 1e5], maxHealth: [80, 5000], damageReduction: [0, 0.6], moveSpeed: [250, 600], jumpSpeed: [800, 1200],
   airJumps: [0, 3], dodgeCooldown: [0.45, 0.9], critChance: [0.05, 0.8], critMult: [1.5, 6],
-  shoveDamage: [4, 1e5], shoveKnockback: [420, 2000], slamPower: [1, 3], fervorGain: [1, 3], abilityGain: [1, 3], pickupRadius: [60, 500],
+  slamPower: [1, 3], fervorGain: [1, 3], abilityGain: [1, 3], pickupRadius: [60, 500],
   goldFind: [1, 5], xpGain: [1, 3], foodFind: [1, 5], healOnKill: [0, 100], thorns: [0, 1e4],
   dmgVsSpawner: [1, 3], dmgVsElite: [1, 3], dmgAirborne: [1, 3], dmgFullHealth: [1, 3], dmgHighFervor: [1, 3], dmgLowHealth: [1, 3], dmgVsAiling: [1, 3], dmgFar: [1, 3], closeRangeBonus: [1, 2],
   elementLast: [1, 3], taunt: [0, 1000],
@@ -228,8 +228,6 @@ test('stats: a level-1 Fletcher with starter gear is the hero the architecture d
   assert.equal(s.groundMove, 'dash');
   assert.equal(s.airMove, 'none');
   assert.equal(s.dodgeCooldown, 0.9);
-  assert.equal(s.shoveDamage, 4);
-  assert.equal(s.shoveKnockback, 420);
   assert.equal(s.slamPower, 1);
   assert.equal(s.attackWhileDodging, true);
   assert.equal(s.closeRangeBonus, 1);
@@ -279,7 +277,6 @@ test('stats: attributes grow the hero as the architecture says', () => {
   assertClose(s.primary.interval, 0.115 / 1.2, 'Haste: +0.4% attack speed a point');
   assertClose(s.moveSpeed, 330 * 1.075 * 1.08, 'Haste: +0.15% move speed a point');
   assertClose(s.ability.power, CLASSES.fletcher.ability.power * 1.2, 'Arcana: +1% ability power a point');
-  assertClose(s.shoveDamage, 4 * itemScale(11) * 1.30, 'the shove keeps pace with weapons');
   // Reaver at level 30 has 145 Might, 87 Guard, 58 Haste.
   const r = defaultHeroStats('reaver', 30);
   assertClose(r.primary.damage, 14.5 * itemScale(30) * 2.45, 'Reaver Might');
@@ -538,8 +535,7 @@ test('stats: talents do what they say', () => {
   const [mallet, wider] = [{}, { widerIsBetter: 3 }].map((talents) => statsWith('reaver', 20, [item('tentmallet', 20)], talents).primary);
   assertClose(wider.size / mallet.size, 1.36, 'Wider Is Better');
   assertClose(wider.blastRadius / mallet.blastRadius, 1.36, 'and so is what a hammer does to the ground');
-  assertClose(statsWith('reaver', 20, axe(), { elbowsOut: 3 }).shoveDamage, reaver.shoveDamage * 2.2, 'Elbows Out');
-  assertClose(statsWith('reaver', 20, axe(), { elbowsOut: 3 }).shoveKnockback, 420 * 1.3, 'Elbows Out knockback');
+  assertClose(statsWith('reaver', 20, axe(), { elbowsOut: 3 }).closeRangeBonus, 1.3 + 0.18, 'Elbows Out: on top of what every Reaver has');
   const perRank = TALENT_BY_ID.elbowsOut.talent.mods.find((m) => m.stat === 'slamPower').value;
   assert.equal(reaver.slamPower, 1, 'no talent, no stronger slam');
   assertClose(statsWith('reaver', 20, axe(), { elbowsOut: 1 }).slamPower, 1 + perRank, 'Elbows Out: one rank of slam power');

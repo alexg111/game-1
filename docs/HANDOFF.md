@@ -86,6 +86,7 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
 15. "Levels are too similar. Add more variety. Same with enemies. Each new biome appears as a reskin of the last, enemies included. Add a lot more variety including biome
    specific enemies and biome mechanics". Done: two enemies, a ground, a kind of Toll and a shape of layout that belong to each realm, and all twenty missions laid out again
    (`docs/decisions-variety.md`). It replaces the plan's "seven behaviours, re-skinned". Measured and looked at; it is on `main` at the owner's word, and only bots have played it.
+16. "Remove shove and rebalance what is affected (talents and items that boosted it)", having never used it. Done: `docs/DECISIONS.md`, 241 to 250. Shields wear out now, the hit that lights a barrel rolls it, and a dodge into the Pit Boss's cart sends it back.
 
 ## Next steps, in order
 
@@ -116,7 +117,7 @@ plan doc's Build briefs tab.
 7. Bosses with moves of their own (Brief 7), in four batches, one boss each. The first (A) is built, measured and looked at, and is on `main` at the owner's word;
    only bots have played it (`docs/DECISIONS.md`, 197 to 211): what holds for all four bosses (dazed they take double, and every phase is announced in safety), and the Great Escapement, with three parts of which two can be broken off, and two presses over its floor.
    The second (B) is the Sexton: his fresh earth, which has hold of him as well, and his two ropes, each with a bell to be brought down on him (212 to 224). It is built, measured and looked at, and is on `main` at the owner's word; only bots have played it.
-   The third (C) is the Pit Boss: four props under his roof, one of which he fights with. Break it and he wrenches out the next, and that quarter comes down for good; send his cart back while he is at it and it comes down on him (225 to 240).
+   The third (C) is the Pit Boss: four props under his roof, one of which he fights with. Break it and he wrenches out the next, and that quarter comes down for good; send his cart back while he is at it, by dodging into it, and it comes down on him (225 to 240).
    It is built, measured and looked at, and is on `main` at the owner's word; only bots have played it.
    The Bellfounder (D) is not started; the brief's Status says when he may be, and from which branch.
 

@@ -1,5 +1,5 @@
 // Barrels, hanging loads, what falls off a balloon, the Sexton's ropes and the Bellfounder's small bells, on the horde side: what stands or hangs about in a mission until somebody sets it off. A few hits light a
-// barrel and a shove sends it rolling; a hit brings a load down. Either way it bursts among the horde and leaves the heroes alone.
+// barrel, and the last of them sends it rolling; a hit brings a load down. Either way it bursts among the horde and leaves the heroes alone.
 
 import { ENEMY } from '../shared/contracts.js';
 import { approach, feetBoxOverlap } from '../shared/math.js';
@@ -60,13 +60,10 @@ export function setOffTrap(p, by) {
 export function hitTrap(p, report, heroId) {
   if (p.gone || p.state === 'fuse' || p.state === 'fall') return;
   p.by = heroId;
-  if (report.cause === 'shove' && p.kind === 'barrel') {
-    p.vx = Math.sign(report.knockX || p.x - report.fromX) * T.barrel.push;
-    p.state = 'roll';
-    return;
-  }
   p.hp -= report.damage + (report.barbs || 0);
-  if (p.hp <= 0) setOffTrap(p, heroId);
+  if (p.hp > 0 && !(p.kind === 'barrel' && report.cause === 'through')) return;
+  setOffTrap(p, heroId);
+  if (p.kind === 'barrel') p.vx = Math.sign(report.knockX || p.x - report.fromX) * T.barrel.push;
 }
 
 function bang(H, p) {
@@ -122,14 +119,15 @@ export function stepTraps(H) {
       continue;
     }
     if (p.state === 'still' || p.state === 'hang') continue;
-    p.t += dt;
     const slope = H.level.ramps.find((r) => p.x >= r.x && p.x <= r.x + r.w && Math.abs(heightOn(r, p.x) - p.y) < 2);
     if (slope) p.vx += (T.barrel.downhill * dt * (slope.y1 - slope.y0)) / slope.w;
-    else p.vx = approach(p.vx, 0, T.barrel.friction * dt);
+    else {
+      p.vx = approach(p.vx, 0, T.barrel.friction * dt);
+      p.t += dt; // a barrel on its way down a slope gets to the bottom first
+    }
     p.vy = Math.min(p.vy + TUNING.gravity * dt, TUNING.hero.maxFall);
     moveBody(H.level, p, dt);
-    if (p.state === 'fuse' ? p.t >= p.def.fuse : p.state === 'fall' ? p.onGround || (p.kind === 'bell' && ringerUnder(H, p)) || (p.kind === 'muster' && founderUnder(H, p)) : meets(H, p)) bang(H, p);
-    else if (p.state === 'roll' && !slope && Math.abs(p.vx) < 1) p.state = 'still';
+    if (p.state === 'fuse' ? p.t >= p.def.fuse || (p.vx !== 0 && meets(H, p)) : p.onGround || (p.kind === 'bell' && ringerUnder(H, p)) || (p.kind === 'muster' && founderUnder(H, p))) bang(H, p);
   }
   if (H.traps.some((p) => p.gone)) H.traps = H.traps.filter((p) => !p.gone);
 }

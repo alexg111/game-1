@@ -40,7 +40,7 @@ export const MISSION_STATE = Object.freeze({ PLAYING: 'playing', COMPLETE: 'comp
 
 // Discrete things the renderer and audio react to. Emitted hero-side in ViewState.events.
 export const FX = Object.freeze({
-  HIT: 'hit', CRIT: 'crit', KILL: 'kill', EXPLODE: 'explode', SHOT: 'shot', DEFLECT: 'deflect', SHOVE: 'shove',
+  HIT: 'hit', CRIT: 'crit', KILL: 'kill', EXPLODE: 'explode', SHOT: 'shot', DEFLECT: 'deflect',
   HERO_HURT: 'heroHurt', HERO_DOWN: 'heroDown', REVIVE: 'revive', HEAL: 'heal', PICKUP: 'pickup',
   ABILITY: 'ability', HEAVY: 'heavy', DODGE: 'dodge', LAND: 'land', JUMP: 'jump',
   TOLL: 'toll', BEAT: 'beat', GATE_OPEN: 'gateOpen', SPAWNER_STAGE: 'spawnerStage', SPAWNER_DEAD: 'spawnerDead',
@@ -67,7 +67,6 @@ export const FX = Object.freeze({
  * @property {boolean} fire     primary weapon
  * @property {boolean} heavy    heavy weapon
  * @property {boolean} dodge
- * @property {boolean} shove
  * @property {boolean} ability
  * @property {boolean} interact pressed: open the chest, or ask the shrine, that is within reach (HudView.use); held: raise the hero who is down there
  */
@@ -172,8 +171,6 @@ export const FX = Object.freeze({
  * @property {WeaponSpec} primary
  * @property {HeavySpec|null} heavy
  * @property {AbilitySpec} ability
- * @property {number} shoveDamage
- * @property {number} shoveKnockback
  * @property {number} slamPower        multiplier on slam and shockwave damage, 1 is base
  * @property {number} fervorGain       multiplier, 1 is base
  * @property {number} abilityGain      multiplier, 1 is base
@@ -210,9 +207,9 @@ export const FX = Object.freeze({
  * @property {boolean} critPierce      critical hits pierce every enemy
  * @property {number} dodgeBurst       dodging fires this many primary projectiles in a ring
  * @property {null|{below:number, haste:number, healPct:number}} lowHealthFrenzy  under `below` health fraction: attack speed x(1+haste), kills heal healPct of max health
- * @property {boolean} shockwave       shove and slam send a damaging wave along the ground
+ * @property {boolean} shockwave       every landing sends a damaging wave along the ground, both ways, at most every TUNING.shockwave.rest seconds
  * @property {null|{radius:number, mult:number}} killBlast  whatever the hero kills goes up in flames, for `mult` x the hero's blow
- * @property {null|{radius:number, mult:number, stun:number, every:number}} thunderclap  a shove also stuns and shocks everything around, at most every `every` seconds
+ * @property {null|{radius:number, mult:number, stun:number, every:number}} thunderclap  a dodge also stuns and shocks everything around, at most every `every` seconds
  * @property {boolean} shieldWall      the shield stays up while attacking, and sends shots back
  * @property {number} pierceGrowth     a primary projectile deals this share more with each enemy it has gone through
  * @property {null|{every:number, mult:number, healPct:number}} rally  every `every` seconds a Bulwark's banner strikes whoever is near it for `mult` x the hero's blow, and gives the heroes near it healPct of max health
@@ -405,7 +402,7 @@ export const NO_PERKS = Object.freeze({
  * @property {{x:number,y:number,w:number,h:number,oneWay:boolean}[]} platforms  (x, y) is the top-left corner. `earth`: part of a hill. `hangs`: rock that comes down from the roof, which nobody stands on and those who go along the roof go along
  * @property {{x:number, w:number, y0:number, y1:number, oneWay:boolean}[]} [ramps]  slopes from (x, y0) to (x + w, y1). A bank (oneWay false) is solid down to the ground; a plank only holds feet, like a ledge
  * @property {{x0:number, x1:number, spawners:{x:number, y:number, phase?:number, bell?:boolean}[], mix:Object<string,number>, tollSize:number, build?:number, breather?:number, lock?:ZoneLock, phases?:ZonePhase[], floor?:number, hatch?:number, dark?:boolean, barrage?:{every:number, count:number, first?:number}}[]} zones  a gate stands at each zone's x1 until the zone's lock is met. In a tower every zone has a `floor`, the y of the ledge it is fought on, and in place of the gate a ceiling at `hatch`, the y of the floor above, which is shut until the lock is met; two zones on one floor have no hatch between them. A spawner with a phase opens when the zone reaches it. build and breather: seconds, in place of the usual beats
- * @property {{x:number, y:number}[]} [barrels]  a few hits light one, a shove rolls it, and it bursts among the horde. (x, y) is the middle of its foot
+ * @property {{x:number, y:number}[]} [barrels]  a few hits light one, the last of them rolls it, and it bursts among the horde. (x, y) is the middle of its foot
  * @property {{x:number, y:number}[]} [loads]  something heavy on a rope, that a hit brings down. (x, y) is the middle of its underside
  * @property {{x:number, y:number}[]} [ropes]  the Sexton's: he rings at one of them, and a hit meanwhile brings down the bell at the top. (x, y) is the lower end
  * @property {{x:number, y:number}[]} [beds]  a jump from one goes about twice as high. (x, y) is the middle of its foot
@@ -455,7 +452,7 @@ export const NO_PERKS = Object.freeze({
  * @property {EnemyView[]} enemies
  * @property {SpawnerView[]} spawners
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
- * @property {{id:number, kind:'barrel'|'load'|'muster'|'basket'|'rope'|'bell', x:number, y:number, vx:number, hp:number, state:'still'|'roll'|'fuse'|'hang'|'taut'|'fall', flash:number}[]} traps  those not yet set off; a rope is 'taut' while he rings at it, and only then is there anything to hit; hp 0..1, (x, y) as in the mission
+ * @property {{id:number, kind:'barrel'|'load'|'muster'|'basket'|'rope'|'bell', x:number, y:number, vx:number, hp:number, state:'still'|'fuse'|'hang'|'taut'|'fall', flash:number}[]} traps  those not yet set off; a rope is 'taut' while he rings at it, and only then is there anything to hit; hp 0..1, (x, y) as in the mission
  * @property {{id:number, kind:string, x:number, y:number, vx:number, vy:number, g:number, deflected:boolean}[]} shots  hostile projectiles; g is how fast one falls, px/s², 0 for all but what is thrown; kind names the look (a faction's own, 'bonearrow' or 'doorknob'; the Sexton's 'clod' and 'ripple'; the Pit Boss's 'cart'; a bolt thrower's 'hexbolt'; a mess orderly's 'loaf')
  * @property {{id:number, owner:string, kind:string, x:number, y:number, vx:number, vy:number, size:number, element:string|null}[]} projectiles  friendly projectiles; kind is the base id of the weapon or heavy that threw it (data/items.js gives its family and name), the ability id ('volley', 'cataclysm'), 'wave' for the shockwave perk, 'slate' for the slates move, 'glowworm' for what a planted jar shoots, or 'orbitgold' for the coins of the orbitGold power
  * @property {{id:number, kind:string, x:number, y:number, amount:number, rarity:number, ttl:number}[]} pickups  this hero's own pickups; (x, y) is the centre of a 12 px box, so 6 px above what it rests on
@@ -541,8 +538,7 @@ export const NO_PERKS = Object.freeze({
  */
 
 /**
- * Where (x, y) is, by type: the middle of the body for hit, crit, explode, deflect, heroHurt and ability; chest
- * height in front of the hero for shove; the top of the hero for heal, fervorUp and fervorDown; the feet for kill,
+ * Where (x, y) is, by type: the middle of the body for hit, crit, explode, deflect, heroHurt and ability; the top of the hero for heal, fervorUp and fervorDown; the feet for kill,
  * spawn, dodge, jump, land, revive, heroDown, spawnerStage and spawnerDead; the foot of the gate (in a tower, the hatch above the hero) for gateOpen; the
  * hero for toll, beat and missionEnd; where the item lies for treasure; the middle of the body for cheer; the coin for snatch; the
  * feet for escape; the foot of it for chest and shrine.

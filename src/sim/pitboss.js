@@ -2,7 +2,7 @@
 // he does, each one a tell before it is anything else:
 //   windup, attack         brings a pit prop down in front of him, as high as anybody jumps: step back, or get behind him. It can be broken
 //   wrench                 the next prop, for that: the roof was using it (roof.js). He sends a cart first, to have his hands free
-//   cart                   a cart along the floor, to the wall and back once: jump it, or send it back
+//   cart                   a cart along the floor, to the wall and back once: jump it, or send it back by dodging into it
 //   leap, cling, hang, drop  from the second phase: up to the roof, along it to whoever is nearest, and down on the spot he has marked
 //   whistle                from the third: the next shift, along the roof. He also whistles at the start of every phase, which
 //                          is when more tunnels open (`phases` in the mission's data)

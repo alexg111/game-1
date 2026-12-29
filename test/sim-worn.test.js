@@ -308,7 +308,7 @@ test('barbs: abilities, moves and heavies leave nothing in anybody', () => {
   const id = post(rig, 50, ENEMY.SHOOTER, 1e5);
   rig.run(0.1);
   rig.ctx.ability.points = 10;
-  rig.step(rig.aim({ ability: true, shove: true }), 1);
+  rig.step(rig.aim({ ability: true }), 1);
   rig.run(0.5);
   assert.ok(lost(rig, id) > 0);
   assert.equal(rig.enemy(id).barbStacks, 0);

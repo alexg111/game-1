@@ -53,9 +53,9 @@ const HEARD = [
   ['javelin', { type: FX.SHOT, kind: 'churchrailing', ...mine }],
   ['dart', { type: FX.SHOT, kind: 'taverndarts', ...mine }],
   ['harpoon', { type: FX.SHOT, kind: 'harpoon', ...mine }],
-  ['shove', { type: FX.EXPLODE, kind: 'bulwark', r: 150, ...mine }],
-  ['shove', { type: FX.EXPLODE, kind: 'anvilonastick', r: 115, ...mine }],
-  ['shove', { type: FX.EXPLODE, kind: 'dive', r: 95, ...mine }],
+  ['thump', { type: FX.EXPLODE, kind: 'bulwark', r: 150, ...mine }],
+  ['thump', { type: FX.EXPLODE, kind: 'anvilonastick', r: 115, ...mine }],
+  ['thump', { type: FX.EXPLODE, kind: 'dive', r: 95, ...mine }],
   ['boom', { type: FX.EXPLODE, kind: 'cataclysm', r: 75, ...mine }],
   ['archer', { type: FX.SHOT, kind: 'bonearrow', x: 0, y: 0 }],
   ['axe', { type: FX.SHOT, kind: 'coathanger', ...mine }],
@@ -76,7 +76,7 @@ const HEARD = [
   ['slop', { type: FX.SHOT, kind: 'stockpot', ...mine }],
   ['slop', { type: FX.EXPLODE, kind: 'stockpot', r: 95, ...mine }],
   ['punt', { type: FX.SHOT, kind: 'pigsbladder', ...mine }],
-  ['shove', { type: FX.EXPLODE, kind: 'bellclapper', r: 85, ...mine }],
+  ['thump', { type: FX.EXPLODE, kind: 'bellclapper', r: 85, ...mine }],
   ['hit', { type: FX.HIT, kind: 'rusher', value: 10, ...mine }],
   ['crit', { type: FX.CRIT, kind: 'rusher', value: 20, ...mine }],
   ['kill', { type: FX.KILL, kind: 'rusher', ...mine }],
@@ -85,7 +85,6 @@ const HEARD = [
   ['boom', { type: FX.EXPLODE, kind: 'burster', r: 120, x: 0, y: 0 }],
   ['jump', { type: FX.JUMP, ...mine }],
   ['dodge', { type: FX.DODGE, kind: 'dash', ...mine }],
-  ['shove', { type: FX.SHOVE, ...mine }],
   ['coin', { type: FX.PICKUP, kind: 'gold', value: 3, ...mine }],
   ['pocket', { type: FX.PICKUP, kind: 'item', value: 1, ...mine }],
   ['pocket', { type: FX.PICKUP, kind: 'food', value: 1, ...mine }],
@@ -126,7 +125,7 @@ const HEARD = [
   ['dong', { type: FX.EXPLODE, kind: 'muster', r: 90, x: 0, y: 0 }, 'army'],
   ['yelp', { type: FX.KILL, kind: 'hound', ...mine }, 'risen'],
   ['whooo', { type: FX.KILL, kind: 'ghost', ...mine }, 'risen'],
-  ['shove', { type: FX.EXPLODE, kind: 'mole', r: 78, x: 0, y: 0 }, 'warren'],
+  ['thump', { type: FX.EXPLODE, kind: 'mole', r: 78, x: 0, y: 0 }, 'warren'],
   ['cart', { type: FX.MACHINE, kind: 'cart', x: 0, y: 0 }, 'warren'],
   ['tinkle', { type: FX.SHOT, kind: 'note', x: 0, y: 0 }, 'clockwork'],
   ['stamp', { type: FX.MACHINE, kind: 'press', x: 0, y: 0 }, 'clockwork'],
@@ -136,21 +135,21 @@ const HEARD = [
   ['ballista', { type: FX.SHOT, kind: 'bolt', x: 0, y: 0 }, 'army'],
   ['puncture', { type: FX.KILL, kind: 'balloon', ...mine }, 'army'],
   ['thud', { type: FX.EXPLODE, kind: 'sandbag', r: 40, x: 0, y: 0 }, 'army'],
-  ['shove', { type: FX.EXPLODE, kind: 'basket', r: 60, x: 0, y: 0 }, 'army'],
+  ['thump', { type: FX.EXPLODE, kind: 'basket', r: 60, x: 0, y: 0 }, 'army'],
   ['boulder', { type: FX.EXPLODE, kind: 'boulder', r: 64, x: 0, y: 0 }, 'army'],
   ['slung', { type: FX.JUMP, kind: 'sling', ...mine }, 'army'],
   ['springs', { type: FX.JUMP, kind: 'bed', ...mine }],
-  ['shove', { type: FX.EXPLODE, kind: 'load', r: 130 }],
+  ['thump', { type: FX.EXPLODE, kind: 'load', r: 130 }],
   ['boom', { type: FX.EXPLODE, kind: 'barrel', r: 150 }],
   ['snap', { type: FX.EXPLODE, kind: 'largemousetrap', r: 40, ...mine }],
   ['boom', { type: FX.EXPLODE, kind: 'chamberpot', r: 110, ...mine }],
-  ['shove', { type: FX.EXPLODE, kind: 'slate', r: 60, ...mine }],
-  ['shove', { type: FX.EXPLODE, kind: 'card', r: 110, ...mine }],
+  ['thump', { type: FX.EXPLODE, kind: 'slate', r: 60, ...mine }],
+  ['thump', { type: FX.EXPLODE, kind: 'card', r: 110, ...mine }],
   ['whooo', { type: FX.EXPLODE, kind: 'ghost', r: 130, ...mine }],
   ['swig', { type: FX.HEAVY, kind: 'medicinalbrandy', ...mine }],
   ['sweep', { type: FX.HEAVY, kind: 'churchpew', ...mine }],
   ['sweep', { type: FX.DODGE, kind: 'barge', ...mine }],
-  ['shove', { type: FX.DODGE, kind: 'dig', ...mine }],
+  ['thump', { type: FX.DODGE, kind: 'dig', ...mine }],
 ];
 
 test('each chosen event plays its own sound, and every sound has an event', () => {
@@ -326,7 +325,7 @@ test('the sounds are balanced: what is heard most is quietest, and all of it car
   const loud = Object.fromEntries(Object.entries(SOUNDS).map(([name, sound]) => [name, loudness(phone(render(sound)))]));
   const range = (names, least, most) => { for (const n of names) assert.ok(loud[n] >= least && loud[n] <= most, `${n} is ${loud[n].toFixed(1)} dB, wanted ${least} to ${most}`); };
   range(['bow', 'archer', 'axe', 'wand', 'staff', 'censer', 'javelin', 'dart', 'harpoon', 'flutter', 'honk', 'chain', 'gong', 'flame', 'squirt', 'shine', 'jar', 'gale', 'lid', 'hit', 'jump', 'dodge', 'coin', 'pocket', 'snatch', 'register', 'tinkle', 'ballista', 'yelp', 'puncture', 'slung'], -36, -27);
-  range(['crit', 'kill', 'shove'], -28, -24);
+  range(['crit', 'kill', 'thump'], -28, -24);
   range(['stamp', 'boulder'], -28, -20);
   range(['treasure', 'chest', 'blessing'], -28, -17);
   range(['hurt', 'boom', 'toll', 'unswung', 'unweighted', 'unwound'], -24, -16);

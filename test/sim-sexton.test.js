@@ -113,11 +113,11 @@ test('sexton: he comes up where the hero was, after a warning long enough to lea
   assert.equal(rig.ctx.totals.hurtBy.blast, 0);
 });
 
-test('sexton: only his hat shows while he digs, a shove does not move him, and frost slows him without stopping him', () => {
+test('sexton: only his hat shows while he digs, a knock does not move him, and frost slows him without stopping him', () => {
   const rig = meet();
   const b = rig.boss();
   assert.ok(rig.ctx.seen.enemyById.get(b.id).h > 150);
-  rig.H.reportFrom('h1', { enemyId: b.id, damage: 1, knockX: 900, cause: 'shove' });
+  rig.H.reportFrom('h1', { enemyId: b.id, damage: 1, knockX: 900, cause: 'hit' });
   assert.equal(b.knockT, 0);
   for (let i = 0; i < 12; i++) rig.H.reportFrom('h1', { enemyId: b.id, damage: 1, element: 'frost', elementPower: 1 });
   rig.run(0.1, rig.stand());

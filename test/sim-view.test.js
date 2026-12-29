@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { FX, PICKUP } from '../src/shared/contracts.js';
 import { createRig, arenaMission, makeInput } from '../src/sim/testkit.js';
 import { testHeroStats } from '../src/sim/session.js';
+import { deflectShot } from '../src/sim/hero-attacks.js';
 import { spawnPickup } from '../src/sim/pickups.js';
 
 const GROUND = 600;
@@ -158,11 +159,12 @@ test('view: matches the contract field for field through a busy fight, and every
   run(1);
   run(0.05, () => rig.aim({ dodge: true, moveX: -1 }));
   run(1);
-  // a shot to bat away, with something to shove
+  // a shot to send back
   rig.spawn('shooter', rig.h.x + 50, GROUND, { inert: true });
   rig.horde.spawnShot({ x: rig.h.x + 200, y: GROUND - 30, vx: -380, vy: 0, damage: 10 });
   run(0.42);
-  run(0.05, () => rig.aim({ shove: true }));
+  deflectShot(rig.ctx, rig.ctx.shots[0]);
+  run(0.05);
   // kills: hits and crits, Fervor up, the ability; a burster for a telegraph; the heavy weapon and its pool
   for (let i = 0; i < 12; i++) rig.spawn('rusher', rig.h.x + 250 + i * 14, GROUND, { inert: true });
   run(4, () => rig.aim({ fire: true }));

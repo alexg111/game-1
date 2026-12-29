@@ -54,17 +54,20 @@ test('army: a shield stops arrows from in front, for whoever is behind it as wel
   rig.run(0.1);
   const front = bearer(rig, 1000);
   const behind = rig.spawn(ENEMY.RUSHER, 1040, GROUND, { inert: true });
+  const door = rig.enemy(front);
+  door.maxHp = door.hp = 1e6;
   rig.run(2, () => rig.aim({ fire: true }, 300, 4));
   assert.ok(rig.enemy(front).shield && rig.enemy(front).hp === rig.enemy(front).maxHp);
   assert.equal(rig.enemy(behind).hp, rig.enemy(behind).maxHp);
   assert.ok(rig.fx(FX.DEFLECT).length > 3, 'and it is seen to');
 });
 
-test('army: a shove, a blast or a hit from behind is the end of a shield', () => {
+test('army: a barge, a blast, a hit from behind or enough of them from in front is the end of a shield', () => {
   const ways = {
-    shove: (rig, id) => rig.H.reportFrom('h1', { enemyId: id, damage: 1, cause: 'shove', fromX: 900 }),
+    barge: (rig, id) => rig.H.reportFrom('h1', { enemyId: id, damage: 1, cause: 'through', fromX: 900 }),
     blast: (rig, id) => rig.H.reportFrom('h1', { enemyId: id, damage: 1, cause: 'blast', fromX: 900 }),
     behind: (rig, id) => rig.H.reportFrom('h1', { enemyId: id, damage: 1, cause: 'hit', fromX: 1200 }),
+    enough: (rig, id) => { for (let i = 0; i < 5; i++) rig.H.reportFrom('h1', { enemyId: id, damage: (rig.enemy(id).maxHp * FACTIONS.army.shieldHolds) / 4.5, cause: 'hit', fromX: 900 }); },
   };
   for (const [name, way] of Object.entries(ways)) {
     const rig = createRig({ mission: field() });
@@ -114,20 +117,8 @@ test('army: a loaf goes over a hill that would stop an arrow, and comes down whe
   assert.equal(thrown({ mission: field({ ...BARROW, faction: 'risen' }) }).hurt, 0, 'an arrow does not');
 });
 
-test('army: whoever walks away from the mark is not hit, and a shove sends a loaf back', () => {
+test('army: whoever walks away from the mark is not hit', () => {
   assert.equal(thrown({ leave: true }).hurt, 0);
-  const rig = createRig({ mission: field(), stats: tank() });
-  rig.place(700);
-  rig.run(0.1);
-  const e = rig.enemy(rig.spawn(ENEMY.SHOOTER, 1050, GROUND));
-  e.timer = 0;
-  rig.run(4, () => {
-    const s = rig.view && rig.view.shots[0];
-    if (s) e.timer = 99;
-    return rig.aim({ shove: Boolean(s && s.vy > 0 && Math.abs(s.x - rig.h.x) < 80 && s.y > GROUND - 85) });
-  });
-  assert.ok(rig.fx(FX.DEFLECT).some((x) => x.kind === 'loaf'));
-  assert.equal(rig.ctx.totals.hurtBy.shot, 0);
 });
 
 test('army: the cavalry charges faster downhill, and slower up it; nobody else does', () => {

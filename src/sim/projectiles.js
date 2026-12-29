@@ -299,7 +299,7 @@ function snap(ctx, p, trod) {
   for (const e of caught) {
     const off = p.x - e.x;
     dealDamage(ctx, e, p.damage, {
-      cause: e === trod ? 'shove' : 'blast', // nobody holds a shield under their feet
+      cause: e === trod ? 'through' : 'blast', // nobody holds a shield under their feet
       pin: p.snare * (e.elite ? T.heavy.trapElite : 1), fromX: p.x, knockX: e === trod ? 0 : off * T.pull.perPx,
     });
   }
@@ -440,7 +440,7 @@ function stepStrewn(ctx, p) {
   for (const e of on.slice(0, 1 + p.pierce)) {
     p.hits.push(e.id);
     dealDamage(ctx, e, damage, {
-      element: p.element, power: p.power, pin: p.pin, chill: p.chill, barbs: p.barbs, crit: p.crit, cause: 'shove', knockX: pushOf(ctx, { ...p, vx: dir }, e), fromX: p.x,
+      element: p.element, power: p.power, pin: p.pin, chill: p.chill, barbs: p.barbs, crit: p.crit, cause: 'through', knockX: pushOf(ctx, { ...p, vx: dir }, e), fromX: p.x,
     });
     damage *= 1 + p.worsens;
   }

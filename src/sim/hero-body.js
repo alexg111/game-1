@@ -376,7 +376,7 @@ function warded(ctx) {
   const h = ctx.hero;
   ctx.wardAt = ctx.t + ward.every;
   h.invulnT = T.hero.hurtImmune;
-  blastAt(ctx, h.x, h.y - h.h / 2, ward.radius, blowOf(ctx.stats) * ward.mult, { knockback: T.shove.wardKnock, kind: 'ward' });
+  blastAt(ctx, h.x, h.y - h.h / 2, ward.radius, blowOf(ctx.stats) * ward.mult, { knockback: T.ward.knockback, kind: 'ward' });
   return true;
 }
 

@@ -1,5 +1,5 @@
 // The Support: hangs back like an archer and never touches a hero. When somebody near it could do with it, it says so (a tell
-// that a shove or a stun breaks), and then heals the wounded, hurries everybody along for a while and has the fallen up at
+// that a hard knock or a stun breaks), and then heals the wounded, hurries everybody along for a while and has the fallen up at
 // once. Champions do not listen. Nothing in here knows whose dead, or whose machines, it looks after: the numbers are in
 // data/enemies.js and the looks in the faction's skins.
 

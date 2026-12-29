@@ -58,7 +58,6 @@ export function createInput(canvas, toWorld) {
         fire: mouse.left,
         heavy: mouse.right || held('KeyR'),
         dodge: held('ShiftLeft', 'ShiftRight'),
-        shove: held('KeyE'),
         ability: held('KeyQ'),
         interact: held('KeyF'),
       };

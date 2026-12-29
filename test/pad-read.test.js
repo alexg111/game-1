@@ -6,10 +6,10 @@ const pad = ({ on = [], axes = [0, 0, 0, 0], ...more } = {}) => ({
   connected: true, mapping: 'standard', axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: on.includes(i), value: on.includes(i) ? 1 : 0 })), ...more,
 });
 const play = (what) => toPlay(readPads([pad(what)]));
-const ACTIONS = ['jump', 'fire', 'heavy', 'dodge', 'shove', 'ability', 'interact'];
+const ACTIONS = ['jump', 'fire', 'heavy', 'dodge', 'ability', 'interact'];
 
 test('every button does one thing', () => {
-  const does = { 0: 'jump', 1: 'interact', 2: 'shove', 3: 'ability', 4: 'jump', 5: 'dodge', 6: 'heavy', 7: 'fire' };
+  const does = { 0: 'jump', 1: 'interact', 3: 'ability', 4: 'jump', 5: 'dodge', 6: 'heavy', 7: 'fire' };
   for (const [button, action] of Object.entries(does)) {
     const now = play({ on: [Number(button)] });
     assert.deepEqual(ACTIONS.filter((a) => now[a]), [action], `button ${button}`);
