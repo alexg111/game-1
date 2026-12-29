@@ -613,10 +613,46 @@ The Bellfounder, the last fight of the story. `docs/ARCHITECTURE.md` says how it
 256. **His small bells hang where they can land on him:** three of them, 300 px up, over the gaps between the ledges, where there were two over the ledges, which they came down on instead. One takes 8 damage to bring down, not 26, so that it comes down when it is hit and not a second later. One that lands on what is drawn of him dazes him for 1.5 s, as the brief has it, and takes a twelfth of his health with the doubling.
    They ring for another pikeman every 7.5 s, not 5, since there is one more of them.
 257. **He has two and three quarter times the health he had, and hits more softly.** The brief lets him have more, and wants the clumsier stand-in to win as often as before in a fight twice as long. Both at once is only possible if a minute with him costs half as much. So bronze from the ladle does 4 a touch, not 8; a bell of his row 7, not 14; and he rests for 2.8, 2.2 and 1.6 s between two things, not 1.6, 1.35 and 1.1.
-   His ladle at close quarters is as it was. Alternatives: at 3.2 times the health, with his old damage, he is the longest of the four at every tier, and the clumsier stand-in wins 30%, 70% and 38% of its fights.
+   His ladle at close quarters is as it was. Alternative: 3.2 times the health with his old damage, which made him the longest of the four at every tier, and the clumsier stand-in won 30%, 70% and 38% of its fights (before the balance pass of `decisions-damage.md`).
 258. **On a phone** a thumb that does not drag aims at a small bell while he is under it, and otherwise at whatever is nearest, as before. Everything else is a matter of where one stands. Nothing needs a new button.
 259. **What crosses the link** is when the bronze began and when it was over, by the horde's clock, and which chain is gone. Everybody works out the height from that, so it is the same for all of them, and for whoever takes over the horde (`test/sim-handover.test.js`, `test/sim-coop-siege.test.js`).
 260. **The stand-in** keeps to ledges that are clear of the bronze, jumps from one to the next, and stays no higher than it has to. With a wheelbarrow or a curtain pole, which hit as hard as one is running, it jumps the gap in the middle, through him, and back.
    Told to (`under`) it leads him under one of his small bells and only then hits it. All of that is for this room only.
 261. **What it looks and sounds like.** Molten bronze with a skin on it, which glows on whatever is over it; the next step is marked with a line and fills up red until it moves. A board between two chains, for 1 PERSON, that tips when one of them goes. A bell of his own on top of the one he wears. Afterwards the floor is cast, with somebody's boot in it.
    Two new sounds: the furnace being tipped, and a chain giving up. Five lines for the narrator, drafts for the owner: the brief's two, one for each chain, and one for the small bell.
+262. **What the brief asks for, as measured.** Old is `main` as it was before this batch, with the balance pass in it. The same clumsy stand-in as in 238 and ten campaigns a class (seeds 16 to 25), each hero kept as they were on reaching the tower and sent up to the old Bellfounder and to the new one.
+   His numbers were settled on fifteen other campaigns (seeds 1 to 15), which are not in the table.
+
+| | Tier 1 | Tier 2 | Tier 3 |
+|---|---|---|---|
+| Tower finished at the first attempt, old and new (400 each) | 92% and 92% | 95% and 94% | 99% and 98% |
+| The same by class: Fletcher (100 each) | 98 and 97 | 99 and 100 | 100 and 100 |
+| Reaver | 97 and 97 | 99 and 99 | 100 and 99 |
+| Hexer | 82 and 82 | 90 and 89 | 97 and 93 |
+| Warden | 90 and 91 | 91 and 89 | 99 and 99 |
+| Won in under 20 s, old and new | 47 and 3 of 368 | 113 and 32 of 379 | 144 and 46 of 396 |
+| On his floor alone (200 fights each), seconds a won fight takes (the middle one), old, and new for whoever has nothing special in mind | 50 and 111 | 30 and 66 | 25 and 56 |
+| The same fights won, old and new | 98% and 99% | 97% and 95% | 100% and 98% |
+| Won by the clumsier stand-in, which stands for a phone, old and new | 86% and 87% | 90% and 87% | 93% and 92% |
+| New, for whoever brings his small bells down on him and saves its heavy weapon and its ability for when he is dazed | 83 | 53 | 44 |
+| Sooner by, one character against the same one | 19% | 12% | 17% |
+| Of which the bells, and the saving, each by itself | 8% and 14% | 5% and 5% | 12% and 8% |
+| Sooner by, if the other one uses both on him as soon as it has them | 12% | 4% | 10% |
+| Small bells that land on him in a won fight, for whoever has nothing in mind, and for whoever goes for it | 0.7 and 1.0 | 0.6 and 0.9 | 0.5 and 0.8 |
+| What it is worth that a chain can be broken: of his last third, and of the fight | 4% and 1% | 10% and 2% | 12% and 4% |
+
+   Somebody falls into the bronze 0.3 times a fight, and that costs a twenty-fifth of a bar a fight. Every class has been up to the top of it and won there. As for how the four bosses compare now, with the same campaigns and the same stand-in, seconds and fights won:
+
+| | Tier 1 | Tier 2 | Tier 3 |
+|---|---|---|---|
+| The Sexton (120 fights each) | 112, 99% | 73, 83% | 45, 91% |
+| The Pit Boss | 97, 96% | 75, 96% | 46, 100% |
+| The Great Escapement | 89, 98% | 53, 97% | 34, 100% |
+| The Bellfounder (200 fights each) | 111, 99% | 66, 95% | 56, 98% |
+
+   The other three fight as they did: 108 of their towers (36 each, at all three tiers), climbed with the same seeds in the old game and in the new one, came out the same in every tick.
+263. **What falls short.** At tier 3 the middle fight takes 56 s, and the brief wants 60. It was 25. On the fifteen campaigns the numbers were settled on it came to some 63: at that tier it is a matter of which heroes there are, and those who have outgrown him make short work of him.
+   He was to last longest, and does at tier 3. At tier 1 he lasts as long as the Sexton, and at tier 2 not quite as long as the Sexton and the Pit Boss, and there is little room for more health at all three: on those fifteen campaigns tier 1 came to some 134 s as it is, and the brief allows 150.
+   And a broken chain is a small thing: it saves a tenth of his last third, and it is all one which of the two it is. Alternatives, for the owner: more health at tier 3 alone, or a chain that dazes him for longer than 3 s.
+264. **Tests changed on purpose.** In `test/sim-bellfounder.test.js` the small bells are told apart by their ids, since he may have hung new ones by the time the old are down. `test/sim-coop-siege.test.js` has two heroes over a poor link see the bronze at the same height and the same chain gone.
+   `test/sim-view.test.js` knows about `bronze`. The ceiling in `test/audio.test.js` for how much can sound at once is 36, not 34, for the two new sounds, as it went up with every batch that had any; `test/e2e/sound.mjs` listens for whether it clips.

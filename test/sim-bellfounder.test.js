@@ -140,7 +140,7 @@ test('bellfounder: every other realm\'s boss has a phase to open tents in, and s
 
 test('bellfounder: a small bell that comes down where he is has him dazed for a moment, and that is told; beside him it does nothing of the kind', () => {
   const caught = (dx) => {
-    const rig = meet({ healthMult: 10 }); // as much as he has in the tower
+    const rig = meet({ healthMult: 11 }); // as much as he has in the tower
     rig.wear(0.6);
     rig.until('muster');
     rig.until('move');
