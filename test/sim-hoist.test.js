@@ -8,6 +8,7 @@ import { ENEMIES } from '../src/data/enemies.js';
 import { TUNING } from '../src/data/tuning.js';
 import tower from '../src/data/missions/siege-5.js';
 import { computeHeroStats } from '../src/game/stats.js';
+import { botInput } from '../src/sim/bot.js';
 import { blastAt } from '../src/sim/hero-damage.js';
 import { createCrew } from '../src/sim/partykit.js';
 import { createRig, makeInput } from '../src/sim/testkit.js';
@@ -179,6 +180,19 @@ test(`hoist: each of the ${REACH.length} weapons reaches him from the ledge besi
     }
   }
   assert.deepEqual(missed, []);
+});
+
+test('hoist: whoever has something to run at people with runs at him as well, over the gap and on to the ledge on the other side', () => {
+  for (const id of ['curtainpole', 'wheelbarrow']) {
+    const stats = { ...computeHeroStats({ classId: 'warden', level: 20, xp: 0, equipped: { primary: 1 }, talents: {} }, { stash: [{ uid: 1, base: id, slot: 'primary', ilvl: 20, rarity: 1, affixes: [] }] }), maxHealth: 1e9 };
+    const rig = meet({ stats }).aloft(1);
+    rig.run(12, rig.beside());
+    let over = 0;
+    let side = -1;
+    rig.run(20, () => { const now = Math.sign(rig.h.x - 800); if (now !== side && rig.h.onGround) { side = now; over += 1; } return botInput(rig.view, stats); });
+    assert.ok(over >= 4, `${id}: ${over} times over`);
+    assert.ok(!rig.ctx.totals.hurtBy.bronze, `${id}: and not into it`);
+  }
 });
 
 test('hoist: when he is beaten the bronze runs off, the floor is there again, and the last bell is where it always hung', () => {

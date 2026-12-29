@@ -187,7 +187,8 @@ function climbTo(mission, me, onGround, x, y) {
 
 const FALLS = 0.32; // seconds from a small bell being hit to its being down on whoever is under it
 const PULL_UP = 0.2; // seconds ahead that it looks for the end of a ledge with bronze under it
-const HOP = 200; // px between two ledges that it jumps over
+const HOP = { from: 60, over: 200 }; // px from the end of a ledge that it jumps to the next, and how far off that can be
+const RUN_UP = { from: 30, over: 300 }; // the same over the gap in the middle, for whoever has something to run at him with
 const WETTISH = 20; // px over the bronze that there have to be left of a ledge for it to be one
 
 /** With bronze coming up: the ledge to be on once the step that is marked or under way is over, the lowest of them, and of those the nearest to `x`. */
@@ -202,17 +203,17 @@ function refuge(view, x) {
 const inside = (p, x, by) => x > p.x + by && x < p.x + p.w - by;
 
 /** Which way to go instead of `move`, so as to stay out of the bronze: to the end of the ledge and no further, unless there is another to jump to; and in the air for whichever there is to come down on, that way if it can. */
-function keepDry(dry, me, onGround, move) {
+function keepDry(dry, me, onGround, move, hop) {
   const off = (p) => Math.max(0, p.x + 20 - me.x, me.x - p.x - p.w + 20);
   const onward = (p) => (p.x + p.w / 2 - me.x) * move > 0;
   if (onGround) {
     const on = standingOn(dry, me);
     if (!on || inside(on, me.x + move * 8 + me.vx * PULL_UP, 0)) return { move, leap: false };
-    if (move !== 0 && dry.platforms.some((p) => p !== on && onward(p) && Math.abs(p.y - me.y) < 60 && off(p) < HOP)) return { move, leap: inside(on, me.x, 0) && !inside(on, me.x + move * 60, 0) };
+    if (move !== 0 && dry.platforms.some((p) => p !== on && onward(p) && Math.abs(p.y - me.y) < 60 && off(p) < hop.over)) return { move, leap: inside(on, me.x, 0) && !inside(on, me.x + move * hop.from, 0) };
     return { move: Math.abs(me.vx) > 120 ? -Math.sign(me.vx) : 0, leap: false };
   }
   const { gravity } = TUNING;
-  const reach = (p) => (330 * (me.vy + Math.sqrt(Math.max(0, me.vy * me.vy + 2 * gravity * (p.y - me.y))))) / gravity; // how far it gets on the way down to that
+  const reach = (p) => (Math.max(330, Math.abs(me.vx)) * (Math.sqrt(Math.max(0, me.vy * me.vy + 2 * gravity * (p.y - me.y))) - me.vy)) / gravity; // how far it gets on the way down to that
   const apex = me.y - (me.vy < 0 ? (me.vy * me.vy) / (2 * gravity) : 0);
   const below = dry.platforms.filter((p) => p.y >= apex).sort((a, b) => off(a) - off(b) || a.y - b.y);
   const under = below.find((p) => onward(p) && off(p) > 0 && off(p) < reach(p) && Math.abs(p.y - me.y) < 170) || below[0];
@@ -485,6 +486,7 @@ export function botInput(view, stats, plan = {}) {
   const roomLeft = me.x - wallLeft;
   const roomRight = wallRight - me.x;
   const food = health < 0.6 ? view.pickups.find((p) => p.kind === PICKUP.FOOD && Math.abs(p.x - me.x) < 900 && (zone.floor === undefined || Math.abs(p.y - me.y) < 300)) : null;
+  const runAt = (x) => Math.sign(Math.abs(x - me.x) < 170 && Math.abs(me.vx) > 60 ? me.vx : x - me.x) || 1; // with something to run at people with, it runs on past them
   const band = (x, lo, hi) => { // keep between lo and hi px away from x
     const d = Math.abs(x - me.x);
     if (d > hi) return x > me.x ? 1 : -1;
@@ -536,10 +538,9 @@ export function botInput(view, stats, plan = {}) {
   } else if (lure !== null) {
     wish = Math.abs(lure - me.x) < 20 ? 0 : Math.sign(lure - me.x);
   } else if (ledge && champion && !(prey && prey.d < 150)) { // up on his hoist he comes to nobody
-    wish = band(champion.x, brawler ? 0 : 160, range * 0.6);
+    wish = tilts ? runAt(champion.x) : band(champion.x, brawler ? 0 : 160, range * 0.6);
   } else if (prey) {
-    const past = Math.abs(prey.x - me.x) < 170 && Math.abs(me.vx) > 60;
-    wish = tilts ? Math.sign(past ? me.vx : prey.x - me.x) || 1 : band(prey.x, 0, range * 0.6); // with something to run at people with, it runs on past them
+    wish = tilts ? runAt(prey.x) : band(prey.x, 0, range * 0.6);
     if (prey.flies && Math.abs(prey.x - me.x) < 60 && prey.d > range) leap = true;
     if (prey.part && Math.abs(prey.x - me.x) < range * 0.7 && prey.d > range * 0.9) leap = true; // up to it
   } else if ((objective.lock === 'graves' || objective.lock === 'bell') && goalSpawner) {
@@ -648,7 +649,7 @@ export function botInput(view, stats, plan = {}) {
   }
   const wet = dry && dry.platforms.length < mission.platforms.length && me.y <= floor;
   if (wet) {
-    const way = keepDry(dry, me, onGround, move);
+    const way = keepDry(dry, me, onGround, move, tilts ? RUN_UP : HOP);
     move = way.move;
     leap = leap || way.leap;
     if (view.areas.some((a) => a.by === 'bell' && a.ttl < 0.5 && Math.abs(a.x - me.x) < a.r + 14 && Math.abs(a.y - me.y) < 60)) leap = true; // there is nowhere to run to: over it
