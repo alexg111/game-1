@@ -275,7 +275,9 @@ function drawBrute(ctx, f, kit) {
 
 // ---- the Sexton (art/sexton.js): one of him, and he does everything himself ----------------------------------------
 
-export const SEXTON = { WALK: 0, WALK_N: 8, IDLE: 8, WIND: 10, WIND_N: 3, SWEEP: 13, SWEEP_N: 2, THROW: 15, THROW_N: 4, RING: 19, RING_N: 3, STUN: 22, UNDER: 23, UNDER_N: 2, FUSE: 25, FUSE_N: 2 };
+export const SEXTON = { WALK: 0, WALK_N: 8, IDLE: 8, WIND: 10, WIND_N: 3, SWEEP: 13, SWEEP_N: 2, THROW: 15, THROW_N: 4, RING: 19, RING_N: 3, STUN: 22, UNDER: 23, UNDER_N: 2, FUSE: 25, FUSE_N: 2, PULL: 27, PULL_N: 3, RUNG: 30, RUNG_N: 2 };
+/** How far down the rope he is ringing at has come in each of the pictures of that. */
+export const TUG = [0, 34, 84];
 const SEXTON_STEP = 14;
 const SEXTON_STRIDE = 4 * SEXTON_STEP;
 
@@ -310,9 +312,16 @@ const SEXTON_POSE = {
   [SEXTON.RING + 2]: { bob: 1, lean: 6, hand: [-44, -150], spade: null, bell: 100, both: false, armF: [-22, 0], sway: 2, head: [0, 0], tape: -4 },
   // up again, and not as young as he was
   [SEXTON.STUN]: { x: 3, bob: 12, lean: 34, hand: [-34, -80], spade: 0, footN: [-17, 0], footF: [17, 0], head: [24, 2], sway: -4, tape: 5 },
+  // up on his toes, and down with everything he has, which is not a great deal
+  [SEXTON.PULL]: { x: 12, lean: 0, bob: -3, hand: [-2, -188], spade: null, both: false, armF: [166, 178], footN: [4, 3], footF: [20, 3], sway: -2, head: [-18, 0], tape: -2 },
+  [SEXTON.PULL + 1]: { x: 13, lean: 0, bob: 2, hand: [4, -160], spade: null, both: false, armF: [120, 168], footN: [2, 0], footF: [24, 0], sway: 3, head: [-8, 0], tape: 3, elbow: 1 },
+  [SEXTON.PULL + 2]: { x: 14, lean: -4, bob: 9, hand: [9, -118], spade: null, both: false, armF: [50, 128], footN: [-2, 0], footF: [30, 0], sway: 9, head: [2, 0], tape: 8, elbow: 1 },
+  // it has been a long time since anybody rang for him
+  [SEXTON.RUNG]: { x: 2, bob: 9, lean: 8, hand: [-26, -84], spade: null, both: false, armF: [-24, 6], footN: [-18, 0], footF: [18, 0], head: [2, 0], sway: -5, tape: 5, under: -9 },
+  [SEXTON.RUNG + 1]: { x: -2, bob: 7, lean: 2, hand: [-30, -78], spade: null, both: false, armF: [-32, -4], footN: [-18, 0], footF: [18, 0], head: [-2, 0], sway: 5, tape: -5, under: 9 },
 };
 function drawSexton(ctx, f, kit) {
-  if (f >= SEXTON.UNDER) sextonUnder(ctx, kit.KF, f, f >= SEXTON.FUSE);
+  if (f >= SEXTON.UNDER && f < SEXTON.PULL) sextonUnder(ctx, kit.KF, f, f >= SEXTON.FUSE);
   else sexton(ctx, kit.KF, f < SEXTON.WALK_N ? sextonWalk(f) : SEXTON_POSE[f]);
 }
 
@@ -335,7 +344,7 @@ export const ENEMY_ART = [
   rusher('rusher-colander', 2, 68),
   rusher('rusher-arm', 3, 61),
   flyer('flyer-helm', true, 28),
-  { name: 'sexton', as: 'sexton', F: SEXTON, stride: SEXTON_STRIDE, box: [-150, -245, 110, 14], h: 180, w: 40, foot: 26, frames: 27, draw: (c, f, aim, kit) => drawSexton(c, f, kit) },
+  { name: 'sexton', as: 'sexton', F: SEXTON, stride: SEXTON_STRIDE, box: [-150, -245, 110, 14], h: 180, w: 40, foot: 26, frames: 32, draw: (c, f, aim, kit) => drawSexton(c, f, kit) },
   { name: 'support', as: 'support', F: SUPPORT, stride: 32, box: [-48, -92, 36, 10], h: 67, w: 15, foot: 14, frames: 16, gear: [-13, -20, 0.85], draw: drawSupport },
   thief('thief', false),
   thief('thief-laden', true),

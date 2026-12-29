@@ -51,7 +51,7 @@ test('two heroes over the same poor link climb the Belfry, beat the Sexton in al
   const session = createSession({ mission, heroes, link: { rateHz: 15, delayMs: 150, loss: 0.05 }, seed: 4 });
   const sides = heroes.map((h) => session.hero(h.id));
   const views = sides.map((s) => s.view());
-  const seen = sides.map(() => ({ states: new Set(), graves: new Set(), highest: 600, hp: 2 }));
+  const seen = sides.map(() => ({ states: new Set(), graves: new Set(), earth: new Set(), ropes: 0, highest: 600, hp: 2 }));
   let ticks = 0;
   while (sides.some((s) => !s.result()) && ticks < 16 * 3600) {
     session.step({ h1: botInput(views[0], heroes[0].stats), h2: botInput(views[1], heroes[1].stats) }, DT);
@@ -61,6 +61,8 @@ test('two heroes over the same poor link climb the Belfry, beat the Sexton in al
       seen[i].highest = Math.min(seen[i].highest, v.heroes[0].y);
       for (const e of v.enemies) if (e.type === ENEMY.SEXTON) { seen[i].states.add(e.state); assert.ok(e.hp <= seen[i].hp + 1e-9, 'his health only goes one way'); seen[i].hp = e.hp; }
       for (const s of v.spawners) if (s.zone === top) seen[i].graves.add(s.id);
+      for (const p of v.plots) seen[i].earth.add(p.id);
+      if (seen[i].states.size) seen[i].ropes = v.traps.filter((p) => p.kind === 'rope').length;
     });
   }
   for (let i = 0; i < 180; i++) session.step({}, DT);
@@ -72,8 +74,11 @@ test('two heroes over the same poor link climb the Belfry, beat the Sexton in al
     assert.ok(seen[i].highest <= mission.zones[top].floor, 'both reached the top');
     for (const state of ['throw', 'under', 'fuse', 'ring']) assert.ok(seen[i].states.has(state), `hero ${i + 1} saw him ${state}: ${[...seen[i].states].join(' ')}`);
     assert.equal(seen[i].graves.size, 4, 'and all four of his graves open');
+    assert.ok(seen[i].earth.size > 2, 'and the earth he left');
     assert.equal(sides[i].debug.totals.deathsSeen, counters.deaths, 'and every death');
   }
+  assert.deepEqual(seen[0].earth, seen[1].earth, 'the same for both');
+  assert.equal(seen[0].ropes, seen[1].ropes);
   assert.equal(counters.reports, sides[0].debug.reports.seq + sides[1].debug.reports.seq, 'every damage report was applied exactly once');
 });
 

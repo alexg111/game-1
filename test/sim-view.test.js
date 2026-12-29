@@ -107,7 +107,7 @@ test('contract parser: finds the view typedefs', () => {
   for (const name of ['ViewState', 'HeroView', 'EnemyView', 'SpawnerView', 'FxEvent', 'HudView', 'MissionResult']) {
     assert.ok(DEFS[name] && DEFS[name].length > 3, `${name} parsed`);
   }
-  assert.deepEqual(DEFS.ViewState.map((p) => p.name), ['t', 'me', 'mission', 'heroes', 'enemies', 'spawners', 'gates', 'traps', 'shots', 'projectiles', 'pickups', 'areas', 'chests', 'shrines', 'carts', 'presses', 'events', 'hud']);
+  assert.deepEqual(DEFS.ViewState.map((p) => p.name), ['t', 'me', 'mission', 'heroes', 'enemies', 'spawners', 'gates', 'traps', 'shots', 'projectiles', 'pickups', 'areas', 'chests', 'shrines', 'plots', 'carts', 'presses', 'events', 'hud']);
 });
 
 test('view: matches the contract before the first step', () => {
@@ -197,6 +197,12 @@ test('view: matches the contract field for field through a busy fight, and every
   run(0.2);
   boss.broken = 1;
   run(0.2);
+  // and another is caught by the ground he has dug up
+  rig.H.plots.push({ id: 9999, x: rig.h.x + 400, w: 120, y: GROUND });
+  const sexton = rig.enemy(rig.spawn('sexton', rig.h.x + 460, GROUND, { inert: true }));
+  run(0.2);
+  Object.assign(sexton, { stunT: 1, caught: 'earth' });
+  run(0.2);
   for (const e of [...rig.H.enemies]) rig.horde.hurt(e.id, 1e9);
   rig.h.hp = rig.h.maxHp; // whatever state the fight left the hero in, stand them up for the walk out
   rig.h.down = false;
@@ -207,7 +213,7 @@ test('view: matches the contract field for field through a busy fight, and every
 
   assert.equal(rig.view.hud.state, 'complete');
   assert.deepEqual([...produced].sort(), Object.values(FX).sort(), 'every FX type the contract lists was produced');
-  const arrays = ['view.heroes', 'view.enemies', 'view.spawners', 'view.gates', 'view.traps', 'view.shots', 'view.projectiles', 'view.pickups', 'view.areas', 'view.chests', 'view.shrines', 'view.carts', 'view.presses', 'view.events'];
+  const arrays = ['view.heroes', 'view.enemies', 'view.spawners', 'view.gates', 'view.traps', 'view.shots', 'view.projectiles', 'view.pickups', 'view.areas', 'view.chests', 'view.shrines', 'view.plots', 'view.carts', 'view.presses', 'view.events'];
   for (const name of arrays) assert.ok(seenArrays.has(name), `${name} had entries to check`);
   const kinds = new Set();
   rig.events.forEach((e) => { if (e.type === FX.PICKUP) kinds.add(e.kind); });

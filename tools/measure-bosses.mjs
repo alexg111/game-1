@@ -1,19 +1,19 @@
 // The fight with each realm's boss: plays the campaign as measure-campaign.mjs does, keeps each class as it was when it first came to
 // each bell tower, and sends it up to the boss `times` times. Reports how many fights were won, the seconds a won one took (the middle one,
 // and all but the tenth at either end), how much of that the boss was dazed and how much of its health it lost meanwhile;
-// and of a boss with parts, which went first and which was left.
+// of a boss with parts, which went first and which was left; and of the Sexton, how often his own earth had him and his bells came down.
 // usage: node tools/measure-bosses.mjs [seeds] [times] [bot] [who] [tiers] [missions] [floor|tower] [characters.json]
 //   2 campaigns a class, 4 fights each, one tier: about a minute and a half on four cores, most of it the campaign. With a file the characters
 //   are kept there, and used again when it is there: then only the fights are played, and by the same characters before a change as after it.
 //   bot: mild (the default), strict, weak or plain, as in measure-campaign.mjs. What it has in mind for the boss can follow: mild+dazed+lead saves its
 //   heavy weapon and its ability for when he is dazed, and leads him under a press; now uses both as soon as it can; pendulum, weights or key is the
-//   part it leaves for last.
+//   part it leaves for last; earth waits for the Sexton on earth he has left, and bells hits the rope he is ringing at.
 //   tiers: 1 (the default), 2 or 3: that many of them. missions: ids with commas, or all.
 //   floor (the default) is the boss's floor and the way up to it; tower the whole mission, for how many finish that.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
-import { DT, FX } from '../src/shared/contracts.js';
+import { DT, ENEMY, FX } from '../src/shared/contracts.js';
 import { MISSIONS, MISSION_ORDER } from '../src/data/missions/index.js';
 import { CLASS_IDS } from '../src/data/classes.js';
 import { kindsOf } from '../src/data/enemies.js';
@@ -34,7 +34,7 @@ const BOTS = {
 function standIn(name) {
   const [hands, ...ideas] = name.split('+');
   const plan = {};
-  for (const idea of ideas) Object.assign(plan, idea === 'now' || idea === 'dazed' ? { spend: idea } : idea === 'lead' ? { lead: true } : { leave: idea });
+  for (const idea of ideas) Object.assign(plan, idea === 'now' || idea === 'dazed' ? { spend: idea } : ['lead', 'earth', 'bells'].includes(idea) ? { [idea]: true } : { leave: idea });
   return BOTS[hands]((view, stats) => botInput(view, stats, plan));
 }
 const MAX_MINUTES = 20;
@@ -65,19 +65,23 @@ function fight(save, id, tier, seed, bot, whole) {
   let view = side.view();
   let hp = 1;
   const parts = kindsOf(mission.faction)[kind].breakable || [];
-  const row = { gone: [], left: null, id: recordId(id, tier), who: character.classId, weapon: stats.primary.id, met: false, beaten: false, sec: 0, dazed: 0, paid: 0, longest: 0 };
+  const row = { gone: [], left: null, id: recordId(id, tier), who: character.classId, weapon: stats.primary.id, met: false, beaten: false, sec: 0, dazed: 0, paid: 0, longest: 0, dug: 0, earth: 0, bell: 0, ropes: 0, rang: 0 };
   let daze = 0;
+  let doing = null;
   for (let tick = 0; !side.result() && tick < MAX_MINUTES * 3600; tick++) {
     session.step({ h1: think(view, stats) }, DT);
     view = side.view();
     if (view.events.some((e) => e.type === FX.KILL && e.kind === kind)) row.beaten = true;
     if (row.beaten) { if (whole) continue; break; }
+    for (const e of view.events) if (e.type === FX.CAUGHT) row[e.kind] += 1; else if (e.type === FX.EXPLODE && e.kind === 'bell') row.ropes += 1; else if (e.type === FX.EXPLODE && e.kind === ENEMY.SEXTON) row.dug += 1;
     const boss = view.enemies.find((e) => e.type === kind);
     if (!boss) continue;
     row.met = true;
     row.sec += DT;
     const lost = Math.max(0, hp - boss.hp);
     hp = boss.hp;
+    if (boss.state === 'pull' && doing !== 'pull') row.rang += 1;
+    doing = boss.state;
     daze = boss.state === 'stun' ? daze + DT : 0;
     row.longest = Math.max(row.longest, daze);
     for (const p of parts) if (boss.broken & p.bit && !row.gone.includes(p.id)) row.gone.push(p.id);
@@ -136,6 +140,8 @@ if (!isMainThread) {
   for (const { id, tier } of ids) {
     const all = rows.filter((r) => r.id === recordId(id, tier));
     line(recordId(id, tier), all);
+    const each = (key) => mean(all.filter((r) => r.beaten).map((r) => r[key])).toFixed(1);
+    if (all.some((r) => r.dug)) console.log(`  a won fight: he comes up ${each('dug')} times, ${each('earth')} of them where his earth has him; he rings at a rope ${each('rang')} times, and ${each('bell')} bells come down on him, ${(each('ropes') - each('bell')).toFixed(1)} beside him`);
     if (all.some((r) => r.gone.length)) console.log(`  broken first: ${count(all.filter((r) => r.gone.length).map((r) => r.gone[0]))}; left at the end: ${count(all.filter((r) => r.left).map((r) => r.left))}`);
     for (const c of players) line(`  ${c}`, all.filter((r) => r.who === c));
   }

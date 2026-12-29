@@ -124,6 +124,9 @@ const FIRSTS = table({
   cart: ['A lamp is lit.', 'That means a cart, and carts do not stop for anybody. Be up, or over, or elsewhere.'],
   press: ['It has been inspected.', 'It comes down where the floor goes red, on whoever is there. It does not take sides.'],
   barrage: ['Something is coming over the wall.', 'Nobody has told them who is standing where. Mind the marks, or lend one to somebody.'],
+  rope: ['He has gone for the bell rope.', 'There is a bell on the other end of it. Hit the rope while he is under it.'],
+  bell: ['His bell has come down.', 'It is still ringing, and so is he.'],
+  earth: ['The ground has got hold of him.', 'It was never particular.'],
   wound: ['That one is wound right up.', 'The longer they are about, the faster they go. Do not leave any for later.'],
 });
 /** The first good word of a mission, by faction: who it is that looks after the others, and that he should not be let. */
@@ -259,6 +262,7 @@ export function createHud() {
     }
     else if (ev.type === FX.PART) { if (PART_LINES[ev.kind]) show('part', PART_LINES[ev.kind]); }
     else if (ev.type === FX.SHRINE) { if (SHRINE_LINES[ev.kind]) show('shrine', SHRINE_LINES[ev.kind]); }
+    else if (ev.type === FX.CAUGHT) first(ev.kind, FIRSTS[ev.kind]);
     else if (ev.type === FX.CHEER) first('cheer', CHEER_LINES[view.mission && view.mission.faction]);
     else if (ev.type === FX.SNATCH) first('thief', FIRSTS.thief);
     else if (ev.type === FX.CHEST) first('chest', FIRSTS.chest);
@@ -348,6 +352,7 @@ export function createHud() {
       if (!said.has('ghost') && list(view.enemies).some((e) => here(e) && e.type === ENEMY.GHOST)) first('ghost', FIRSTS.ghost);
       if (me && num(me.held) > 0.3) first('hands', FIRSTS.hands);
       if (me && list(view.carts).some((c) => { const rail = list(mission.rails)[c.id]; return rail && me.x > rail.x0 - 100 && me.x < rail.x1 + 100 && Math.abs(rail.y - me.y) < 200; })) first('cart', FIRSTS.cart);
+      if (!said.has('rope') && list(view.traps).some((p) => here(p) && p.state === 'taut')) first('rope', FIRSTS.rope);
       if (!said.has('press') && list(view.presses).some((p) => here(p) && p.warn > 0)) first('press', FIRSTS.press);
       if (!said.has('barrage') && list(view.areas).some((a) => here(a) && a.by === 'boulder')) first('barrage', FIRSTS.barrage);
     }

@@ -205,12 +205,13 @@ export const ENEMIES = Object.freeze({
   // The boss of the Barrowfields: what he does with these numbers is in sim/sexton.js. A tower's lock says how much
   // of this health he has.
   [ENEMY.SEXTON]: Object.freeze({
-    w: 46, h: 120, hitW: 74, hitH: 172, lowH: 44, health: 1000, toughness: 0.2, noFreeze: true, speedMin: 95, speedMax: 140, accel: 900,
+    w: 46, h: 120, hitW: 74, hitH: 172, lowH: 44, health: 1150, toughness: 0.2, noFreeze: true, speedMin: 95, speedMax: 140, accel: 900,
     rest: Object.freeze([1.5, 1.25, 1]), // seconds between one thing and the next, by phase
     damage: 22, opens: 1.2, reach: 128, reachUp: 46, reachDown: 30, front: true, inView: 50, windup: 0.7, attackTime: 0.4, swingWindow: 0.16, heroKnock: 560,
     clods: 5, clodFan: 0.62, clodSpeed: 400, clodDamage: 8, clodLife: 2.6, clodSize: 9, throwAt: 0.55, throwTime: 0.95,
     sink: 0.6, digSpeed: 420, digTime: 2.4, fuse: 0.85, blastRadius: 115, blastHero: 22, recover: 1.3,
-    ringAt: 0.75, ringTime: 1.2, rippleSpeed: 400, rippleDamage: 12, rippleLife: 3.6, rippleSize: 18,
+    earth: Object.freeze({ w: 120, most: 6, daze: 2.5 }), // what he leaves at both ends of a dig, how much of it there is at once, and for how long it has him
+    ringAt: 0.75, ringTime: 1.2, hurry: 250, pulls: Object.freeze([0.75, 1.5]), pullTime: 1.9, rippleSpeed: 400, rippleDamage: 12, rippleLife: 3.6, rippleSize: 18,
     gold: 60, xp: 60, killPoints: 30, flies: false,
   }),
   // The boss of Deepwarren: what he does with these numbers is in sim/pitboss.js.

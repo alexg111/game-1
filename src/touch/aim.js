@@ -2,7 +2,8 @@
 // No drag: the nearest enemy. Dragging: the enemy nearest the drag's
 // direction, or the bare direction when nobody is there. Off Shoot, a hero
 // with a shield turns it to the next arrow instead. A boss with parts is
-// shot at the part nearest to the hero's own height.
+// shot at the part nearest to the hero's own height, and one who is ringing
+// at a rope by way of the rope.
 import { ENEMIES, SPAWNER, bodyHeight, isHidden, partAt } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
 import { ENEMY } from '../shared/contracts.js';
@@ -51,10 +52,10 @@ export function createThumbAim() {
     const ahead = weapon.path === 'lance' && drag === null ? Math.sign(moveX) : 0; // nobody turns their back on where they are running with one of those
 
     let best = null;
-    const consider = (id, x, y, vx) => {
+    const consider = (id, x, y, vx, first = false) => {
       const d = Math.hypot(x - me.x, y - eyeY);
       if (d > range || (x - me.x) * ahead < 0 || blocked(view.mission, me.x, eyeY, x, y)) return;
-      let cost = id === current ? d * STICKY : d;
+      let cost = first ? 0 : id === current ? d * STICKY : d;
       if (drag !== null) {
         const off = Math.atan2(y - eyeY, x - me.x) - drag;
         cost = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
@@ -67,7 +68,10 @@ export function createThumbAim() {
       const part = partAt(ENEMIES[e.type], e.broken, e.y, me.y); // of a boss with parts: where the hero stands is the choice
       consider(e.id, e.x, e.y - (part ? part.high : (bodyHeight(e.type, e.state) * e.scale) / 2), e.vx);
     }
-    for (const p of view.traps) if (drag !== null || p.kind === 'muster') consider(`trap${p.id}`, p.x, p.y - TUNING.traps[p.kind].h / 2, 0); // barrels and loads only for whoever means it
+    for (const p of view.traps) {
+      const rung = p.state === 'taut' && (!upClose(weapon) || Math.hypot(p.x - me.x, Math.max(0, eyeY - p.y)) < weaponReach(weapon)); // the end of it, which hangs over a hero's head
+      if (drag !== null || p.kind === 'muster' || rung) consider(`trap${p.id}`, p.x, p.y - TUNING.traps[p.kind].h / 2, 0, rung); // barrels and loads only for whoever means it
+    }
     for (const s of view.spawners) if (!s.dead) consider(`grave${s.id}`, s.x, s.y - SPAWNER.h / 2, 0);
 
     current = best ? best.id : null;

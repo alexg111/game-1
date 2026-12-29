@@ -241,7 +241,8 @@ export function stepBody(ctx, input) {
     emit(ctx, FX.DODGE, h.x, h.y, { kind: 'slam', hero: ctx.heroId });
   }
 
-  const onPlot = h.onGround && (ctx.mission.plots || []).some((p) => h.x >= p.x && h.x <= p.x + p.w && Math.abs(p.y - h.y) < 3);
+  const under = (p) => h.x >= p.x && h.x <= p.x + p.w && Math.abs(p.y - h.y) < 3;
+  const onPlot = h.onGround && ((ctx.mission.plots || []).some(under) || (ctx.seen.horde !== null && ctx.seen.horde.plots.some(under)));
   h.gripT = onPlot ? Math.min(T.grip.after, h.gripT + dt) : 0;
 
   // horizontal speed

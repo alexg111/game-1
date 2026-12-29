@@ -189,12 +189,12 @@ export function bellFrame(ctx, K, w) {
 }
 
 /** What the rope the bell is rung by looks like, `len` long, hanging from (0, 0). There is a knot, and a woolly grip. */
-export function bellRope(ctx, K, len) {
+export function bellRope(ctx, K, len, wool = K.pal.woolRed) {
   const rope = hour(K, mix(K.pal.linen, K.pal.woodOld, 0.35));
   const P = spline([[0, 0], [3, len * 0.4], [-2, len * 0.8], [0, len]], false, 0.6);
   strand(ctx, K, P, rope, 4, { dark: darken(rope, 0.4), light: lighten(rope, 0.1) });
   ctx.save(); ctx.strokeStyle = rgba(K.light.shadowCol, 0.4); ctx.lineWidth = 4; ctx.setLineDash([1, 4]); ctx.stroke(P); ctx.restore();
-  paint(ctx, K, rrect(-6, len * 0.72, 12, 46, 6), { col: K.pal.woolRed, box: [-6, len * 0.72, 6, len * 0.72 + 46], kind: 'cyl', axis: 'y', tex: MAT.wool, texUnit: 1.6, ao: 0.6 });
+  paint(ctx, K, rrect(-6, len * 0.72, 12, 46, 6), { col: wool, box: [-6, len * 0.72, 6, len * 0.72 + 46], kind: 'cyl', axis: 'y', tex: MAT.wool, texUnit: 1.6, ao: 0.6 });
 }
 
 /** A strip of the ward under a shut hatch, `w` wide: light hanging down from the boards at y = 0. */

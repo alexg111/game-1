@@ -10,7 +10,7 @@ import { createMachines } from './machines.js';
 import { drawPickups } from './pickups.js';
 import { drawProjectiles, drawShots, warmProjectiles } from './projectiles.js';
 import { drawSpawner } from './spawners.js';
-import { drawTraps, warmTraps } from './traps.js';
+import { drawRung, drawTraps, warmTraps } from './traps.js';
 import { list, num } from './util.js';
 
 /** @param {{prewarm?: boolean}} [options] passed on to the enemy layer */
@@ -55,6 +55,7 @@ export function createScene(options) {
       drawTraps(g, view, left, right);
       areas.under(g, view.areas, left, right, gy);
       enemies.draw(g, view.enemies, gy, left, right, fx, mission);
+      drawRung(g, view);
       machines.over(g, view, left, right);
       machines.drawDark(g, view, lamps);
       drawPickups(g, view.pickups, left, right);

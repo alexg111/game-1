@@ -31,6 +31,7 @@ const STEP_UP = 150; // the most one plain jump climbs, with a little to spare
 const STEP_ACROSS = 150;
 const JUMP_REACH = 195; // how high above the feet's ground a hero's chest gets in a plain jump
 const OVER = 420; // a wall this near, on the way to where it is going, is one to look for a way over
+const RUN = 330; // px/s a hero without anything on their feet goes
 const CHASE = 460; // with something to swing in its hand, it goes after anybody this near
 
 /** True if a straight shot from (x0, y0) to (x1, y1) would hit solid ground or a solid platform. */
@@ -59,6 +60,21 @@ function beyondPress(view, me, floor, x, off) {
   if (!press) return null;
   const under = Math.abs(x - press.x) < TUNING.press.w * 0.7; // he is there: whichever side the hero is on will do
   return press.x + (Math.sign(under ? me.x - press.x : press.x - x) || 1) * off;
+}
+
+/** The middle of the earth the Sexton can be brought up in soonest, with the hero on it before him; null when there is none. The hole he has just gone down by will not do. */
+function baitFor(view, me, digger, def) {
+  const left = Math.max(0, def.sink - digger.stateT);
+  const middles = view.plots.slice(0, left > 0 ? undefined : -1).map((p) => p.x + p.w / 2).filter((x) => left > 0 ? Math.abs(x - digger.x) > 60 : true);
+  const his = (x) => left + Math.abs(x - digger.x) / def.digSpeed;
+  const can = middles.filter((x) => Math.abs(x - me.x) / RUN < his(x) && his(x) < def.digTime - digger.stateT);
+  return can.length ? can.reduce((a, b) => (his(b) < his(a) ? b : a)) : null;
+}
+
+/** The rope the Sexton is ringing at, or the one he is off to: he never hurries for anything else. */
+function ropeFor(view, kinds) {
+  const he = view.enemies.find((e) => e.type === ENEMY.SEXTON && (e.state === 'pull' || (e.state === 'move' && Math.abs(e.vx) > kinds[e.type].speedMax + 10)));
+  return he && view.traps.filter((p) => p.kind === 'rope').sort((a, b) => Math.abs(a.x - he.x) - Math.abs(b.x - he.x))[0];
 }
 
 /** The ramp the hero is standing on, or null. */
@@ -168,9 +184,10 @@ function climbTo(mission, me, onGround, x, y) {
  * @param {import('../shared/contracts.js').ViewState} view
  * @param {import('../shared/contracts.js').HeroStats} [stats]  the hero's stats, if known: the bot then allows
  *   for its weapon's speed, range and drop. Without them it assumes a fast, straight-shooting bow.
- * @param {{leave?:string, spend?:'now'|'dazed', lead?:boolean}} [plan]  what it has in mind for a boss. leave: the part that is to be left at the end.
+ * @param {{leave?:string, spend?:'now'|'dazed', lead?:boolean, earth?:boolean, bells?:boolean}} [plan]  what it has in mind for a boss. leave: the part that is to be left at the end.
  *   spend: it uses its heavy weapon and its ability on him as well, as soon as it has them, or only while he is dazed. lead: it goes where he has to come
- *   under a press to get to it. Left out, it breaks whatever is nearest to its own height, and keeps the other two for crowds.
+ *   under a press to get to it. earth: it waits for the Sexton on earth he has left, for him to come up there. bells: it hits the rope he is ringing at.
+ *   Left out, it breaks whatever is nearest to its own height, and keeps the other two for crowds.
  * @returns {import('../shared/contracts.js').HeroInput}
  */
 export function botInput(view, stats, plan = {}) {
@@ -303,7 +320,7 @@ export function botInput(view, stats, plan = {}) {
     else if (e.type === ENEMY.FLYER) score += e.state === 'move' ? 400 : 700;
     else if (e.type === ENEMY.BRUTE) score += d < 460 ? 650 : 150; // do not let brutes pile up
     else if (pile) score -= 700;
-    if (e.champion) score += plan.spend === 'dazed' && isBoss({ def }) && e.state === 'stun' ? 2500 : 500;
+    if (e.champion) score += (plan.spend === 'dazed' || e.caught) && isBoss({ def }) && e.state === 'stun' ? 2500 : 500; // (whoever has seen to that makes use of it)
     const over = rolls && outOfWay(mission, me, e, def.flies); // it has to be thrown at those, and does not go far
     if (over ? !inThrow(dx, cy - eyeY, shotSpeed, weapon.gravity) : d > range) score -= 3000;
     else if (shotBlocked(mission, me.x, eyeY, e.x, cy)) score -= 5000;
@@ -336,11 +353,21 @@ export function botInput(view, stats, plan = {}) {
     const caught = view.enemies.filter((e) => e.type !== ENEMY.PILE && Math.hypot(e.x - p.x, e.y - land) < blastRadius).length;
     const cy = p.y - h / 2;
     const d = Math.hypot(p.x - me.x, cy - eyeY);
-    if ((caught < 3 && p.kind !== 'muster') || p.state === 'fuse' || p.state === 'fall' || d > range || shotBlocked(mission, me.x, eyeY, p.x, cy)) continue;
+    if ((caught < 3 && p.kind !== 'muster') || p.kind === 'rope' || p.state === 'fuse' || p.state === 'fall' || d > range || shotBlocked(mission, me.x, eyeY, p.x, cy)) continue;
     const score = (p.kind === 'muster' ? 2600 : 1100 + 300 * caught) - d * 0.5; // (a bell that calls for more of them comes first)
     if (score > bestScore) {
       bestScore = score;
       best = { x: p.x, y: cy, d, feet: p.y, spawner: false, type: p.kind };
+    }
+  }
+  const rope = plan.bells ? ropeFor(view, kinds) : undefined;
+  if (rope && rope.state === 'taut') {
+    const cy = rope.y - TUNING.traps.rope.h / 2;
+    const d = Math.hypot(rope.x - me.x, Math.max(0, eyeY - rope.y)); // the end of it is what a swing reaches
+    if (brawler) prey = { x: rope.x, y: cy, d, flies: false, part: true };
+    if (d < range && !shotBlocked(mission, me.x, eyeY, rope.x, cy)) {
+      bestScore = 9000;
+      best = { x: rope.x, y: cy, d, feet: rope.y, spawner: false, type: rope.kind };
     }
   }
   const target = bestScore > -1500 ? best : null;
@@ -387,7 +414,9 @@ export function botInput(view, stats, plan = {}) {
   // ---- what the place itself has going: a cart to be jumped, a press to be out from under, earth that has hold of its feet
   for (const c of view.carts) if (c.running && Math.abs(c.y - me.y) < 70 && (me.x - c.x) * c.dir > 0 && Math.abs(me.x - c.x) < 230) leap = true;
   for (const p of view.presses) if ((p.warn > 0.25 || (p.drop > 0 && p.warn > 0)) && Math.abs(p.y - me.y) < 60 && Math.abs(p.x - me.x) < TUNING.press.w / 2 + 50) runFrom(p.x - me.x || 1, 4);
-  if (me.held > 0.7) leap = true;
+  const digger = plan.earth ? view.enemies.find((e) => e.type === ENEMY.SEXTON && e.state === 'under') : undefined;
+  const bait = digger ? baitFor(view, me, digger, kinds[digger.type]) : null;
+  if (me.held > 0.7 && (bait === null || Math.abs(bait - me.x) > 60)) leap = true;
 
   // ---- aim and fire
   if (target) {
@@ -454,6 +483,10 @@ export function botInput(view, stats, plan = {}) {
   const lure = plan.lead && !climb && champion && kinds[champion.type].pressed && champion.state !== 'stun' && !(prey && prey.d < 150) ? beyondPress(view, me, floor, champion.x, brawler ? 110 : 230) : null;
   if (climb) {
     wish = climb.dir;
+  } else if (bait !== null) {
+    wish = Math.abs(bait - me.x) < 20 ? 0 : Math.sign(bait - me.x);
+  } else if (rope && !brawler) {
+    wish = band(rope.x, 0, range * 0.7);
   } else if (food) {
     wish = Math.abs(food.x - me.x) < 12 ? 0 : food.x > me.x ? 1 : -1;
   } else if (errand) {
@@ -510,7 +543,12 @@ export function botInput(view, stats, plan = {}) {
     const inTheWay = wish > 0 ? midRight : midLeft;
     move = inTheWay >= HOLD_COUNT && !brawler ? sway : wish; // hold and shoot until the way thins out
   } else {
-    move = sway;
+    move = bait === null ? sway : 0;
+  }
+  const onEarth = (x) => view.plots.find((p) => Math.abs(p.y - me.y) < 3 && x > p.x - 20 && x < p.x + p.w + 20);
+  if (away === 0 && !climb && bait === null && (wish === 0 ? onEarth(me.x + move * 40) : view.enemies.some((e) => e.state === 'under') && onEarth(me.x))) { // nowhere to shift about on, or to be caught on
+    const p = onEarth(me.x);
+    move = !p ? -move : me.x < p.x + p.w / 2 ? -1 : 1;
   }
 
   // a ball is only any use to whoever gets to it

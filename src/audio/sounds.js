@@ -378,6 +378,8 @@ const HEARD = {
   [`${FX.EXPLODE}:escapement`]: 'weight',
   [`${FX.EXPLODE}:bellfounder`]: 'dong',
   [`${FX.EXPLODE}:muster`]: 'dong',
+  [`${FX.EXPLODE}:bell`]: 'dong',
+  [`${FX.CAUGHT}:earth`]: 'snap',
   [`${FX.EXPLODE}:loaf`]: 'crust',
   [`${FX.EXPLODE}:boulder`]: 'boulder',
   [`${FX.EXPLODE}:mole`]: 'shove',

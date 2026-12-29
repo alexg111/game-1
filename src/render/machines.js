@@ -4,7 +4,7 @@
 
 import { ENEMIES } from '../data/enemies.js';
 import { TUNING } from '../data/tuning.js';
-import { FX } from '../shared/contracts.js';
+import { ENEMY, FX } from '../shared/contracts.js';
 import { floorUnder, isTower } from '../shared/view.js';
 import { darken, lighten } from './art/color.js';
 import { HEAD, PIVOT, PLATE, ROD, anvil, beltBed, beltPlate, grasp, plot, portal, press, signal, slingArm, slingFrame } from './art/machines.js';
@@ -33,6 +33,10 @@ const pressOf = (g) => g.sprite('@press', -PRESS.w / 2 - 8, -HEAD - ROD, PRESS.w
 const frameOf = (g, dir) => g.sprite(`@sling|${dir}`, -118, -72, 118, 6, (c) => { c.scale(dir, 1); slingFrame(c, g.kit.KF, dir); });
 const armOf = (g, dir) => g.sprite(`sling|arm${dir}`, -118, -62, 118, 46, (c) => { c.scale(dir, 1); slingArm(c, g.kit.KF); });
 
+const HIS = ENEMIES[ENEMY.SEXTON].earth.w;
+/** The Sexton, when it is his own earth that has him. */
+const caught = (view) => list(view.enemies).filter((e) => e && e.caught === 'earth');
+
 /** The signals along a line: well inside both ends of it. */
 const signalsOn = (rail) => { const n = Math.max(2, Math.round((rail.x1 - rail.x0) / SIGNAL_EVERY)); return Array.from({ length: n }, (_, i) => Math.round(rail.x0 + ((i + 0.5) * (rail.x1 - rail.x0)) / n)); };
 const comingOn = (view, i) => list(view.carts).some((c) => c && c.id === i);
@@ -43,6 +47,8 @@ export function createMachines() {
   let dark = 0; // how dark it is on this floor of a tower, 0..1
   let last = 0;
   let coarse = null;
+  const his = new Map(); // earth the Sexton has left, by id -> { p, up: how much of it there is to see, 0..1 }
+  let lately = 0;
 
   /** Arms out of a plot: they come and go, and all of them reach for whoever is near. */
   function hands(g, p, heroes) {
@@ -82,7 +88,8 @@ export function createMachines() {
       const m = mission || {};
       const jobs = [];
       for (const [i, p] of list(m.plots).entries()) jobs.push(() => plotOf(g, p.w, i));
-      if (list(m.plots).length) jobs.push(() => { for (const shut of [0, 1, 2]) graspOf(g, shut); });
+      if (list(m.ropes).length) for (const i of [0, 1, 2, 3]) jobs.push(() => plotOf(g, HIS, i)); // the Sexton's, who comes with them
+      if (list(m.plots).length || list(m.ropes).length) jobs.push(() => { for (const shut of [0, 1, 2]) graspOf(g, shut); });
       if (list(m.rails).length) jobs.push(() => { portalOf(g); }, () => { signalOf(g, false); signalOf(g, true); }, () => { cartOf(g, 1); cartOf(g, -1); });
       for (const b of list(m.belts)) jobs.push(() => { bedOf(g, b.w); plateOf(g, Math.sign(b.v)); });
       if (list(m.presses).length) jobs.push(() => { anvilOf(g); }, () => { pressOf(g); });
@@ -101,6 +108,16 @@ export function createMachines() {
         for (const e of list(view.events)) if (e && e.type === FX.JUMP && e.kind === 'sling') for (const s of list(mission.slings)) if (Math.abs(s.x - e.x) < 90 && Math.abs(s.y - e.y) < 60) thrown.set(s, g.t);
       }
       list(mission.plots).forEach((p, i) => { if (at(p.x - 50, p.x + p.w + 20)) { g.blit(plotOf(g, p.w, i), p.x, p.y + 1); hands(g, p, list(view.heroes)); } });
+      for (const p of list(view.plots)) if (p && !his.has(p.id)) his.set(p.id, { p, up: 0 });
+      for (const [id, o] of his) { // it comes up in a moment, and settles in another
+        const there = list(view.plots).some((p) => p && p.id === id);
+        o.up = clamp01(o.up + (there ? 1 : -1) * 3 * Math.min(0.1, Math.max(0, g.t - lately)));
+        if (!there && o.up <= 0) { his.delete(id); continue; }
+        if (!at(o.p.x - 50, o.p.x + o.p.w + 20)) continue;
+        g.blitXY(plotOf(g, o.p.w, idNum(id)), o.p.x, o.p.y + 1, 1, o.up);
+        if (o.up >= 1) hands(g, o.p, [...list(view.heroes), ...caught(view)]);
+      }
+      lately = g.t;
       list(mission.rails).forEach((rail, i) => {
         for (const x of [rail.x0, rail.x1]) if (at(x - 80, x + 80)) g.blit(portalOf(g), x, rail.y + 2);
         const lit = comingOn(view, i);
@@ -164,6 +181,7 @@ export function createMachines() {
         const s = graspOf(g, held > 0.85 ? 2 : held > 0.35 ? 1 : 0);
         for (const [d, k] of [[-1, 0.92], [1, 0.8]]) g.blitRise(s, num(h.x) + d * (15 - 4 * held), num(h.y) + 5 + d * 2, Math.min(1, 0.35 + held), k * (1 + 0.04 * Math.sin(g.t * 23 + d)), d < 0);
       }
+      for (const e of caught(view)) for (const [d, k] of [[-37, 1.15], [-13, 1.45], [14, 1.35], [36, 1.1]]) g.blitRise(graspOf(g, 2), num(e.x) + d, num(e.y) + 7 + (d & 3), 1, k * (1 + 0.05 * Math.sin(g.t * 19 + d)), d < 0); // he is known to them
     },
 
     /** The dark over everything so far, with holes in it wherever there is a light: `lamps`: those that stand about, [x, y, r]. */

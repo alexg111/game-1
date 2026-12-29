@@ -309,6 +309,14 @@ export function createFx() {
       shake(0.14);
       return;
     }
+    if (ev.kind === 'bell') { // the Sexton's, and it can be heard in the next parish
+      for (const [r0, r1, life] of [[12, r * 1.5, 0.5], [8, r * 1.05, 0.4], [4, r * 0.6, 0.3]]) ring(x, y - 20, r0, r1, life, '#ffe2a0', 9);
+      spray('spark', x, y - 20, some(12), r * 6, 0.5, 1.4, DEBRIS, 400, 0.4);
+      spray('dust', x, y + 20, some(6), r * 2.4, 0.7, 1.8, PUFF);
+      spray('chip', x, y, some(6), r * 4, 0.8, 1.1, DEBRIS, 900, 0.8, 12);
+      shake(0.45);
+      return;
+    }
     if (ev.kind === ENEMY.SEXTON || ev.kind === ENEMY.PITBOSS) { // no powder in it: a great deal of floor, all at once
       spray('earth', x, y + 30, some(12), r * 2.6, 0.8, 2.4, PUFF);
       spray('clod', x, y + 40, some(16), r * 5, 0.9, 1.5, DEBRIS, 900, 0.9, 12);
@@ -739,6 +747,9 @@ export function createFx() {
           for (const d of [-1, 1]) emit('dust', x, y, d * 150, 20, 0.3, 0.7, PUFF);
           shake(0.08);
         } else emit('earth', x, y - 3, 0, 10, 0.3, 0.65, PUFF);
+        break;
+      case FX.CAUGHT: // (a bell has made its own entrance)
+        if (ev.kind === 'earth') { spray('clod', x, y - 8, some(10), 260, 0.8, 1.2, DEBRIS, 900, 0.9, 12); spray('earth', x, y - 4, some(6), 120, 0.7, 1.8, PUFF); }
         break;
       case FX.PART: // the thing itself goes, and what held it on
         emit('crit', x, y, 0, 0, 0.3, 1.5, POP);

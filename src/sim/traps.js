@@ -1,10 +1,10 @@
-// Barrels, hanging loads, what falls off a balloon and the Bellfounder's small bells, on the horde side: what stands or hangs about in a mission until somebody sets it off. A few hits light a
+// Barrels, hanging loads, what falls off a balloon, the Sexton's ropes and the Bellfounder's small bells, on the horde side: what stands or hangs about in a mission until somebody sets it off. A few hits light a
 // barrel and a shove sends it rolling; a hit brings a load down. Either way it bursts among the horde and leaves the heroes alone.
 
 import { ENEMY } from '../shared/contracts.js';
 import { approach, feetBoxOverlap } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
-import { SPAWNER } from '../data/enemies.js';
+import { SPAWNER, isBoss } from '../data/enemies.js';
 import { crowdCap } from './director.js';
 import { heightOn, moveBody, standY } from './level.js';
 
@@ -20,7 +20,7 @@ function make(H, kind, state, x, y, owner = null) {
 }
 
 /** The traps of a mission as it starts. */
-export const createTraps = (H) => [...(H.mission.barrels || []).map(({ x, y }) => make(H, 'barrel', 'still', x, y)), ...(H.mission.loads || []).map(({ x, y }) => make(H, 'load', 'hang', x, y))];
+export const createTraps = (H) => [...(H.mission.barrels || []).map(({ x, y }) => make(H, 'barrel', 'still', x, y)), ...(H.mission.loads || []).map(({ x, y }) => make(H, 'load', 'hang', x, y)), ...(H.mission.ropes || []).map(({ x, y }) => make(H, 'rope', 'hang', x, y))];
 
 /** Hang something up in the middle of a fight. It comes down with whoever hung it. */
 export function hang(H, kind, x, y, owner) {
@@ -79,6 +79,24 @@ function meets(H, p) {
   return H.spawners.some((s) => !s.dead && !s.bell && feetBoxOverlap(p.x, p.y, p.w, p.h, s.x, s.y, SPAWNER.w, SPAWNER.h));
 }
 
+/** What was at the top of a rope comes down by itself. */
+function dropBell(H, p) {
+  p.gone = true;
+  const bell = make(H, 'bell', 'fall', p.x, p.y - p.h + T.bell.h);
+  bell.by = p.by;
+  H.traps.push(bell);
+}
+
+/** Whoever is ringing at a rope pulls it tight. */
+const isRung = (H, p) => H.enemies.some((e) => !e.dead && e.state === 'pull' && feetBoxOverlap(p.x, p.y, p.w, p.h, e.x, e.y, e.w, e.h * 2));
+
+/** A bell lands on the ringer, unless he has gone meanwhile. */
+function ringerUnder(H, p) {
+  const e = H.enemies.find((o) => !o.dead && isBoss(o) && feetBoxOverlap(p.x, p.y, p.w, p.h, o.x, o.y, o.w, o.h));
+  if (e) Object.assign(e, { stunT: p.def.daze, caught: 'bell' });
+  return Boolean(e);
+}
+
 export function stepTraps(H) {
   if (H.traps.length === 0) return;
   const { dt } = H;
@@ -88,6 +106,10 @@ export function stepTraps(H) {
       if (p.owner.dead) setOffTrap(p, null);
       else if (p.t >= p.def.every) { p.t = 0; ring(H, p); }
     }
+    if (p.kind === 'rope') {
+      if (p.state === 'fall') dropBell(H, p); else p.state = isRung(H, p) ? 'taut' : 'hang';
+      continue;
+    }
     if (p.state === 'still' || p.state === 'hang') continue;
     p.t += dt;
     const slope = H.level.ramps.find((r) => p.x >= r.x && p.x <= r.x + r.w && Math.abs(heightOn(r, p.x) - p.y) < 2);
@@ -95,7 +117,7 @@ export function stepTraps(H) {
     else p.vx = approach(p.vx, 0, T.barrel.friction * dt);
     p.vy = Math.min(p.vy + TUNING.gravity * dt, TUNING.hero.maxFall);
     moveBody(H.level, p, dt);
-    if (p.state === 'fuse' ? p.t >= p.def.fuse : p.state === 'fall' ? p.onGround : meets(H, p)) bang(H, p);
+    if (p.state === 'fuse' ? p.t >= p.def.fuse : p.state === 'fall' ? p.onGround || (p.kind === 'bell' && ringerUnder(H, p)) : meets(H, p)) bang(H, p);
     else if (p.state === 'roll' && !slope && Math.abs(p.vx) < 1) p.state = 'still';
   }
   if (H.traps.some((p) => p.gone)) H.traps = H.traps.filter((p) => !p.gone);

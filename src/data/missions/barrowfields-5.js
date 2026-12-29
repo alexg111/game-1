@@ -3,7 +3,8 @@
 //   2. holdout: 110 seconds in the ringing chamber.
 //   3. slay:    the Verger, a barrow knight who carries the candles and does not mind where he puts them.
 //   4. graves:  six more. The parish ran out of ground before it ran out of parish, and has carried some up.
-//   5. slay:    the Sexton, under his bell. He opens two graves at two thirds of his health and two more at one third.
+//   5. slay:    the Sexton, under his bell. He opens two graves at two thirds of his health and two more at one third, and rings
+//               two bells of his own, on ropes.
 //   6. bell:    the bell itself.
 // Breaking it ends the mission where the hero stands. On the first ledge of the second floor and of the last there is a shrine,
 // on that of the fourth a chest.
@@ -46,6 +47,7 @@ export default {
   barrels: [{ x: 640, y: FLOOR[0] }, { x: 1235, y: FLOOR[0] }, { x: 640, y: FLOOR[1] }, { x: 960, y: FLOOR[1] }, { x: 800, y: FLOOR[2] - 240 }, { x: 560, y: FLOOR[2] }, { x: 800, y: FLOOR[3] }, { x: 900, y: FLOOR[3] - 240 }],
   plots: [{ x: 300, w: 220, y: FLOOR[0] }, { x: 860, w: 180, y: FLOOR[0] }, { x: 700, w: 200, y: FLOOR[1] }, { x: 570, w: 180, y: FLOOR[3] }, { x: 850, w: 180, y: FLOOR[3] }], // they brought it up in buckets
   beds: [{ x: 800, y: FLOOR[2] }],
+  ropes: [{ x: 400, y: FLOOR[4] - 200 }, { x: 1200, y: FLOOR[4] - 200 }], // between the ledges, so that what is on them comes down to the floor
   zones: [
     {
       x0: 0,

@@ -1412,9 +1412,11 @@ export const CLOSEUPS = [
 
 /**
  * The real Belfry with nobody playing it: pages 0 to 2 are the ringing chamber, the Sexton at work, and his bell with a piece out
- * of it. Pages 3 to 5 are the same places in Deepwarren's, 6 to 8 in the Foundry's, and 9 to 11 in the castle's keep.
+ * of it. Pages 3 to 5 are the same places in Deepwarren's, 6 to 8 in the Foundry's, and 9 to 11 in the castle's keep. On 12 to 14 the
+ * Sexton is at one of his ropes, under what was at the top of it, and in the hands of his own earth.
  */
 function belfry(frame, pages) {
+  if (pages > 11) return sextonsOwn(frame, pages - 12);
   const t = frame * DT;
   const where = Math.floor(pages / 3) % 4;
   const down = where === 1;
@@ -1437,6 +1439,21 @@ function belfry(frame, pages) {
     enemies: page === 1 ? [boss, E(ENEMY.RUSHER, { x: 420, y: top, facing: 1 }, 2)] : [],
     shots: page === 1 && down ? [{ id: 20, kind: 'cart', x: 700, y: top - 22, vx: -430, vy: 0, deflected: false }] : page === 1 && where === 0 ? [0, 1, 2].map((i) => ({ id: 20 + i, kind: 'clod', x: 860 - i * 12, y: top - 160 + i * 42, vx: -390, vy: -60 + i * 60, deflected: false })).concat([-1, 1].map((d) => ({ id: 30 + d, kind: 'ripple', x: 940 + d * 230, y: top - 18, vx: d * 400, vy: 0, deflected: false }))) : [],
     hud: hudOf({ level: 8 }, { zone: [1, 4, 5][page], zones: 6, lock: ['holdout', 'slay', 'bell'][page], timeLeft: page ? null : 48, target: page === 1 ? boss.type : null, targetHp: page === 1 ? 0.5 : null, spawnersLeft: 1, spawnersTotal: 1 }),
+  };
+}
+
+function sextonsOwn(frame, n) {
+  const view = belfry(frame, 1);
+  const [t, top] = [frame * DT, view.enemies[0].y];
+  const [left, right] = view.mission.ropes;
+  const him = [{ x: left.x, state: 'pull', stateT: t % 1.9 }, { x: left.x, state: 'stun', stateT: 0.3, caught: 'bell' }, { x: 690, state: 'stun', stateT: 0.3, caught: 'earth' }][n];
+  const rope = (o, i, state) => ({ id: 60 + i, kind: 'rope', x: o.x, y: o.y, vx: 0, hp: 1, state, flash: 99 });
+  return {
+    ...view, shots: [],
+    heroes: [hero('h1', CLASS.FLETCHER, n === 2 ? 520 : 600, top, { aim: Math.PI + 0.5, facing: -1, firing: true })],
+    enemies: [{ ...view.enemies[0], facing: 1, ...him }],
+    traps: [...(n === 1 ? [] : [rope(left, 0, n ? 'hang' : 'taut')]), rope(right, 1, 'hang')],
+    plots: [{ id: 70, x: 640, w: 120, y: top }, { id: 71, x: 930, w: 120, y: top }],
   };
 }
 

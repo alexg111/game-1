@@ -40,7 +40,7 @@ function enemyRecord(wire, kinds) {
     x: wire.x, y: wire.y, px: wire.x, py: wire.y, cx: wire.x, cy: wire.y,
     vx: wire.vx, facing: wire.facing, hp: wire.hp, max: wire.max, state: wire.state, stateT: wire.stateT,
     elite: wire.elite, elite2: wire.elite2 || null, atk: wire.atk, atkSeen: wire.atk, swingT: 0,
-    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: false, scale: 1, champion: false, aim: null, cheered: false, bag: 0, wound: 0, safe: false, broken: 0, graspT: 0,
+    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: false, scale: 1, champion: false, aim: null, cheered: false, bag: 0, wound: 0, safe: false, broken: 0, caught: null, graspT: 0,
     hurtAt: -99, bornAt: 0,
   };
 }
@@ -105,6 +105,7 @@ export function receiveHorde(seen, peers, t, dt, onNewEnemy) {
     rec.wound = wire.wound || 0;
     rec.safe = wire.safe === true;
     rec.broken = wire.broken || 0;
+    rec.caught = wire.caught || null;
     rec.aim = typeof wire.aim === 'number' ? wire.aim : null;
     rec.scale = wire.scale || 1;
     if (rec.scale !== 1 || rec.def.lowH) {
@@ -144,7 +145,8 @@ export function receiveHorde(seen, peers, t, dt, onNewEnemy) {
     const { x, y } = was || wire;
     return {
       ...wire, type: wire.kind, trap: true, w, h, x, y, px: x, py: y, cx: wire.x, cy: wire.y, hurtAt: was ? (wire.hp < was.hp ? t : was.hurtAt) : -99,
-      spawner: false, dead: false, elite: null, facing: 1, burn: 0, frost: 0, shock: 0, blight: 0, shield: false,
+      spawner: false, dead: wire.kind === 'rope' && wire.state === 'hang', // it only swings out of the way
+      elite: null, facing: 1, burn: 0, frost: 0, shock: 0, blight: 0, shield: false,
     };
   });
   seen.standing = [...spawners, ...seen.traps];

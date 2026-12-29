@@ -487,7 +487,7 @@ export function stepShove(ctx, input) {
   const bottom = h.y + 12;
   const stats = ctx.stats;
   for (const e of [...ctx.seen.enemies, ...ctx.seen.traps]) {
-    if (e.x + e.w / 2 < x0 || e.x - e.w / 2 > x1 || e.y - e.h > bottom || e.y < top) continue;
+    if (e.dead || e.x + e.w / 2 < x0 || e.x - e.w / 2 > x1 || e.y - e.h > bottom || e.y < top) continue;
     dealDamage(ctx, e, stats.shoveDamage, { knockX: dir * stats.shoveKnockback, cause: 'shove', fromX: h.x });
   }
   for (const shot of ctx.shots) {

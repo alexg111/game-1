@@ -81,6 +81,7 @@ export function takeOver(H, state, addSpawner) {
     return wire !== undefined;
   });
   H.hazards = state.hazards.map((z) => ({ ...z }));
+  H.plots = state.plots.map((p) => ({ ...p }));
 
   const active = Math.min(state.zone, H.zones.length - 1);
   for (const wire of state.enemies) bringBack(H, wire, active);
@@ -99,6 +100,6 @@ export function takeOver(H, state, addSpawner) {
 
   for (const [id, last] of Object.entries(state.applied)) H.readers.set(id, createRollingReader(last));
   Object.assign(H.applied, state.applied);
-  const used = [...state.enemies, ...state.spawners, ...state.shrines, ...state.traps, ...state.hazards, ...state.shots].map(({ id }) => id);
+  const used = [...state.enemies, ...state.spawners, ...state.shrines, ...state.traps, ...state.hazards, ...state.plots, ...state.shots].map(({ id }) => id);
   H.nextId = 1 + Math.max(0, ...used);
 }

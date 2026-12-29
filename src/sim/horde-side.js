@@ -42,13 +42,14 @@ const ROLLS_ELITE = new Set(['spawner', 'garrison', 'trickle', 'toll', 'escort']
  * @property {{lock:string, timeLeft:number|null, target:string|null, targetHp:number|null}} objective  the active zone's lock; targetHp stays null until the champion has appeared
  * @property {{id:number, x:number, zone:number, open:boolean}[]} gates
  * @property {Object[]} spawners {id, x, y, zone, hp, max, stage, dead}
- * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, elite2, atk, burn, frost, shock, blight, barbs, shield, scale, champion, aim, cheered, bag, wound, spent, safe, broken}; spent: it has been paid for once, and will not be again. safe: a boss between two phases (boss.js). broken: which of its parts are, as bits
+ * @property {Object[]} enemies  {id, type, x, y, vx, facing, hp, max, state, stateT, elite, elite2, atk, burn, frost, shock, blight, barbs, shield, scale, champion, aim, cheered, bag, wound, spent, safe, broken, caught}; spent: it has been paid for once, and will not be again. safe: a boss between two phases (boss.js). broken: which of its parts are, as bits. caught: what has a boss dazed, if it is the room
  * @property {import('../shared/contracts.js').DeathInfo[]} deaths  rolling list
  * @property {Object[]} shots       rolling list: {seq, id, kind, x, y, vx, vy, damage, life, size, ownerId, turns}; turns: how often it comes back from the wall, never when left out
  * @property {Object[]} explosions  rolling list: {seq, x, y, r, damage, kind, element}
  * @property {Object[]} marks       rolling list: {seq, id, ownerId, x, y, r, after, what}: something will come down here `after` seconds after it was said (marks.js)
  * @property {Object[]} boons       rolling list: {seq, kind, x, y}: things every hero gets a pickup of
  * @property {Object[]} hazards     lingering hostile areas: {id, x, y, r, ttl, damage, element}
+ * @property {Object[]} plots       {id, x, w, y}: the fresh earth a boss has left, the oldest first
  * @property {Object[]} cheers      rolling list: {seq, x, y, r}: a support has seen to whoever was near
  * @property {Object[]} escapes     rolling list: {seq, enemyId, x, y}: a thief that is gone, and not dead
  * @property {Object[]} traps       {id, kind, x, y, vx, hp (0..1), state}: barrels and loads not yet set off
@@ -78,7 +79,7 @@ function spawn(H, type, x, y, opts = {}) {
     phase: rng.range(0, 6.28),
     cd: rng.range(0.2, 0.6), jumpCd: 0,
     timer: type === ENEMY.SHOOTER ? rng.range(0.5, 1.4) : def.flies ? rng.range(1, 2.2) : 0,
-    slow: 1, haste: 1, wind: 1, wound: 0, about: 0, cheerT: 0, cheerBy: 1, bag: 0, stunT: 0, pinAt: 0, dazeAt: 0, pressAt: 0, opened: 0, safeTill: 0, broken: 0, worn: [0, 0, 0], knockT: 0, shield: false, scale: 1, trailT: 0,
+    slow: 1, haste: 1, wind: 1, wound: 0, about: 0, cheerT: 0, cheerBy: 1, bag: 0, stunT: 0, pinAt: 0, dazeAt: 0, pressAt: 0, opened: 0, safeTill: 0, caught: null, broken: 0, worn: [0, 0, 0], knockT: 0, shield: false, scale: 1, trailT: 0,
     ...freshStatuses(),
     sx: 0, sy: 0, ex: 0, ty: 0, aim: null,
     spawnerId: opts.spawnerId || 0, zone: opts.zone === undefined ? -1 : opts.zone, wave: false, champion: false, guard: null,
@@ -97,7 +98,7 @@ function spawn(H, type, x, y, opts = {}) {
   if (!mod && type === ENEMY.RUSHER && H.faction.shields && ROLLS_ELITE.has(e.from)) e.shield = rng.next() < H.faction.shields;
   e.net = {
     id: e.id, type, x, y, vx: 0, facing: -1, hp: e.hp, max: e.maxHp, state, stateT: 0, elite: e.elite, elite2: e.elite2, atk: 0,
-    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: e.shield, scale: 1, champion: false, aim: null, cheered: false, bag: 0, wound: 0, spent: false, safe: false, broken: 0,
+    burn: 0, frost: 0, shock: 0, blight: 0, barbs: 0, shield: e.shield, scale: 1, champion: false, aim: null, cheered: false, bag: 0, wound: 0, spent: false, safe: false, broken: 0, caught: null,
   };
   H.enemies.push(e);
   H.byId.set(e.id, e);
@@ -164,6 +165,7 @@ function killEnemy(H, e, killerId, cause, element = null, power = 0) {
   if (e.champion && H.zones[e.zone]) H.zones[e.zone].slain = true;
   if (e.type === ENEMY.COAT) comeApart(H, e);
   if (e.type === ENEMY.BALLOON) dropBasket(H, e.x, e.y, killerId);
+  if (e.type === ENEMY.SEXTON) H.plots.length = 0; // it settles
   // the Risen twist: some rushers leave a pile that gets back up, unless they were burned, blasted or shattered
   if (e.type === ENEMY.RUSHER && e.canPile && cause !== 'fire' && cause !== 'blast' && !burning && e.frozenT <= 0 && H.rng.next() < H.faction.piles) {
     leavePile(H, e);
@@ -424,6 +426,7 @@ function publish(H) {
     n.spent = !e.rewarded;
     n.safe = isBoss(e) && isSafe(H, e);
     n.broken = e.broken;
+    n.caught = e.state === 'stun' ? e.caught : null;
     n.aim = e.aim; // a shooter's line of fire while it winds up and shoots, else null
     list.push(n);
   }
@@ -495,6 +498,7 @@ export function createHordeSide({ mission, endpoint, seed, from = null, by = '',
     shrines: [],
     traps: [],
     hazards: [],
+    plots: [], // the fresh earth the Sexton has left (sexton.js), the oldest first
     director: createDirector(),
     spawning: true,
     state: MISSION_STATE.PLAYING,
@@ -564,6 +568,7 @@ export function createHordeSide({ mission, endpoint, seed, from = null, by = '',
     boons: H.boons.list,
     marks: H.marks.list,
     hazards: H.hazards,
+    plots: H.plots,
     cheers: H.cheers.list,
     escapes: H.escapes.list,
     shrines: H.shrines,

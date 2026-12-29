@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ENEMIES } from '../src/data/enemies.js';
+import { TUNING } from '../src/data/tuning.js';
 import { createThumbAim } from '../src/touch/aim.js';
 
 const BOW = { primary: { mode: 'auto', path: 'straight', speed: 1100, life: 0.8, gravity: 0 } };
@@ -118,4 +119,19 @@ test('of a boss with parts it takes the one nearest to the height the hero stand
   assert.deepEqual([at(600), at(480), at(400)], [pendulum, weights, key], 'from the floor, from a ledge, and from a jump off one');
   assert.deepEqual([at(600, 1), at(400, 4)], [weights, weights], 'the next nearest');
   assert.equal(at(480, 5), 65, 'with one left, which stays, it is a body like any other');
+});
+
+test('it goes for the rope a boss is ringing at, and for no other', () => {
+  const middle = 440 - TUNING.traps.rope.h / 2;
+  const at = (state, { weapon = BOW, drag = null, feet = 600, me = 1000 } = {}) => {
+    const v = view([enemy(1, 1400, { type: 'sexton', champion: true, state: state === 'taut' ? 'pull' : 'move' })], { traps: [{ id: 7, kind: 'rope', x: 1400, y: 440, state }] });
+    Object.assign(v.heroes[0], { x: me, y: feet });
+    return createThumbAim()(v, weapon, drag, 0);
+  };
+  assert.deepEqual(at('taut'), { aimX: 1400, aimY: middle });
+  assert.ok(at('hang').aimY > 450, 'at him');
+  assert.deepEqual(at('taut', { drag: Math.atan2(middle - 566, 400) }), { aimX: 1400, aimY: middle }, 'a drag finds it as well');
+  const blade = { primary: { mode: 'auto', path: 'swing', speed: 0, life: 0.1, size: 100, gravity: 0 } };
+  assert.ok(at('taut', { weapon: blade, me: 1360 }).aimY > 450, 'a blade stays on him while it cannot reach that high');
+  assert.equal(at('taut', { weapon: blade, me: 1360, feet: 500 }).aimY, middle, 'and in a jump it can');
 });

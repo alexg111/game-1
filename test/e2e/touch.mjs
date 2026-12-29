@@ -405,6 +405,54 @@ async function parts() {
   check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
 }
 
+/** The Sexton at one of his ropes: a thumb on Shoot that never drags goes for him until he pulls it, and then for the rope. */
+async function ropes() {
+  const t = await open('ropes', { viewport: { width: 750, height: 340 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 'fletcher');
+  const { page, check, fingers, wait } = t;
+  await page.touchscreen.tap(300, 200); // fingers are what is being used
+  const { floor } = MISSIONS['barrowfields-5'].zones.find((z) => z.lock.enemy === 'sexton');
+  await page.evaluate(async () => {
+    await window.__bb.startMission('barrowfields-5');
+    const { horde } = window.__bb.run.session; // only where the shots go is being tested: nobody else about, and he stands still
+    horde.setSpawning(false);
+    for (const s of horde.debug.spawners) horde.hurt(s.id, 1e9);
+    for (const e of [...horde.debug.enemies]) horde.hurt(e.id, 1e9);
+  });
+  const r = await page.locator('#touch .shoot').boundingBox();
+  const shoot = [2, r.x + r.width / 2, r.y + r.height / 2];
+  for (const [i, [weapon, away]] of [['shortbow', 220], ['handaxe', 60]].entries()) {
+    const { x } = MISSIONS['barrowfields-5'].ropes[i];
+    await t.give(weapon);
+    await page.evaluate(([at, y, off]) => {
+      const { session, hero } = window.__bb.run;
+      if (window.__ringer) session.horde.hurt(window.__ringer, 1e9);
+      Object.assign(hero.debug.hero, { x: at + off, y, vx: 0, vy: 0 });
+      window.__ringer = session.horde.spawnEnemy('sexton', at, y, { inert: true, hp: 1e6 });
+    }, [x, floor, away]);
+    await wait(600);
+    const now = () => page.evaluate((at) => { const { view } = window.__bb; return { hp: view.enemies.find((e) => e.id === window.__ringer).hp, rope: view.traps.some((p) => p.kind === 'rope' && p.x === at) }; }, x);
+    const hold = async (ms, done) => {
+      await fingers('touchStart', shoot);
+      const until = Date.now() + ms;
+      while (Date.now() < until && !(await done())) {
+        if (i) { await fingers('touchStart', shoot, [3, 100, 250]); await fingers('touchEnd', [3, 100, 250]); } // it hangs over a hero's head
+        await wait(100);
+      }
+    };
+    await hold(3000, () => false);
+    const before = await now();
+    check(before.rope && before.hp < 1, `without a drag, ${weapon}: he is hit and his rope is not`);
+    await page.evaluate(() => { window.__bb.run.session.horde.debug.enemies.find((e) => e.id === window.__ringer).state = 'pull'; });
+    await hold(20000, async () => !(await now()).rope);
+    await t.shot(weapon);
+    await fingers('touchEnd');
+    await wait(1200);
+    const after = await page.evaluate(() => window.__bb.run.session.horde.debug.enemies.find((e) => e.id === window.__ringer).caught);
+    check(!(await now()).rope && after === 'bell', `without a drag, ${weapon}: once he pulls it the bell comes down, on him (${after})`);
+  }
+  check(t.errors.length === 0, `no errors ${t.errors[0] || ''}`);
+}
+
 async function everything() {
   const t = await open('finger, keys and mouse', { viewport: { width: 1280, height: 720 }, hasTouch: true });
   const { page, wait, check } = t;
@@ -436,7 +484,7 @@ async function everything() {
 
 try {
   await Promise.all([phone('phone', 750, 340), phone('short phone', 667, 280), everything(), tower('tower', 'barrowfields-5', [[290, 0], [410, 45], [745, 45], [830, -45], [610, 0]]), shield()]);
-  await Promise.all([using('using', 750, 340), using('using, short', 667, 280), tower('shaft', 'deepwarren-5', [[240, 0], [350, 45], [710, 45], [950, 0]]), tower('clock tower', 'foundry-5', [[270, 0], [385, 45], [800, 0], [800, 0]]), parts(), tower('keep', 'siege-5', [[240, 0], [560, 0], [900, 0]])]);
+  await Promise.all([using('using', 750, 340), using('using, short', 667, 280), tower('shaft', 'deepwarren-5', [[240, 0], [350, 45], [710, 45], [950, 0]]), tower('clock tower', 'foundry-5', [[270, 0], [385, 45], [800, 0], [800, 0]]), parts(), ropes(), tower('keep', 'siege-5', [[240, 0], [560, 0], [900, 0]])]);
 } catch (e) {
   failures.push(e.message);
   console.error(e);

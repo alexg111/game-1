@@ -25,6 +25,8 @@ const FLASH_REST = 0.3; // from one flash to the next, at least: something hit t
 const FUSE_TIME = ENEMIES[ENEMY.BURSTER].fuse;
 const DIVE_TIME = ENEMIES[ENEMY.FLYER].diveTime;
 const BOSS = ENEMIES[ENEMY.SEXTON];
+/** Which of the pictures of him at a rope it is, `t` seconds into that: he is all the way down when it rings. */
+export const tug = (t) => { const d = Math.min(...BOSS.pulls.map((at) => Math.abs(t - at))); return d < 0.13 ? 2 : d < 0.24 ? 1 : 0; };
 const PIT_BOSS = ENEMIES[ENEMY.PITBOSS];
 const CLOCK = ENEMIES[ENEMY.ESCAPEMENT];
 const FOUND = ENEMIES[ENEMY.BELLFOUNDER];
@@ -216,9 +218,10 @@ export function frameOf(g, k, e, id, sc) {
       if (st === 'attack') return F.SWEEP + (stT < 0.12 ? 0 : 1);
       if (st === 'throw') return F.THROW + (stT < BOSS.throwAt * 0.45 ? 0 : stT < BOSS.throwAt * 0.92 ? 1 : stT < BOSS.throwAt + 0.14 ? 2 : 3);
       if (st === 'ring') return F.RING + [0, 2, 1, 2][Math.floor(stT * 9) % 4];
+      if (st === 'pull') return F.PULL + tug(stT);
       if (st === 'under') return stT < BOSS.sink ? F.THROW + (Math.floor(stT * 9) & 1) : F.UNDER + (Math.floor(g.t * 9) & 1);
       if (st === 'fuse') return F.FUSE + (Math.floor(g.t * 18) & 1);
-      if (st === 'stun') return F.STUN;
+      if (st === 'stun') return e.caught === 'bell' ? F.RUNG + (Math.floor(g.t * 7) & 1) : F.STUN;
       return still || st === 'spawn' ? idle(g, st, id, F) : F.WALK + step(F.WALK_N);
     case 'pitboss':
       if (st === 'windup') return F.WIND + part(PIT_BOSS.windup / 1.3, F.WIND_N);
@@ -581,6 +584,11 @@ export function createEnemies(options = {}) {
       const p = stT / BOSS.sink;
       g.blitRise(s, x, y, 1 - p * p, up);
       g.blitK(g.sprite('ov|earth2.0', -60, -24, 60, 16, (c) => { c.scale(2, 2); earth(c, g.kit.K); }), x, y + 1, 0.5 + 0.5 * p);
+      return;
+    }
+    if (st === 'stun' && e.caught === 'earth') { // it has him by the knees
+      g.blitRise(s, x + Math.sin(g.t * 21) * 1.5, y, 0.74, up);
+      g.blitK(g.sprite('ov|earth2.0', -60, -24, 60, 16, (c) => { c.scale(2, 2); earth(c, g.kit.K); }), x, y + 1, 1);
       return;
     }
     if (st === 'dig') { // earth going up behind him, and then he goes down after it

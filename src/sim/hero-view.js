@@ -139,7 +139,7 @@ export function buildView(ctx) {
       state: e.state, stateT: e.stateT + since, elite: e.elite, elite2: e.elite2,
       burn: e.burn, frost: e.frost, shock: e.shock, blight: e.blight, barbs: e.barbs,
       flash: e.hurtAt < 0 ? NEVER : t - e.hurtAt,
-      scale: e.scale, shield: e.shield, champion: e.champion, cheered: e.cheered, bag: e.bag, wound: e.wound, safe: e.safe, broken: e.broken,
+      scale: e.scale, shield: e.shield, champion: e.champion, cheered: e.cheered, bag: e.bag, wound: e.wound, safe: e.safe, broken: e.broken, caught: e.caught,
     };
     if (e.aim !== null && (e.state === 'windup' || e.state === 'attack')) seenEnemy.aim = e.aim; // a shooter's line of fire
     enemies.push(seenEnemy);
@@ -182,7 +182,9 @@ export function buildView(ctx) {
   const chests = ctx.chests.map((c) => ({ ...c }));
   const shrines = horde ? horde.shrines.map((s) => ({ id: s.id, x: s.x, y: s.y, gives: s.gives, used: s.left !== null })) : [];
 
+  const plots = horde ? horde.plots : [];
+
   const events = ctx.events;
   ctx.events = [];
-  return { t, me: ctx.heroId, mission: ctx.mission, heroes, enemies, spawners, traps, gates, shots, projectiles, pickups, areas, chests, shrines, carts: cartsSeen(ctx), presses: pressesSeen(ctx), events, hud: hudView(ctx) };
+  return { t, me: ctx.heroId, mission: ctx.mission, heroes, enemies, spawners, traps, gates, shots, projectiles, pickups, areas, chests, shrines, plots, carts: cartsSeen(ctx), presses: pressesSeen(ctx), events, hud: hudView(ctx) };
 }

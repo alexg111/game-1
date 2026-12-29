@@ -216,6 +216,37 @@ test('handover: the host leaves in the middle of the Escapement, over a slow lin
   assert.ok(seen !== 7, 'the last of them stays');
 });
 
+test('handover: the host leaves in the middle of the Sexton, over a slow line that drops things: his earth stays, and a rope that is gone stays gone', () => {
+  const tower = MISSIONS['barrowfields-5'];
+  const [below, top] = tower.zones.slice(3, 5);
+  const mission = { ...tower, platforms: tower.platforms.filter((p) => p.y <= below.floor), groundY: below.floor, zones: [{ ...below, spawners: [], lock: { type: 'holdout', seconds: 1 }, phases: undefined }, top] };
+  const crew = createCrew({ mission, wire: { delayMs: 150, loss: 0.05 }, heroes: ['fletcher', 'reaver', 'warden'].map((classId, i) => ({ id: `h${i + 1}`, stats: dressed(classId, tower.level + 1) })), seed: 3 });
+  const view = () => crew.client('h2').view;
+  const boss = () => view().enemies.find((e) => e.type === ENEMY.SEXTON);
+  const ropes = () => view().traps.filter((p) => p.kind === 'rope').map((p) => p.x);
+  for (let s = 0; s < 120 && !(boss() && boss().stateT > 0.5); s++) crew.run(0.5, bots);
+  crew.horde.debug.traps.find((p) => p.kind === 'rope').state = 'fall';
+  crew.horde.hurt(boss().id, boss().hp * 1e9); // as far as the next phase begins
+  for (let s = 0; s < 120 && !(view().plots.length > 1 && boss().state === 'move'); s++) crew.run(0.5, bots);
+  const { plots } = view();
+  assert.ok(plots.length > 1);
+  assert.deepEqual(ropes(), [mission.ropes[1].x]);
+  crew.leave('h1', 'h2');
+  crew.run(0.3, bots);
+  assert.deepEqual(crew.client('h3').view.plots.slice(0, 2), plots.slice(0, 2), 'whoever was not in charge before or after sees it as well');
+  assert.deepEqual(crew.horde.debug.plots.slice(0, 2), plots.slice(0, 2));
+  assert.deepEqual(ropes(), [mission.ropes[1].x]);
+  const ids = new Set(plots.map((p) => p.id));
+  let fresh = 0;
+  for (let s = 0; s < 480 && crew.horde.debug.state === MISSION_STATE.PLAYING; s++) {
+    crew.run(0.5, bots);
+    assert.ok(!ropes().includes(mission.ropes[0].x), 'it does not grow back');
+    for (const p of view().plots) if (!ids.has(p.id)) { ids.add(p.id); fresh += 1; }
+  }
+  assert.ok(fresh > 0, 'and he goes on digging');
+  assert.equal(crew.horde.debug.state, MISSION_STATE.COMPLETE, 'and it is finished');
+});
+
 test('handover: whoever has been paid for is not paid for again', () => {
   const crew = createCrew({ heroes: ['h1', 'h2'].map((id) => ({ id, stats: testHeroStats('fletcher') })), quiet: true, wire: LINE });
   crew.run(0.3);

@@ -3,6 +3,7 @@
 // a tape; and he lives here, so he is in his slippers.
 
 import { darken, lighten, mix, rgba } from './color.js';
+import { bellShape } from './bellfounder.js';
 import { MAT, pattern } from './tex.js';
 import { boxOf, ellipse, fold, glow, paint, poly, rrect, spline, strand } from './paint.js';
 import { RAD, frame, ik, seg } from './parts.js';
@@ -23,7 +24,7 @@ const along = (a, len) => [-Math.sin(a * RAD) * len, Math.cos(a * RAD) * len];
 /** Standing about, leaning on the spade: what a pose leaves out, it takes from here. */
 const STAND = {
   x: 0, bob: 0, lean: 9, footN: [-12, 0], footF: [11, 0], hand: [-30, -80], spade: 0, both: true, armF: [10, 40],
-  head: [6, 0], sway: 0, earth: false, bell: null, tape: 0,
+  head: [6, 0], sway: 0, earth: false, bell: null, tape: 0, under: null, elbow: -1,
 };
 
 /** The spade, from the hand that holds its shaft: blade down +y. */
@@ -73,7 +74,7 @@ function hat(ctx, K) {
   ctx.fillStyle = '#fff8d8'; ctx.beginPath(); ctx.ellipse(-17.2, -11, 1.1, 2.1, 0, 0, TAU); ctx.fill();
 }
 
-/** @param {object} [pose] what differs from STAND. `hand`: where the near hand is; `spade`: which way the spade points from it (null: he has let go of it); `bell`: which way the handbell points, held instead */
+/** @param {object} [pose] what differs from STAND. `hand`: where the near hand is; `spade`: which way the spade points from it (null: he has let go of it); `bell`: which way the handbell points, held instead; `under`: how far over one of the big ones hangs that has come down on his head */
 export function sexton(ctx, K, pose) {
   const p = { ...STAND, ...pose };
   const C = K.pal;
@@ -90,7 +91,7 @@ export function sexton(ctx, K, pose) {
   const grip = p.spade === null ? null : (([dx, dy]) => [handN[0] - dx, handN[1] - dy])(along(p.spade, GRIP - 3));
 
   const arm = (from, to, far) => {
-    const elbow = ik(from, to, UPPER, FORE, -1);
+    const elbow = ik(from, to, UPPER, FORE, far ? -1 : p.elbow);
     seg(ctx, K, from, elbow, 17, 14, coat, MAT.wool, { far, texUnit: 1.8, detail: (c) => fold(c, K, [[-6, 20], [0, 24], [6, 21]], 1, 0.45) });
     seg(ctx, K, elbow, to, 14, 12.5, coat, MAT.wool, {
       far, texUnit: 1.8,
@@ -174,7 +175,8 @@ export function sexton(ctx, K, pose) {
       paint(ctx, K, ellipse(4.6, -17.6, 3, 3.6, 0.2), { col: flesh, box: [1.6, -21, 7.6, -14], kind: 'ball', tex: skinTex, ao: 0.6 });
       strand(ctx, K, spline([[5.6, -17], [11.6, -9], [9.4, 1], [3, 5]], false, 0.6), hour(K, C.tomato), 0.9, { lit: false });
       paint(ctx, K, rrect(2.6, -20, 5.4, 4.6, 1.2), { col: C.wood, box: [2.6, -20, 8, -15.4], kind: 'cyl', axis: 'x', tex: MAT.wood, ao: 0.6, light: 1.2 });
-      frame(ctx, [-1, -26], -7, () => hat(ctx, K));
+      if (p.under === null) frame(ctx, [-1, -26], -7, () => hat(ctx, K));
+      else frame(ctx, [-2, -44], p.under, () => { ctx.translate(0, 46); bellShape(ctx, K, 56); }); // it is a better fit than the hat
     });
     // --- the collar, turned up, and the tape ---
     paint(ctx, K, spline([[-15, -138], [-16.4, -148], [-9, -150.4], [-3, -144], [6, -146], [14, -152], [18, -146], [15, -137], [0, -132]], true, 0.5), { col: darken(coat, 0.12), box: [-16.4, -152, 18, -132], kind: 'cyl', axis: 'x', tex: MAT.wool, texUnit: 1.8, ao: 0.6 });
