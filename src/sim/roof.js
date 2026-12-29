@@ -7,6 +7,7 @@ import { roofOver } from '../shared/view.js';
 import { TUNING } from '../data/tuning.js';
 import { isBoss } from '../data/enemies.js';
 import { isSafe } from './boss.js';
+import { setState } from './enemy-ai.js';
 import { createLevel } from './level.js';
 import { mark } from './marks.js';
 
@@ -49,6 +50,9 @@ export function stepRoof(H) {
     fitRoom(H, H.props);
     const under = H.enemies.filter((e) => isBoss(e) && !e.dead && !isSafe(H, e) && circleHitsFeetBox(at.x, at.y, T.blastRadius, e.x, e.y, e.w, e.h));
     H.blast(at.x, at.y, T, null, 'roof');
-    for (const e of under) Object.assign(e, { stunT: T.daze, caught: 'roof' });
+    for (const e of under) if (!e.dead) { // (at the end of a phase he is not in it for long, but it is told)
+      setState(e, 'stun');
+      Object.assign(e, { stunT: T.daze, caught: 'roof' });
+    }
   });
 }

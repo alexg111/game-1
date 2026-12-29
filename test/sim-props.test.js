@@ -141,7 +141,7 @@ test('props: whoever dazes him meanwhile brings it down on him: dazed for two an
 });
 
 test('props: the cart he sends first comes back while he is at it, for a hero who stands off and sends it back, and the roof has him', () => {
-  for (const [off, share] of [[260, 0.05], [420, 0.05]]) {
+  for (const [off, share] of [[260, 0.15], [420, 0.15]]) {
     const rig = meet({ x: 900 });
     strike(rig, def.partHealth);
     const shove = () => {
@@ -156,6 +156,19 @@ test('props: the cart he sends first comes back while he is at it, for a hero wh
     assert.deepEqual(caught(rig), ['cart', 'roof'], `from ${off} px off`);
     assert.ok(hp - rig.boss().hp > share * rig.boss().maxHp, `it is worth the trouble: ${(hp - rig.boss().hp) / rig.boss().maxHp}`);
   }
+});
+
+test('props: when what falls on him ends a phase everybody hears that it did, and he is out from under it to blow his whistle', () => {
+  const rig = meet({ x: 900 });
+  strike(rig, def.partHealth);
+  until(rig, 4, stay(rig, 300), () => rig.boss().state === 'wrench');
+  rig.run(def.wrenchTime, stay(rig, 300));
+  rig.boss().hp = rig.boss().maxHp * 0.7;
+  rig.H.reportFrom('h1', { enemyId: rig.boss().id, damage: 0, stun: 1 });
+  until(rig, 3, stay(rig, 300), () => rig.H.props[2].left === 0);
+  rig.run(0.1, stay(rig, 300));
+  assert.deepEqual(caught(rig), ['roof']);
+  assert.ok(until(rig, 3, stay(rig, 300), () => rig.boss().state === 'whistle') < 2);
 });
 
 test('props: a cart that is sent back dazes him for about a second, and nobody else', () => {
