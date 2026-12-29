@@ -16,8 +16,9 @@ import { ARTS, ENEMY_ART, PILE } from './enemy-art.js';
 import { aura, barCrown, barFill, barFrame, dress, earth, eliteStud, ice, mote, shaft, tick, veil, wasp } from './art/marks.js';
 import { bang, bubble, flame, smallStar, snow, zap } from './bits.js';
 import { bake, makeCanvas } from './sprites.js';
+import { lump } from './art/roof.js';
 import { door } from './art/soldier.js';
-import { dart } from './weapon-art.js';
+import { dart, mineCart } from './weapon-art.js';
 import { clamp, clamp01, easeOut, easeOutBack, frac, hash2, idNum, list, num, table } from './util.js';
 
 const FLASH_TIME = 0.09;
@@ -151,6 +152,10 @@ function aimStep(aim, right) {
 /** A key going round too fast to be read: what is seen of one that is wound as far as it goes. */
 const spinner = (g) => g.sprite('ov|spinner', -9, -9, 9, 9, (c) => { const { K } = g.kit; for (let i = 0; i < 4; i++) { c.save(); c.rotate((i / 4) * Math.PI); c.globalAlpha = 0.35 + 0.18 * i; c.fillStyle = K.pal.brass; for (const d of [-1, 1]) { c.beginPath(); c.ellipse(0, d * 4, 2.4, 3.6, 0, 0, Math.PI * 2); c.fill(); } c.restore(); } });
 
+/** What has come down round the Pit Boss, and is in no hurry to let go. */
+const rubbleOf = (g) => g.sprite('ov|rubble', -80, -62, 80, 14, (c) => { for (let i = 0; i < 11; i++) { const p = i / 10 - 0.5; c.save(); c.translate(p * 118, -14 + Math.abs(p) * 16 - (i % 2) * 12); lump(c, g.kit.K, 40 - Math.abs(p) * 26, 60 + i, (i % 3) / 2); c.restore(); } });
+/** One of his own carts, which has stopped because he was there. */
+const cartOver = (g, right) => g.sprite(`ov|cartover|${right}`, -64, -76, 64, 12, (c) => { if (right) c.scale(-1, 1); c.translate(-16, -28); c.rotate(0.62); c.scale(1.3, 1.3); mineCart(c, g.kit.KF); });
 /** What one in five of the Standing Army carries in front of him, either way round (it has a number on it). */
 const doorOf = (g, right, down) => g.sprite(`ov|door|${right}|${down}`, -30, -66, 30, 6, (c) => { c.scale(0.88, 0.88); c.rotate(down ? 0.2 : right ? 0.03 : -0.03); if (right) c.translate(3, 0); door(c, g.kit.KF); });
 
@@ -168,6 +173,7 @@ export function artOf(arts, e, id) {
     case ENEMY.FLYER: return its.length > 1 && (id & 3) === 1 ? its[1] : its[0]; // one crow in four came prepared
     case ENEMY.THIEF: return its[num(e.bag) > 0 ? 1 : 0];
     case ENEMY.ESCAPEMENT: return its[num(e.broken)]; // one for each lot of parts it may have lost
+    case ENEMY.PITBOSS: return its[num(e.broken) & 1]; // with a prop, or having broken it
     default: return its[0];
   }
 }
@@ -226,6 +232,7 @@ export function frameOf(g, k, e, id, sc) {
     case 'pitboss':
       if (st === 'windup') return F.WIND + part(PIT_BOSS.windup / 1.3, F.WIND_N);
       if (st === 'attack') return F.SLAM + (stT < 0.1 ? 0 : 1);
+      if (st === 'wrench') return F.WRENCH + (Math.floor(stT * 7) & 1);
       if (st === 'cart') return F.CART + (stT < PIT_BOSS.cartAt - 0.06 || stT > PIT_BOSS.cartAt + 0.25 ? 0 : 1);
       if (st === 'whistle') return F.WHISTLE + (stT > PIT_BOSS.whistleAt * 0.4 ? Math.floor(stT * 14) & 1 : 0);
       if (st === 'leap') return stT < PIT_BOSS.crouch ? F.CROUCH : F.LEAP;
@@ -591,6 +598,11 @@ export function createEnemies(options = {}) {
       g.blitK(g.sprite('ov|earth2.0', -60, -24, 60, 16, (c) => { c.scale(2, 2); earth(c, g.kit.K); }), x, y + 1, 1);
       return;
     }
+    if (st === 'stun' && e.caught === 'roof') { // up to the waistcoat in it
+      g.blitRise(s, x + Math.sin(g.t * 17) * 1.2, y, 0.66, up);
+      g.blitK(rubbleOf(g), x, y + 1, 1);
+      return;
+    }
     if (st === 'dig') { // earth going up behind him, and then he goes down after it
       const time = num(ENEMIES[e.type] && ENEMIES[e.type].dig, DIG_TIME);
       const p = clamp01((stT / time - 0.5) * 2);
@@ -626,6 +638,8 @@ export function createEnemies(options = {}) {
       const at = x + (o.right ? out : -out) * o.sc;
       if (o.sc === 1) g.blit(d, at, y - joggle); else g.blitK(d, at, y - joggle, o.sc);
     }
+
+    if (st === 'stun' && e.caught === 'cart') g.blit(cartOver(g, o.right), x + (o.right ? 34 : -34), y);
 
     const struck = g.t - num(e.flash, 99);
     let from = lit.get(o.id);

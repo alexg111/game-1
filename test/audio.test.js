@@ -112,6 +112,8 @@ const HEARD = [
   ['ratchet', { type: FX.CHEER, r: 260, x: 0, y: 0 }, 'clockwork'],
   ['dong', { type: FX.EXPLODE, kind: 'bell', x: 0, y: 0, r: 70 }, 'risen'],
   ['snap', { type: FX.CAUGHT, kind: 'earth', x: 0, y: 0 }, 'risen'],
+  ['cavein', { type: FX.EXPLODE, kind: 'roof', x: 0, y: 0, r: 200 }, 'warren'],
+  ['unpropped', { type: FX.PART, kind: 'prop', x: 0, y: 0 }, 'warren'],
   ['unswung', { type: FX.PART, kind: 'pendulum', x: 0, y: 0 }, 'clockwork'],
   ['unweighted', { type: FX.PART, kind: 'weights', x: 0, y: 0 }, 'clockwork'],
   ['unwound', { type: FX.PART, kind: 'key', x: 0, y: 0 }, 'clockwork'],

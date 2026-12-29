@@ -21,7 +21,7 @@ import { warmPickups } from './pickups.js';
 import { clamp, list, num } from './util.js';
 
 /** What comes off a boss with each of his parts, and how many of it. */
-const PART_BITS = { pendulum: [['shard', 7], ['bob', 1], ['cog', 2]], weights: [['ingot', 2], ['nut', 5], ['coil', 1]], key: [['bigkey', 1], ['cog', 4], ['coil', 2]] };
+const PART_BITS = { pendulum: [['shard', 7], ['bob', 1], ['cog', 2]], weights: [['ingot', 2], ['nut', 5], ['coil', 1]], key: [['bigkey', 1], ['cog', 4], ['coil', 2]], prop: [['slat', 9], ['chip', 6], ['nut', 2]] };
 const MAX_SHAKE = 13; // px at full trauma
 const CONE_HALF = (num(TUNING.heavy && TUNING.heavy.coneHalfAngle, 35) * Math.PI) / 180; // how wide a horn blows
 
@@ -315,6 +315,17 @@ export function createFx() {
       spray('dust', x, y + 20, some(6), r * 2.4, 0.7, 1.8, PUFF);
       spray('chip', x, y, some(6), r * 4, 0.8, 1.1, DEBRIS, 900, 0.8, 12);
       shake(0.45);
+      return;
+    }
+    if (ev.kind === 'roof') { // a quarter of it. The dust is a good while going
+      for (const d of [-1, 0, 1]) {
+        spray('earth', x + d * r * 0.6, y + 50, some(9), r * 1.5, 1, 3, PUFF);
+        spray('dust', x + d * r * 0.7, y + 20, some(5), r * 0.9, 1.5, 3.2, PUFF);
+        spray('clod', x + d * r * 0.5, y + 40, some(8), r * 2.4, 0.9, 1.6, DEBRIS, 900, 0.9, 12);
+      }
+      spray('slat', x, y + 20, some(6), r * 2.2, 1, 1.4, DEBRIS, 900, 0.8, 12);
+      ring(x, y + 40, r * 0.4, r * 1.1, 0.4, '#d9b98a', 12);
+      shake(0.9);
       return;
     }
     if (ev.kind === ENEMY.SEXTON || ev.kind === ENEMY.PITBOSS) { // no powder in it: a great deal of floor, all at once
@@ -750,6 +761,8 @@ export function createFx() {
         break;
       case FX.CAUGHT: // (a bell has made its own entrance)
         if (ev.kind === 'earth') { spray('clod', x, y - 8, some(10), 260, 0.8, 1.2, DEBRIS, 900, 0.9, 12); spray('earth', x, y - 4, some(6), 120, 0.7, 1.8, PUFF); }
+        if (ev.kind === 'cart') { emit('crit', x, y - 40, 0, 0, 0.3, 1.5, POP); spray('spark', x, y - 30, some(8), 380, 0.4, 1.2, DEBRIS, 500, 0.4); spray('nut', x, y - 30, some(4), 300, 0.9, 1.2, DEBRIS, 900, 0.8, 12); spray('dust', x, y - 6, some(5), 160, 0.6, 1.8, PUFF); shake(0.35); }
+        if (ev.kind === 'hole') { spray('earth', x, y - 6, some(10), 240, 0.8, 2.4, PUFF); spray('clod', x, y - 20, some(10), 300, 0.9, 1.3, DEBRIS, 900, 0.9, 12); shake(0.6); }
         break;
       case FX.PART: // the thing itself goes, and what held it on
         emit('crit', x, y, 0, 0, 0.3, 1.5, POP);
