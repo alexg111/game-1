@@ -516,7 +516,8 @@ async function props() {
   await page.evaluate((y) => {
     const { session, hero } = window.__bb.run;
     Object.assign(hero.debug.hero, { x: 640, y, vx: 0, vy: 0 });
-    session.horde.debug.byId.get(window.__boss).inert = false;
+    const boss = session.horde.debug.byId.get(window.__boss);
+    Object.assign(boss, { inert: false, hp: boss.hp * 6, maxHp: boss.maxHp * 6 }); // the health he has in the tower, or one roof would be the end of him
   }, floor);
   await until(async () => {
     if (await page.evaluate(() => window.__bb.view.shots.some((s) => s.kind === 'cart' && !s.deflected && s.x < window.__bb.view.heroes[0].x + 90))) await t.tap(shove);
