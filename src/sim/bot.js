@@ -417,7 +417,7 @@ export function botInput(view, stats, plan = {}) {
   // ---- somewhere something is about to come down: out from under it, to whichever side has less of it
   for (const a of view.areas) {
     if (a.kind !== 'telegraph' || !COMES_DOWN.has(a.by) || Math.abs(a.x - me.x) > a.r + 40) continue;
-    const shut = a.x - a.r < 30 ? -1 : a.x + a.r > mission.width - 30 ? 1 : 0; // (there is no way out on that side)
+    const shut = a.by !== 'roof' ? 0 : a.x - a.r < 30 ? -1 : a.x + a.r > mission.width - 30 ? 1 : 0; // (of those quarters that have only one way out)
     runFrom(shut || (Math.abs(a.x - me.x) < 20 ? -Math.sign(me.vx) || 1 : a.x - me.x), 4);
   }
 
