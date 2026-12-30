@@ -618,7 +618,10 @@ test('save: what is outclassed is weaker than what is worn in its place', () => 
 
   // a weapon of another class goes by whoever could use it
   const axes = dressed([{ base: 'greataxe', ilvl: 3 }, { base: 'greataxe', ilvl: 2 }], []);
-  assert.deepEqual(uids(axes.save), [], 'the Reaver has nothing as good');
+  assert.deepEqual(uids(axes.save), [axes.items[1].uid], 'the Reaver has on nothing as good, but the better of the two is there to be had');
+  assert.deepEqual(uids(sell(axes.save, axes.items[1].uid).save), [], 'and that one stays');
+  assert.deepEqual(uids(setKeep(axes.save, axes.items[0].uid, true).save), [axes.items[1].uid], 'marked to be kept or not');
+  assert.deepEqual(uids(switchClass(axes.save, 'reaver').save), [], 'the hero being played has to put it on first');
   assert.deepEqual(uids(equip(axes.save, axes.items[0].uid, { classId: 'reaver' }).save).sort(), [axes.save.characters.reaver.equipped.primary, axes.items[1].uid].sort());
 
   // never a legendary, whatever its level

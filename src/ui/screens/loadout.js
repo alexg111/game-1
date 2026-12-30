@@ -231,7 +231,7 @@ export function loadoutTab(camp) {
   async function sellWeaker(node) {
     const save = camp.save();
     const before = looseWeaker(save);
-    const nothing = () => camp.refuse(`Nothing in the stash is weaker than what the ${className(save.activeClass)} has on.`, node);
+    const nothing = () => camp.refuse(`Nothing to sell. What is left is no weaker than what the ${className(save.activeClass)} has on, or the best there is for another class, or not for sale.`, node);
     if (before.items.length === 0) {
       nothing();
       return;
@@ -241,7 +241,7 @@ export function loadoutTab(camp) {
       title: 'Sell everything weaker?',
       lines: [
         `${count(before.items.length, 'loose item')} weaker than what the ${className(save.activeClass)} has on: ${sentenceList(rarities.map((tier) => `${tier.n} ${tier.name}`))}. ${whole(before.gold)} gold for the lot.`,
-        'A weapon for another class is held against that class\'s own. Legendaries stay, and so does anything marked to be kept. There is no buying them back.',
+        'A weapon for another class goes if there is a better one for that class, worn or in the stash. Legendaries stay, and so does anything marked to be kept. There is no buying them back.',
       ],
       yes: `Sell for ${whole(before.gold)} gold`,
       no: 'Keep them',

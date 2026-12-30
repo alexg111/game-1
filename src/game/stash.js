@@ -59,12 +59,14 @@ export function makeRoom(before, after, uid) {
 
 /**
  * Loose items that are weaker (itemPower) than what is worn in their place: by the hero being played, or, for a weapon of
- * another class, by the hero of that class. A trinket has to be weaker than both. Nothing is weaker than an empty slot,
- * and a legendary or something marked to be kept is never among them.
+ * another class, by the hero of that class or than another loose one of that class. A trinket has to be weaker than both.
+ * Nothing is weaker than an empty slot, and a legendary or something marked to be kept is never among them.
  */
 export function outclassed(save) {
-  return looseItems(save).filter((item) => {
+  const loose = looseItems(save);
+  return loose.filter((item) => {
     if (item.keep || RARITY[item.rarity] === 'legendary') return false;
+    if (item.classId && item.classId !== save.activeClass && loose.some((other) => other.classId === item.classId && itemPower(item) < itemPower(other))) return true;
     const { equipped } = save.characters[item.classId || save.activeClass];
     const slots = item.slot === 'trinket' ? [SLOT.TRINKET1, SLOT.TRINKET2] : [item.slot];
     return slots.every((slot) => equipped[slot] && itemPower(item) < itemPower(findItem(save, equipped[slot])));
