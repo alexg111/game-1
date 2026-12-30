@@ -294,6 +294,8 @@ test('items: descriptions are plain, complete and in the item\'s own words', () 
   const lines = (base) => describeItem(generateItem({ ilvl: 1, classId: 'warden', rng: createRng(3), base, rarity: 0 })).lines;
   assert.ok(lines('coathanger').includes('Throw it again as soon as it is back'), lines('coathanger').join(' | '));
   assert.ok(lines('dustbinlid').includes('Throw it again once it is back, 1.3 times a second at most'), lines('dustbinlid').join(' | '));
+  assert.ok(lines('chapelcenser').includes('Leaves the ground alight for 1.8 s: 50% of the damage a second'), lines('chapelcenser').join(' | '));
+  assert.ok(lines('kippersmoker').includes('Leaves a line of ground burning for 3 s: 45% of the damage a second'), lines('kippersmoker').join(' | '));
   const potent = { ...shortbow, base: 'magpiering', slot: 'trinket', classId: null, rarity: 1, affixes: [{ id: 'elementPower', value: 0.2 }] };
   assert.ok(describeItem(potent).lines.includes('+20% element power'), describeItem(potent).lines.join(' | '));
 });

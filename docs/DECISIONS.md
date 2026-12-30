@@ -692,3 +692,12 @@ The owner found that "the waves are defeated relatively quickly and then player 
     A hero who does a third of the usual damage has 17 on screen at the worst moment of a hold-out, on average (12 before), and one who does a seventh has 20, and 59 at the very most; the first lost 2 of 88 (3 before), the second 5. Whoever keeps up sees no difference. Alternative: a lower ceiling; at twice the usual crowd the second hero lost 4.
     A party of four can fell two dozen in a second, which made the largest message 8 KiB in one run (and 7.6 in another without this): the ceilings in `test/link-pack.test.js` are 3.25 as a rule and 9 at most (3 and 7). The Pit Boss's co-op run has another seed, 2, and the first mission's another, 6: of 24 one is lost, to the Giant, as before.
     The first mission is no harder for it: 79 of 80 finished by the stand-in that aims (78 before there were waves), and 28 of 80 by a much clumsier one (20).
+
+## A line of fire
+
+The owner asked what the difference is between the Chapel Censer and the Kipper Smoker, which was a matter of numbers, and of three ways to push them apart chose this one.
+
+272. **The Kipper Smoker draws a line of fire,** where both censers left a round patch at the end of the puff. The fire follows the smoke along the ground from just in front of the hero, up slopes, along ledges and as far as the first wall: 4 patches of 45 px, for one of 95 at the far end.
+   Smoke that comes down on the ground rolls on along it, or whoever aimed at somebody close by would have a short one. A line is one fire: nobody burns twice for standing where two patches meet, but a second line over the first counts as well, as patches did.
+   It burns for 45% of the hit a second (60%), since it catches whoever is close as well. Against a crowd that keeps coming it does as much as the patch did (6 and 4% more at levels 1 and 12, 1% less at 25), and a finished hero wins as many missions with it; against one who stands still, a boss above all, it does a sixth less.
+   Nobody has played it but the stand-in. The Chapel Censer is as it was. Alternatives: the two others, a Smoker with a wider and longer patch, or a Censer that goes off all round the hero and leaves nothing.

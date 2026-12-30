@@ -1044,6 +1044,7 @@ export const CLOSEUPS = [
         { label: 'standing in a hazard', zoom: 1.2, w: 1.3, dx: -10, make: () => ({ ...H(CLASS.FLETCHER, { aim: -0.2 }), areas: [{ id: 21, kind: 'hazard', x: 4, y: 0, r: 34, ttl: 2, element: ELEMENT.FIRE }] }) },
         { label: 'volley: target zone', zoom: 0.5, w: 1.6, make: () => ({ areas: [{ id: 5, kind: 'volley', x: 0, y: 0, r: 300, ttl: 1, element: null }] }) },
         { label: 'whirl', zoom: 1, w: 1.5, make: () => ({ ...H(CLASS.REAVER, { ability: 'whirl' }), areas: [{ id: 6, kind: 'whirl', x: 0, y: -28, r: 95, ttl: 2, element: null }] }) },
+        { label: 'pool: a line of fire', zoom: 0.8, w: 1.8, make: () => ({ areas: [-144, -72, 0, 72, 144].map((x, i) => ({ id: 20 + i, kind: 'pool', x, y: 0, r: 45, ttl: 3, element: ELEMENT.FIRE, by: 'kippersmoker' })) }) },
         { label: 'pool: frost', zoom: 1.2, w: 1.3, make: () => ({ areas: [{ id: 2, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.FROST }] }) },
         { label: 'pool: blight', zoom: 1.2, w: 1.3, make: () => ({ areas: [{ id: 3, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.BLIGHT }] }) },
         { label: 'pool: storm', zoom: 1.2, w: 1.3, make: () => ({ areas: [{ id: 7, kind: 'pool', x: 0, y: 0, r: 80, ttl: 3, element: ELEMENT.STORM }] }) },

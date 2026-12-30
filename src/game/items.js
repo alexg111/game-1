@@ -234,7 +234,7 @@ function weaponLines(w, replaced) {
   if (w.chop > 0) lines.push(`Swung at whoever is within ${w.chop} px`);
   if (w.blastRadius > 0 && w.path !== 'ring') lines.push(`Splashes ${w.blastRadius} px around`);
   if (w.barbs > 0) lines.push(`Stays in: ${percent(w.barbs)} of the damage again every second for ${TUNING.barbs.time} s, up to ${TUNING.barbs.max} at once`);
-  if (w.trail) lines.push(`Leaves the ground ${w.element === 'fire' ? 'burning' : w.element ? 'alight' : 'covered'} for ${plainNumber(w.trail.duration)} s: ${percent(w.trail.share)} of the damage a second`);
+  if (w.trail) lines.push(`Leaves ${w.trail.line ? 'a line of' : 'the'} ground ${w.element === 'fire' ? 'burning' : w.element ? 'alight' : 'covered'} for ${plainNumber(w.trail.duration)} s: ${percent(w.trail.share)} of the damage a second`);
   if (w.feeds > 0) lines.push(`Any hero standing in it gets ${percent(w.feeds)} of max health back a second`);
   if (w.chill > 0) lines.push('Slows whoever it hits, and stops them in the end');
   if (w.pin > 0) lines.push(`Holds what it hits for ${plainNumber(w.pin)} s, once every ${TUNING.pin.rest} s`);

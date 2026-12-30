@@ -261,7 +261,7 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | A swing | lands at once on whoever is in reach (speed x life + size) and inside its arc (`spread`), 1 + pierce of them; knocks hostile shots down; one that comes back is worth half |
 | An extra projectile | from gear or talents: 40% more damage in all. A shot shares it out among them, a swing is that much harder, and of what is planted one more may stand. A shrine's two more are whole ones |
 | Pierce from gear or talents | whoever is struck beyond the number that the weapon pierces by itself takes 40% of the damage (`TUNING.beyond`); so does everybody behind the first few of a critical hit that pierces them all. The two halves of a shot that splits do 50% each (`TUNING.splinter`) |
-| Barbs, burning ground | darts stay in for 3 s, at most 6 count, each for a share of its hit a second; a censer's cloud leaves a pool where it ends |
+| Barbs, burning ground | darts stay in for 3 s, at most 6 count, each for a share of its hit a second; a Chapel Censer's cloud leaves a pool where it ends, and a Kipper Smoker's a line of fire all along its flight, which is one pool of several patches: nobody has it twice for standing where two meet |
 | Chill | by how heavy the hit is against the hero's blow, from 0.4 to 2 times, so that a rapid weapon does not freeze everybody |
 | Volley | 2 s of falling arrows over 600 px ahead, 100 kill points to charge |
 | Whirl, Cataclysm | 3 s of strikes around the hero; 3 s of the weapon's element falling, or a storm if it has none, 5 strikes a second over 300 px to each side, following the hero |

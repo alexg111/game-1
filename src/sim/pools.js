@@ -16,11 +16,22 @@ const TICK = TUNING.heavy.poolTick;
  * @param {string|null} element
  * @param {number} power
  * @param {string|null} by  base id of the weapon that left it, if it was one
+ * @returns {Object} the pool
  */
 export function addPool(ctx, x, y, pool, element, power, by = null) {
   const ground = surfaceBelow(ctx.level, x, y); // a pool lies on the ground under where the pot burst
-  ctx.pools.push({ id: ctx.nextId++, x, y: ground, r: pool.radius, ttl: pool.duration, dps: pool.dps, mud: pool.mud || 0, feeds: pool.feeds || 0, element: element || null, power: power || 0, tickT: TICK, by });
+  const left = { id: ctx.nextId++, x, y: ground, r: pool.radius, ttl: pool.duration, dps: pool.dps, mud: pool.mud || 0, feeds: pool.feeds || 0, element: element || null, power: power || 0, tickT: TICK, by, more: [] };
+  ctx.pools.push(left);
+  return left;
 }
+
+/** A pool that is a line goes on: another patch of it, on the ground at, or under, a spot. */
+export function lengthenPool(ctx, pool, x, y) {
+  pool.more.push({ id: ctx.nextId++, x, y: surfaceBelow(ctx.level, x, y) });
+}
+
+/** Every patch of a pool, {id, x, y}: itself, and, if it is a line, the rest of it. */
+export const patchesOf = (pool) => [pool, ...pool.more];
 
 /** Advance this hero's pools one tick. */
 export function stepPools(ctx) {
@@ -35,9 +46,14 @@ export function stepPools(ctx) {
       const cause = pool.element === 'fire' ? 'fire' : 'status';
       if (pool.mud > 0) {
         for (const e of ctx.seen.enemies) if (circleHitsFeetBox(pool.x, pool.y, pool.r, e.x, e.y, e.w, e.h)) ctx.reports.push({ ...plainReport(ctx, e.id), cause, mud: pool.mud }, ctx.t);
-      } else eachTargetInCircle(ctx, pool.x, pool.y, pool.r, (target) => {
-        dealDamage(ctx, target, pool.dps * TICK, { element: pool.element, power: pool.power, cause, fromX: pool.x });
-      });
+      } else {
+        const had = new Set(); // where two patches of a line meet is no worse than the rest of it
+        for (const { x, y } of patchesOf(pool)) eachTargetInCircle(ctx, x, y, pool.r, (target) => {
+          if (had.has(target)) return;
+          had.add(target);
+          dealDamage(ctx, target, pool.dps * TICK, { element: pool.element, power: pool.power, cause, fromX: x });
+        });
+      }
     }
     if (pool.ttl > 1e-9) pools[kept++] = pool;
   }

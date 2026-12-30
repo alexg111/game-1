@@ -138,7 +138,7 @@ function assertComplete(stats, where) {
   for (const flag of ['homeward', 'carry', 'swats']) assert.equal(typeof p[flag], 'boolean', `${where}.primary.${flag}`);
   if (p.sentry !== null) assertNumbers(p.sentry, { life: [1, 60], every: [0.1, 5], range: [10, 800] }, `${where}.primary.sentry`);
   if (p.boot !== null) assertNumbers(p.boot, { more: [0.01, 2], most: [1, 20] }, `${where}.primary.boot`);
-  if (p.trail !== null) assertNumbers(p.trail, { duration: [0.5, 10], radius: [20, 300], share: [0.1, 3] }, `${where}.primary.trail`);
+  if (p.trail !== null) assertNumbers(p.trail, { duration: [0.5, 10], radius: [20, 300], share: [0.1, 3] }, `${where}.primary.trail`, ['line']);
   assert.equal(typeof p.id, 'string');
   assert.ok(['auto', 'charge', 'burst'].includes(p.mode));
   assert.ok(['straight', 'arc', 'lob', 'swing', 'held', 'flail', 'ring', 'beam', 'plant', 'lance', 'strew', 'roll', 'ball'].includes(p.path));

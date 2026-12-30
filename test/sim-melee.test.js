@@ -174,6 +174,81 @@ test('a cloud leaves something lying about where it ends, which goes on hurting'
   assert.ok(left(rig, id) < 20 && left(rig, id) >= 20 - 0.5 * 10 * 1.6);
 });
 
+// ---- a trail that is a line: the fire follows the puff along the ground, and the whole of it is one fire
+
+const liner = (over = {}, mission) => createRig({ mission, stats: stats({ path: 'straight', speed: 820, life: 0.38, pierce: 12, spread: 0, trail: { duration: 3, radius: 45, share: 0.5, line: true }, ...over }) });
+const patches = (rig) => rig.view.areas.filter((a) => a.kind === 'pool');
+const FLIGHT = 820 * 0.38;
+/** Every bit of ground from `from` to `to` px ahead of the hero is under one patch or another. */
+const covers = (rig, from, to) => {
+  for (let dx = from; dx <= to; dx += 5) if (!patches(rig).some((a) => Math.abs(a.x - rig.h.x - dx) <= a.r)) return false;
+  return true;
+};
+
+test('a line of fire runs the whole way the puff went, and burns whoever stands anywhere on it once a tick', () => {
+  const rig = liner();
+  once(rig);
+  rig.run(0.4, () => rig.aim());
+  assert.ok(covers(rig, 30, FLIGHT), 'from the hand to the end of the flight, with no gap in it');
+  assert.ok(patches(rig).every((a) => a.y === GROUND && a.r === 45 && a.x - a.r >= rig.h.x), 'and none of it under the hero');
+  assert.equal(new Set(patches(rig).map((a) => a.id)).size, patches(rig).length, 'each with a number of its own, for whoever draws them');
+  const [first, second] = patches(rig).map((a) => a.x - rig.h.x);
+  const on = [first, (first + second) / 2, 160, 290].map((dx) => dummy(rig, 'shooter', dx)); // the second of them stands in two patches
+  const off = [-90, FLIGHT + 130].map((dx) => dummy(rig, 'shooter', dx));
+  rig.run(1.1, () => rig.aim());
+  const lost = on.map((id) => 20 - left(rig, id));
+  assert.ok(lost[0] >= 0.5 * 10 * 0.5 && lost[0] <= 0.5 * 10 * 1.6, `${lost[0]}`);
+  for (const l of lost) assert.ok(Math.abs(l - lost[0]) < 1e-6, `the same for everybody: ${lost}`);
+  for (const id of off) assert.equal(left(rig, id), 20);
+  rig.run(2.2, () => rig.aim());
+  assert.equal(patches(rig).length, 0, 'and all of it goes out together');
+});
+
+test('a line of fire is as long when it is aimed at the feet of somebody close by: the smoke rolls on along the ground', () => {
+  const rig = liner();
+  once(rig, 70, 34);
+  rig.run(0.4, () => rig.aim());
+  assert.ok(covers(rig, 30, FLIGHT - 30));
+  const back = liner();
+  once(back, -70, 34);
+  back.run(0.4, () => back.aim());
+  assert.ok(patches(back).every((a) => a.x < back.h.x) && patches(back).some((a) => a.x < back.h.x - 240), 'and so the other way');
+});
+
+test('a line of fire goes up a slope and along a ledge, stops at a wall, and is one patch when it is aimed at the sky', () => {
+  const hill = liner({}, flatMission({ ramps: [{ x: 300, w: 400, y0: GROUND, y1: GROUND - 200, oneWay: false }] }));
+  hill.place(280, GROUND);
+  once(hill);
+  hill.run(0.4, () => hill.aim());
+  const up = patches(hill);
+  assert.ok(up.length >= 4 && up.at(-1).x > 480);
+  for (const a of up.filter((q) => q.x > 300)) assert.ok(Math.abs(a.y - (GROUND - (a.x - 300) / 2)) < 1, `on the slope at ${a.x}: ${a.y}`);
+  const crest = liner({}, flatMission({ ramps: [{ x: 300, w: 260, y0: GROUND, y1: GROUND - 130, oneWay: false }], platforms: [{ x: 560, y: GROUND - 130, w: 600, h: 130, oneWay: false }] }));
+  crest.place(430, GROUND - 65);
+  once(crest);
+  crest.run(0.4, () => crest.aim());
+  assert.ok(patches(crest).length >= 4 && patches(crest).at(-1).x > 640 && patches(crest).at(-1).y === GROUND - 130, 'over the top of it');
+  const shelf = liner({}, flatMission({ platforms: [{ x: 400, y: GROUND - 20, w: 90, h: 14, oneWay: true }] }));
+  shelf.place(280, GROUND);
+  once(shelf);
+  shelf.run(0.4, () => shelf.aim());
+  assert.ok(patches(shelf).length >= 4 && patches(shelf).every((a) => a.y === (a.x >= 400 && a.x <= 490 ? GROUND - 20 : GROUND)) && patches(shelf).some((a) => a.y < GROUND));
+  const under = liner({}, flatMission({ platforms: [{ x: 200, y: GROUND - 60, w: 500, h: 12, oneWay: false }] }));
+  under.place(300, GROUND);
+  once(under, 300, -30);
+  under.run(0.4, () => under.aim());
+  assert.ok(patches(under).length > 0 && patches(under).every((a) => a.y === GROUND), 'and not through what is overhead');
+  const walled = liner({}, flatMission({ platforms: [{ x: 500, y: 300, w: 60, h: 300, oneWay: false }] }));
+  walled.place(350, GROUND);
+  once(walled);
+  walled.run(0.4, () => walled.aim());
+  assert.ok(patches(walled).length > 0 && patches(walled).every((a) => a.x <= 500));
+  const sky = liner();
+  once(sky, 0, -300);
+  sky.run(0.4, () => sky.aim());
+  assert.equal(patches(sky).length, 1);
+});
+
 test('abilities and moves go by the hero\'s blow, not by what one shot of the weapon does', () => {
   const thump = (primary) => {
     const rig = createRig({ stats: stats(primary, {}, { blow: 10, groundMove: 'slam' }) });

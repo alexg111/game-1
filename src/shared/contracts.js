@@ -108,7 +108,7 @@ export const FX = Object.freeze({
  * @property {number} chill         how far any hit takes its target towards frozen, whatever the element; 1 freezes
  * @property {number} chop          > 0: something thrown that is swung instead at whoever is this close, px
  * @property {number} barbs         > 0: a hit stays in its target and goes on hurting it, for this share of its damage a second; TUNING.barbs says how long and how many
- * @property {null|{duration:number, radius:number, share:number}} trail  what a projectile leaves on the ground where its flight ends, dealing this share of its damage a second
+ * @property {null|{duration:number, radius:number, share:number, line?:boolean}} trail  what a projectile leaves on the ground where its flight ends, dealing this share of its damage a second; line: all along its flight instead, and when it meets the ground it goes on along it
  * @property {number} seek          degrees a second a projectile turns by, towards the nearest enemy
  * @property {number} again         > 0: seconds after which it strikes the same one again; a projectile with it is not used up by what it hits
  * @property {number} out           > 0: how many may be out at once (counting `count` together as one); of what is planted or strewn, the oldest makes room
