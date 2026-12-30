@@ -231,15 +231,16 @@ const LEAPS = 340; // px: as far as any dodge goes
  */
 function keepOut(view, me, onGround, move) {
   const { w, flat } = TUNING.press;
-  const red = view.presses.filter((p) => p.warn > 0 && me.y < p.y + 3 && me.y > p.y - JUMP_REACH - STEP_UP).map((p) => ({ x0: p.x - w / 2 - RED, x1: p.x + w / 2 + RED, y: p.y }));
-  const over = (x) => red.find((r) => x > r.x0 && x < r.x1);
+  const ledge = onGround ? standingOn(view.mission, me) : null;
+  const red = view.presses.filter((p) => p.warn > 0 && me.y < p.y + 3 && me.y > p.y - JUMP_REACH - STEP_UP)
+    .map((p) => ({ x0: p.x - w / 2 - RED, x1: p.x + w / 2 + RED, below: Boolean(ledge) && me.y < p.y - flat })); // below: it is over it, and only has to stay up there
+  const over = (x, below) => red.find((r) => r.below === below && x > r.x0 && x < r.x1);
   const at = me.x + me.vx * AHEAD;
-  const ledge = onGround && red.some((r) => me.y < r.y - flat) ? standingOn(view.mission, me) : null; // it is over it, and only has to stay up there
-  const under = !ledge && (over(at) || over(me.x));
+  const under = over(at, false) || over(me.x, false);
   if (under) move = at - under.x0 < under.x1 - at ? -1 : 1;
   else if (move !== 0) {
     const next = at + move * RUN * AHEAD;
-    if (over(next) && !(ledge && next > ledge.x && next < ledge.x + ledge.w)) move = 0;
+    if (over(next, false) || (over(next, true) && !(next > ledge.x && next < ledge.x + ledge.w))) move = 0;
   }
   const way = move || me.facing;
   return { move, out: Boolean(under), blind: red.some((r) => r !== under && (way > 0 ? r.x1 > me.x && r.x0 < me.x + LEAPS : r.x0 < me.x && r.x1 > me.x - LEAPS)) };

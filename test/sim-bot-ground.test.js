@@ -67,16 +67,17 @@ test('bot: a barrel with a crowd round it is what it shoots at first', () => {
   assert.ok(input.fire && Math.abs(input.aimX - 900) < 30, `it aims at ${input.aimX}`);
 });
 
+const SHELF = { x: 1500, y: GROUND - 260, w: 220, h: 16, oneWay: true };
 /** Three presses side by side, as in the finishing shop, and how often the stand-in for a person is caught under one in ten seconds, from here and with that on its feet, whenever they start. */
-function caughtUnder(groundMove, x, y) {
+function caughtUnder(groundMove, x, y, { shelf = SHELF, upstairs = [], foe = [2000, GROUND] } = {}) {
   let caught = 0;
   for (let phase = 0; phase < 3.6; phase += 0.45) {
-    const presses = [1500, 1660, 1820].map((at, i) => ({ x: at, y: GROUND, every: 3.6, at: phase + 0.6 * i }));
+    const presses = [...[1500, 1660, 1820].map((at, i) => ({ x: at, y: GROUND, every: 3.6, at: phase + 0.6 * i })), ...upstairs.map((at) => ({ x: at, y: shelf.y, every: 3.6, at: phase }))];
     const stats = { ...testHeroStats('fletcher'), groundMove, maxHealth: 1e6 };
-    const rig = createRig({ mission: flatMission({ faction: 'clockwork', presses, platforms: [{ x: 1500, y: GROUND - 260, w: 220, h: 16, oneWay: true }] }), stats });
+    const rig = createRig({ mission: flatMission({ faction: 'clockwork', presses, platforms: [shelf] }), stats });
     const think = handicapBot(botInput);
     rig.place(x, y);
-    rig.spawn(ENEMY.RUSHER, 2000, GROUND, { hp: 1e6 });
+    rig.spawn(ENEMY.RUSHER, foe[0], foe[1], { hp: 1e6 });
     rig.run(10, () => think(rig.view || rig.side.view(), stats));
     caught += rig.ctx.totals.hurtBy.press || 0;
   }
@@ -89,4 +90,9 @@ test('bot: it gets off a floor that has gone red, and does not dig in on it', ()
 
 test('bot: it looks before it comes down on a floor that has gone red', () => {
   assert.deepEqual(['dash', 'dig', 'barge'].map((move) => caughtUnder(move, 1600, GROUND - 260)), [0, 0, 0]);
+});
+
+test('bot: a floor that goes red below it does not take its mind off the one it is on', () => {
+  const upstairs = { shelf: { ...SHELF, x: 1100, w: 1100 }, upstairs: [1400, 1700], foe: [2100, GROUND - 260] };
+  assert.deepEqual(['dash', 'dig', 'barge'].map((move) => caughtUnder(move, 1200, GROUND - 260, upstairs)), [0, 0, 0]);
 });
