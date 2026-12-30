@@ -174,6 +174,12 @@ const ODD = {
     `There at once, ${px(weaponReach(w))} away or up to a wall`,
     w.ramp > 0 && `Grows on whoever it stays on, to ${percent(w.ramp * TUNING.beam.hold)} more after ${TUNING.beam.hold} s`,
   ],
+  shaft: (w, damage) => [
+    `${w.count > 1 ? `${w.count} x ` : ''}${damage} damage to everybody in it, ${aSecond(w.interval)}`,
+    `Comes down where you aim, ${px(weaponReach(w))} away at most, past walls and shields`,
+    `${px(2 * w.blastRadius)} wide, and tall enough for whoever is flying over`,
+    w.trail && `Stays for ${plainNumber(w.trail.duration)} s: ${percent(w.trail.share)} of the damage a second`,
+  ],
   plant: (w, damage) => [
     `${damage} damage ${aSecond(w.sentry.every)} from each`,
     `Stands ${plainNumber(w.sentry.life)} s where it lands, and shoots whoever comes within ${px(w.sentry.range)}`,
@@ -232,9 +238,9 @@ function weaponLines(w, replaced) {
   if (w.swats) lines.push('Turns arrows round');
   if (w.element && !replaced) lines.push(`Deals ${w.element} damage`);
   if (w.chop > 0) lines.push(`Swung at whoever is within ${w.chop} px`);
-  if (w.blastRadius > 0 && w.path !== 'ring') lines.push(`Splashes ${w.blastRadius} px around`);
+  if (w.blastRadius > 0 && w.path !== 'ring' && w.path !== 'shaft') lines.push(`Splashes ${w.blastRadius} px around`);
   if (w.barbs > 0) lines.push(`Stays in: ${percent(w.barbs)} of the damage again every second for ${TUNING.barbs.time} s, up to ${TUNING.barbs.max} at once`);
-  if (w.trail) lines.push(`Leaves the ground ${w.element === 'fire' ? 'burning' : w.element ? 'alight' : 'covered'} for ${plainNumber(w.trail.duration)} s: ${percent(w.trail.share)} of the damage a second`);
+  if (w.trail && w.path !== 'shaft') lines.push(`Leaves ${w.trail.line ? 'a line of' : 'the'} ground ${w.element === 'fire' ? 'burning' : w.element ? 'alight' : 'covered'} for ${plainNumber(w.trail.duration)} s: ${percent(w.trail.share)} of the damage a second`);
   if (w.feeds > 0) lines.push(`Any hero standing in it gets ${percent(w.feeds)} of max health back a second`);
   if (w.chill > 0) lines.push('Slows whoever it hits, and stops them in the end');
   if (w.pin > 0) lines.push(`Holds what it hits for ${plainNumber(w.pin)} s, once every ${TUNING.pin.rest} s`);

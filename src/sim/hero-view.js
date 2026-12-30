@@ -10,6 +10,7 @@ import { heldBy, mostHealth } from './hero-body.js';
 import { abilityArea, abilityReady, usesLeft } from './hero-specials.js';
 import { cartsSeen, pressesSeen } from './machines.js';
 import { bronzeSeen } from './bronze.js';
+import { patchesOf } from './pools.js';
 
 const NEVER = 99; // "flash" for something that has never been hurt
 
@@ -25,7 +26,7 @@ function ownHeroView(ctx) {
 
 /** The ground this hero has left burning, what their ability covers, and a card they have left: as areas for the view, this one's and the others'. */
 export function ownAreas(ctx) {
-  const areas = ctx.pools.map((pool) => ({ id: pool.id, kind: 'pool', x: pool.x, y: pool.y, r: pool.r, ttl: pool.ttl, element: pool.element, by: pool.by }));
+  const areas = ctx.pools.flatMap((pool) => patchesOf(pool).map(({ id, x, y }) => ({ id, kind: 'pool', x, y, r: pool.r, ttl: pool.ttl, element: pool.element, by: pool.by, high: pool.high })));
   const special = abilityArea(ctx);
   if (special) areas.push({ ...special, by: null });
   const { card } = ctx;

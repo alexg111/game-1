@@ -279,6 +279,7 @@ test('barbs: on a trinket they stay in whatever the weapon hits, however it hits
     'a swing that bursts': { path: 'swing', spread: 120, speed: 1000, life: 0.11, blastRadius: 90 },
     ring: { path: 'ring', blastRadius: 150 },
     beam: { path: 'beam', interval: 0.1, speed: 1000, life: 0.4 },
+    shaft: { path: 'shaft', speed: 3000, life: 0.15, blastRadius: 50 },
     lance: { path: 'lance', spread: 60, again: 0.5, speed: 1000, life: 0.11 },
     flail: { path: 'flail', mode: 'charge', chargeTime: 0.5, chargeMult: 2, orbit: 90, again: 0.3 },
     plant: { path: 'plant', gravity: 1600, speed: 700, life: 3, out: 1, sentry: { life: 10, every: 0.3, range: 300 } },

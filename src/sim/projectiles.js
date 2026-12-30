@@ -6,7 +6,7 @@ import { approach, circleHitsFeetBox, clamp, weaponReach } from '../shared/math.
 import { TUNING } from '../data/tuning.js';
 import { solidAt, oneWayLanding, segmentBoxEntry, surfaceBelow } from './level.js';
 import { blastAt, blowOf, dealDamage, eachTargetInCircle, shieldBlocks } from './hero-damage.js';
-import { addPool } from './pools.js';
+import { addPool, lengthenPool, patchesOf } from './pools.js';
 import { emit } from './fx.js';
 import { PIERCE_ALL, reaching, roll, walled } from './blows.js';
 
@@ -22,6 +22,7 @@ const POST_SHOT = { speed: 640, size: 7 }; // what a planted thing shoots
 const ROLL = { step: 16, pull: 1500, settle: 400, least: 0.5, most: 2 }; // px it gets over; px/s2 down a slope, and back to its own speed on the level; how slow and how fast it can get, as a share of that
 const HANDLE = 110; // px: how high the handle of a rake comes up, for whoever flies over it
 const BOUND = { off: 0.7, hop: 620, up: 0.82, least: 450 }; // how a ball comes off a wall or a body (a share of its speed, and px/s up), and off the ground
+const LINE_STEP = 1.6; // from one patch of a line on the ground to the next, in radii: near enough to leave no gap
 const NOBODY = [];
 let hitT = 0; // where along its step the last firstHit() struck
 
@@ -63,6 +64,7 @@ export function addProjectile(ctx, p) {
     rolls: 0, rolling: false, // it rolls, this way (-1, 1), and whether it is down on the ground
     bounds: false, kicks: 0, // a ball, and how often it has been booted on
     feeds: 0, // what its trail gives a hero who stands in it
+    line: null, // of a trail that is a line: the pool, for as long as it is being drawn
     snowballs: null, grown: 0, // the snowballs power, and how often it has been at work
     ...p,
   };
@@ -189,10 +191,24 @@ function burst(ctx, p, x, y, target) {
   }
 }
 
+/** What its trail leaves on the ground at, or under, where it is now. */
+const leaveTrail = (ctx, p) => addPool(ctx, p.x, p.y, { duration: p.trail.duration, radius: p.trail.radius, dps: p.damage * p.trail.share, feeds: p.feeds }, p.element, p.power, p.kind);
+
+/** A trail that is a line: it follows the projectile along the ground from just in front of the hero, the next patch as soon as there is room for one. All of it is one pool. */
+function drawLine(ctx, p) {
+  if (!p.line) {
+    if (Math.abs(p.x - ctx.hero.x) >= p.trail.radius) p.line = leaveTrail(ctx, p);
+    return;
+  }
+  const { x } = patchesOf(p.line).at(-1);
+  const step = p.trail.radius * LINE_STEP;
+  if (Math.abs(p.x - x) >= step) lengthenPool(ctx, p.line, x + Math.sign(p.x - x) * step, p.y);
+}
+
 /** The end of a projectile's flight: it leaves its trail, if it has one; and it hangs there (power lingers), turns back (perk returning), or is done. Returns whether there is more of it. */
 function flightOver(ctx, p, afterHit) {
   if (p.trail) {
-    addPool(ctx, p.x, p.y, { duration: p.trail.duration, radius: p.trail.radius, dps: p.damage * p.trail.share, feeds: p.feeds }, p.element, p.power, p.kind);
+    if (!p.line) leaveTrail(ctx, p);
     p.trail = null;
   }
   if (p.lingers && !p.returning && p.hangT === 0) {
@@ -543,6 +559,7 @@ function stepOne(ctx, p) {
     }
   }
   if (p.held && !p.returning && !ctx.weapon.holding) turnBack(p, true);
+  if (p.trail && p.trail.line) drawLine(ctx, p);
   const dt = ctx.dt * (p.counts && !p.held ? ctx.weapon.pace : 1); // the next has to wait for it, so it flies as fast as its owner attacks
   const x0 = p.x;
   const y0 = p.y;
@@ -635,7 +652,12 @@ function stepOne(ctx, p) {
       }
       setOff(ctx, p, x0, y0, null);
       if (p.bounds) p.blastRadius = 0; // it bursts once, and goes on
-      else if (p.blastRadius > 0 || (p.ricochet <= 0 && !fends(p))) {
+      else if (p.trail && p.trail.line && (fromAbove || (p.vy >= 0 && y0 - solid.y0 <= ROLL.step)) && p.ricochet <= 0) { // down on the ground, and on along it, for the rest of the line
+        p.y = solid.y0 - 1;
+        p.vx = Math.sign(p.vx || ctx.hero.facing) * p.speed;
+        p.vy = 0;
+        return p.life > 0 || flightOver(ctx, p, false);
+      } else if (p.blastRadius > 0 || (p.ricochet <= 0 && !fends(p))) {
         p.x = x0;
         p.y = y0;
         return flightOver(ctx, p, false);

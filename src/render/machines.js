@@ -228,7 +228,7 @@ export function createMachines() {
       for (const [i, rail] of list(mission.rails).entries()) if (comingOn(view, i)) for (const x of signalsOn(rail)) light(x, rail.y - 66, 110);
       for (const s of list(view.spawners)) if (s && !s.dead) light(num(s.x), num(s.y) - 40, 150);
       for (const s of [...list(view.shrines), ...list(view.chests)]) if (s) light(num(s.x), num(s.y) - 40, 100);
-      for (const a of list(view.areas)) if (a) light(num(a.x), num(a.y), num(a.r, 60) * 1.5);
+      for (const a of list(view.areas)) if (a) { light(num(a.x), num(a.y), num(a.r, 60) * 1.5); if (a.high > 0) light(num(a.x), num(a.y) - num(a.high) * 0.4, num(a.high) * 0.6); }
       for (const o of list(view.shots)) if (o) light(num(o.x), num(o.y), 70);
       for (const o of list(view.projectiles)) if (o) light(num(o.x), num(o.y), o.element ? 100 : 46);
       g.dev();

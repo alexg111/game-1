@@ -74,7 +74,7 @@ const QUICK = 2.9; // blows a second
 const HEAVY = 0.35; // of a foot soldier's health, at one blow
 const SEVERAL = 3; // of them at once
 /** How many a weapon strikes with one blow, by what it is. */
-const atOnce = (w) => (w.path === 'ring' || w.blastRadius >= BLAST ? 5
+const atOnce = (w) => (w.path === 'ring' || w.path === 'shaft' || w.blastRadius >= BLAST ? 5
   : w.path === 'held' || (w.seek > 0 && w.again > 0) ? 2 // whoever is where it is
     : Math.max(w.spread >= WIDE ? w.count : 1, 1 + w.pierce + (w.mode === 'charge' ? 3 : 0), 1 + w.hops, w.trail && w.trail.radius >= BLAST ? 5 : 1, w.element === 'storm' && w.elementPower >= 1 ? 4 : 1));
 /** One blow of it to each of them, as a share of a foot soldier's health. */

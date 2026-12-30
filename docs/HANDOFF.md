@@ -97,6 +97,8 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
 17. "The 'hold out' sections can be boring because the waves are defeated relatively quickly and then player has to wait", and, asked how: "Fixed number of enemies, sent at either the usual interval or whenever the previous wave is defeated - whichever is shorter".
    Then: "Can the hold out timer show time to next wave instead", and "Can the waves pile up if player does not clear fast enough (not a bad thing)?", then "Holdouts may stack to even more than 22".
    Done: `docs/DECISIONS.md`, 266 to 271. It is on `main` at the owner's word; measured, and only bots have played it.
+18. "whats the difference between censer and kipper smoker", then "suggest ways to push them further apart", and of the three: "Do 3". The Kipper Smoker draws a line of fire.
+   Done: `docs/DECISIONS.md`, 272. It is on `main` at the owner's word; measured, and only bots have played it. The owner also asked whether the Chapel Censer could "summon the radiant ground at the cursor". It was suggested as a shaft of light, and the owner said "Yes build censer". Done: 273. It is on `main` at the owner's word; measured, and only bots have played it.
 
 ## Next steps, in order
 
@@ -223,6 +225,7 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
 - The plan doc still has the old numbers: hits to kill, 20 enemies at once, the spawners' pace, and what a harder tier is (`docs/decisions-tradeoffs.md`, `docs/decisions-swarms.md` and the table in `docs/ARCHITECTURE.md` have the new ones).
 - What a person makes of the new enemies and of what the ground does (`docs/decisions-variety.md`): the dark stretches of Deepwarren on a phone out of doors, whether being held by the ankles is funny or a nuisance (it holds harder since, `docs/decisions-damage.md`, 1),
   and whether the carts and presses can be read in time.
+- The plan doc still says that censers work close and leave the ground burning: one of them drops light a long way off now (`docs/DECISIONS.md`, 273).
 - The plan doc still says the enemies are seven behaviours re-skinned for each faction, which is no longer so.
 - Three of the four newest cloaks give up the air move, as the item list has them (`docs/DECISIONS.md`, 157): whether that is a price or a punishment is for the owner's own hands to say.
 - The Sexton, once played: whether anybody thinks of standing on his earth to bring him up there, and dares to; whether a bell is worth the fifth of his health it takes; the look of the ropes on a small phone; and his three lines (`docs/DECISIONS.md`, 221).

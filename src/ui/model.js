@@ -24,10 +24,10 @@ const className = (classId) => (CLASSES[classId] ? CLASSES[classId].name : title
 
 
 const MOVE_WORDS = { dash: 'Dash', slide: 'Slide', slam: 'Slam', none: 'None', glide: 'Glide', airDash: 'Air dash', sprint: 'Sprint', blink: 'Blink', stomp: 'Stomp', hover: 'Hover', updraft: 'Updraft', dive: 'Dive', dig: 'Dig in' };
-const PATH_WORDS = { straight: 'Straight', arc: 'Thrown in an arc', lob: 'Lobbed', swing: 'Swung', held: 'On a string', flail: 'Whirled and thrown', ring: 'All round you', beam: 'A beam', plant: 'Put down', lance: 'Held out in front', strew: 'Left lying about', roll: 'Rolled along the ground', ball: 'Booted, and bounces' };
+const PATH_WORDS = { straight: 'Straight', arc: 'Thrown in an arc', lob: 'Lobbed', swing: 'Swung', held: 'On a string', flail: 'Whirled and thrown', ring: 'All round you', beam: 'A beam', shaft: 'Down from above', plant: 'Put down', lance: 'Held out in front', strew: 'Left lying about', roll: 'Rolled along the ground', ball: 'Booted, and bounces' };
 const moveWord = (value) => MOVE_WORDS[value] || titleCase(value);
 const HOW = {
-  held: 'Hold to keep it out, release to have it back', flail: 'Hold to whirl it, release to throw it', ring: 'Hold to keep striking', beam: 'Hold to keep it on', plant: 'Hold to put them all down, press again to move one', lance: 'Hold it out and run',
+  held: 'Hold to keep it out, release to have it back', flail: 'Hold to whirl it, release to throw it', ring: 'Hold to keep striking', beam: 'Hold to keep it on', shaft: 'Hold to keep it coming', plant: 'Hold to put them all down, press again to move one', lance: 'Hold it out and run',
   strew: 'Hold to put them all down, press again to move one', ball: 'Hold, and get to it to boot it on',
 };
 const fireWord = (w) => {

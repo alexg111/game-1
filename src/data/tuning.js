@@ -98,6 +98,7 @@ export const TUNING = Object.freeze({
   round: 130, // how far the blow goes that a dodge burst becomes with a weapon there is no throwing eight of
   lance: Object.freeze({ full: 330, least: 0.15, most: 2.6 }), // the speed it does its own damage at, px/s; and the least and most of it
   brace: Object.freeze({ pace: 0.5, wind: 0.25, knock: 0.3 }), // behind something held back: how fast the hero goes, what a blow winds it up by, how much of the knock is felt
+  shaft: Object.freeze({ high: 280, over: 60 }), // how far up from the ground light comes down on them, px, or this far over the spot aimed at if that is higher
   beam: Object.freeze({ hold: 2 }), // seconds on the same one until it is at its hottest
   seek: Object.freeze({ range: 460 }),
   hops: Object.freeze({ reach: 300 }),

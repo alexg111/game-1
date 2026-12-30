@@ -49,7 +49,8 @@ const HEARD = [
   ['hammer', { type: FX.SHOT, kind: 'tentmallet', ...mine }],
   ['wand', { type: FX.SHOT, kind: 'tuningfork', ...mine }],
   ['staff', { type: FX.SHOT, kind: 'weathervane', ...mine }],
-  ['censer', { type: FX.SHOT, kind: 'chapelcenser', ...mine }],
+  ['censer', { type: FX.SHOT, kind: 'kippersmoker', ...mine }],
+  ['grace', { type: FX.SHOT, kind: 'chapelcenser', ...mine }],
   ['javelin', { type: FX.SHOT, kind: 'churchrailing', ...mine }],
   ['dart', { type: FX.SHOT, kind: 'taverndarts', ...mine }],
   ['harpoon', { type: FX.SHOT, kind: 'harpoon', ...mine }],
@@ -324,7 +325,7 @@ test('every sound is short, whole and starts and ends without a click', () => {
 test('the sounds are balanced: what is heard most is quietest, and all of it carries on a phone', () => {
   const loud = Object.fromEntries(Object.entries(SOUNDS).map(([name, sound]) => [name, loudness(phone(render(sound)))]));
   const range = (names, least, most) => { for (const n of names) assert.ok(loud[n] >= least && loud[n] <= most, `${n} is ${loud[n].toFixed(1)} dB, wanted ${least} to ${most}`); };
-  range(['bow', 'archer', 'axe', 'wand', 'staff', 'censer', 'javelin', 'dart', 'harpoon', 'flutter', 'honk', 'chain', 'gong', 'flame', 'squirt', 'shine', 'jar', 'gale', 'lid', 'hit', 'jump', 'dodge', 'coin', 'pocket', 'snatch', 'register', 'tinkle', 'ballista', 'yelp', 'puncture', 'slung'], -36, -27);
+  range(['bow', 'archer', 'axe', 'wand', 'staff', 'censer', 'grace', 'javelin', 'dart', 'harpoon', 'flutter', 'honk', 'chain', 'gong', 'flame', 'squirt', 'shine', 'jar', 'gale', 'lid', 'hit', 'jump', 'dodge', 'coin', 'pocket', 'snatch', 'register', 'tinkle', 'ballista', 'yelp', 'puncture', 'slung'], -36, -27);
   range(['crit', 'kill', 'thump'], -28, -24);
   range(['stamp', 'boulder'], -28, -20);
   range(['treasure', 'chest', 'blessing'], -28, -17);
