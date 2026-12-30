@@ -12,16 +12,18 @@ const stats = (over = {}) => ({ ...testHeroStats('fletcher'), maxHealth: 100, da
 const shotAt = (rig, damage = 10, dx = 60) => rig.horde.spawnShot({ x: rig.h.x + dx, y: GROUND - 30, vx: -380, vy: 0, damage });
 const fell = (rig) => { rig.h.hp = 1; shotAt(rig); };
 
-test('health: a hit hurts, knocks the hero back a little and makes them immune for half a second', () => {
+test('health: a hit hurts, knocks the hero back a little and makes them immune for 0.8 s', () => {
   const rig = createRig({ stats: stats() });
   const x0 = rig.h.x;
   shotAt(rig, 10, 60);
-  shotAt(rig, 10, 140); // arrives about 0.2 s after the first: inside the immunity
+  shotAt(rig, 10, 250); // arrives about 0.6 s after the first: inside the immunity
   rig.run(0.3);
   assert.equal(rig.h.hp, 90);
   assert.equal(rig.view.heroes[0].invuln, true);
   assert.equal(rig.view.hud.hp, 90);
-  rig.run(0.5);
+  rig.run(0.4);
+  assert.equal(rig.view.heroes[0].invuln, true);
+  rig.run(0.3);
   assert.equal(rig.h.hp, 90, 'the second shot arrived during the immunity and did nothing');
   assert.equal(rig.view.heroes[0].invuln, false);
   const pushed = x0 - rig.h.x;

@@ -327,7 +327,7 @@ These are first guesses to tune against the plan's feel targets, not requirement
 | Hold-out | a fixed number of waves of 1.8 Tolls each, and nobody besides them but the graves' guards. The next comes 18 s after the last (17 to 22 in a Vigil), or 1.5 s after all but a quarter of a wave are down, whichever is sooner; what that saves comes off the clock, and food comes with each. Waves pile up: there may be five times the usual crowd at once (`TUNING.holdout.crowd`), and whoever there is no room for comes as soon as there is. Where it has got to follows from the clock alone (`src/sim/rounds.js`) |
 | Food | heals 25% of max health; 9.5% drop chance |
 | Second winds | 2 per mission: up after 2 s at 50% health, briefly immune |
-| One blow | takes 45% of a full bar at most, before a raised shield or a banner has its share of that; then immune for 0.5 s |
+| One blow | takes 45% of a full bar at most, before a raised shield or a banner has its share of that; then immune for 0.8 s |
 | Enemy and item scaling | 8% a level for what items give. Enemies' health grows by what a plain weapon keeps up with, and for ordinary ones to 3.8 times that by level 25, for brutes, champions, bosses and graves by 3% a level; enemies hit for the damage above times 1.5 at level 1, 3.3 at 5, 8.9 at 11, 24 at 20 and 49 at 30 (`src/shared/scaling.js`) |
 | Levels | 1,170 experience for the second, 426,330 for all 30: whoever goes through the missions in order comes to those of the first realm at about their level, and to those of the last three to five above it (`xpToNext` in `src/game/progression.js`) |
 
