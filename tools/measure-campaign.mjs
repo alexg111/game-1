@@ -3,11 +3,13 @@
 // and an earlier one of the realm again when its Belfry wants more stars. The merchant is never used. Reports each mission's
 // first attempts: how many were finished, the length, the downs, the level on arrival and the score; what became of its shrines,
 // keys, chests and thieves; and the items found.
-// usage: node tools/measure-campaign.mjs [seeds] [mild|strict|weak|plain] [who] [last mission id] [tiers]
+// usage: node tools/measure-campaign.mjs [seeds] [mild|strict|weak|plain] [who] [last mission id] [tiers] [rated|chosen|bare] [experience]
 //   Both realms with 4 seeds and all classes take about a minute and a half on four cores; one realm (last: barrowfields-5) a third of that.
 //   who: a class, several with commas between, or all (the default). hexer:ruin learns that branch of talents first.
 //   tiers: 1 (the default), 2 or 3: after the last mission, the same missions again at the next tier, and the next. Three take three times as long.
 //   mild (the default) is the stand-in for a person that docs/decisions-sim.md, 2, describes; strict and weak are clumsier ones.
+//   rated (the default) wears whatever is rated highest, chosen what does the most, as somebody does who reads the numbers, and bare a primary and nothing else, with no talents.
+//   experience: times what the stand-in makes of it, 1.8 for as much as the owner does. How hard the game is meant to be was measured with bare and 1.8 (docs/decisions-tradeoffs.md, 1).
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { DT, ENEMY, FX, PICKUP } from '../src/shared/contracts.js';
@@ -17,6 +19,7 @@ import { TALENT_TREES } from '../src/data/talents.js';
 import { TIERS } from '../src/data/tiers.js';
 import { createDropRoller, rollMissionChest } from '../src/game/drops.js';
 import { itemPower } from '../src/game/items.js';
+import { weaponDps } from '../src/game/modifiers.js';
 import { activeCharacter, applyMissionResult, equip, newSave, rankUpTalent, sell, switchClass } from '../src/game/save.js';
 import { computeHeroStats } from '../src/game/stats.js';
 import { atTier, itemLevelAt, recordId } from '../src/game/tiers.js';
@@ -34,8 +37,11 @@ const BOTS = {
 const MAX_MINUTES = 20;
 const MAX_TRIES = 6 * MISSION_ORDER.length; // missions in one campaign and tier, replays included
 
-/** Wear the strongest thing that fits in every slot, spend the talent points down the branches, `first` before the others, and sell the rest: a full stash keeps out everything that comes after. */
-function dress(save, first) {
+/** A full stash keeps out everything that comes after. */
+const sellRest = (save) => save.stash.reduce((next, item) => { const sold = sell(next, item.uid); return sold.ok ? sold.save : next; }, save);
+
+/** Wear the strongest thing that fits in every slot, spend the talent points down the branches, `first` before the others, and sell the rest. */
+function rated(save, first) {
   let next = save;
   for (const item of [...save.stash].sort((a, b) => itemPower(a) - itemPower(b))) { // weakest first, so the strongest stays on
     const worn = activeCharacter(next).equipped;
@@ -45,16 +51,48 @@ function dress(save, first) {
     const put = equip(next, item.uid, item.slot === 'trinket' ? { slot: 'trinket1' } : {});
     if (put.ok) next = put.save;
   }
-  for (const branch of [...TALENT_TREES[save.activeClass]].sort((a, b) => (b.id === first) - (a.id === first))) {
-    for (const talent of branch.talents) {
-      for (let r = rankUpTalent(next, talent.id); r.ok; r = rankUpTalent(next, talent.id)) next = r.save;
-    }
+  return sellRest(learn(next, [...TALENT_TREES[save.activeClass]].sort((a, b) => (b.id === first) - (a.id === first))));
+}
+
+/** Spend the talent points down `branches`, one after the other. */
+function learn(save, branches) {
+  let next = save;
+  for (const talent of branches.flatMap((branch) => branch.talents)) {
+    for (let r = rankUpTalent(next, talent.id); r.ok; r = rankUpTalent(next, talent.id)) next = r.save;
   }
-  for (const item of next.stash) { const sold = sell(next, item.uid); if (sold.ok) next = sold.save; }
   return next;
 }
 
-function play(save, id, tier, seed, bot, branch) {
+/** `save` with the character as it is but for `over`. */
+const withHero = (save, over) => ({ ...save, characters: { ...save.characters, [save.activeClass]: { ...activeCharacter(save), ...over } } });
+
+/** What a hero is worth to somebody who reads the numbers: what the weapon does to one enemy a second, something for striking several, and enough health to stay up. */
+function worth(save) {
+  const { primary: p, critChance, critMult, maxHealth, damageReduction } = computeHeroStats(activeCharacter(save), save);
+  const several = p.path === 'ring' || p.blastRadius >= 60 ? 3 : 1 + 0.4 * Math.min(4, p.pierce + p.hops);
+  return Math.log(weaponDps(p) * (1 + critChance * (critMult - 1))) + 0.7 * Math.log(several) + 0.6 * Math.log(maxHealth / (1 - damageReduction));
+}
+
+/** Wear whatever makes that the most, slot by slot, learn the branches in the order that does, and sell the rest. */
+function chosen(save) {
+  const best = (options) => options.map((s) => [worth(s), s]).reduce((a, b) => (b[0] > a[0] + 1e-9 ? b : a))[1];
+  let next = save;
+  for (const slot of ['primary', 'helm', 'trinket1', 'trinket2', 'heavy', 'armor', 'cloak', 'boots']) {
+    const kind = slot.startsWith('trinket') ? 'trinket' : slot;
+    next = best([next, ...next.stash.filter((item) => item.slot === kind).map((item) => equip(next, item.uid, kind === 'trinket' ? { slot } : {})).filter((put) => put.ok).map((put) => put.save)]);
+  }
+  const [a, b, c] = TALENT_TREES[save.activeClass];
+  return sellRest(best([[a, b, c], [a, c, b], [b, a, c], [b, c, a], [c, a, b], [c, b, a]].map((order) => learn(withHero(next, { talents: {} }), order))));
+}
+
+/** Only a primary, the strongest there is, and nothing learned. */
+function bare(save) {
+  const { equipped } = activeCharacter(rated(save));
+  return sellRest(withHero(save, { talents: {}, equipped: Object.fromEntries(Object.entries(equipped).map(([slot, uid]) => [slot, slot === 'primary' ? uid : null])) }));
+}
+const WAYS = { rated, chosen, bare };
+
+function play(save, id, tier, seed, bot, branch, way, more) {
   const character = activeCharacter(save);
   const mission = atTier(MISSIONS[id], tier, character.level);
   const itemLevel = itemLevelAt(mission, character.level);
@@ -83,12 +121,13 @@ function play(save, id, tier, seed, bot, branch) {
   const result = side.result() || side.abandon();
   const chest = result.state === 'complete' ? rollMissionChest({ stars: result.stars, ilvl: itemLevel, classId: character.classId, seed, firstBoss: firstBell(save, id, MISSIONS, tier), tier }) : [];
   const { hurtBy } = side.debug.totals;
-  return { result, row: { id: recordId(id, tier), level: character.level, enemies: mission.level, hp: Math.round(stats.maxHealth), weapon: stats.primary.id, state: result.state, min: result.time / 60, downs: result.downs, kills: result.kills, score: result.score, gold: result.gold, xp: result.xp, stars: result.stars, extras, items: [...result.items, ...chest].map((item) => item.rarity), zones, hurtBy }, save: dress(applyMissionResult(save, result, chest).save, branch) };
+  return { result, row: { id: recordId(id, tier), level: character.level, enemies: mission.level, hp: Math.round(stats.maxHealth), weapon: stats.primary.id, state: result.state, min: result.time / 60, downs: result.downs, kills: result.kills, score: result.score, gold: result.gold, xp: result.xp, stars: result.stars, extras, items: [...result.items, ...chest].map((item) => item.rarity), zones, hurtBy }, save: WAYS[way](applyMissionResult(save, { ...result, xp: Math.round(result.xp * more) }, chest).save, branch) };
 }
 
-function campaign(who, seed, bot, last, tiers) {
+function campaign(who, seed, bot, last, tiers, way = 'rated', more = 1) {
   const [classId, branch] = who.split(':');
   let save = switchClass(newSave({ seed }), classId).save;
+  if (way === 'bare') save = bare(save);
   const rows = [];
   const tried = new Set();
   let tier = 1;
@@ -97,7 +136,7 @@ function campaign(who, seed, bot, last, tiers) {
     const starsOf = (m) => recordOf(save, m, tier)?.stars;
     let id = MISSION_ORDER.find((m) => !recordOf(save, m, tier));
     if (missionBlocker(save, id, MISSIONS, MISSION_ORDER, tier)) id = MISSION_ORDER.filter((m) => MISSIONS[m].realm === MISSIONS[id].realm && recordOf(save, m, tier)).sort((a, b) => starsOf(a) - starsOf(b))[0]; // short of stars: the worst one again
-    const played = play(save, id, tier, seed * 1000 + n, bot, branch);
+    const played = play(save, id, tier, seed * 1000 + n, bot, branch, way, more);
     const first = !tried.has(played.row.id);
     rows.push({ classId: who, seed, first, ...played.row, came: first && MISSIONS[id].type === 'belfry' ? save : null }); // (whoever came to a boss, for measure-bosses.mjs)
     tried.add(played.row.id);
@@ -109,10 +148,10 @@ function campaign(who, seed, bot, last, tiers) {
 if (!isMainThread) {
   parentPort.on('message', (job) => parentPort.postMessage(campaign(...job)));
 } else {
-  const [seeds = '8', bot = 'mild', who = 'all', last = MISSION_ORDER.at(-1), tiers = '1'] = process.argv.slice(2);
+  const [seeds = '8', bot = 'mild', who = 'all', last = MISSION_ORDER.at(-1), tiers = '1', way = 'rated', more = '1'] = process.argv.slice(2);
   const players = who === 'all' ? [...CLASS_IDS] : who.split(',');
   const jobs = [];
-  for (let s = 1; s <= Number(seeds); s++) for (const c of players) jobs.push([c, s, bot, last, Number(tiers)]);
+  for (let s = 1; s <= Number(seeds); s++) for (const c of players) jobs.push([c, s, bot, last, Number(tiers), way, Number(more)]);
   const rows = [];
   const levels = [];
   await Promise.all(Array.from({ length: Math.min(jobs.length, availableParallelism()) }, () => new Promise((done, bad) => {
