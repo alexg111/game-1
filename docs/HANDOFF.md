@@ -99,6 +99,8 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
    Done: `docs/DECISIONS.md`, 266 to 271. It is on `main` at the owner's word; measured, and only bots have played it.
 18. "whats the difference between censer and kipper smoker", then "suggest ways to push them further apart", and of the three: "Do 3". The Kipper Smoker draws a line of fire.
    Done: `docs/DECISIONS.md`, 272. It is on `main` at the owner's word; measured, and only bots have played it. The owner also asked whether the Chapel Censer could "summon the radiant ground at the cursor". It was suggested as a shaft of light, and the owner said "Yes build censer". Done: 273. It is on `main` at the owner's word; measured, and only bots have played it.
+19. "Nothing weaker to sell button sometimes is grayed when it shouldn't be", then "show gold needed to the next star rating during a mission" and "a toggle button in the stash to hide things for other classes or that you can't equip".
+   Done: a weapon for another class also goes by the best loose one for it (`docs/DECISIONS.md`, 143), the next star is under the gold (`docs/decisions-render.md`, 18), and "Usable only" is in the stash (`docs/decisions-ui.md`, 38). All three are on `main` at the owner's word.
 
 ## Next steps, in order
 
