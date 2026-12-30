@@ -72,7 +72,7 @@ const objectiveOf = (more) => ({
 
 export function hudOf(more, objective) {
   return {
-    level: 6, hp: 100, maxHp: 100, fervorStep: 0, fervorFill: 0, ability: 0, abilityReady: false, gold: 0, xp: 0, kills: 0, heavyCharges: 2, heavyMax: 2,
+    level: 6, hp: 100, maxHp: 100, fervorStep: 0, fervorFill: 0, ability: 0, abilityReady: false, gold: 0, nextStar: { star: 1, gold: 1500 }, xp: 0, kills: 0, heavyCharges: 2, heavyMax: 2,
     secondWinds: 2, keys: 0, blessing: null, use: null, objective: objectiveOf(objective), beat: 'build', tollIn: 20, state: MISSION_STATE.PLAYING, time: 0, ...more,
     get heavyLeft() { return this.heavyCharges; },
   };
@@ -369,7 +369,7 @@ function crowd(frame) {
       pickupOf(13, PICKUP.ITEM, 404, { rarity: 3, y: 430 - 6 }), pickupOf(14, PICKUP.ITEM, 606, { rarity: 4 }),
     ],
     hud: hudOf({
-      hp: 62, fervorStep: 3, fervorFill: frac(t * 0.21), ability: 0.35, gold: 1284 + Math.floor(t * 9), xp: 640 + Math.floor(t * 14),
+      hp: 62, fervorStep: 3, fervorFill: frac(t * 0.21), ability: 0.35, gold: 1284 + Math.floor(t * 9), nextStar: { star: 3, gold: 2716 - Math.floor(t * 9) }, xp: 640 + Math.floor(t * 14),
       kills: 212 + Math.floor(t * 11), beat: sinceToll < 4 ? 'toll' : 'build', tollIn: sinceToll < 4 ? null : 15 - sinceToll, time: 221 + t,
     }, { spawnersLeft: 3, spawnersTotal: 4 }),
   });
@@ -418,7 +418,7 @@ function mockup(frame) {
     projectiles: [arrowAt(1, 470, 506, -24), arrowAt(2, 570, 462, -24), arrowAt(3, 660, 422, -24), arrowAt(4, 478, 569, -2), arrowAt(5, 608, 566, -2)],
     pickups: [pickupOf(1, PICKUP.ITEM, 280, { rarity: 2 }), pickupOf(2, PICKUP.GOLD, 392), pickupOf(3, PICKUP.GOLD, 410), pickupOf(4, PICKUP.GOLD, 446)],
     events,
-    hud: hudOf({ hp: 62, fervorStep: 3, fervorFill: 0.4, ability: 0.8, gold: 1284, xp: 640, kills: 212, beat: 'toll', tollIn: null, time: 221 + t }, { spawnersLeft: 2 }),
+    hud: hudOf({ hp: 62, fervorStep: 3, fervorFill: 0.4, ability: 0.8, gold: 1284, nextStar: { star: 2, gold: 316 }, xp: 640, kills: 212, beat: 'toll', tollIn: null, time: 221 + t }, { spawnersLeft: 2 }),
   });
 }
 
@@ -476,7 +476,7 @@ function hudScene(frame) {
     case 'graves': // the mockup's HUD, Toll and all
       if (f === 2) toll();
       hud = hudOf(
-        { ...base, hp: 62, fervorStep: 3, fervorFill: 0.4, ability: 0.8, gold: 1284, kills: 212, xp: 640, beat: 'toll', tollIn: null },
+        { ...base, hp: 62, fervorStep: 3, fervorFill: 0.4, ability: 0.8, gold: 1284, nextStar: { star: 2, gold: 316 }, kills: 212, xp: 640, beat: 'toll', tollIn: null },
         { spawnersLeft: 2, spawnersTotal: 3 },
       );
       break;
@@ -545,7 +545,7 @@ function hudScene(frame) {
       gates.forEach((g) => { g.open = true; });
       const state = f >= 2 ? MISSION_STATE.COMPLETE : MISSION_STATE.PLAYING;
       hud = hudOf(
-        { ...base, hp: 71, fervorStep: 5, ability: 0.5, gold: 2310, kills: 487, xp: 1960, tollIn: null, state, time: 548 },
+        { ...base, hp: 71, fervorStep: 5, ability: 0.5, gold: 2310, nextStar: null, kills: 487, xp: 1960, tollIn: null, state, time: 548 },
         { zone: 2, lock: 'slay', target: ENEMY.BRUTE, targetHp: 0, gateOpen: true },
       );
       break;

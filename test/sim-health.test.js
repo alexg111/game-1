@@ -165,6 +165,22 @@ test('health: the score is gold collected minus 150 per down, never below zero, 
   assert.deepEqual(Object.keys(clean).sort(), ['downs', 'fervorPeak', 'gold', 'items', 'kills', 'missionId', 'score', 'stars', 'state', 'tier', 'time', 'xp']);
 });
 
+test('health: the HUD says how much gold the next star still takes, and a down puts it further off', () => {
+  const rig = createRig({ mission: flatMission({ stars: [100, 300, 600] }), stats: stats() });
+  const next = () => { rig.run(1); return rig.view.hud.nextStar; };
+  const find = (gold) => spawnPickup(rig.ctx, PICKUP.GOLD, rig.h.x + 20, GROUND - 10, gold);
+  assert.deepEqual(next(), { star: 1, gold: 100 });
+  find(40);
+  assert.deepEqual(next(), { star: 1, gold: 60 });
+  fell(rig);
+  rig.run(2.5 + TUNING.secondWind.immune);
+  assert.deepEqual(next(), { star: 1, gold: 210 }, 'what a down costs has to be made up, below a score of zero as well');
+  find(210);
+  assert.deepEqual(next(), { star: 2, gold: 200 }, 'a star is there as soon as the score is');
+  find(500);
+  assert.equal(next(), null, 'nothing further to go for');
+});
+
 test('health: enemies leave a downed hero alone', () => {
   const rig = createRig({ stats: stats() });
   fell(rig);

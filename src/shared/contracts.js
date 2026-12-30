@@ -571,6 +571,7 @@ export const NO_PERKS = Object.freeze({
  * @property {number} ability      0..1 charge
  * @property {boolean} abilityReady  there is enough of it to use
  * @property {number} gold         collected this mission
+ * @property {{star:number, gold:number}|null} nextStar  the next star (1 to 3) and the gold it still takes, with what going down has cost; null when all three are earned
  * @property {number} xp           earned this mission
  * @property {number} kills
  * @property {number} heavyCharges  part of one when it is good for several uses and not all of them are gone

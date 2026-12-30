@@ -28,7 +28,7 @@ import { stepBronze } from './bronze.js';
 import { fitRoom, ownRoom } from './roof.js';
 import { blendSeen, createSeen, receiveHeroes, receiveHorde } from './seen.js';
 import { blastAt, blowOf, dealDamage, isLow } from './hero-damage.js';
-import { buildView, ownAreas } from './hero-view.js';
+import { buildView, ownAreas, scoreOf } from './hero-view.js';
 
 const T = TUNING;
 const GATE_HALF = 30; // half the thickness of a closed gate: as wide as the gate is drawn
@@ -268,7 +268,7 @@ function endMission(ctx, state) {
 /** The result of a mission that is over for this hero. Score is gold collected minus a penalty for each down. */
 function makeResult(ctx) {
   const totals = ctx.totals;
-  const score = Math.max(0, totals.gold - T.score.downPenalty * totals.downs);
+  const score = Math.max(0, scoreOf(totals));
   let stars = 0;
   if (ctx.over === MISSION_STATE.COMPLETE) for (const need of ctx.mission.stars) if (score >= need) stars++;
   return {

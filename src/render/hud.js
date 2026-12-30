@@ -1,5 +1,5 @@
 // The HUD: class and level, health with a heart, five Fervor studs, second winds, the objective on its cream tag with
-// the encounters along the road, the Toll countdown, gold and kills, the ability ring and the heavy weapon. Banners
+// the encounters along the road, the Toll countdown, gold, the next star and kills, the ability ring and the heavy weapon. Banners
 // carry the narrator's voice; numbers and controls stay plain. Names (class, ability, heavy weapon, champion) come from
 // the game's data through names.js; what things look like is in art/ui.js.
 //
@@ -555,18 +555,20 @@ export function createHud() {
       g.blit(label, x + 34, 41.5);
     }
 
-    // ---- top right: gold, kills, the clock ----------------------------------------------------------------------
+    // ---- top right: gold, the next star, kills, the clock -------------------------------------------------------
     const gold = Math.max(0, Math.round(num(hud.gold)));
     if (lastGold >= 0 && gold > lastGold) goldPop = 0.16;
     lastGold = gold;
     goldPop = Math.max(0, goldPop - dt);
-    // these three change many times a second in a fight, so they are drawn as live text, not cached sprites
+    // these change many times a second in a fight, so they are drawn as live text, not cached sprites
     const goldText = `${commas(gold)} gold`;
     const lift = 3 * easeOut(goldPop / 0.16);
     live(g, goldText, RIGHT, 37 - lift, 16, 1);
     g.blitK(studOf(g, 8, ''), RIGHT - ctx.measureText(goldText).width - 13, 30.5 - lift, 1 + 0.02 * lift);
-    live(g, `${commas(hud.kills)} bonked`, RIGHT, 58, 14, 1);
-    live(g, `${clock(Math.floor(num(hud.time)))} \u00b7 ${commas(hud.xp)} XP`, RIGHT, 77, 13, 1);
+    const next = hud.nextStar;
+    live(g, next ? `${commas(next.gold)} more for ${next.star} ${next.star === 1 ? 'star' : 'stars'}` : 'Enough for 3 stars', RIGHT, 58, 14, 1);
+    live(g, `${commas(hud.kills)} bonked`, RIGHT, 79, 14, 1);
+    live(g, `${clock(Math.floor(num(hud.time)))} \u00b7 ${commas(hud.xp)} XP`, RIGHT, 98, 13, 1);
 
     // ---- over a chest or a shrine that is in reach: what it is, and what to press -------------------------------
     if (camX != null && !over) markFallen(g, others, hud.use, camX, camY);

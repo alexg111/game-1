@@ -42,6 +42,16 @@ function otherHeroView(rec) {
   };
 }
 
+/** What a mission is worth so far: the gold collected, less a penalty for each time down. */
+export const scoreOf = (totals) => totals.gold - TUNING.score.downPenalty * totals.downs;
+
+/** The next star and the gold it still takes, or null when there are no more. */
+function nextStar(ctx) {
+  const score = scoreOf(ctx.totals);
+  const i = ctx.mission.stars.findIndex((need) => score < need);
+  return i < 0 ? null : { star: i + 1, gold: ctx.mission.stars[i] - score };
+}
+
 function hudView(ctx) {
   const h = ctx.hero;
   const horde = ctx.seen.horde;
@@ -85,6 +95,7 @@ function hudView(ctx) {
     ability: need > 0 ? Math.min(1, ctx.ability.points / need) : 1,
     abilityReady: abilityReady(ctx),
     gold: ctx.totals.gold,
+    nextStar: nextStar(ctx),
     xp: ctx.totals.xp,
     kills: ctx.totals.kills,
     heavyCharges: ctx.heavy.charges,
