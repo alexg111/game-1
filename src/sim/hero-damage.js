@@ -197,6 +197,13 @@ export function eachTargetInCircle(ctx, x, y, r, fn) {
   }
 }
 
+/** Call fn(target) for everything this hero can hurt that has any of itself within `r` to either side of `x`, and between `y` and `high` px over it. */
+export function eachTargetInShaft(ctx, x, y, r, high, fn) {
+  const inIt = (e) => Math.abs(e.x - x) <= r + e.w / 2 && e.y >= y - high && e.y - e.h <= y;
+  for (const e of ctx.seen.enemies) if (inIt(e)) fn(e);
+  for (const s of ctx.seen.standing) if (!s.dead && inIt(s)) fn(s);
+}
+
 /**
  * Call fn(target, distance) for every enemy, live spawner and trap this hero sees within `reach` of (x, y) and `half` radians of
  * `aim` to either side. Whoever is within `near` px counts whichever side they are on.

@@ -83,7 +83,7 @@ async function measure({ classId, sound }) {
   }
   const heard = {
     bow: { type: FX.SHOT, kind: 'shortbow', hero: 'h' }, archer: { type: FX.SHOT, kind: 'bonearrow' }, axe: { type: FX.SHOT, kind: 'handaxe', hero: 'h' },
-    hammer: { type: FX.SHOT, kind: 'tentmallet', hero: 'h' }, wand: { type: FX.SHOT, kind: 'hazelwand', hero: 'h' }, staff: { type: FX.SHOT, kind: 'weathervane', hero: 'h' }, censer: { type: FX.SHOT, kind: 'chapelcenser', hero: 'h' },
+    hammer: { type: FX.SHOT, kind: 'tentmallet', hero: 'h' }, wand: { type: FX.SHOT, kind: 'hazelwand', hero: 'h' }, staff: { type: FX.SHOT, kind: 'weathervane', hero: 'h' }, censer: { type: FX.SHOT, kind: 'kippersmoker', hero: 'h' }, grace: { type: FX.SHOT, kind: 'chapelcenser', hero: 'h' },
     javelin: { type: FX.SHOT, kind: 'javelin', hero: 'h' }, dart: { type: FX.SHOT, kind: 'wardarts', hero: 'h' }, harpoon: { type: FX.SHOT, kind: 'harpoon', hero: 'h' },
     sweep: { type: FX.SHOT, kind: 'greataxe', hero: 'h' }, knife: { type: FX.SHOT, kind: 'breadknives', hero: 'h' }, tome: { type: FX.SHOT, kind: 'unabridged', hero: 'h' },
     flutter: { type: FX.SHOT, kind: 'homingpigeons', hero: 'h' }, honk: { type: FX.SHOT, kind: 'loosegoose', hero: 'h' }, chain: { type: FX.SHOT, kind: 'bellclapper', hero: 'h' },

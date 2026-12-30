@@ -1,4 +1,4 @@
-// The primaries that are neither shot nor swung: rings, beams, lances, and whatever is whirled, held out on a string or planted.
+// The primaries that are neither shot nor swung: rings, beams, shafts of light, lances, and whatever is whirled, held out on a string or planted.
 // What becomes of the things that fly is in projectiles.js.
 
 import { FX } from '../shared/contracts.js';
@@ -6,9 +6,10 @@ import { clamp, weaponReach } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { DEG, chest, harder, inFront, lobVelocity, muzzle, reaching, roll } from './blows.js';
 import { emit } from './fx.js';
-import { blastAt, blowOf, dealDamage } from './hero-damage.js';
-import { bankEntry, segmentBoxEntry, surfaceBelow } from './level.js';
-import { addProjectile, pushOf } from './projectiles.js';
+import { blastAt, blowOf, dealDamage, eachTargetInShaft } from './hero-damage.js';
+import { bankEntry, segmentBoxEntry, solidAt, surfaceBelow } from './level.js';
+import { addPool } from './pools.js';
+import { addProjectile, pushOf, setOff } from './projectiles.js';
 
 const T = TUNING;
 const OVERHEAD = 110; // px over the ground: a rake aimed higher than this goes by where it is aimed, not down to what is under it
@@ -79,6 +80,33 @@ export function beam(ctx, blast) {
     }
     emit(ctx, FX.SHOT, from.x, from.y, { kind: spec.id, element: spec.element, hero: ctx.heroId, r: end * long, arc: 0, value: a });
     if (blast && i === 0) blastAt(ctx, from.x + (x1 - from.x) * end, from.y + (y1 - from.y) * end, blast.radius, hit.damage * blast.mult, { element: spec.element, power: hit.power, barbs: spec.barbs, crit: hit.crit, knockback: spec.knockback, kind: spec.id });
+  }
+}
+
+/** shaft: light on the spot they aim at, or as near to it as it reaches, whatever is in between: on everybody from the ground there up. It stays for as long as its trail says. */
+export function shaft(ctx, { charge = 0, blast = null } = {}) {
+  const { primary: spec, perks } = ctx.stats;
+  const { level } = ctx;
+  const from = chest(ctx.hero);
+  const [dx, dy] = [ctx.aimX - from.x, ctx.aimY - from.y];
+  const near = Math.min(1, weaponReach(spec) / (Math.hypot(dx, dy) || 1));
+  const count = Math.max(1, spec.count);
+  const r = spec.blastRadius * (1 + T.chargeWiden * charge) * (blast ? 1.25 : 1);
+  sound(ctx);
+  for (let i = 0; i < count; i++) {
+    const x = clamp(from.x + dx * near + (i - (count - 1) / 2) * r, 0, level.width); // near enough for whoever is in the middle to have all of them
+    let y = from.y + dy * near;
+    for (let solid = solidAt(level, x, y); solid && solid.y0 <= y; solid = solidAt(level, x, y)) y = solid.y0 - 1; // on top of what they aimed into
+    const ground = surfaceBelow(level, x, y);
+    const high = Math.max(T.shaft.high, ground - y + T.shaft.over);
+    const hit = roll(ctx, { charge, blast });
+    const how = { element: spec.element, power: hit.power, chill: hit.chill, barbs: spec.barbs, crit: hit.crit, pin: spec.pin };
+    const lit = [];
+    eachTargetInShaft(ctx, x, ground, r, high, (e) => lit.push(e));
+    for (const e of lit) dealDamage(ctx, e, hit.damage, { ...how, cause: 'through', fromX: x, y: clamp(y, e.y - e.h, e.y), knockX: spec.knockback * Math.sign(e.x - x) }); // nobody holds a shield over their head
+    emit(ctx, FX.EXPLODE, x, ground, { r, element: spec.element, kind: spec.id, hero: ctx.heroId });
+    if (lit.length > 0) setOff(ctx, { ...how, damage: hit.damage, knockback: spec.knockback, calls: null, critBlast: hit.crit ? perks.critBlast : null }, x, clamp(y, lit[0].y - lit[0].h, lit[0].y), lit[0]);
+    if (spec.trail) addPool(ctx, x, ground, { duration: spec.trail.duration, radius: spec.trail.radius, dps: hit.damage * spec.trail.share, high }, spec.element, hit.power, spec.id);
   }
 }
 

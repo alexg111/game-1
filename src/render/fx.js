@@ -348,6 +348,11 @@ export function createFx() {
       if (family !== 'wand') shake(0.05);
       return;
     }
+    if (ev.kind === 'chapelcenser') { // no bang: only everybody in it all at once very easy to see
+      for (let i = 0; i < some(6); i++) emit('twinkle', x + jitter() * r * 1.7, y - 14 - rng.next() * 190, 0, 26, 0.7, 0.9, POP);
+      spray('dust', x, y - 2, some(3), r * 2.4, 0.5, 1, PUFF);
+      return;
+    }
     if (ev.kind === 'dinnergong') { // no harm in it to look at: a note, and everybody coming in on it
       for (const [r0, r1, life, w] of [[r, r * 0.16, 0.42, 9], [r * 0.7, r * 0.1, 0.34, 6], [12, r * 0.5, 0.26, 5]]) ring(x, y, r0, r1, life, ev.element ? elementColor(el)[1] : '#ffdf8a', w);
       for (let i = 0; i < some(10); i++) { const a = rng.next() * Math.PI * 2; const d = r * (0.6 + 0.4 * rng.next()); fx.line(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8, -Math.cos(a) * d * 0.4, -Math.sin(a) * d * 0.32, 0.24); }
@@ -546,10 +551,11 @@ export function createFx() {
         }
         if (familyOf(ev.kind) === 'censer') { // but a censer gives off more smoke than the one breath that counts
           const h = heroOf(view, ev.hero);
-          const aim = h ? num(h.aim) : 0;
+          const up = ev.kind === 'chapelcenser'; // whose smoke only goes up, and what comes of it comes down
+          const aim = up ? -Math.PI / 2 : h ? num(h.aim) : 0;
           for (let i = 0; i < some(5); i++) {
             const a = aim + jitter() * 0.7;
-            const v = 380 + rng.next() * 620;
+            const v = (380 + rng.next() * 620) * (up ? 0.3 : 1);
             emit(`fume|${burnOf(ev.element)}`, x + Math.cos(a) * 14, y + Math.sin(a) * 14, Math.cos(a) * v, Math.sin(a) * v, 0.45, 0.8 + rng.next() * 0.9, PUFF, -30);
           }
           spray(`ember|${burnOf(ev.element)}`, x + Math.cos(aim) * 30, y + Math.sin(aim) * 30, some(3), 220, 0.4, 0.8, DEBRIS, 120, 0.3);

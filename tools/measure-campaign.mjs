@@ -69,7 +69,7 @@ const withHero = (save, over) => ({ ...save, characters: { ...save.characters, [
 /** What a hero is worth to somebody who reads the numbers: what the weapon does to one enemy a second, something for striking several, and enough health to stay up. */
 function worth(save) {
   const { primary: p, critChance, critMult, maxHealth, damageReduction } = computeHeroStats(activeCharacter(save), save);
-  const several = p.path === 'ring' || p.blastRadius >= 60 ? 3 : 1 + 0.4 * Math.min(4, p.pierce + p.hops);
+  const several = p.path === 'ring' || p.path === 'shaft' || p.blastRadius >= 60 ? 3 : 1 + 0.4 * Math.min(4, p.pierce + p.hops);
   return Math.log(weaponDps(p) * (1 + critChance * (critMult - 1))) + 0.7 * Math.log(several) + 0.6 * Math.log(maxHealth / (1 - damageReduction));
 }
 

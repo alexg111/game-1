@@ -141,7 +141,7 @@ function assertComplete(stats, where) {
   if (p.trail !== null) assertNumbers(p.trail, { duration: [0.5, 10], radius: [20, 300], share: [0.1, 3] }, `${where}.primary.trail`, ['line']);
   assert.equal(typeof p.id, 'string');
   assert.ok(['auto', 'charge', 'burst'].includes(p.mode));
-  assert.ok(['straight', 'arc', 'lob', 'swing', 'held', 'flail', 'ring', 'beam', 'plant', 'lance', 'strew', 'roll', 'ball'].includes(p.path));
+  assert.ok(['straight', 'arc', 'lob', 'swing', 'held', 'flail', 'ring', 'beam', 'shaft', 'plant', 'lance', 'strew', 'roll', 'ball'].includes(p.path));
   assert.ok(p.element === null || Object.values(ELEMENT).includes(p.element), `${where}: element ${p.element}`);
   assert.equal(p.element === null, p.elementPower === 0, `${where}: element power goes with an element`);
 

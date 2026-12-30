@@ -290,7 +290,7 @@ test('primaries: every way there is of using a weapon belongs to one or more of 
       ? w.hops > 0 ? 'bounces from one to the next' : w.homeward ? 'comes back' : w.seek > 0 && w.again > 0 ? 'fights by itself' : w.seek > 0 ? 'finds its own way' : shotRate(w) >= 7 && w.size >= 6 && w.pierce >= 3 ? 'sprays' : w.grow > 0 ? 'breathes' : w.mode === 'charge' ? 'drawn' : 'shot'
       : w.braces > 0 ? 'shield' : w.carry ? 'carries' : w.feeds > 0 ? 'feeds' : w.path)));
   assert.deepEqual([...ways()].sort(), [
-    'ball', 'beam', 'bounces from one to the next', 'breathes', 'carries', 'comes back', 'drawn', 'feeds', 'fights by itself', 'finds its own way', 'flail', 'held', 'lance', 'lob', 'plant', 'ring', 'roll', 'shield', 'shot', 'sprays', 'strew', 'swing',
+    'ball', 'beam', 'bounces from one to the next', 'breathes', 'carries', 'comes back', 'drawn', 'feeds', 'fights by itself', 'finds its own way', 'flail', 'held', 'lance', 'lob', 'plant', 'ring', 'roll', 'shaft', 'shield', 'shot', 'sprays', 'strew', 'swing',
   ]);
   const theirs = CLASS_IDS.flatMap((id) => [...ways(id)]);
   assert.deepEqual([...ways(null)].filter((way) => !theirs.includes(way)).sort(), ['ball', 'feeds', 'roll', 'strew']);

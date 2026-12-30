@@ -75,7 +75,7 @@ function checkType(value, type, path) {
   if (type.startsWith('{')) {
     const fields = splitTop(type.slice(1, -1), ',').map((f) => {
       const at = f.indexOf(':');
-      return { name: f.slice(0, at).trim(), type: f.slice(at + 1).trim(), optional: false };
+      return { name: f.slice(0, at).trim().replace('?', ''), type: f.slice(at + 1).trim(), optional: f[at - 1] === '?' };
     });
     return checkFields(value, fields, path);
   }

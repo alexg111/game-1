@@ -85,6 +85,19 @@ const SPARKS = ['#7a5a20', '#e8b83a', '#fff0a4', '#ffffff'].map(rgb);
 /** Light lying on the ground and in the air just over it: 100 to each side. */
 const light = (g, col) => softSprite(g, `area|light${col}`, -100, -46, 100, 24, (c) => { haze(c, 0, 4, 100, col, 0.62, 0.2); haze(c, 0, -2, 84, col, 0.34, 0.5); });
 
+/** Light coming down on somewhere: 50 to each side at the foot and a little less further up, 280 high, in streaks, and gone before it is anywhere near what it comes from. */
+const shaftOf = (g, el) => softSprite(g, `area|shaft${el}`, -58, -284, 58, 8, (c) => {
+  const [main, pale] = elementColor(el).map(rgb);
+  pixels(c, -58, -284, 58, 8, (x, y, out) => {
+    const up = within(-y / 280);
+    const u = Math.abs(x) / (50 - 12 * up);
+    if (u > 1.1) return;
+    const lit = (1 - u * u * 0.7) * (0.55 + 0.9 * fbm((x / (50 - 12 * up)) * 5 + 9, up * 0.5, 51, 3));
+    for (let i = 0; i < 3; i++) out[i] = main[i] + (pale[i] - main[i]) * within(lit);
+    out[3] = within(lit) * 0.84 * smooth(1.1, 0.72, u) * smooth(1, 0.3, up) * smooth(8, 0, y);
+  });
+});
+
 /** A mote of fire on its way up. */
 const mote = (g, col, core) => g.sprite(`area|mote${col}`, -5, -5, 5, 5, (c) => { haze(c, 0, 0, 5, col, 0.9); haze(c, 0, 0, 2, core, 1); });
 
@@ -173,6 +186,29 @@ function pool(g, a, id) {
   }
   if (el === 'fire') rising(g, x, y, r, 4, id, mote(g, '#ff9a34', '#fff0b8'), k);
   else if (el === 'frost') rising(g, x, y, r, 4, id, snow(g), k * 0.8);
+}
+
+/** A shaft of light: behind whoever stands in it, and (front) a little of it before them. There is always dust in one. */
+function shaft(g, a, id, front) {
+  const { ctx } = g;
+  const el = elementColor(a.element) ? a.element : 'radiant';
+  const [main, pale] = elementColor(el);
+  const [x, y, r, high] = [num(a.x), num(a.y), radius(a, 50), num(a.high)];
+  const k = clamp01(num(a.ttl, 9) / FADE);
+  const s = shaftOf(g, el);
+  const draw = (alpha) => { ctx.globalAlpha = alpha * k; g.blitXY(s, x, y + 3, (r / 50) * s.up, (high / 280) * s.up); };
+  if (front) { draw(0.3); ctx.globalAlpha = 1; return; }
+  const l = light(g, main);
+  ctx.globalAlpha = 0.8 * k;
+  g.blitXY(l, x, y, (r / 70) * l.up, 0.8 * l.up);
+  draw(0.86 + 0.06 * Math.sin(g.t * 2.3 + id));
+  const m = mote(g, main, pale);
+  for (let i = 0; i < 9; i++) {
+    const p = frac(g.t * (0.05 + 0.05 * rand2(i, id)) + rand2(i, id + 11));
+    ctx.globalAlpha = k * Math.sin(p * Math.PI) * (0.55 + 0.45 * Math.sin(g.t * 2 + i * 1.9));
+    g.blitK(m, x + (rand2(i, id + 5) * 2 - 1) * r * 0.75 + Math.sin(g.t * 0.8 + i * 2) * 6, y - high * (0.06 + 0.7 * (1 - p)), 0.5 + 0.4 * rand2(i, id + 3));
+  }
+  ctx.globalAlpha = 1;
 }
 
 /** What a pump leaves behind, gravy, or a pot, dinner, or a pair of boots, mud. */
@@ -471,6 +507,7 @@ export const warmAreas = (g, hero) => [
   ...[0, 1, 2, 3, 4, 5].flatMap((v) => [() => flame(g, v), () => badFlame(g, v)]), () => { for (let v = 0; v < 3; v++) zap(g, v); },
   ...(hero && hero.classId === 'warden' ? Array.from({ length: BANNER_FRAMES }, (_, frame) => () => clothOf(g, frame)) : []),
   ...(hero && hero.classId === 'hexer' ? [0, 1, 2].map((v) => () => thunderhead(g, elementColor(hero.element) ? hero.element : 'storm', v)) : []),
+  ...(hero && hero.look && hero.look.primary === 'chapelcenser' ? [() => shaftOf(g, elementColor(hero.element) ? hero.element : 'radiant')] : []),
 ];
 
 /** One of the Great Escapement's weights, its foot at (x, y), on the end of its chain. */
@@ -561,7 +598,8 @@ export function createAreas() {
         const r = num(a.r, 60);
         if (!(a.x + r > left && a.x - r < right)) continue;
         const id = idNum(a.id);
-        if (a.kind === 'pool') { if (a.element) pool(g, a, id); else if (a.by) puddle(g, a, id); }
+        if (a.high > 0) shaft(g, a, id, false);
+        else if (a.kind === 'pool') { if (a.element) pool(g, a, id); else if (a.by) puddle(g, a, id); }
         else if (a.kind === 'hazard') scorch(g, a, id);
         else if (a.kind === 'telegraph') aboveGround(g, groundY, () => telegraphFill(g, a, progressOf(a)));
         else if (a.kind === 'volley') volleyMark(g, a, id);
@@ -582,6 +620,7 @@ export function createAreas() {
         if (a.kind === 'telegraph') aboveGround(g, groundY, () => telegraphRing(g, a));
         else if (a.kind === 'hazard') hazardFlames(g, a, idNum(a.id));
         else if (a.kind === 'whirl') whirl(g, a, idNum(a.id), true);
+        else if (a.high > 0) shaft(g, a, idNum(a.id), true);
         else if (a.kind === 'pool' && !a.element && !a.by) swarm(g, a, idNum(a.id));
       }
     },

@@ -26,7 +26,7 @@ function ownHeroView(ctx) {
 
 /** The ground this hero has left burning, what their ability covers, and a card they have left: as areas for the view, this one's and the others'. */
 export function ownAreas(ctx) {
-  const areas = ctx.pools.flatMap((pool) => patchesOf(pool).map(({ id, x, y }) => ({ id, kind: 'pool', x, y, r: pool.r, ttl: pool.ttl, element: pool.element, by: pool.by })));
+  const areas = ctx.pools.flatMap((pool) => patchesOf(pool).map(({ id, x, y }) => ({ id, kind: 'pool', x, y, r: pool.r, ttl: pool.ttl, element: pool.element, by: pool.by, high: pool.high })));
   const special = abilityArea(ctx);
   if (special) areas.push({ ...special, by: null });
   const { card } = ctx;

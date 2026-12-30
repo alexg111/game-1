@@ -53,7 +53,7 @@ test('a full charge widens the splash as well as deepening it', () => {
 });
 
 test('a censer fills a cone in front: a cloud that widens as it goes, hits everybody once, and is soon gone', () => {
-  const rig = createRig({ stats: hexer({}, { id: 'chapelcenser', damage: 10, element: null, blastRadius: 0, size: 12, grow: 200, speed: 900, life: 0.28, pierce: 12 }) });
+  const rig = createRig({ stats: hexer({}, { id: 'kippersmoker', damage: 10, element: null, blastRadius: 0, size: 12, grow: 200, speed: 900, life: 0.28, pierce: 12 }) });
   const close = post(rig, 60);
   const mid = [post(rig, 150), post(rig, 200), post(rig, 200, ENEMY.FLYER, 1000, -80)];
   const highUpClose = post(rig, 60, ENEMY.FLYER, 1000, -110); // outside the narrow end

@@ -82,6 +82,11 @@ export const SOUNDS = {
     { hz: 1660, decay: 0.22, at: 0.12, level: 0.5 }, { hz: 2440, decay: 0.16, at: 0.12, level: 0.35 },
     { hz: [700, 1500], q: 0.7, decay: 0.42, attack: 0.09, at: 0.05 },
   ] },
+  grace: { level: 0.13, max: 1, vary: 0.02, layers: [ // the lid of it, and then very far up somebody opens a window: three notes that take a moment to arrive
+    { hz: 1660, decay: 0.12, level: 0.35 }, { hz: 3300, decay: 0.04, strikes: 3, over: 0.08, stray: 0.25, level: 0.35 },
+    { hz: 784, decay: 0.6, attack: 0.1, at: 0.04, level: 0.6 }, { hz: 1177, decay: 0.55, attack: 0.12, at: 0.05, level: 0.45 }, { hz: 1571, decay: 0.45, attack: 0.14, at: 0.06, level: 0.35 },
+    { hz: [3600, 5200], q: 1.2, decay: 0.34, attack: 0.12, at: 0.04, level: 0.3 },
+  ] },
   javelin: { level: 0.14, max: 2, layers: [ // a grunt of ash, and a long thing leaving
     { hz: [900, 430], q: 1.4, decay: 0.3, attack: 0.02 },
     { hz: [2100, 1100], q: 2, decay: 0.18, attack: 0.012, level: 0.5 },
@@ -370,6 +375,7 @@ const HEARD = {
   [`${FX.SHOT}:wand`]: 'wand',
   [`${FX.SHOT}:staff`]: 'staff',
   [`${FX.SHOT}:censer`]: 'censer',
+  [`${FX.SHOT}:chapelcenser`]: 'grace',
   [`${FX.SHOT}:javelin`]: 'javelin',
   [`${FX.SHOT}:dart`]: 'dart',
   [`${FX.SHOT}:harpoon`]: 'harpoon',
@@ -419,6 +425,7 @@ const HEARD = {
   [FX.EXPLODE]: 'boom',
   [`${FX.EXPLODE}:wand`]: null, // a splash is heard by whom it hits
   [`${FX.EXPLODE}:staff`]: null,
+  [`${FX.EXPLODE}:chapelcenser`]: null, // it makes no noise about it
   [`${FX.EXPLODE}:tome`]: null,
   [`${FX.EXPLODE}:pyre`]: null,
   [`${FX.EXPLODE}:rally`]: null,

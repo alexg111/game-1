@@ -165,6 +165,94 @@ test('beam: it arrives at once, stops at the first body and at a wall, and burns
   assert.equal(left(walled, safe), 20);
 });
 
+// ---- a shaft of light: speed x life away at most, blastRadius to each side
+
+const LIGHT = { path: 'shaft', speed: 3000, life: 0.15, blastRadius: 50, interval: 5, trail: { duration: 2, radius: 50, share: 0.4 } };
+const lights = (rig) => rig.view.areas.filter((a) => a.kind === 'pool');
+const shine = (rig, dx, dy = 0) => { settle(rig); rig.step(rig.aim({ fire: true }, dx, dy), 1); rig.step(rig.aim({}, dx, dy), 2); };
+
+test('shaft: it comes down at once where they aim, on everybody from the ground there up, and on nobody on the way', () => {
+  const rig = rigWith(LIGHT);
+  const under = [dummy(rig, 'shooter', 300), dummy(rig, 'shooter', 345), dummy(rig, 'flyer', 280, -230)];
+  const clear = [dummy(rig, 'shooter', 150), dummy(rig, 'shooter', 400), dummy(rig, 'flyer', 200, -230), dummy(rig, 'shooter', -300)];
+  const full = [...under, ...clear].map((id) => { settle(rig); return left(rig, id); });
+  shine(rig, 300);
+  assert.deepEqual(under.map((id, i) => full[i] - left(rig, id)), [5, 5, 5]);
+  assert.deepEqual(clear.map((id, i) => full[i + 3] - left(rig, id)), [0, 0, 0, 0]);
+  assert.equal(mine(rig).length, 0, 'nothing flies');
+  assert.equal(rig.fx(FX.EXPLODE).filter((e) => e.kind === 'testarm').length, 1, 'and it is seen to land');
+});
+
+test('shaft: nothing in between stops it, neither a wall nor a shield, and it reaches so far and no further', () => {
+  const rig = rigWith(LIGHT, { mission: flatMission({ platforms: [{ x: 420, y: 300, w: 60, h: 300, oneWay: false }] }) });
+  rig.place(300);
+  const behind = rig.spawn('shooter', 580, GROUND, { inert: true, hp: 20, elite: 'shielded' });
+  settle(rig);
+  const full = left(rig, behind);
+  shine(rig, 280);
+  assert.ok(rig.ctx.seen.enemyById.get(behind) && left(rig, behind) < full);
+  const far = rigWith(LIGHT);
+  shine(far, 900);
+  assert.equal(lights(far).length, 1);
+  assert.ok(Math.abs(lights(far)[0].x - far.h.x - 450) < 1, `${lights(far)[0].x - far.h.x}`);
+});
+
+test('shaft: the light stands on whatever is under the spot: a ledge, a slope, or the top of what they aimed into; and it goes as high as they aim', () => {
+  const rig = rigWith(LIGHT, { mission: flatMission({
+    platforms: [{ x: 500, y: GROUND - 120, w: 200, h: 14, oneWay: true }, { x: 900, y: GROUND - 90, w: 200, h: 90, oneWay: false }],
+    ramps: [{ x: 1300, w: 200, y0: GROUND, y1: GROUND - 100, oneWay: false }],
+  }) });
+  const stands = (from, x, y) => {
+    rig.place(from);
+    rig.run(5.2, () => rig.aim()); // until it may again
+    rig.step(rig.aim({ fire: true }, x - rig.h.x, y - (rig.h.y - 34)), 1);
+    rig.step(rig.aim(), 1);
+    return lights(rig).at(-1).y;
+  };
+  assert.equal(stands(400, 600, GROUND - 145), GROUND - 120, 'on the ledge');
+  assert.equal(stands(400, 600, GROUND - 40), GROUND, 'and under it');
+  assert.equal(stands(750, 1000, GROUND - 30), GROUND - 90, 'not inside the block');
+  assert.ok(Math.abs(stands(1200, 1400, GROUND - 10) - (GROUND - 50)) < 2, 'nor inside the hill');
+  assert.equal(stands(1200, 1150, GROUND + 80), GROUND, 'nor under the ground');
+  const high = rigWith(LIGHT);
+  const up = dummy(high, 'flyer', 100, -400);
+  settle(high);
+  const full = left(high, up);
+  shine(high, 100, -380);
+  assert.equal(full - left(high, up), 5);
+});
+
+test('shaft: the light stays for as long as its trail says, on whoever walks into it, up in the air as well', () => {
+  const rig = rigWith(LIGHT);
+  shine(rig, 300);
+  assert.ok(lights(rig)[0].high >= 250 && lights(rig)[0].r === 50);
+  const ids = [dummy(rig, 'shooter', 300), dummy(rig, 'flyer', 300, -200)];
+  settle(rig);
+  const full = ids.map((id) => left(rig, id));
+  rig.run(1.1, () => rig.aim());
+  for (const [i, id] of ids.entries()) assert.ok(Math.abs(full[i] - left(rig, id) - 0.4 * 5) < 1e-6, `40% of it in a second: ${full[i] - left(rig, id)}`);
+  rig.run(1.2, () => rig.aim());
+  assert.equal(lights(rig).length, 0);
+});
+
+test('shaft: one more projectile is one more light over the edge of the first, and what waits for a critical hit or the nth shot goes off in it', () => {
+  const two = rigWith({ ...LIGHT, count: 2 });
+  const inBoth = dummy(two, 'shooter', 300);
+  shine(two, 300);
+  assert.equal(left(two, inBoth), 10);
+  const [a, b] = lights(two).map((l) => l.x - two.h.x);
+  assert.ok(Math.abs(b - a - 50) < 1 && Math.abs((a + b) / 2 - 300) < 1, `${a} and ${b}`);
+  const nth = rigWith(LIGHT, { perks: { nthShotBlast: { n: 1, radius: 90, mult: 2 } } });
+  const id = dummy(nth, 'shooter', 300);
+  shine(nth, 300);
+  assert.equal(left(nth, id), 10, 'twice as hard');
+  const sharp = rigWith(LIGHT, { critChance: 1, critMult: 1, perks: { critBlast: { radius: 170, mult: 1, every: 1.5 } } });
+  const beside = dummy(sharp, 'shooter', 420);
+  dummy(sharp, 'shooter', 300);
+  shine(sharp, 300);
+  assert.equal(left(sharp, beside), 15);
+});
+
 test('plant: it stands where it lands and shoots by itself at whoever comes near; a new one too many replaces the oldest', () => {
   const rig = rigWith({ path: 'plant', gravity: 1600, speed: 700, out: 2, interval: 0.4, sentry: { life: 6, every: 0.4, range: 300 } });
   settle(rig);

@@ -112,8 +112,8 @@ test('items: a weapon that bursts on what it hits is never told to bounce', () =
   const rng = createRng(77);
   const bounces = (base) => Array.from({ length: 400 }, () => generateItem({ ilvl: 5, classId: 'reaver', rng, base, rarity: 3 })).filter((item) => item.affixes.some((a) => a.id === 'ricochet')).length;
   for (const base of ['tentmallet', 'anvilonastick', 'hazelwand', 'weathervane']) assert.equal(bounces(base), 0, base);
-  for (const base of ['handaxe', 'boathook']) assert.equal(bounces(base), 0, `${base}: there is nothing to bounce`);
-  for (const base of ['shortbow', 'hatchets', 'chapelcenser', 'harpoon']) assert.ok(bounces(base) > 0, base);
+  for (const base of ['handaxe', 'boathook', 'chapelcenser']) assert.equal(bounces(base), 0, `${base}: there is nothing to bounce`);
+  for (const base of ['shortbow', 'hatchets', 'kippersmoker', 'harpoon']) assert.ok(bounces(base) > 0, base);
 });
 
 test('items: what anybody can hold is never told to bounce off the ground, which is a matter of what it is', () => {
@@ -294,7 +294,7 @@ test('items: descriptions are plain, complete and in the item\'s own words', () 
   const lines = (base) => describeItem(generateItem({ ilvl: 1, classId: 'warden', rng: createRng(3), base, rarity: 0 })).lines;
   assert.ok(lines('coathanger').includes('Throw it again as soon as it is back'), lines('coathanger').join(' | '));
   assert.ok(lines('dustbinlid').includes('Throw it again once it is back, 1.3 times a second at most'), lines('dustbinlid').join(' | '));
-  assert.ok(lines('chapelcenser').includes('Leaves the ground alight for 1.8 s: 50% of the damage a second'), lines('chapelcenser').join(' | '));
+  assert.ok(lines('chapelcenser').includes('Comes down where you aim, 450 px away at most, past walls and shields'), lines('chapelcenser').join(' | '));
   assert.ok(lines('kippersmoker').includes('Leaves a line of ground burning for 3 s: 45% of the damage a second'), lines('kippersmoker').join(' | '));
   const potent = { ...shortbow, base: 'magpiering', slot: 'trinket', classId: null, rarity: 1, affixes: [{ id: 'elementPower', value: 0.2 }] };
   assert.ok(describeItem(potent).lines.includes('+20% element power'), describeItem(potent).lines.join(' | '));

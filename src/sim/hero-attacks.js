@@ -6,7 +6,7 @@ import { emit } from './fx.js';
 import { circleHitsFeetBox, clamp, feetBoxOverlap, weaponReach } from '../shared/math.js';
 import { bounce, isGhost } from './hero-body.js';
 import { WORD_BACK, blastAt, blowOf, dealDamage, eachTargetInCircle, isLow, plainReport } from './hero-damage.js';
-import { beam, letFly, outThere, plantRoom, ring, stepLance, tip, whirl } from './arsenal.js';
+import { beam, letFly, outThere, plantRoom, ring, shaft, stepLance, tip, whirl } from './arsenal.js';
 import { DEG, PIERCE_ALL, chest, harder, inFront, lobVelocity, muzzle, reaching, roll } from './blows.js';
 import { addPool } from './pools.js';
 import { addProjectile, grow, pushOf, setOff, splitOff } from './projectiles.js';
@@ -336,6 +336,10 @@ function shoot(ctx, charge, met = []) {
   }
   if (spec.path === 'beam') {
     beam(ctx, blast);
+    return;
+  }
+  if (spec.path === 'shaft') {
+    shaft(ctx, { charge, blast });
     return;
   }
   if (spec.path === 'flail' || spec.path === 'held' || spec.path === 'plant' || spec.path === 'strew') {
