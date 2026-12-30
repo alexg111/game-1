@@ -98,7 +98,7 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
    Then: "Can the hold out timer show time to next wave instead", and "Can the waves pile up if player does not clear fast enough (not a bad thing)?", then "Holdouts may stack to even more than 22".
    Done: `docs/DECISIONS.md`, 266 to 271. It is on `main` at the owner's word; measured, and only bots have played it.
 18. "whats the difference between censer and kipper smoker", then "suggest ways to push them further apart", and of the three: "Do 3". The Kipper Smoker draws a line of fire.
-   Done: `docs/DECISIONS.md`, 272. It is on `main` at the owner's word; measured, and only bots have played it. The owner also asked whether the Chapel Censer could "summon the radiant ground at the cursor". It was suggested as a shaft of light, and the owner said "Yes build censer". Done: 273. Measured, and only bots have played it; it goes to `main` when the owner says so.
+   Done: `docs/DECISIONS.md`, 272. It is on `main` at the owner's word; measured, and only bots have played it. The owner also asked whether the Chapel Censer could "summon the radiant ground at the cursor". It was suggested as a shaft of light, and the owner said "Yes build censer". Done: 273. It is on `main` at the owner's word; measured, and only bots have played it.
 
 ## Next steps, in order
 
