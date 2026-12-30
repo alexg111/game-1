@@ -51,7 +51,7 @@ export default {
     },
   ],
   shrines: [{ x: 290, y: TIER1 }, { x: 2410, y: TIER1 }],
-  start: { x: 1300 },
+  start: { x: 1060 },
   stars: [1600, 3300, 4900], // of 5,700 (median): lower than the other missions' (docs/DECISIONS.md, 77)
   decor: { theme: 'barrowfields', seed: 45, light: LIGHT.DAWN },
 };

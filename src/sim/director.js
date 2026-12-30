@@ -18,6 +18,9 @@ const PACK_GAP = 46; // px from one of a swarm to the next
 const PLOT_EDGE = 18; // and from the edge of a plot to whoever climbs out of it
 const RANK_GAP = 30; // and from one place in a rank to the next
 
+/** Is the mission so young that nobody turns up beside a hero (TUNING.director.opening)? */
+const isOpening = (H) => H.t < D.opening.lasts;
+
 /** Length of the Build beat on a zone's nth cycle (0-based): 15% shorter each time, down to a floor. */
 export function buildLength(cycle) {
   return Math.max(D.buildFloor, D.build * Math.pow(D.buildShrink, cycle));
@@ -112,13 +115,14 @@ function holdoutNow(H) {
   return z && z.lock.type === 'holdout' && z.started && !z.met ? z : null;
 }
 
-/** How many there are to a wave, `share` times a Toll's worth, and how long after one another they come. */
+/** How many there are to a wave, `share` times a Toll's worth, how long after one another they come, and how soon the first does: at once, but for the calm a mission begins with. */
 function sizeWave(H, share) {
   const d = H.director;
   let heroes = 0;
   for (const s of H.heroes) if (!s.out) heroes++;
   d.waveSize = Math.round(share * zoneNow(H).tollSize * crowdOf(H) * (1 + D.tollPerExtraHero * (Math.max(1, heroes) - 1)));
   d.waveEvery = (share * D.tollSpawnTime) / Math.max(1, d.waveSize);
+  d.waveT = Math.max(0, D.opening.calm - H.t);
 }
 
 function joinWave(d, e) {
@@ -129,10 +133,11 @@ function joinWave(d, e) {
 /** Has all of the wave come, and most of it gone again? */
 const isBeaten = (d) => d.waveLeft === 0 && d.waveAlive <= d.waveSize * D.tollClearShare;
 
-/** Some fresh earth of this encounter's, near enough to a hero, or null. */
+/** Some fresh earth of this encounter's, near enough to a hero, and in the opening not too near, or null. */
 function plotNear(H, zone, near) {
   const plots = (H.mission.plots || []).filter((p) => (zone.floor === undefined ? p.x >= zone.x0 && p.x + p.w <= zone.x1 : p.y <= zone.floor && p.y > zone.floor - H.storey)
-    && H.living.some((s) => Math.abs(s.x - p.x - p.w / 2) <= near));
+    && H.living.some((s) => Math.abs(s.x - p.x - p.w / 2) <= near)
+    && !(isOpening(H) && H.living.some((s) => s.x > p.x - D.opening.clear && s.x < p.x + p.w + D.opening.clear)));
   return plots.length > 0 ? plots[Math.floor(H.rng.next() * plots.length)] : null;
 }
 
@@ -145,6 +150,7 @@ function bringRest(H, first, side, state, from) {
  * Bring one enemy from the zone's mix in from just outside the heroes' view, on the given side (-1 left, 1 right),
  * clamped to the zone. If that lands on screen it climbs out of the ground instead of running in. Of a faction that
  * climbs, some of the rushers come in along the roof; of the Risen, some of a Toll come up out of fresh earth nearby. A swarm comes together.
+ * In the opening, whoever would have to climb out right beside a hero at the end of the zone comes from the other side.
  * `rank`: { type, back }, for one who keeps a place in a rank: what stands there, and how many px behind the first
  */
 function spawnArrival(H, zone, side, from, rank = null) {
@@ -156,6 +162,7 @@ function spawnArrival(H, zone, side, from, rank = null) {
     if (s.x < lo) lo = s.x;
     if (s.x > hi) hi = s.x;
   }
+  if (isOpening(H) && (side < 0 ? lo - zone.x0 : zone.x1 - hi) < D.opening.clear + 50) side = -side; // 50: they climb out up to that far from the end
   const edge = VIEW_W / 2 + D.viewMargin;
   const toll = from === 'toll' ? H.faction.toll || {} : {};
   const spread = rank ? rank.back : toll.way === 'column' ? 0 : H.rng.range(0, from === 'toll' ? 100 : 40);
@@ -198,7 +205,10 @@ function stepSpawners(H, zone) {
       s.garrison -= 1;
       const kind = H.rng.weighted(zone.mix);
       bringAll(H, kind, () => {
-        const gx = clamp(s.x + H.rng.range(-SPAWNER.garrisonSpread, SPAWNER.garrisonSpread), zone.x0 + 20, zone.x1 - 20);
+        let gx = s.x + H.rng.range(-SPAWNER.garrisonSpread, SPAWNER.garrisonSpread);
+        const { x } = H.mission.start;
+        if (isOpening(H) && Math.abs(gx - x) < D.opening.clear) gx = x + Math.sign(s.x - x) * (D.opening.clear + H.rng.range(0, SPAWNER.garrisonSpread)); // on the far side of it
+        gx = clamp(gx, zone.x0 + 20, zone.x1 - 20);
         const ground = arrivalY(H, zone, gx);
         const guard = H.spawn(kind, gx, H.kinds[kind].flies ? ground - H.kinds[kind].hoverMin : ground, { state: 'spawn', from: 'garrison', spawnerId: s.id, zone: s.zone });
         guard.guard = s; // it stands by its grave until woken (see enemy-ai.js)
@@ -262,7 +272,6 @@ function ringBell(H, share) {
   d.beat = BEAT.TOLL;
   d.beatT = 0;
   sizeWave(H, share);
-  d.waveT = 0;
   d.arrived = 0;
   d.side = (H.faction.toll || {}).way === 'column' ? (d.cycle % 2 ? -1 : 1) : -d.side; // one procession from here, the next from there, whoever else has come since
 }

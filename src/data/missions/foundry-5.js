@@ -55,7 +55,7 @@ export default {
       floor: FLOOR[0],
       hatch: FLOOR[1],
       lock: { type: 'graves' },
-      spawners: [{ x: 270, y: FLOOR[0] }, { x: 620, y: FLOOR[0] - 240 }, { x: 980, y: FLOOR[0] - 240 }, { x: 1330, y: FLOOR[0] }],
+      spawners: [{ x: 800, y: FLOOR[0] }, { x: 620, y: FLOOR[0] - 240 }, { x: 980, y: FLOOR[0] - 240 }, { x: 1330, y: FLOOR[0] }],
       mix: { rusher: 62, trolley: 3, musicbox: 7, shooter: 8, flyer: 7, burster: 4, brute: 7, thief: 2 },
       tollSize: 13,
     },

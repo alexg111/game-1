@@ -7,6 +7,7 @@ import { TUNING } from '../src/data/tuning.js';
 import { atTier } from '../src/game/tiers.js';
 import { hurtHero } from '../src/sim/hero-body.js';
 import { createCrew } from '../src/sim/partykit.js';
+import { roundAt } from '../src/sim/rounds.js';
 import { partyBot } from '../src/sim/party-bot.js';
 import { testHeroStats } from '../src/sim/session.js';
 import { arenaMission, flatMission, makeInput } from '../src/sim/testkit.js';
@@ -32,11 +33,11 @@ function handOver(crew, to) {
   // in a tower, whoever is a storey below every hero is forgotten, and that may be in this very tick
   const floors = [...new Set(crew.mission.zones.map((z) => z.floor))];
   const below = floors.length > 1 ? Math.max(...crew.clients.map((c) => c.ctx.hero.y)) + floors[0] - floors[1] - 2 * TUNING.tower.forget : Infinity;
-  return { before: { ...before, enemies: before.enemies.filter((e) => e.y < below) }, after: structuredClone(crew.horde.debug.pub), events: next.events };
+  return { before: { ...before, enemies: before.enemies.filter((e) => e.y < below) }, after: structuredClone(crew.horde.debug.pub), events: next.events, zone: crew.mission.zones[before.zone] };
 }
 
 /** The horde after a handover is the horde before it, a tick on. */
-function assertCarriesOn({ before, after, events }, what) {
+function assertCarriesOn({ before, after, events, zone }, what) {
   const ids = (list) => list.map((e) => e.id);
   const still = after.enemies.filter((e) => ids(before.enemies).includes(e.id));
   assert.ok(still.length >= before.enemies.length - after.deaths.length, `${what}: everybody is still there`);
@@ -65,6 +66,7 @@ function assertCarriesOn({ before, after, events }, what) {
   near(after.time, before.time, 0.06, `${what}: the clock`);
   if (cleared) return; // the next zone has a lock, a beat, a Toll and a first wave of its own
   if (before.objective.lock === 'holdout' && after.beat !== before.beat && after.objective.timeLeft === before.objective.timeLeft) return; // and a hold-out may begin in this very tick: its clock is still full, and its first wave on the way
+  if (before.objective.lock === 'holdout' && Math.abs(roundAt(zone, after.objective.timeLeft).left - TUNING.holdout.rest) < 0.06) return; // or its wave has just been beaten: then its clock has gone forward to just before the next, or the end
   assert.equal(after.beat, before.beat, `${what}: beat`);
   assert.equal(after.objective.lock, before.objective.lock);
   if (before.objective.timeLeft !== null) near(after.objective.timeLeft, before.objective.timeLeft, 0.06, `${what}: how long is left`);

@@ -59,7 +59,7 @@ export default {
       x0: 0,
       x1: 2600,
       lock: { type: 'holdout', seconds: 90 },
-      spawners: [{ x: 420, y: TIER1 }, { x: 1620, y: TIER2 }, { x: 1960, y: TIER1 }],
+      spawners: [{ x: 720, y: TIER1 }, { x: 1620, y: TIER2 }, { x: 1960, y: TIER1 }],
       mix: { rusher: 62, coat: 8, shooter: 4, flyer: 8, burster: 10, brute: 3, thief: 5 },
       tollSize: 13,
     },

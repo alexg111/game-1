@@ -160,6 +160,9 @@ export const TUNING = Object.freeze({
   leap: Object.freeze({ most: 260, clear: 20 }),
 
   director: Object.freeze({
+    // Whoever has just arrived has time to look round: the first wave of a mission is `calm` seconds on its way and no guard comes for anybody who has not touched it or its grave,
+    // and for the first `lasts` seconds nobody turns up within `clear` px of a hero, or of where they start
+    opening: Object.freeze({ calm: 3, lasts: 10, clear: 400 }),
     build: 25,
     buildShrink: 0.85,
     buildFloor: 10,

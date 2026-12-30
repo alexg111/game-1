@@ -105,7 +105,7 @@ test('hold-out: whoever takes the horde over has the same wave, the rest of it s
   const crew = createCrew({ mission, wire: { delayMs: 60, jitterMs: 30 }, heroes: ['h1', 'h2'].map((id) => ({ id, stats: tank() })) });
   const idle = () => makeInput();
   while (!crew.horde.debug.director.waveLeft) crew.step(idle, 1);
-  crew.run(1, idle);
+  crew.run(TUNING.director.opening.calm + 1, idle);
   const { round, waveLeft, waveSize } = crew.horde.debug.director;
   const left = crew.horde.debug.zones[0].timeLeft;
   assert.ok(round === 1 && waveLeft > 3, `in the middle of the first: ${waveLeft} still to come`);

@@ -109,7 +109,7 @@ test('director: an arrival clamped into view climbs out of the ground for 0.6 s'
   const rig = createRig({ mission, stats: tank(), quiet: false });
   rig.horde.hurt(rig.H.spawners[0].id, SPAWNER.health * 0.5); // keep its own output slow
   let checked = 0;
-  rig.run(12, () => {
+  rig.run(D.opening.lasts + 12, () => { // nobody does right at the start of a mission: sim-opening.test.js
     for (const e of bornFrom(rig, 'trickle')) {
       if (e.bornX < 640 && e.checked !== true) {
         e.checked = true;

@@ -14,7 +14,7 @@ MISSION_ORDER.filter((id) => MISSIONS[id].realm === 'deepwarren').forEach((id, n
   test(`two heroes over a 15 Hz link with 150 ms delay and 5% loss finish ${id}, and every side counts the same deaths`, (t) => {
     const mission = MISSIONS[id];
     const heroes = PAIRS[n % 2].map((classId, i) => ({ id: `h${i + 1}`, stats: (mission.type === 'belfry' ? dressed : finished)(classId, mission.level + 2, 2) })); // nobody gets that far in a starter weapon, and the last boss is to live long enough to do all he can
-    const session = createSession({ mission, heroes, link: { rateHz: 15, delayMs: 150, loss: 0.05 }, seed: 2 });
+    const session = createSession({ mission, heroes, link: { rateHz: 15, delayMs: 150, loss: 0.05 }, seed: 3 });
     const sides = heroes.map((h) => session.hero(h.id));
     const views = sides.map((s) => s.view());
     const seen = sides.map(() => ({ gobs: new Set(), boss: new Set(), carts: new Set() }));

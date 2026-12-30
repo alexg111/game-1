@@ -356,12 +356,13 @@ const AIR_AI = { [ENEMY.GHOST]: ghost, [ENEMY.BALLOON]: balloon };
 
 /**
  * A grave's guard stands by it until a hero comes near the grave or the guard, the grave is damaged or gone,
- * or the guard itself is hurt. Once woken it hunts like any other enemy. Returns true when it wakes.
+ * or the guard itself is hurt. In the calm a mission begins with, coming near is not enough.
+ * Once woken it hunts like any other enemy. Returns true when it wakes.
  */
 function guardWakes(H, e) {
   const grave = e.guard;
   let wake = grave.dead || grave.hp < grave.maxHp || e.hp < e.maxHp;
-  if (!wake) {
+  if (!wake && H.t >= T.director.opening.calm) {
     const living = H.living;
     for (let i = 0; i < living.length; i++) {
       const x = living[i].x;
