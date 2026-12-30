@@ -1,6 +1,6 @@
 # Handoff: where the work stands
 
-Written on 27 December 2026, and brought up to date on the 29th, for whoever continues, human or model. The public page is https://alexg111.github.io/game-1/,
+Written on 27 December 2026, and brought up to date on the 30th, for whoever continues, human or model. The public page is https://alexg111.github.io/game-1/,
 served by GitHub Pages from `main`. Read `CLAUDE.md` first, then this file. For anything visual, read
 `docs/art/README.md` (the look) and `docs/art/HOW.md` (how it is made). Private links (the plan doc, the playable
 preview, the design canvas) are not in this repository: they are in the plan doc's Build briefs tab, under "Handoff".
@@ -59,7 +59,7 @@ the blue hour, a night that turns into morning, lamplight underground, and the f
    with a swarm in each biome as something to consider. Done (`docs/decisions-swarms.md`), and both on `main` at the owner's word: fewer than half as many, nearly three times as tough, one kind in each realm that comes as a swarm, and damage the strongest bonus.
    And having played that, on the 29th: nothing but what explodes is a threat, basic enemies are still too soft, pierce and area still beat damage and are to be rare, the Foundry's presses are to kill in one, starting weapons attack far too fast ("~7 attacks/second?? - that should be a fully upgraded/end game attack speed on a fast weapon"),
    swarms may be bigger, crows are a little too tough, standing above or below enemies is a cheese, experience is a little high, "playing with no talents and only a primary is about right difficulty", and "the tradeoffs should be speed/damage/# of enemies". The Bell Clapper is good design, the Great Axe was underdamaged, and the Pig's Bladder felt weak when it did not come back.
-   Done, all of it (`docs/decisions-tradeoffs.md`), on the branch `claude/zealous-pasteur-nin1qk` and **not on `main`: that is for the owner to say**. Measured, and only bots have played it. A mission is lost now and then with it, on purpose.
+   Done, all of it (`docs/decisions-tradeoffs.md`). It is on `main` at the owner's word; measured, and only bots have played it. A mission is lost now and then with it, on purpose.
    If it is too hard now, ask first on what: on a phone the controls may be to blame, and those are to be mended there.
 2. The art must be "Not cartoony but more realistic", keeping the humour: **"Mixed: keep the cleaner interface,
    grittier edges and wear. Light can be dependent on mission"**. Done, in the game and the camp.
@@ -217,7 +217,7 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
 - The final name is still to decide (see the plan).
 - What a person makes of Deepwarren, of the Foundry and of the Long Siege, on a phone above all, and of the harder tiers.
 - Whether it is hard enough now, with mouse and keyboard: the first mission above all, and whether the later realms and the harder tiers keep up with it (`docs/decisions-difficulty.md`). And how it is on a phone, for which nothing was made easier.
-- Whether to merge the branch with `docs/decisions-tradeoffs.md` in it. Then: whether losing a mission now and then is right, whether three attacks a second feels like a quick weapon to begin with, whether the leaps up to a ledge look right, and which other weapons are to charge the ability faster (12 there).
+- The balance of `docs/decisions-tradeoffs.md`, once played: whether losing a mission now and then is right, whether three attacks a second feels like a quick weapon to begin with, whether the leaps up to a ledge look right, and which other weapons are to charge the ability faster (12 there).
 - Whether the three heavies for using often are fun to hold down, and whether Cataclysm still feels like one (`docs/decisions-damage.md`).
 - The plan doc still has the old numbers: hits to kill, 20 enemies at once, the spawners' pace, and what a harder tier is (`docs/decisions-tradeoffs.md`, `docs/decisions-swarms.md` and the table in `docs/ARCHITECTURE.md` have the new ones).
 - What a person makes of the new enemies and of what the ground does (`docs/decisions-variety.md`): the dark stretches of Deepwarren on a phone out of doors, whether being held by the ankles is funny or a nuisance (it holds harder since, `docs/decisions-damage.md`, 1),
