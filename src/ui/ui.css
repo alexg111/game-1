@@ -485,8 +485,9 @@ button.bb-tile:active { transform: translateY(calc(1 * var(--u))); filter: brigh
 }
 .bb-filter .bb-icon { display: block; width: calc(27 * var(--u)); height: calc(27 * var(--u)); margin-top: calc(-2 * var(--u)); }
 .bb-filter:hover { filter: brightness(1.05); }
-.bb-filter[aria-checked='true'] { background: var(--gold-face); border-color: var(--ink); box-shadow: var(--bevel), 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(16, 9, 20, 0.35); }
+.bb-filter[aria-checked='true'], .bb-filter[aria-pressed='true'] { background: var(--gold-face); border-color: var(--ink); box-shadow: var(--bevel), 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(16, 9, 20, 0.35); }
 .bb-filter-all { padding-left: calc(7 * var(--u)); padding-right: calc(7 * var(--u)); }
+.bb-filter-usable { padding-left: calc(11 * var(--u)); padding-right: calc(11 * var(--u)); white-space: nowrap; }
 /* (room all round for the ring of a picked tile and the focus ring outside it: a scrolling box clips both) */
 .bb-grid-wrap { flex: 1 1 auto; min-height: calc(80 * var(--u)); padding: calc(13 * var(--u)) calc(12 * var(--u)) calc(13 * var(--u)); margin: 0 calc(-2 * var(--u)); border-radius: calc(8 * var(--u)); background: var(--well); box-shadow: inset 0 calc(1 * var(--u)) calc(4 * var(--u)) rgba(60, 38, 14, 0.28); }
 .bb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(54 * var(--u)), 1fr)); gap: calc(11 * var(--u)) calc(9 * var(--u)); }
@@ -495,7 +496,8 @@ button.bb-tile:active { transform: translateY(calc(1 * var(--u))); filter: brigh
 .bb-empty { padding: calc(18 * var(--u)) calc(12 * var(--u)); text-align: center; color: var(--muted); font-size: calc(14.5 * var(--u)); line-height: 1.4; }
 .bb-stash-foot { flex: none; display: flex; align-items: center; gap: calc(10 * var(--u)); flex-wrap: wrap; }
 .bb-stash-foot .bb-note { flex: 1 1 calc(200 * var(--u)); min-width: 0; text-align: right; font-size: calc(12.5 * var(--u)); }
-@media (max-width: 1140px) { .bb-stash-foot .bb-note { display: none; } }
+@media (max-width: 1140px) { .bb-stash-foot .bb-note, .bb-sort span { display: none; } .bb-stash-top { gap: calc(6 * var(--u)); } }
+@media (max-width: 739px) { .bb-filters { display: grid; grid-template-columns: repeat(4, 1fr); } .bb-filters .bb-filter { min-width: 0; padding-left: 0; padding-right: 0; } } /* the narrowest phones: two rows of four, not three of three */
 
 .bb-side { display: flex; flex-direction: column; gap: calc(8 * var(--u)); min-height: 0; min-width: 0; }
 .bb-side-switch { display: flex; gap: calc(3 * var(--u)); flex: none; padding: calc(3 * var(--u)); margin: calc(1.5 * var(--u)) calc(1.5 * var(--u)) 0; border-radius: calc(20 * var(--u)); background: var(--plate); box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--cream), 0 calc(3 * var(--u)) calc(9 * var(--u)) rgba(16, 9, 20, 0.4); }

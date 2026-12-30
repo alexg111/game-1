@@ -31,7 +31,7 @@ import { LEGENDARIES } from '../../src/data/legendaries.js';
 import { generateItem, sellValue } from '../../src/game/items.js';
 import { priceOf } from '../../src/game/merchant.js';
 import { respecCost, talentPoints, xpToNext } from '../../src/game/progression.js';
-import { applyMissionResult, exportSave, newSave, sanitizeSave } from '../../src/game/save.js';
+import { EQUIP_LEVELS_ABOVE, applyMissionResult, exportSave, newSave, sanitizeSave } from '../../src/game/save.js';
 import { equippedUids, outclassed, unequippedCount } from '../../src/game/stash.js';
 import { computeHeroStats } from '../../src/game/stats.js';
 import { createRng } from '../../src/shared/rng.js';
@@ -226,6 +226,10 @@ function checkModel() {
       for (const sort of ['power', 'rarity', 'level', 'newest']) {
         const view = stashView(save, { sort, filter: 'all' });
         assert.equal(view.loose.length, view.count, 'the grid shows exactly the loose items the game counts');
+        const usable = stashView(save, { sort, usable: true });
+        assert.deepEqual(usable.loose, view.loose.filter((item) => (!item.classId || item.classId === classId) && item.ilvl <= hero.level + EQUIP_LEVELS_ABOVE), 'or those of them that this hero can put on');
+        assert.deepEqual(usable.elsewhere, view.elsewhere.filter(({ item }) => !item.classId), 'and nothing that only its wearer could');
+        assert.equal(usable.count, view.count, 'hidden or not, it takes up room');
       }
       for (const item of [...save.stash, ...save.merchant.items]) {
         const plans = wearPlans(save, item);
@@ -372,6 +376,7 @@ try {
       shots.push(['rich-camp-loadout-trinket', 'state=rich&screen=camp&tab=loadout', size, ['[data-filter="trinket"]', '.bb-grid-wrap button.bb-tile']]);
       shots.push(['rich-camp-loadout-worn', 'state=rich&screen=camp&tab=loadout', size, ['[data-slot="helm"]']]);
       shots.push(['rich-camp-loadout-not-yet', 'state=rich&screen=camp&tab=loadout', size, ['.bb-grid-wrap button.bb-tile.bb-is-off']]);
+      shots.push(['rich-camp-loadout-usable', 'state=rich&screen=camp&tab=loadout', size, ['[data-action="usable-only"]']]);
       shots.push(['full-camp-loadout-picked', 'state=full&screen=camp&tab=loadout', size, ['.bb-grid-wrap button.bb-tile:nth-child(7)']]);
       shots.push(['rich-camp-merchant-picked', 'state=rich&screen=camp&tab=merchant', size, ['.bb-ware:nth-child(2)']]);
       shots.push(['new-camp-merchant-too-dear', 'state=new&screen=camp&tab=merchant', size, ['.bb-ware:nth-child(6)']]);
@@ -841,6 +846,30 @@ try {
       await page.close();
     });
 
+    flow('loadout: what the hero being played cannot equip can be hidden', async () => {
+      const page = await open('state=rich&screen=camp&tab=loadout');
+      const toggle = page.locator('[data-action="usable-only"]');
+      const tiles = page.locator('.bb-grid-wrap button.bb-tile');
+      const off = page.locator('.bb-grid-wrap button.bb-tile.bb-is-off');
+      const [all, unusable, count] = [await tiles.count(), await off.count(), await page.locator('.bb-count').textContent()];
+      assert.ok(unusable > 2 && unusable < all, `the seeded stash has both kinds (${unusable} of ${all})`);
+      assert.equal(await toggle.getAttribute('aria-pressed'), 'false', 'everything shows to begin with');
+      await toggle.click();
+      assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+      assert.deepEqual([await tiles.count(), await off.count()], [all - unusable, 0]);
+      assert.equal(await page.locator('.bb-count').textContent(), count, 'what is hidden still takes up room');
+      await page.click('[data-class="reaver"]');
+      assert.equal(await off.count(), 0, 'it goes by whoever is being played');
+      assert.ok(await tiles.count() > 0);
+      await page.click('[data-class="fletcher"]');
+      await page.click('[data-tab="talents"]');
+      await page.click('[data-tab="loadout"]');
+      assert.equal(await toggle.getAttribute('aria-pressed'), 'true', 'and is remembered, like the order');
+      await toggle.click();
+      assert.equal(await tiles.count(), all, 'and everything is back');
+      await page.close();
+    });
+
     flow('loadout: a full stash sells its weakest to take something in, and says so', async () => {
       const page = await open('state=full&screen=camp&tab=loadout');
       const before = await hostOf(page);
@@ -1285,7 +1314,7 @@ try {
     });
 
     flow('robustness: 1,200 random presses across the camp leave every save one the game accepts as it is', async () => {
-      for (const [query, seed] of [['state=rich', 12], ['state=full', 23], ['state=new', 37]]) {
+      for (const [query, seed] of [['state=rich', 13], ['state=full', 23], ['state=new', 37]]) {
         const page = await open(`${query}&screen=camp`, seed === 23 ? SIZES[1] : SIZES[0]);
         const pressed = await page.evaluate(async ({ seed: start, steps }) => {
           let a = start >>> 0;

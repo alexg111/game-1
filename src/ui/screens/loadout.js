@@ -34,6 +34,11 @@ export function loadoutTab(camp) {
   // ---- the frame: built once, filled again whenever something changes
   const hero = h('section', { class: 'bb-card bb-hero' });
   const countBox = h('span', { class: 'bb-count' });
+  const usableOnly = h('button', { type: 'button', class: 'bb-filter bb-filter-usable', 'data-action': 'usable-only', text: 'Usable only', onClick: () => {
+    view.usable = !view.usable;
+    drawGrid();
+    gridWrap.scrollTop = 0;
+  } });
   const sortBox = h('select', { class: 'bb-select', 'data-action': 'sort', 'aria-label': 'Sort the stash by' },
     SORTS.map((sort) => h('option', { value: sort.id, text: sort.name })));
   const filters = h('div', { class: 'bb-filters', role: 'radiogroup', 'aria-label': 'Show which kind of item' });
@@ -41,8 +46,8 @@ export function loadoutTab(camp) {
   const foot = h('div', { class: 'bb-stash-foot' });
   const stash = h('section', { class: 'bb-card bb-stash', 'aria-label': 'Stash' },
     h('div', { class: 'bb-stash-top' },
-      h('h2', { class: 'bb-card-title', text: 'Stash' }), countBox,
-      h('label', { class: 'bb-sort' }, 'Sort by', sortBox)),
+      h('h2', { class: 'bb-card-title', text: 'Stash' }), countBox, usableOnly,
+      h('label', { class: 'bb-sort' }, h('span', { text: 'Sort by' }), sortBox)),
     filters, gridWrap, foot);
   const sideTabs = {
     hero: h('button', { type: 'button', class: 'bb-side-tab', 'data-side': 'hero', onClick: () => setSide('hero') }),
@@ -144,13 +149,15 @@ export function loadoutTab(camp) {
     countBox.textContent = `${list.count} / ${list.cap}`;
     countBox.classList.toggle('bb-is-full', list.count >= list.cap);
     countBox.title = list.count >= list.cap ? 'The stash is full.' : 'Loose items in the stash, and how many fit.';
+    usableOnly.setAttribute('aria-pressed', view.usable ? 'true' : 'false');
+    usableOnly.title = `Hide what the ${className(save.activeClass)} cannot equip`;
     sortBox.value = view.sort;
     const parts = [];
     if (list.loose.length > 0) {
       parts.push(h('div', { class: 'bb-grid', 'data-group': 'loose' }, list.loose.map((item) => tile(save, item))));
     } else {
       const kind = view.filter === 'all' ? '' : SLOT_NAMES[view.filter].toLowerCase();
-      parts.push(h('p', { class: 'bb-empty', text: kind ? `Nothing for the ${kind} slot lying about.` : 'The stash is empty. A mission or two will see to that.' }));
+      parts.push(h('p', { class: 'bb-empty', text: view.usable ? `Nothing the ${className(save.activeClass)} can equip${kind ? ` in the ${kind} slot` : ''}.` : kind ? `Nothing for the ${kind} slot lying about.` : 'The stash is empty. A mission or two will see to that.' }));
     }
     const owners = [...new Set(list.elsewhere.map((entry) => entry.classId))];
     for (const classId of owners) {

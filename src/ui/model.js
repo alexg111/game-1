@@ -448,14 +448,14 @@ const ORDER = {
  * The stash as the loadout shows it: loose items, then items other characters have on. What the hero being
  * played wears is on the hero, not in this list.
  * @param {import('../shared/contracts.js').Save} save
- * @param {{filter?:string, sort?:string}} [view]  filter is an item kind ('helm') or 'all'
+ * @param {{filter?:string, sort?:string, usable?:boolean}} [view]  filter is an item kind ('helm') or 'all'; usable leaves out what the hero being played cannot put on
  * @returns {{loose:Object[], elsewhere:{item:Object, classId:string}[], count:number, cap:number}}
  *   count and cap are the game's: loose items held, and how many fit
  */
-export function stashView(save, { filter = 'all', sort = 'power' } = {}) {
+export function stashView(save, { filter = 'all', sort = 'power', usable = false } = {}) {
   const worn = wearers(save);
   const entries = save.stash.map((item, index) => ({ item, index, wearer: worn.get(item.uid) || null }))
-    .filter((entry) => entry.item && (filter === 'all' || entry.item.slot === filter));
+    .filter((entry) => entry.item && (filter === 'all' || entry.item.slot === filter) && (!usable || wearable(save, entry.item)));
   entries.sort(ORDER[sort] || ORDER.power);
   return {
     loose: entries.filter((entry) => !entry.wearer).map((entry) => entry.item),

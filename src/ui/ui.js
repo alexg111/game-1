@@ -103,7 +103,7 @@ export function createUi(root, host) {
   /** What the screens remember between visits. None of it is in the save. */
   const state = {
     tab: 'missions',
-    loadout: { filter: 'all', sort: 'power', pick: null, side: 'hero' },
+    loadout: { filter: 'all', usable: false, sort: 'power', pick: null, side: 'hero' },
     merchant: { pick: null },
     fresh: new Set(), // ids of items that arrived in the last mission and have not been looked at
     harder: null, // { realm, tier } after a mission at a harder tier: where the camp opens next
