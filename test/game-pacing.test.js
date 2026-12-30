@@ -23,16 +23,16 @@ test('pacing: the numbers as they stand today', () => {
   assert.equal(FIRST_MISSION_XP, 2000);
   assert.equal(FIRST_MISSION_GOLD, 1850);
   assert.deepEqual([SELL_BASE, PRICE_MULT, RESPEC_GOLD_PER_POINT, STARTING_GOLD], [10, 10, 49, 300]);
-  assert.deepEqual([1, 2, 3, 4, 10, 20, 29].map(xpToNext), [820, 1080, 1390, 1740, 4850, 13790, 25860]);
+  assert.deepEqual([1, 2, 3, 4, 10, 20, 29].map(xpToNext), [1170, 1530, 1970, 2470, 6870, 19530, 36630]);
   let total = 0;
   for (let level = 1; level < 30; level++) total += xpToNext(level);
-  assert.equal(total, 300910, 'XP from level 1 to the cap');
+  assert.equal(total, 426330, 'XP from level 1 to the cap');
 });
 
-test('pacing: the first mission pays what the two numbers say, and is worth roughly two levels', () => {
+test('pacing: the first mission pays what the two numbers say, and is worth roughly a level and a half', () => {
   // `barrowfields-1` as the bot plays it with a new Fletcher (means of 32 runs): what dies, one of them an elite, and the
   // champion. The hounds are a swarm, each worth less than half of anybody else.
-  const kills = { rusher: 61, hound: 22, shooter: 11, flyer: 9, burster: 6, brute: 3, ghost: 1, spawner: 5 };
+  const kills = { rusher: 57, hound: 26, shooter: 10, flyer: 8, burster: 4, brute: 2, ghost: 1, spawner: 5 };
   const elites = { rusher: 1 };
   const run = (fervorOf) => {
     const roll = createDropRoller({ missionLevel: 1, classId: 'fletcher' });
@@ -57,11 +57,11 @@ test('pacing: the first mission pays what the two numbers say, and is worth roug
   const typical = run((n) => [3, 4, 4, 4, 5, 5][n % 6]); // Fervor comes and goes: step 4.2 on average, as was measured
   assert.ok(Math.abs(typical.xp / FIRST_MISSION_XP - 1) < 0.1, `${typical.xp} XP against ${FIRST_MISSION_XP}`);
   assert.ok(Math.abs(typical.gold / FIRST_MISSION_GOLD - 1) < 0.1, `${typical.gold} gold against ${FIRST_MISSION_GOLD}`);
-  assert.ok(typical.levels >= 1.8 && typical.levels <= 2.4, `${typical.levels.toFixed(2)} levels`);
+  assert.ok(typical.levels >= 1.3 && typical.levels <= 1.8, `${typical.levels.toFixed(2)} levels`);
   const cold = run(() => 0);
   const hot = run(() => 5);
-  assert.ok(cold.levels >= 1 && cold.levels < typical.levels, `no Fervor at all: ${cold.levels.toFixed(2)} levels`);
-  assert.ok(hot.levels > typical.levels && hot.levels <= 3, `Fervor held high: ${hot.levels.toFixed(2)} levels`);
+  assert.ok(cold.levels >= 0.7 && cold.levels < typical.levels, `no Fervor at all: ${cold.levels.toFixed(2)} levels`);
+  assert.ok(hot.levels > typical.levels && hot.levels <= 2.2, `Fervor held high: ${hot.levels.toFixed(2)} levels`);
 });
 
 test('pacing: a mission of about 120 kills leaves about 5 pieces of gear and about 10 heavy charges', () => {
@@ -99,31 +99,31 @@ test('pacing: a mission of about 120 kills leaves about 5 pieces of gear and abo
   assert.ok(rareOrBetter / runs >= 1.5 && rareOrBetter / runs <= 5, `${(rareOrBetter / runs).toFixed(1)} of them rare or better`);
 });
 
-test('pacing: a mission that pays FIRST_MISSION_XP takes a new character to level 3', () => {
-  assert.equal(addXp(newCharacter('fletcher'), FIRST_MISSION_XP).level, 3);
+test('pacing: a mission that pays FIRST_MISSION_XP takes a new character to level 2, and half of the way to the next', () => {
+  assert.equal(addXp(newCharacter('fletcher'), FIRST_MISSION_XP).level, 2);
   const twoLevels = (xpToNext(1) + xpToNext(2)) / FIRST_MISSION_XP;
-  assert.ok(twoLevels > 0.9 && twoLevels < 1, `two levels cost ${(twoLevels * 100).toFixed(0)}% of a first mission`);
+  assert.ok(twoLevels > 1.25 && twoLevels < 1.45, `two levels cost ${(twoLevels * 100).toFixed(0)}% of a first mission`);
   assert.equal(addXp(newCharacter('fletcher'), FIRST_MISSION_XP * 0.74).level, 2, 'a poor run still levels once');
   assert.equal(addXp(newCharacter('fletcher'), FIRST_MISSION_XP * 1.5).level, 3, 'a great run is not worth three');
 });
 
-test('pacing: the curve slows from two levels a mission to a level every two or three', () => {
+test('pacing: the curve slows from nearly two levels a mission to a level every three or four', () => {
   // A mission of the character's own level pays about FIRST_MISSION_XP x rewardScale(level).
   const missionsPerLevel = (level) => xpToNext(level) / (FIRST_MISSION_XP * rewardScale(level));
-  assert.ok(missionsPerLevel(1) < 0.5);
-  assert.ok(missionsPerLevel(8) > 0.7 && missionsPerLevel(8) < 1.2, `level 8: ${missionsPerLevel(8)}`);
-  assert.ok(missionsPerLevel(15) > 1.1 && missionsPerLevel(15) < 1.8, `level 15: ${missionsPerLevel(15)}`);
-  assert.ok(missionsPerLevel(29) > 2 && missionsPerLevel(29) < 3.5, `level 29: ${missionsPerLevel(29)}`);
+  assert.ok(missionsPerLevel(1) < 0.65);
+  assert.ok(missionsPerLevel(8) > 1 && missionsPerLevel(8) < 1.6, `level 8: ${missionsPerLevel(8)}`);
+  assert.ok(missionsPerLevel(15) > 1.6 && missionsPerLevel(15) < 2.4, `level 15: ${missionsPerLevel(15)}`);
+  assert.ok(missionsPerLevel(29) > 2.8 && missionsPerLevel(29) < 4.5, `level 29: ${missionsPerLevel(29)}`);
   for (let level = 2; level < 30; level++) {
     assert.ok(missionsPerLevel(level) > missionsPerLevel(level - 1), `level ${level} takes longer than the one before`);
   }
   let missions = 0;
   for (let level = 1; level < 30; level++) missions += missionsPerLevel(level);
-  assert.ok(missions > 30 && missions < 60, `about ${missions.toFixed(0)} ten-minute missions to the cap`);
-  // The plan's realm pacing: about level 8 after five missions, played one after another at the hero's level.
+  assert.ok(missions > 45 && missions < 75, `about ${missions.toFixed(0)} ten-minute missions to the cap`);
+  // About level 6 after five missions, played one after another at the hero's level. (A mission is rarely played only once, and it goes by its own level if that is higher.)
   let hero = newCharacter('fletcher');
   for (let mission = 0; mission < 5; mission++) hero = addXp(hero, FIRST_MISSION_XP * rewardScale(hero.level));
-  assert.ok(hero.level >= 7 && hero.level <= 9, `level ${hero.level} after five missions`);
+  assert.ok(hero.level >= 6 && hero.level <= 7, `level ${hero.level} after five missions`);
 });
 
 test('pacing: prices are sized against a mission\'s gold', () => {

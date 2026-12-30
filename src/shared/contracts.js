@@ -247,7 +247,7 @@ export const FX = Object.freeze({
  * @property {null|{every:number}} heavyRegrow  a heavy charge comes back by itself every so many seconds
  * @property {null|{delay:number}} heavyEcho  the heavy goes off again by itself, `delay` seconds later
  * @property {boolean} steadyFervor    being hit costs no Fervor
- * @property {null|{radius:number, mult:number}} critBlast  the first critical hit of a primary projectile bursts
+ * @property {null|{radius:number, mult:number, every:number}} critBlast  a critical hit of the primary bursts, once a projectile and once in so many seconds
  * @property {null|{every:number, radius:number, mult:number}} ward  every so many seconds one hit does nothing to the hero, and throws back whoever is near
  * @property {null|{healPct:number}} lastStand  once a mission, what would have put the hero down leaves them on this share of health, with the class ability ready
  * @property {null|{mult:number}} slamWave  a slam sends a wave along the ground both ways
@@ -272,7 +272,7 @@ export const FX = Object.freeze({
  * @property {null|{time:number, most:number}} callsMore  whoever a primary projectile kills, another of the same comes for by itself, for `time` seconds, at most `most` of them at once
  * @property {null|{n:number, reach:number}} fallsOn  whoever a swing kills falls on the nearest enemy behind them within `reach`, for the same damage, and so does that one, `n` times in all
  * @property {null|{share:number}} whirlsHard  a whirled weapon hits, going round, for this share of what its full charge adds to a throw
- * @property {null|{mult:number}} finishesFrozen  a swing finishes whoever is frozen, whatever they have left; an elite or a champion takes `mult` times the blow, and so does a boss, which is never frozen, while it is as cold as it gets
+ * @property {null|{mult:number}} finishesFrozen  a swing hits whoever is frozen `mult` times as hard, and so it does a boss, which is never frozen, while it is as cold as it gets
  * @property {boolean} keepsHeat       a beam that moves to another target is as hot as it was
  * @property {null|{radius:number, most:number}} tipsOut  what a lowered weapon has dealt goes off in front of the hero when they let go of it, or once it is `most` x the hero's blow
  * @property {null|{n:number, radius:number, mult:number}} dartBurst  every nth primary projectile in the same enemy, none of them older than what barbs last, bursts

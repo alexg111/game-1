@@ -20,10 +20,11 @@ export function newCharacter(classId) {
 }
 
 /**
- * XP needed to go from `level` to the next: 820, 1080, 1390 ... in tens. The curve is a multiple of
- * FIRST_MISSION_XP (game/pacing.js): the first two levels cost 95% of it; missions pay more as they rise
- * (rewardScale) and levels cost more still, so by the cap a level takes two or three missions of the
- * character's own level. About 301,000 XP in all.
+ * XP needed to go from `level` to the next: 1170, 1530, 1970 ... in tens. The curve is a multiple of
+ * FIRST_MISSION_XP (game/pacing.js): the first two levels cost 135% of it; missions pay more as they rise
+ * (rewardScale) and levels cost more still, so by the cap a level takes three or four missions of the
+ * character's own level. About 426,000 XP in all: whoever plays the missions in order comes to the first realm's at about their level, and to
+ * the last one's three to five above it.
  * @param {number} level
  * @returns {number} Infinity at the level cap
  */
@@ -31,7 +32,7 @@ export function xpToNext(level) {
   const l = clampLevel(level);
   if (l >= LEVEL_CAP) return Infinity;
   const k = l - 1;
-  return Math.round((FIRST_MISSION_XP * (7 + 2 * k + 0.2 * k * k)) / 170) * 10;
+  return Math.round((FIRST_MISSION_XP * (7 + 2 * k + 0.2 * k * k)) / 120) * 10;
 }
 
 /**

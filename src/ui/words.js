@@ -182,7 +182,7 @@ export const CLAPPER = Object.freeze({
 });
 
 /** What a harder tier (a row of data/tiers.js) comes to, plainly, for a mission that is at `level` there, `above` more than whoever is going. How hard they hit is against enemies without those levels. */
-export const tierLine = ({ tier, hits, elites, mods }, level, above) => `Tier ${tier}: enemies ${spoken(above)} ${above === 1 ? 'level' : 'levels'} above whoever is going, who hit ${((hits * enemyDamageScale(level)) / enemyDamageScale(level - above)).toFixed(1)} times as hard. ${elites === 2 ? 'Twice' : titleCase(`${spoken(elites)} times`)} as many elites, with ${spoken(mods)} modifiers each. Whatever they drop is rare or better.`;
+export const tierLine = ({ tier, hits, elites, mods }, level, above) => `Tier ${tier}: enemies ${above > 0 ? `${spoken(above)} ${above === 1 ? 'level' : 'levels'} above` : 'level with'} whoever is going, who hit ${((hits * enemyDamageScale(level)) / enemyDamageScale(level - above)).toFixed(1)} times as hard. ${elites === 2 ? 'Twice' : titleCase(`${spoken(elites)} times`)} as many elites, with ${spoken(mods)} modifiers each. Whatever they drop is rare or better.`;
 /** Said when a realm's bell is broken for the first time at a tier: what that opens. */
 export const tierWon = (realm, tier) => [
   `Somebody has already hung the bell back up. Tier 2 of ${realmName(realm)} is open.`,

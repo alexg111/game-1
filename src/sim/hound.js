@@ -1,5 +1,5 @@
 // The Risen's dog. It runs at a hero faster than anything else on foot, crouches, and springs: over whatever is in the way, and past
-// whoever is not there any more. Then it has to pick itself up. They come in from the sides three at a time (director.js).
+// whoever is not there any more. Then it has to pick itself up. They come in from the sides as a swarm (director.js).
 
 import { clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';

@@ -2,7 +2,8 @@
 // fifth is a one-rank capstone that changes how the class plays. A talent needs at least one rank in the one
 // before it. A full branch costs 13 points; a level-30 character has 29.
 //
-// Talents bend whatever is in the hand: a range is a reach and an extra projectile a harder blow for a weapon that swings.
+// Talents bend whatever is in the hand: a range is a reach for a weapon that swings. What makes a weapon strike more of them at once is for
+// the capstones, and for nothing before them.
 //
 // mods are modifiers on HeroStats or WeaponSpec fields (see game/modifiers.js). `value` is per rank: three
 // ranks give three times as much. Capstones grant a HeroPerks behaviour with the 'perk' operation.
@@ -37,14 +38,14 @@ const capstone = (id, name, flavor, mods) => ({ id, name, flavor, maxRank: 1, mo
 export const TALENT_TREES = deepFreeze(Object.assign(Object.create(null), {
   [CLASS.FLETCHER]: [
     {
-      id: 'volley', name: 'Volley', theme: 'Extra arrows and wider spreads.',
+      id: 'volley', name: 'Volley', theme: 'Quick fingers, fuller quivers, and in the end an arrow that is three.',
       talents: [
         talent('restlessFingers', 'Restless Fingers',
           'Nock, loose, repeat. Thinking about it only slows things down.',
           [{ stat: 'attackSpeed', op: 'pct', value: 0.05 }]),
         talent('oneForLuck', 'One for Luck',
-          'An extra arrow on the string. It takes a moment longer to find room for it.',
-          [{ stat: 'primary.count', op: 'add', value: 1 }, { stat: 'primary.spread', op: 'add', value: 6 }, { stat: 'attackSpeed', op: 'pct', value: -0.06 }]),
+          'Every archer keeps one arrow that has never missed. You have started a collection.',
+          [{ stat: 'critChance', op: 'add', value: 0.03 }]),
         talent('borrowedQuivers', 'Borrowed Quivers',
           'The arrows for a Volley have to come from somewhere. Best not to say where.',
           [{ stat: 'abilityGain', op: 'add', value: 0.08 }, { stat: 'ability.duration', op: 'add', value: 0.25 }]),
@@ -100,17 +101,17 @@ export const TALENT_TREES = deepFreeze(Object.assign(Object.create(null), {
 
   [CLASS.REAVER]: [
     {
-      id: 'butcher', name: 'Butcher', theme: 'Bigger axes that go through more.',
+      id: 'butcher', name: 'Butcher', theme: 'Bigger axes, harder swung, that come back for more.',
       talents: [
         talent('backIntoIt', 'Put Your Back Into It',
           'The same throw, with more of you behind it.',
           [{ stat: 'damage', op: 'pct', value: 0.08 }]),
         talent('widerIsBetter', 'Wider Is Better',
           'A broader blade misses less. That is the whole idea.',
-          [{ stat: 'primary.size', op: 'pct', value: 0.12 }, { stat: 'primary.blastRadius', op: 'pct', value: 0.12 }, { stat: 'primary.knockback', op: 'pct', value: 0.1 }]),
+          [{ stat: 'primary.size', op: 'pct', value: 0.12 }, { stat: 'primary.knockback', op: 'pct', value: 0.1 }, { stat: 'damage', op: 'pct', value: 0.04 }]),
         talent('andTheNextOne', 'And the Next One',
-          'An axe that stops at the first thing it meets is not really trying.',
-          [{ stat: 'primary.pierce', op: 'add', value: 1 }]),
+          'There always is one. It saves time not to wait for an introduction.',
+          [{ stat: 'attackSpeed', op: 'pct', value: 0.04 }]),
         talent('longThrow', 'Long Arm',
           'Further than seems polite, thrown or not.',
           [{ stat: 'primary.life', op: 'pct', value: 0.1 }, { stat: 'primary.speed', op: 'pct', value: 0.05 }]),
@@ -169,8 +170,8 @@ export const TALENT_TREES = deepFreeze(Object.assign(Object.create(null), {
           'The same spells, pronounced properly.',
           [{ stat: 'damage', op: 'pct', value: 0.08 }]),
         talent('roomForError', 'Room for Error',
-          'A wider splash. The margins of the book were always generous.',
-          [{ stat: 'primary.blastRadius', op: 'pct', value: 0.12 }, { stat: 'primary.grow', op: 'pct', value: 0.12 }, { stat: 'primary.trail.radius', op: 'pct', value: 0.12 }]),
+          'Nobody checks the spelling until afterwards. It goes a good deal quicker without.',
+          [{ stat: 'attackSpeed', op: 'pct', value: 0.04 }]),
         talent('wrongPage', 'The Wrong Page',
           'Now and then the wrong spell comes out. It is usually a bigger one.',
           [{ stat: 'critChance', op: 'add', value: 0.03 }, { stat: 'critMult', op: 'add', value: 0.1 }]),
@@ -254,14 +255,14 @@ export const TALENT_TREES = deepFreeze(Object.assign(Object.create(null), {
           'Whatever is hit stops where it is. It had nowhere to be.',
           [{ stat: 'primary.pin', op: 'add', value: 0.25 }]),
         talent('twoBirds', 'Two Birds',
-          'Two birds, one javelin. A stone would have been cheaper.',
-          [{ stat: 'primary.pierce', op: 'add', value: 1 }]),
+          'Now and then one throw does the work of two. A stone would have been cheaper.',
+          [{ stat: 'critChance', op: 'add', value: 0.04 }]),
         talent('followThePoint', 'Follow the Point',
           'Further, and faster. The rest of you can catch up later.',
           [{ stat: 'primary.speed', op: 'pct', value: 0.07 }, { stat: 'attackSpeed', op: 'pct', value: 0.03 }]),
         capstone('strictlyInOrder', 'Strictly in Order',
           'Each one it goes through makes it worse for the next. The dead have started queueing side by side.',
-          [{ stat: 'perks.pierceGrowth', op: 'perk', value: 0.3 }, { stat: 'primary.pierce', op: 'add', value: 1 }]),
+          [{ stat: 'perks.pierceGrowth', op: 'perk', value: 0.3 }, { stat: 'primary.pierce', op: 'add', value: 2 }]),
       ],
     },
     {

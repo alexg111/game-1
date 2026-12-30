@@ -35,8 +35,8 @@ test('elites: two and a half times the health, one modifier, flagged in views an
   assert.equal(e.elite, ELITE_MOD.HASTED);
   assert.equal(rig.view.enemies.find((v) => v.id === id).elite, ELITE_MOD.HASTED);
   assert.equal(rig.view.enemies.find((v) => v.id === plain).elite, null);
-  shoot(rig, 37);
-  assert.ok(rig.enemy(id) && rig.enemy(id).hp === 5, 'thirty-seven hits in: nearly there');
+  shoot(rig, 46);
+  assert.ok(rig.enemy(id) && rig.enemy(id).hp === 2.5, 'forty-six hits in: nearly there');
   const xpBefore = rig.view.hud.xp;
   shoot(rig, 1);
   assert.equal(rig.enemy(id), null);
@@ -178,8 +178,8 @@ test('splitting: two smaller copies on death', () => {
   }
   assert.equal(rig.view.enemies.length, 2);
   assert.ok(rig.view.enemies.every((v) => v.scale === L.splitScale), 'the view says how small they are');
-  shoot(rig, 22, 300);
-  assert.equal(rig.H.enemies.length, 0, 'half health: eleven hits each, and they do not split again');
+  shoot(rig, 26, 300);
+  assert.equal(rig.H.enemies.length, 0, 'half health: thirteen hits each, and they do not split again');
 });
 
 test('hasted: half as fast again', () => {

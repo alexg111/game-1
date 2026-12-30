@@ -209,7 +209,7 @@ test('perk seeking: every strike of Cataclysm finds somebody, and its kills char
     rig.place(3000);
     rig.run(0.1);
     const id = post(rig, 250, ENEMY.SHOOTER, 1e6);
-    const weak = [-300, -260].map((dx) => post(rig, dx, ENEMY.SHOOTER, 20));
+    const weak = [-300, -260].map((dx) => post(rig, dx, ENEMY.SHOOTER, 10));
     charge(rig);
     tap(rig, 'ability');
     rig.run(3.6);

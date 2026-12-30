@@ -8,6 +8,7 @@ import { createSession, testHeroStats } from '../src/sim/session.js';
 import { crowdNow } from '../src/sim/director.js';
 import { botInput } from '../src/sim/bot.js';
 import { defaultHeroStats } from '../src/game/stats.js';
+import { dressed } from './fixtures/heroes.js';
 
 test('two heroes over a 15 Hz link with 150 ms delay and 5% loss both finish, and every side counts the same deaths', (t) => {
   const mission = MISSIONS['barrowfields-1'];
@@ -47,7 +48,7 @@ test('two heroes over a 15 Hz link with 150 ms delay and 5% loss both finish, an
 test('two heroes over the same poor link climb the Belfry, beat the Sexton in all three phases and break his bell', (t) => {
   const mission = MISSIONS['barrowfields-5'];
   const top = mission.zones.findIndex((z) => z.lock.enemy === ENEMY.SEXTON);
-  const kit = (id) => defaultHeroStats(id, 9);
+  const kit = (id) => dressed(id, 10);
   const heroes = [{ id: 'h1', stats: kit('fletcher') }, { id: 'h2', stats: kit('reaver') }];
   const session = createSession({ mission, heroes, link: { rateHz: 15, delayMs: 150, loss: 0.05 }, seed: 5 });
   const sides = heroes.map((h) => session.hero(h.id));

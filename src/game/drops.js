@@ -20,15 +20,15 @@ export const CHAMPION_REWARD_MULT = 5;
 export const FERVOR_REWARD_STEP = TUNING.fervor.goldXpPerStep;
 /** Fervor has five steps above none. */
 export const FERVOR_MAX_STEP = TUNING.fervor.steps.length - 1;
-/** Chance of food from any rewarded death, before the hero's food find (0.085). */
+/** Chance of food from any rewarded death, before the hero's food find (0.095). */
 export const FOOD_CHANCE = TUNING.food.dropChance;
 /** Chance of one heavy-weapon charge: about 12 a mission of 150 kills, 3 elites and 3 spawners. */
-export const CHARGE_CHANCE = Object.freeze({ common: 0.058, spawner: 0.5, elite: 1 });
+export const CHARGE_CHANCE = Object.freeze({ common: 0.065, spawner: 0.5, elite: 1 });
 /**
  * Chance of a piece of gear; a champion always has one. Whatever comes up below the tier's `least` (data/tiers.js) is not left:
  * nothing common at the first tier, nothing below rare at the others. About 7 pieces a mission, before the chest.
  */
-export const GEAR_CHANCE = Object.freeze({ common: 1 / 21, spawner: 1 / 3, elite: 1 });
+export const GEAR_CHANCE = Object.freeze({ common: 1 / 19, spawner: 1 / 3, elite: 1 });
 /** An elite's item is at least this rarity (fine). */
 export const ELITE_RARITY_FLOOR = 1;
 /** Chance that an elite had a key to a chest on it. */
@@ -62,8 +62,8 @@ function roundByChance(rng, value) {
  * Make the DropRoller for one hero in one mission.
  *
  * Gold and XP: the kind's worth in data/enemies.js, x3 for an elite, x5 for a champion, x rewardScale(level),
- * x (1 + 0.25 x Fervor step), x the hero's gold find or XP gain. Food 8.5% x food find. A heavy charge from 5.8%
- * of deaths, half of spawners and every elite. What one death counts for (DeathInfo.worth: more for an old hand, less for one of a swarm) goes for all of that. Gear from 1 death in 21, 1 spawner in 3, every elite (fine or
+ * x (1 + 0.25 x Fervor step), x the hero's gold find or XP gain. Food 9.5% x food find. A heavy charge from 6.5%
+ * of deaths, half of spawners and every elite. What one death counts for (DeathInfo.worth: more for an old hand, less for one of a swarm) goes for all of that. Gear from 1 death in 19, 1 spawner in 3, every elite (fine or
  * better) and every champion (rare or better), at the death's level, unless it is below what the tier bothers with; a key
  * from 1 elite in 4. A death that is not rewarded, and a bone pile, give nothing. A locked chest (type 'chest') gives two
  * or three items, one of them rare or better.

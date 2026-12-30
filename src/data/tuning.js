@@ -42,10 +42,10 @@ export const TUNING = Object.freeze({
   // share of their speed for as long as they stay on it and `lasts` more. It does not hold the same one again for `again` seconds;
   grip: Object.freeze({ takes: 0.3, root: 0.6, pace: 0.4, lasts: 1.5, again: 4 }),
   // the carts of Deepwarren (what they do to a hero, and to an enemy, at level 1) and the presses of the Foundry (to an enemy: a hero goes down in one), with how high off it they still have somebody;
-  cart: Object.freeze({ w: 78, h: 46, speed: 560, warn: 1.3, hero: 16, enemy: 340, knock: 460, toss: 380 }),
-  press: Object.freeze({ w: 116, flat: 70, warn: 0.9, fall: 0.12, rest: 0.45, rise: 0.8, enemy: 430 }),
+  cart: Object.freeze({ w: 78, h: 46, speed: 560, warn: 1.3, hero: 16, enemy: 420, knock: 460, toss: 380 }),
+  press: Object.freeze({ w: 116, flat: 70, warn: 0.9, fall: 0.12, rest: 0.45, rise: 0.8, enemy: 530 }),
   // and what comes over the wall in the siege: the first after `first` seconds of an encounter, one within `aim` px of each hero and the others `near` to `far` off, `gap` seconds apart
-  barrage: Object.freeze({ first: 6, after: 1.35, gap: 0.16, aim: 30, near: 120, far: 460, r: 64, blastRadius: 64, blastHero: 16, blastEnemy: 250, blastGrave: 50 }),
+  barrage: Object.freeze({ first: 6, after: 1.35, gap: 0.16, aim: 30, near: 120, far: 460, r: 64, blastRadius: 64, blastHero: 16, blastEnemy: 310, blastGrave: 50 }),
   updraft: Object.freeze({ speedMult: 1.25, rest: 4, radius: 150, damageMult: 0.4, knockback: 420 }),
   slates: Object.freeze({ damageMult: 1.5, speed: 700, size: 10, radius: 60, knockback: 160 }),
   dive: Object.freeze({ speedX: 620, speedY: 900, time: 0.8, radius: 95, damageMult: 1.5, knockback: 320 }),
@@ -53,18 +53,18 @@ export const TUNING = Object.freeze({
   // Barrels and hanging loads (sim/traps.js). Health and what a blast does are level-1 numbers, scaled like an enemy's health
   traps: Object.freeze({
     barrel: Object.freeze({
-      w: 38, h: 48, health: 30, fuse: 0.4, blastRadius: 150, blastHero: 0, blastEnemy: 250, blastGrave: 125,
+      w: 38, h: 48, health: 30, fuse: 0.4, blastRadius: 150, blastHero: 0, blastEnemy: 310, blastGrave: 125,
       push: 320, friction: 90, downhill: 1100, // px/s the hit that lights it gives it; px/s^2 it loses on the level, and gains on a slope as steep as it is long
     }),
     muster: Object.freeze({ w: 36, h: 44, health: 8, every: 7.5, blastRadius: 90, blastHero: 0, blastEnemy: 400, blastGrave: 0, daze: 1.5 }), // the Bellfounder's: it rings for another of them every so often, and has him dazed for that long if it comes down on him
-    basket: Object.freeze({ w: 44, h: 36, health: 1, blastRadius: 100, blastHero: 0, blastEnemy: 320, blastGrave: 50 }), // what is left of a balloon
+    basket: Object.freeze({ w: 44, h: 36, health: 1, blastRadius: 100, blastHero: 0, blastEnemy: 400, blastGrave: 50 }), // what is left of a balloon
     // the Sexton's: anything that hits the rope while he is ringing at it brings the bell down. `h` is the rope with the bell at the top. It dazes him for `daze` seconds
     rope: Object.freeze({ w: 34, h: 150, health: 1 }),
     bell: Object.freeze({ w: 60, h: 56, health: 1, blastRadius: 70, blastHero: 0, blastEnemy: 750, blastGrave: 0, daze: 2.5 }),
-    load: Object.freeze({ w: 92, h: 66, health: 8, blastRadius: 130, blastHero: 0, blastEnemy: 500, blastGrave: 200 }),
+    load: Object.freeze({ w: 92, h: 66, health: 8, blastRadius: 130, blastHero: 0, blastEnemy: 620, blastGrave: 200 }),
   }),
 
-  deflect: Object.freeze({ speed: 1.4, damage: 190 }), // a shot sent back: this much faster than it came, and what it does at level 1 (scaled like enemy health): an archer's worth
+  deflect: Object.freeze({ speed: 1.4, damage: 235 }), // a shot sent back: this much faster than it came, and what it does at level 1 (scaled like enemy health): an archer's worth
   ward: Object.freeze({ knockback: 460 }),
   shockwave: Object.freeze({ speed: 700, life: 0.5, damageMult: 1.5, height: 44, knockback: 260, rest: 1.2 }), // rest: from one landing that sends a pair to the next; a slam does not wait
 
@@ -92,7 +92,7 @@ export const TUNING = Object.freeze({
   chargeWiden: 0.6, // how much wider a full charge makes a blast or a cloud
   // near: whoever is this close is struck wherever the swing is aimed. extra: each projectile more than one makes a blow this much
   // harder, and a shot too (game/stats.js), which shares it out among them. back: what a swing that comes back is worth, `backAfter` seconds later. chopArc: how wide a thrown weapon chops, degrees
-  swing: Object.freeze({ near: 24, extra: 0.2, back: 0.5, backAfter: 0.16, chopArc: 110 }),
+  swing: Object.freeze({ near: 24, extra: 0.4, back: 0.5, backAfter: 0.16, chopArc: 110 }),
   beyond: 0.4, // the share of a blow for whoever is struck past as many as the weapon goes through by itself (WeaponSpec.beyond)
   splinter: 0.5, // and what each of those is worth that a shot splits into
   round: 130, // how far the blow goes that a dodge burst becomes with a weapon there is no throwing eight of
@@ -124,7 +124,7 @@ export const TUNING = Object.freeze({
   farRange: 400, // and dmgFar beyond this one
   lowHealth: 0.4, // dmgLowHealth applies below this share of health
   ricochet: 420, // a shot that bounces makes for the nearest enemy within this distance
-  food: Object.freeze({ healPct: 0.25, dropChance: 0.085 }),
+  food: Object.freeze({ healPct: 0.25, dropChance: 0.095 }),
   mote: Object.freeze({ healPct: 0.03 }),
   use: Object.freeze({ x: 62, y: 70 }), // a chest or a shrine this near to the hero's feet can be used
   // what the blessings do, for `time` seconds: more projectiles, and over at least how many degrees; times the attack speed; times the
@@ -153,9 +153,11 @@ export const TUNING = Object.freeze({
   // Enemies alive at once. It has been 60 and 30, 36 and 18, and 20 and 10: see docs/decisions-difficulty.md, 1. `share`: of that, of every
   // Toll, guard and escort and of how often the rest come, this much really does: few of them, each of whom takes a while (docs/decisions-swarms.md)
   crowd: Object.freeze({ base: 28, perExtraHero: 14, share: 0.4 }),
-  // A swarm (`swarm` in data/enemies.js, one kind in each faction; and the small gobs out of a coat). Each of them has about a third of anybody else's health, so they come
+  // A swarm (`swarm` in data/enemies.js, one kind in each faction; and the small gobs out of a coat). Each of them has about a quarter of a foot soldier's health, so they come
   // `pack` at a time wherever one would, and each counts for this much of anybody else: in the room there is for a crowd, for Fervor, the ability and healing, and in what is left behind
-  swarm: Object.freeze({ pack: 5, counts: 0.4 }),
+  swarm: Object.freeze({ pack: 8, counts: 0.25 }),
+  // whoever is on foot jumps harder than usual to get up to a hero on a ledge: as far up as `most` px, and `clear` px over the edge of it
+  leap: Object.freeze({ most: 260, clear: 20 }),
 
   director: Object.freeze({
     build: 25,
@@ -214,7 +216,7 @@ export const TUNING = Object.freeze({
     shatterBonus: 1.5,
     arcTargets: 3,
     arcRadius: 170,
-    arcShare: 0.5,
+    arcShare: 0.2,
     shockTime: 0.4,
     blightTime: 4,
     blightShare: 0.12, // damage per second per stack, as a share of the hit

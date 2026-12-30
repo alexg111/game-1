@@ -43,7 +43,7 @@ test('held down, a weapon does what it does: a fast one keeps going, a slow one 
     else if (weapon.homeward) assert.ok(held >= 3 && held <= 12, `${id}: ${held} in three seconds, each as soon as the last is back`);
     else assert.ok(held >= Math.floor(3 / weapon.interval / 1.4) && held >= 2, `${id}: ${held} in three seconds`);
   }
-  assert.ok(shots('shortbow', [5], [], 185).length > 3 * shots('javelin', [5], [], 185).length);
+  assert.ok(shots('shortbow', [5], [], 185).length >= 2 * shots('javelin', [5], [], 185).length);
 });
 test('a tap that comes and goes between two ticks still shoots', () => assert.equal(shots('shortbow', [5], [5]).length, 1));
 test('a tap while the weapon recovers is kept for when it is ready', () => assert.equal(shots('longbow', [5, 12], [8, 14]).length, 2));

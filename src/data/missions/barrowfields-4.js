@@ -16,6 +16,7 @@ export default {
   realm: 'barrowfields',
   faction: 'risen',
   level: 7,
+  crowd: 0.9,
   width: 2700,
   groundY: GROUND,
   ...lay(

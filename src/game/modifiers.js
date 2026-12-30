@@ -19,8 +19,6 @@ import { weaponReach } from '../shared/math.js';
 
 /** Percentages on gear grow by this share of their level-1 size per item level: x1.58 at level 30. */
 export const PCT_GROWTH = 0.02;
-/** Whole-number bonuses ('step') are worth one more from this item level. */
-export const STEP_LEVEL = 16;
 
 /** A level or item level as a whole number from 1 to MAX_LEVEL; anything unreadable is 1. */
 export function clampLevel(level) {
@@ -40,7 +38,6 @@ function scaleAffixValue(affix, raw, ilvl) {
   let value = raw;
   if (affix.scale === 'item') value = raw * itemScale(level);
   else if (affix.scale === 'pct') value = raw * pctScale(level);
-  else if (affix.scale === 'step') value = raw + (level >= STEP_LEVEL ? 1 : 0);
   return roundTo(value, decimalsOf(affix.step));
 }
 
@@ -337,7 +334,7 @@ const WORDING = {
   'perks.heavyRegrow|perk': (v) => `A heavy charge comes back by itself every ${plainNumber(v.every)} s`,
   'perks.heavyEcho|perk': (v) => `Goes off again by itself ${plainNumber(v.delay)} s later`,
   'perks.steadyFervor|perk': () => 'Being hit does not cost you any Fervor',
-  'perks.critBlast|perk': (v) => `The first critical hit of every shot bursts for ${percent(v.mult)} of its damage`,
+  'perks.critBlast|perk': (v) => `Every ${plainNumber(v.every)} s a critical hit bursts, for ${percent(v.mult)} of its damage`,
   'perks.ward|perk': (v) => `Every ${plainNumber(v.every)} s one hit does nothing to you, and throws back whoever is near for ${percent(v.mult)} damage`,
   'perks.lastStand|perk': (v) => `Once a mission, instead of going down you stay up on ${percent(v.healPct)} health with your ability ready`,
   'perks.slamWave|perk': (v) => `Your slam sends a wave along the ground in both directions, for ${percent(v.mult)} damage`,
@@ -379,7 +376,7 @@ const WORDING = {
   'perks.callsMore|perk': (v) => `Every kill by a goose calls another for ${plainNumber(v.time)} s, up to ${v.most} at once`,
   'perks.fallsOn|perk': (v) => `Whoever a swing fells falls on the one behind for the same again, and so on, up to ${times(v.n)}`,
   'perks.whirlsHard|perk': (v) => `Every pass of the whirl hits ${v.share === 1 ? 'as hard as a throw' : `for ${percent(v.share)} of a throw`}`,
-  'perks.finishesFrozen|perk': (v) => `A swing finishes whoever is frozen. Elites, champions and cold bosses take ${times(v.mult)} the damage`,
+  'perks.finishesFrozen|perk': (v) => `A swing hits whoever is frozen ${plainNumber(v.mult)} times as hard, and so it does a cold boss`,
   'perks.keepsHeat|perk': () => 'The beam keeps its heat when it moves to a new target',
   'perks.tipsOut|perk': (v) => `What it does on the way is tipped out in front when you let go, or at ${percent(v.most)} damage`,
   'perks.dartBurst|perk': (v) => `Every ${ORDINALS[v.n]} dart in the same enemy bursts for ${percent(v.mult)} damage`,

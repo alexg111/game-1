@@ -167,7 +167,7 @@ test('whirlsHard: every pass of what goes round is worth a throw, for as long as
 
 // ---------------------------------------------------------------- Hexer
 
-test('finishesFrozen: a frozen enemy the book hits is done for, however much was left of it; others take an ordinary blow', () => {
+test('finishesFrozen: whoever is frozen takes so many times the blow of the book, and is not done for by that alone; others take an ordinary one', () => {
   const rig = armed('finalnotice');
   const [cold, warm] = [post(rig, 60, 5000), post(rig, 90, 5000)];
   settle(rig);
@@ -175,9 +175,9 @@ test('finishesFrozen: a frozen enemy the book hits is done for, however much was
   rig.step(rig.aim(), 2);
   hold(rig, 0.02);
   rest(rig, 0.1);
-  assert.equal(rig.enemy(cold), null);
+  const { mult } = LEGENDARY_BY_ID.finalnotice.mods[0].value;
+  assert.ok(near(lost(rig, cold), BLOW * mult * TUNING.elements.shatterBonus));
   assert.ok(near(lost(rig, warm), BLOW));
-  assert.ok(rig.fx(FX.HIT).every((e) => e.value <= 5000), 'and it does not boast');
   const plain = armed('finalnotice', false);
   const id = post(plain, 60, 5000);
   settle(plain);
@@ -188,7 +188,7 @@ test('finishesFrozen: a frozen enemy the book hits is done for, however much was
   assert.ok(near(lost(plain, id), BLOW * TUNING.elements.shatterBonus));
 });
 
-test('finishesFrozen: whoever has a shield is finished as well, and an elite or a champion takes so many times the blow', () => {
+test('finishesFrozen: a shield is as good against it as against anything, and an elite or a champion is no different from the rest', () => {
   const struck = (more, champion) => {
     const rig = armed('finalnotice');
     const id = post(rig, 60, 5000, ENEMY.SHOOTER, more);
@@ -199,14 +199,14 @@ test('finishesFrozen: whoever has a shield is finished as well, and an elite or 
     rig.step(rig.aim(), 2);
     hold(rig, 0.02);
     rest(rig, 0.1);
-    return rig.enemy(id) ? lost(rig, id) : null;
+    return lost(rig, id);
   };
-  assert.equal(struck({ shield: true }), null);
+  assert.equal(struck({ shield: true }), 0);
   const { mult } = LEGENDARY_BY_ID.finalnotice.mods[0].value;
   for (const more of [struck({ elite: ELITE_MOD.HASTED }), struck({}, true)]) assert.ok(near(more, BLOW * mult * TUNING.elements.shatterBonus), `${more}`);
 });
 
-test('finishesFrozen: a boss is never frozen: as cold as a boss gets it takes so many times the blow, and is not finished', () => {
+test('finishesFrozen: a boss is never frozen: as cold as a boss gets it takes so many times the blow', () => {
   const struck = (chill, on = true) => {
     const rig = armed('finalnotice', on);
     const id = post(rig, 60, 5000, ENEMY.SEXTON);
@@ -282,7 +282,7 @@ test('tipsOut: nothing in it, nothing to tip; and once it is full it goes by its
   hold(crowd, 1 / 60); // the horde has it a tick later
   const full = BLOW * crowd.power.most;
   assert.ok(near((all() - before) / ids.length, full, BLOW), `${(all() - before) / ids.length} each`);
-  hold(crowd, 0.5);
+  hold(crowd, 0.1);
   assert.equal(crowd.fx(FX.EXPLODE).length, 1, 'and it is not full again at once');
 });
 

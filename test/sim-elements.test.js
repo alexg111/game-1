@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ELEMENT, ENEMY, FX, PICKUP } from '../src/shared/contracts.js';
 import { TUNING } from '../src/data/tuning.js';
-import { FACTIONS, factionMultiplier } from '../src/data/enemies.js';
+import { ENEMIES, FACTIONS, factionMultiplier } from '../src/data/enemies.js';
 import { createRig, flatMission } from '../src/sim/testkit.js';
 import { testHeroStats } from '../src/sim/session.js';
 
@@ -91,7 +91,7 @@ test('fire: a burning enemy that dies ignites its neighbours, more weakly, and a
   pyre.place(3000);
   for (let i = 0; i < 150; i++) {
     const id = pyre.spawn(ENEMY.RUSHER, 500 + i * 6, GROUND, { inert: true, pile: true });
-    pyre.horde.debug.reportFrom('h1', { enemyId: id, damage: 100, element: ELEMENT.FIRE, elementPower: 1, cause: 'hit' });
+    pyre.horde.debug.reportFrom('h1', { enemyId: id, damage: ENEMIES[ENEMY.RUSHER].health, element: ELEMENT.FIRE, elementPower: 1, cause: 'hit' });
   }
   pyre.run(0.5);
   assert.equal(pyre.H.enemies.length, 0, 'burned, every one, and no piles');
@@ -147,7 +147,7 @@ test('frost: a rusher shattered while frozen leaves no pile', () => {
   assert.equal(rig.H.enemies.length, 0, 'none of the 150 left a pile');
 });
 
-test('storm: arcs to up to three nearby enemies for half the damage', () => {
+test('storm: arcs to up to three nearby enemies for a fifth of the damage', () => {
   const rig = createRig({ stats: stats(ELEMENT.STORM) });
   const target = post(rig, 300);
   const near = [340, 380, 420, 450].map((dx) => post(rig, dx)); // all within the arc radius of the target
@@ -173,7 +173,7 @@ test('storm: arcs to up to three nearby enemies for half the damage', () => {
   });
   assert.ok(shocked > 5 && shocked < 40, `both show the shock for a moment: ${shocked} ticks`);
   assert.equal(again.view.enemies.filter((e) => e.shock > 0).length, 0);
-  assert.equal(lost(again, a) + lost(again, b), 15, 'arcs do not arc again');
+  assert.equal(lost(again, a) + lost(again, b), 10 * (1 + E.arcShare), 'arcs do not arc again');
 });
 
 test('blight: a stacking damage over time', () => {

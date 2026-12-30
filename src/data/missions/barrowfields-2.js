@@ -19,7 +19,7 @@ export default {
   realm: 'barrowfields',
   faction: 'risen',
   level: 2,
-  crowd: 0.85, // nor for the second
+  crowd: 0.7, // nor for the second
   width: 11100,
   groundY: GROUND,
   ...lay(

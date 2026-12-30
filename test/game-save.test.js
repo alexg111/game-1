@@ -236,7 +236,7 @@ test('save: equipping an item changes the hero\'s numbers', () => {
   assert.equal(armored.ok, true);
   assert.equal(armored.save.characters.fletcher.equipped.armor, mail.uid);
   const final = computeHeroStats(armored.save.characters.fletcher, armored.save);
-  assert.equal(final.maxHealth, before.maxHealth + 20);
+  assert.equal(final.maxHealth, Math.round(before.maxHealth + 20 * 1.12), 'the coat\'s, and what the bow in the hand makes of it');
   assert.equal(final.look.armor, 'ringmail');
 
   assert.equal(ready.characters.fletcher.equipped.armor, null, 'the save passed in is untouched');
@@ -466,9 +466,9 @@ test('save: a mission result adds gold, XP, items and stars, restocks the mercha
 
   assert.equal(after.gold, save.gold + 1500);
   assert.deepEqual(done.gained, { gold: 1500, xp: FIRST_MISSION_XP });
-  assert.equal(after.characters.fletcher.level, 3, 'a first mission is worth two levels');
-  assert.deepEqual(done.levelUps, [{ classId: 'fletcher', from: 1, to: 3 }]);
-  assert.equal(talentPoints(after.characters.fletcher).free, 2);
+  assert.equal(after.characters.fletcher.level, 2, 'a first mission is worth a level and a half');
+  assert.deepEqual(done.levelUps, [{ classId: 'fletcher', from: 1, to: 2 }]);
+  assert.equal(talentPoints(after.characters.fletcher).free, 1);
   assert.equal(after.characters.reaver.level, 1, 'only the active character earns XP');
 
   assert.equal(after.stash.length, save.stash.length + 5);
@@ -482,7 +482,7 @@ test('save: a mission result adds gold, XP, items and stars, restocks the mercha
   assert.deepEqual(after.missions, { 'barrow-1': { stars: 2, bestScore: 1480 } });
   assert.equal(done.newStars, 2);
   assert.notEqual(after.merchant.seed, save.merchant.seed, 'the merchant restocks');
-  assert.deepEqual(after.merchant.items, rollStock({ seed: after.merchant.seed, level: 3, classId: 'fletcher' }), 'for the hero\'s new level');
+  assert.deepEqual(after.merchant.items, rollStock({ seed: after.merchant.seed, level: 2, classId: 'fletcher' }), 'for the hero\'s new level');
   assert.equal(save.gold, STARTING_GOLD, 'the save passed in is untouched');
   assert.deepEqual(save.stash, newSave().stash);
 });
@@ -903,20 +903,22 @@ test('save: items are put in order on load', () => {
   assert.equal(loaded.status, 'loaded');
   assertValidSave(loaded.save, 'items in order');
   const fixedBow = loaded.save.stash.find((item) => item.uid === 'i9');
-  assert.deepEqual(fixedBow.affixes, [{ id: 'damage', value: 0.348 }, { id: 'fire', value: 1 }, { id: 'critChance', value: 0.04 }],
+  assert.deepEqual(fixedBow.affixes, [{ id: 'damage', value: 0.348 }, { id: 'fire', value: 0.79 }, { id: 'critChance', value: 0.04 }],
     'a bonus is capped at its best level-30 roll; a repeat and a second element are dropped; an epic keeps three');
   assert.deepEqual([fixedBow.slot, fixedBow.classId, fixedBow.legendary, fixedBow.name], ['primary', 'fletcher', null, 'Odd Bow']);
   assert.deepEqual(loaded.save.stash.find((item) => item.uid === 'i10').affixes, [{ id: 'goldFind', value: 0.1 }], 'a fine item keeps one bonus');
   assert.equal(loaded.save.merchant.items.length, 6, 'the shelf holds six');
 });
 
-test('save: one made when there were 42 bases and 25 bonuses loads with every item as it was, from storage and from its code', () => {
+test('save: one made when there were 42 bases and 25 bonuses loads with every item as it was, from storage and from its code, but for a bonus that is worth more than any is now', () => {
   const old = JSON.parse(readFileSync(new URL('./fixtures/save-of-42-bases.json', import.meta.url), 'utf8'));
   assert.equal(new Set(old.save.stash.map((item) => item.base)).size, 42);
   const loaded = loadSave(memoryStorage({ [SAVE_KEY]: JSON.stringify(old.save) }));
   assert.equal(loaded.status, 'loaded');
-  assert.deepEqual(loaded.save, old.save);
-  assert.deepEqual(importSave(old.code).save, old.save);
+  const now = structuredClone(old.save);
+  for (const affix of now.stash.flatMap((item) => item.affixes)) affix.value = Math.min(affix.value, affixRange(AFFIX_BY_ID[affix.id], MAX_LEVEL).max);
+  assert.deepEqual(loaded.save, now);
+  assert.deepEqual(importSave(old.code).save, now);
 });
 
 test('save: a legendary keeps its name and its power through storage and a code; one nobody knows is an epic', () => {

@@ -145,7 +145,7 @@ function burst(H, x, y, def, killerId, kind = ENEMY.BURSTER) {
       o.vx = (o.x >= x ? 1 : -1) * 300;
       o.knockT = 0.25;
     }
-    hurtEnemy(H, o, damage, killerId, 'blast');
+    hurtEnemy(H, o, o.type === ENEMY.BURSTER && !o.elite ? Math.max(damage, o.hp) : damage, killerId, 'blast'); // one always sets off the next
   }
 }
 

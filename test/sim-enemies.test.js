@@ -217,21 +217,23 @@ test('burster: sprints in, burns a half-second fuse and explodes, hurting heroes
   assert.equal(boom.r, 120);
   assert.equal(rig.h.hp, 100 - hit(ENEMIES[ENEMY.BURSTER].blastHero));
   assert.equal(rig.enemy(id), null);
-  assert.equal(rig.enemy(bystander), null, '250 to other enemies kills a rusher');
-  assert.ok(Math.abs(rig.enemy(brute).maxHp - rig.enemy(brute).hp - 250 * 0.8) < 1e-9, 'a brute shrugs off a fifth of it');
+  const { blastEnemy } = ENEMIES[ENEMY.BURSTER];
+  const lost = (e) => rig.enemy(e).maxHp - rig.enemy(e).hp;
+  assert.ok(Math.abs(lost(bystander) - blastEnemy) < 1e-9 && blastEnemy > 0.5 * rig.enemy(bystander).maxHp && blastEnemy < 0.7 * rig.enemy(bystander).maxHp, 'it takes more than half of a rusher, and does not do the hero\'s work for them');
+  assert.ok(Math.abs(lost(brute) - blastEnemy * 0.8) < 1e-9, 'a brute shrugs off a fifth of it');
   assert.equal(rig.view.hud.kills, 0, 'nobody is credited when it blows itself up');
 });
 
 test('burster: explodes when it is killed, and one blast sets off the next', () => {
   const rig = createRig({ stats: stats() });
   const chain = [400, 490, 580].map((dx) => rig.spawn(ENEMY.BURSTER, rig.h.x + dx, GROUND, { inert: true }));
-  const last = rig.spawn(ENEMY.RUSHER, rig.h.x + 670, GROUND, { inert: true });
+  const last = rig.spawn(ENEMY.RUSHER, rig.h.x + 740, GROUND, { inert: true }); // within reach of the third of them, once the others have shoved it along
   until(rig, 6, () => rig.enemy(chain[0]) === null, () => rig.aim({ fire: true }));
   rig.run(1);
   for (const id of chain) assert.equal(rig.enemy(id), null);
-  assert.equal(rig.enemy(last), null);
+  assert.ok(rig.enemy(last).hp < rig.enemy(last).maxHp);
   assert.equal(rig.fx(FX.EXPLODE).length, 3);
-  assert.equal(rig.view.hud.kills, 4, 'the whole chain is credited to whoever started it');
+  assert.equal(rig.view.hud.kills, 3, 'the whole chain is credited to whoever started it');
   assert.equal(rig.h.hp, 100, 'killed at range, it hurts nobody on our side');
 });
 

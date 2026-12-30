@@ -13,7 +13,6 @@ const FAR2 = TUNING.farRange * TUNING.farRange;
 const HIGH_FERVOR = TUNING.fervor.highStep;
 /** s: how long the word of a kill may take to come back, for whoever waits for it. */
 export const WORD_BACK = 0.35;
-const FINISH = 10; // times what an enemy has left: past any toughness, resistance or healing
 
 /** HeroStats.blow: what abilities, moves and most perks go by. Older fixtures leave it out: that means the primary's damage. */
 export const blowOf = (stats) => (stats.blow === undefined ? stats.primary.damage : stats.blow);
@@ -113,7 +112,7 @@ function partsHit(ctx, target, o) {
  * @param {number} amount  damage before the hero's conditional multipliers and the horde side's own (toughness, weakness, statuses)
  * @param {Object} o       { element, power, knockX, cause, crit, fromX, stun, pin, chill, barbs (a share of the damage), x, y,
  *                          angle (which way it was going there), blast ({ x, y, r } if it is one),
- *                          finish (it is the end of them), felled (a function: what becomes of it if this kills, given the DeathInfo) }
+ *                          felled (a function: what becomes of it if this kills, given the DeathInfo) }
  * @returns {number} the damage reported
  */
 export function dealDamage(ctx, target, amount, o) {
@@ -122,7 +121,7 @@ export function dealDamage(ctx, target, amount, o) {
   const fromX = o.fromX === undefined ? ctx.hero.x : o.fromX;
   const behind = fromBehind && target.facing !== undefined && cause !== 'fire' && cause !== 'status' && (fromX - target.x) * target.facing < 0; // its back, that is
   const crit = Boolean(behind) || o.crit === true;
-  const damage = o.finish ? target.hp * FINISH : amount * damageMultiplier(ctx, target) * (behind ? fromBehind.mult * (o.crit ? 1 : ctx.stats.critMult) : 1);
+  const damage = amount * damageMultiplier(ctx, target) * (behind ? fromBehind.mult * (o.crit ? 1 : ctx.stats.critMult) : 1);
   ctx.reports.push({
     enemyId: target.id,
     damage,
@@ -149,7 +148,7 @@ export function dealDamage(ctx, target, amount, o) {
   }
   target.hurtAt = ctx.t;
   const dazed = isBoss(target) && target.state === 'stun';
-  emit(ctx, crit ? FX.CRIT : FX.HIT, x, y, { value: o.finish ? target.hp : dazed ? damage * TUNING.boss.dazed : damage, kind: target.type, element: o.element || null, hero: ctx.heroId, dazed });
+  emit(ctx, crit ? FX.CRIT : FX.HIT, x, y, { value: dazed ? damage * TUNING.boss.dazed : damage, kind: target.type, element: o.element || null, hero: ctx.heroId, dazed });
   return damage;
 }
 

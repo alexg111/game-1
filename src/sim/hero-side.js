@@ -344,6 +344,7 @@ export function createHeroSide({ heroId, stats, mission: built, endpoint, dropRo
     clapAt: 0, // the thunderclap perk
     dodgedAt: -Infinity, // when the hero last dodged
     wardAt: 0, // and the ward power
+    remarkAt: 0, // and critBlast
     card: null, // the leavesCard power: { id, x, y, ttl } while there is one out
     cardAt: 0, // and when there may be another
     diveTill: 0, // the diveAgain power: until when a kill is the last dive's

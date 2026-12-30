@@ -62,16 +62,17 @@ function pickBase(rng, slot, classId) {
   return rng.pick(whose.own.length > 0 ? whose[rng.weighted(PRIMARY_SHARES)] : whose.others); // (nobody has heard of that class)
 }
 
-/** `count` different bonuses allowed on `base`, never two of the element group. */
-function pickAffixes(rng, base, count) {
-  let pool = AFFIXES.filter((affix) => affix.slots.includes(base.slot) && !(affix.fits && !affix.fits(base.weapon || base.heavy)));
+/** The bonuses an item of this rarity has, all different: never two of the element group, and one unique one at most, on an epic or better. */
+function pickAffixes(rng, base, rarity) {
+  const count = AFFIX_COUNT[rarity];
+  let pool = AFFIXES.filter((affix) => affix.slots.includes(base.slot) && !(affix.unique && rarity < EPIC) && !(affix.fits && !affix.fits(base.weapon || base.heavy)));
   const picked = [];
   while (picked.length < count && pool.length > 0) {
     const weights = {};
     for (const affix of pool) weights[affix.id] = affix.weight;
     const chosen = AFFIX_BY_ID[rng.weighted(weights)];
     picked.push(chosen);
-    pool = pool.filter((affix) => affix.id !== chosen.id && !(chosen.group === 'element' && affix.group === 'element'));
+    pool = pool.filter((affix) => affix.id !== chosen.id && !(chosen.group === 'element' && affix.group === 'element') && !(chosen.unique && affix.unique));
   }
   return picked;
 }
@@ -122,7 +123,7 @@ export function generateItem({ ilvl, classId, rng, slot, rarity, base, uid }) {
       chosen = BASE_BY_ID[legendary.base];
     } else rolledRarity = EPIC;
   }
-  const affixes = pickAffixes(rng, chosen, AFFIX_COUNT[rolledRarity]);
+  const affixes = pickAffixes(rng, chosen, rolledRarity);
   const rolled = affixes.map((affix) => ({ id: affix.id, value: rollAffixValue(affix, level, rng.next()) }));
   const name = legendary ? legendary.name : itemName(chosen, affixes, affixes.length === 1 ? rng.chance(0.5) : true);
   return {
@@ -275,7 +276,7 @@ function affixLines(affix, value, base) {
  * @param {import('../shared/contracts.js').Item} item
  * @returns {{name:string, rarityName:string, slotName:string, style:string|null, lines:string[], power:string|null, flavor:string}}
  *   style: how a primary plays
- *   power: what a legendary does that nothing else does
+ *   power: what a legendary does that nothing else does, and what a unique bonus does
  */
 export function describeItem(item) {
   const base = item && typeof item === 'object' ? BASE_BY_ID[item.base] : undefined;
@@ -292,15 +293,16 @@ export function describeItem(item) {
     const line = describeMod(mod);
     if (line) lines.push(line);
   }
-  for (const [affix, value] of known) lines.push(...affixLines(affix, value, base));
   const legendary = legendaryOf(item);
+  const powers = legendary ? legendary.mods.map((mod) => describeMod(mod)) : [];
+  for (const [affix, value] of known) (affix.unique ? powers : lines).push(...affixLines(affix, value, base));
   return {
     name: typeof item.name === 'string' && item.name ? item.name : base.name,
     rarityName: RARITY_NAMES[clampRarity(item.rarity)],
     slotName: SLOT_NAMES[base.slot],
     style: base.style || null,
     lines,
-    power: legendary && legendary.mods.map((mod) => describeMod(mod)).join('. '),
+    power: powers.length > 0 ? powers.join('. ') : null,
     flavor: (legendary || base).flavor,
   };
 }

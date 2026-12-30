@@ -1,13 +1,13 @@
 // Pacing: the two numbers the levelling curve and every price are built on.
 //
 // Both describe one thing: what a first, level-1 mission pays through game/drops.js. They were measured on
-// `barrowfields-1` with a bot playing a new Fletcher (32 runs): about 120 kills at an average Fervor step of
-// 4.2, which the drop roller turns into roughly 2,100 XP and 1,900 gold (about 1,750 of it picked up).
+// `barrowfields-1` with a bot playing a new Fletcher (32 runs): about 115 kills at an average Fervor step of
+// 4.2, which the drop roller turns into roughly 2,100 XP and 2,000 gold (about 1,800 of it picked up).
 // If missions come to pay more or less (read MissionResult.xp and MissionResult.gold off a few runs), change
 // these two numbers: the XP curve, sale values, the merchant's prices, the talent reset and the starting
 // purse all follow. test/game-pacing.test.js says what should then still hold.
 
-/** XP a first level-1 mission is expected to pay. Two levels cost 95% of it. */
+/** XP a first level-1 mission is expected to pay. Two levels cost 135% of it. */
 export const FIRST_MISSION_XP = 2000;
 
 /** Gold a first level-1 mission is expected to pay. */

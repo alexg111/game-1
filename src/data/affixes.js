@@ -3,7 +3,6 @@
 // min and max are the roll range at item level 1. `scale` says how the range grows with item level:
 //   'item'  like weapon damage, by itemScale(ilvl): flat health, thorns and healing
 //   'pct'   gently, 2% of itself a level: percentages, which would be absurd if they compounded
-//   'step'  +1 at item level 16: whole numbers
 //   'fixed' not at all: an extra projectile is always exactly one
 // The roll is rounded to `step`. `weight` is how often the bonus comes up against the others for its slot.
 //
@@ -11,6 +10,9 @@
 // modifier without a value takes the rolled value. On a heavy item, a weapon bonus changes that heavy
 // instead of the primary: heavyMods. Damage is the exception: wherever it is, it counts for both.
 // `prefix` and `suffix` are the fragments item names are built from.
+//
+// What makes a weapon strike more of them at once is `unique`: only on an epic or better, never two of them on one weapon, and
+// each has its price in attack speed. What a weapon is by itself (data/items.js) is meant to stay what it is.
 
 import { ELEMENT } from '../shared/contracts.js';
 
@@ -27,9 +29,15 @@ export const AFFIX_GROUPS = Object.freeze(['offense', 'element', 'defense', 'uti
 
 const pct = (id, group, slots, min, max, prefix, suffix, mods, more) => (
   { id, group, slots, min, max, scale: 'pct', step: 0.001, weight: 1, prefix, suffix, mods, ...more });
+/** Less of an element than a weapon that has one of its own: enough for a weakness to count, and no more besides than any other bonus is worth. */
 const element = (id, prefix, suffix) => ({
-  id, group: 'element', slots: ['primary'], min: 0.8, max: 1.2, scale: 'pct', step: 0.01, weight: 0.5, prefix, suffix,
+  id, group: 'element', slots: ['primary'], min: 0.3, max: 0.5, scale: 'pct', step: 0.01, weight: 0.5, prefix, suffix,
   mods: [{ stat: 'primary.element', op: 'set', value: id }, { stat: 'primary.elementPower', op: 'set' }],
+});
+/** A unique one: `mods` say what it does, `price` what share of the attack speed it costs. */
+const unique = (id, value, price, prefix, suffix, mods, fits) => ({
+  id, group: 'offense', slots: ['primary'], min: value, max: value, scale: 'fixed', step: 1, weight: 0.3, unique: true, fits, prefix, suffix,
+  mods: [...mods, { stat: 'attackSpeed', op: 'pct', value: -price }],
 });
 
 /**
@@ -39,9 +47,10 @@ const element = (id, prefix, suffix) => ({
  * @property {string[]} slots     item slots it may roll on
  * @property {number} min         roll range at item level 1
  * @property {number} max
- * @property {'item'|'pct'|'step'|'fixed'} scale
+ * @property {'item'|'pct'|'fixed'} scale
  * @property {number} step        the rolled value is rounded to a multiple of this
  * @property {number} weight
+ * @property {boolean} [unique]   only on an epic or a legendary, and one at most on an item
  * @property {string} prefix      "Spiteful ..."
  * @property {string} suffix      "... of Mild Peril"
  * @property {{stat:string, op:string, value?:*}[]} mods
@@ -59,17 +68,14 @@ export const AFFIXES = deepFreeze([
     { heavyMods: [{ stat: 'heavy.cooldown', op: 'rate' }] }),
   pct('critChance', 'offense', ['primary', 'helm', 'trinket'], 0.03, 0.06, 'Pointed', 'of Lucky Guesses',
     [{ stat: 'critChance', op: 'add' }]),
-  { id: 'extraProjectile', group: 'offense', slots: ['primary'], min: 1, max: 1, scale: 'fixed', step: 1, weight: 0.5,
-    prefix: 'Generous', suffix: 'of One More',
-    mods: [{ stat: 'primary.count', op: 'add' }, { stat: 'primary.spread', op: 'add', value: 8 }] },
-  { id: 'pierce', group: 'offense', slots: ['primary'], min: 1, max: 1, scale: 'step', step: 1, weight: 1, fits: (w) => w.path !== 'ring' && w.path !== 'held' && !(w.seek > 0 && w.again > 0), // those do not stop at the first as it is
-    prefix: 'Thorough', suffix: 'of Following Through',
-    mods: [{ stat: 'primary.pierce', op: 'add' }] },
+  unique('extraProjectile', 1, 0.12, 'Generous', 'of One More', [{ stat: 'primary.count', op: 'add' }, { stat: 'primary.spread', op: 'add', value: 8 }]),
+  // no use to what does not stop at the first as it is, or bursts there
+  unique('pierce', 2, 0.1, 'Thorough', 'of Following Through', [{ stat: 'primary.pierce', op: 'add' }],
+    (w) => w.pierce < 9 && !['ring', 'held'].includes(w.path) && !(w.seek > 0 && w.again > 0) && (w.blastRadius === 0 || w.path === 'swing')),
   pct('critMult', 'offense', ['primary', 'helm', 'trinket'], 0.12, 0.24, 'Cutting', 'of Old Grudges',
     [{ stat: 'critMult', op: 'add' }]),
-  { id: 'ricochet', group: 'offense', slots: ['primary'], min: 1, max: 1, scale: 'step', step: 1, weight: 1, fits: (w) => w.blastRadius === 0 && (w.path === 'straight' || w.path === 'arc') && !w.homeward && w.again === 0,
-    prefix: 'Bouncing', suffix: 'of Second Chances',
-    mods: [{ stat: 'primary.ricochet', op: 'add' }] },
+  unique('ricochet', 2, 0.06, 'Bouncing', 'of Second Chances', [{ stat: 'primary.ricochet', op: 'add' }],
+    (w) => w.blastRadius === 0 && (w.path === 'straight' || w.path === 'arc') && !w.homeward && w.again === 0),
   pct('projectileSpeed', 'offense', ['primary'], 0.08, 0.16, 'Punctual', 'of Prompt Delivery',
     [{ stat: 'primary.speed', op: 'pct' }], { fits: (w) => !['swing', 'ring', 'lance'].includes(w.path) }),
 

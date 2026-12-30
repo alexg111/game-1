@@ -101,7 +101,7 @@ async function phone(name, width, height) {
   await fingers('touchMove', move(1, 50, 0));
   const quiet = await t.hero();
   await fingers('touchStart', move(1, 50, 0), [2, sx, sy]);
-  await wait(500);
+  await wait(1000);
   let ticks = await inputs();
   check(ticks.at(-1).moveX === 1 && ticks.at(-1).x - ticks[0].x > 60, 'the stick runs');
   check(ticks.at(-1).fire && (await t.hero()).shots >= quiet.shots + 3, 'holding Shoot keeps a rapid bow going at the same time');

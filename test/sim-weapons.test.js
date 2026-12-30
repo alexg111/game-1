@@ -27,18 +27,18 @@ test('weapon auto: fires every interval while fire is held, and only then', () =
   assert.equal(shots(rig), 11, 'ready again at once');
 });
 
-test('weapon feel: a common enemy takes fifteen quick hits of ten, a brute, who shrugs off a fifth of each, about fifty-four', () => {
+test('weapon feel: a common enemy takes nineteen quick hits of ten, a brute, who shrugs off a fifth of each, about sixty-eight', () => {
   const rig = createRig({ stats: stats() });
   const rusher = rig.spawn('rusher', rig.h.x + 300, GROUND, { inert: true });
   const shoot = () => {
     rig.step(rig.aim({ fire: true }), 1);
     rig.run(0.5, () => rig.aim());
   };
-  for (let i = 0; i < 14; i++) shoot();
-  assert.ok(rig.enemy(rusher), 'fourteen are not enough');
+  for (let i = 0; i < 18; i++) shoot();
+  assert.ok(rig.enemy(rusher), 'eighteen are not enough');
   shoot();
   assert.equal(rig.enemy(rusher), null, 'the rusher is gone');
-  assert.equal(shots(rig), 15);
+  assert.equal(shots(rig), 19);
   assert.equal(rig.fx(FX.KILL).filter((e) => e.kind === 'rusher').length, 1);
   assert.equal(rig.view.hud.kills, 1);
 
@@ -46,7 +46,7 @@ test('weapon feel: a common enemy takes fifteen quick hits of ten, a brute, who 
   for (let i = 0; i < 900 && rig.enemy(brute); i++) rig.step(rig.aim({ fire: true }));
   assert.equal(rig.enemy(brute), null);
   const hits = rig.fx(FX.HIT).filter((e) => e.kind === 'brute').length;
-  assert.ok(hits >= 53 && hits <= 55, `about 54 hits to kill a brute, took ${hits}`);
+  assert.ok(hits >= 67 && hits <= 69, `about 68 hits to kill a brute, took ${hits}`);
 });
 
 test('weapon charge: hold to charge, release to fire; a full charge multiplies damage and adds 3 pierce', () => {

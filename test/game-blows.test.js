@@ -24,7 +24,7 @@ const wearing = (classId, level, items) => {
 test('blows: nothing plain takes off much more than half of a foot soldier at one blow, however long it was drawn back', () => {
   for (const { id, weapon: w } of PRIMARIES) {
     if (w.mode === 'charge') assert.ok(share(w) >= 0.35 && share(w) <= 0.6, `${id}: ${share(w).toFixed(2)} of a foot soldier, held back for ${w.chargeTime} s`);
-    else assert.ok(share(w) < 0.4, `${id}: ${share(w).toFixed(2)} of a foot soldier`);
+    else assert.ok(share(w) < 0.5, `${id}: ${share(w).toFixed(2)} of a foot soldier`);
   }
 });
 
@@ -51,7 +51,7 @@ test('blows: no two weapons of a class are the same bargain of damage, rate, rea
 test('blows: the wheel is slow and shoves, the ball starts softly and grows, the pot is what it leaves, and the rake waits', () => {
   const [wheel, ball, pot, rake] = ['wheelofcheese', 'pigsbladder', 'stockpot', 'rakeinthegrass'].map((id) => BASE_BY_ID[id].weapon);
   assert.ok(shotRate(wheel) < 0.9 && share(wheel) > 0.3 && wheel.knockback >= 300 && wheel.size > 1.5 * ball.size, 'the wheel');
-  assert.ok(share(ball) < 0.18 && share(ball) * (1 + ball.boot.more * ball.boot.most) > 0.6, 'the ball');
+  assert.ok(share(ball) < 0.2 && share(ball) * (1 + ball.boot.more * ball.boot.most) > 0.6, 'the ball');
   assert.ok(share(pot) < 0.14 && pot.trail.share * pot.trail.duration > 2, 'the pot');
   assert.ok(share(rake) > 0.3 && rake.pin > 0, 'the rake');
 });

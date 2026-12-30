@@ -142,8 +142,9 @@ export function setOff(ctx, p, x, y, target) {
     p.calls = null;
     blastAt(ctx, x, y, calls.radius, p.damage * calls.mult, { element: ELEMENT.STORM, power: 1, knockback: 0, kind: 'lightning' });
   }
-  if (critBlast && target) {
+  if (critBlast && target && ctx.t >= ctx.remarkAt) { // by the clock, or the quickest weapon would have the most of it
     p.critBlast = null;
+    ctx.remarkAt = ctx.t + critBlast.every;
     blastAt(ctx, x, y, critBlast.radius, p.damage * critBlast.mult, { element: p.element, power: p.power, knockback: p.knockback, kind: 'remark' });
   }
   if (p.darts && target) dartIn(ctx, p, x, y, target);

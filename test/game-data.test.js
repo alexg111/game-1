@@ -6,6 +6,7 @@ import { CLASS, ELEMENT } from '../src/shared/contracts.js';
 import { ATTRIBUTE_EFFECTS, CLASSES, CLASS_IDS, HERO_BASE, attributesAt } from '../src/data/classes.js';
 import { BASES, BASE_BY_ID, ITEM_SLOTS } from '../src/data/items.js';
 import { AFFIXES, AFFIX_BY_ID, AFFIX_GROUPS } from '../src/data/affixes.js';
+import { ENEMIES } from '../src/data/enemies.js';
 import { TALENT_BY_ID, TALENT_TREES } from '../src/data/talents.js';
 import { weaponReach } from '../src/shared/math.js';
 import { shotDamage, shotRate, weaponDps } from '../src/game/modifiers.js';
@@ -182,7 +183,7 @@ test('bases: 124 of them, 48 to fight with', () => {
 
 const PRIMARIES = BASES.filter((b) => b.slot === 'primary');
 const ANYBODYS = PRIMARIES.filter((b) => b.classId === null);
-const COMMON = 55; // health of a common enemy of level 1
+const COMMON = ENEMIES.rusher.health; // of level 1
 /** What carrying a base adds to one number, 0 when it does not touch it. */
 const adds = (base, stat) => base.mods.filter((mod) => mod.stat === stat).reduce((sum, mod) => sum + mod.value, 0);
 
@@ -191,7 +192,7 @@ test('bases: the basic shortbow is exactly the architecture\'s starting weapon',
   assert.equal(BASE_BY_ID.shortbow.classId, 'fletcher');
   assert.deepEqual(
     { mode: w.mode, path: w.path, damage: w.damage, interval: w.interval, speed: w.speed, life: w.life, count: w.count, pierce: w.pierce, gravity: w.gravity },
-    { mode: 'auto', path: 'straight', damage: 13, interval: 0.12, speed: 1100, life: 0.7, count: 1, pierce: 0, gravity: 0 },
+    { mode: 'auto', path: 'straight', damage: 40, interval: 0.33, speed: 1100, life: 0.7, count: 1, pierce: 0, gravity: 0 },
   );
 });
 
@@ -230,9 +231,9 @@ test('primaries: every class can fight hand to hand, and from a distance', () =>
   }
 });
 
-test('primaries: a blow is anything from a tenth of a common enemy to more than one of them, and the pace varies as much', () => {
+test('primaries: a blow is anything from a fortieth of a common enemy to more than half of one, and the pace varies as much', () => {
   const blows = PRIMARIES.map((b) => shotDamage(b.weapon) / b.weapon.count);
-  assert.ok(Math.min(...blows) <= 0.12 * COMMON && Math.max(...blows) >= 1.3 * COMMON && Math.max(...blows) < 2 * COMMON);
+  assert.ok(Math.min(...blows) <= 0.03 * COMMON && Math.max(...blows) >= 0.5 * COMMON && Math.max(...blows) < 0.65 * COMMON);
   const rates = PRIMARIES.map((b) => shotRate(b.weapon));
   assert.ok(Math.max(...rates) >= 8 * Math.min(...rates));
   for (const id of CLASS_IDS) {
@@ -268,7 +269,7 @@ test('primaries: what is in the hand changes whoever holds it: quick weapons mak
 test('primaries: no two of a class play alike', () => {
   const traits = ({ weapon: w, mods }) => [
     w.path, w.path === 'swing' ? 'swung' : weaponReach(w) < 540 ? 'near' : 'far', w.homeward && 'returns', w.seek > 0 && 'seeks', w.again > 0 && 'stays', w.hops > 0 && 'hops', w.ramp > 0 && 'ramps', w.braces > 0 && 'braces', w.carry && 'carries', w.swats && 'swats', w.feeds > 0 && 'feeds', w.boot && 'goes on', w.out > 0 && 'few', w.chill > 0 && 'slows',
-    w.mode, shotRate(w) >= 3.5 ? 'fast' : shotRate(w) <= 1.6 ? 'slow' : 'middling',
+    w.mode, shotRate(w) >= 2.9 ? 'fast' : shotRate(w) <= 1.6 ? 'slow' : 'middling',
     w.count > 1 && 'several', w.pierce >= 3 && 'through', w.blastRadius >= 60 && 'bursts', w.barbs > 0 && 'barbed', w.trail && 'burns', w.pin > 0 && 'pins', w.pull > 0 && 'pulls', w.chop > 0 && 'chops',
     w.element, mods.some((m) => m.stat === 'healOnKill') && 'heals', mods.some((m) => m.stat === 'moveSpeed' && m.value < 0) && 'heavy',
   ].filter(Boolean);
@@ -308,7 +309,7 @@ test('primaries: against one target that stands still none is worth four and a h
     const mine = PRIMARIES.filter((b) => b.classId === id).map((b) => b.weapon).sort((a, b) => weaponDps(a) - weaponDps(b));
     assert.ok(weaponDps(mine[mine.length - 1]) < 4.5 * weaponDps(mine[0]), `${id}: ${mine.map((w) => Math.round(weaponDps(w)))}`);
     const [first] = mine;
-    assert.ok(first.blastRadius > 80 || first.pierce > 2 || first.boot || first.homeward, `${id}: ${first.id} is the least against one, and good for more`);
+    assert.ok(first.blastRadius > 80 || first.pierce > 2 || first.boot || first.homeward || first.again > 0, `${id}: ${first.id} is the least against one, and good for more`);
   }
 });
 
@@ -395,7 +396,7 @@ test('bonuses: each has slots, a level-1 range, name fragments and an effect', (
     for (const slot of affix.slots) assert.ok(ITEM_SLOTS.includes(slot), `${affix.id}: ${slot} is an item slot`);
     assert.equal(new Set(affix.slots).size, affix.slots.length);
     assert.ok(Number.isFinite(affix.min) && Number.isFinite(affix.max) && affix.min > 0 && affix.min <= affix.max, `${affix.id} has a range`);
-    assert.ok(['item', 'pct', 'step', 'fixed'].includes(affix.scale), `${affix.id}: known scaling`);
+    assert.ok(['item', 'pct', 'fixed'].includes(affix.scale), `${affix.id}: known scaling`);
     assert.ok(affix.step > 0, `${affix.id} rounds to a step`);
     assert.ok(affix.weight > 0);
     assert.ok(/^[A-Z][A-Za-z-]+$/.test(affix.prefix), `${affix.id}: the prefix is one word`);
@@ -431,7 +432,7 @@ test('bonuses: element bonuses set the primary\'s element and its power', () => 
       { stat: 'primary.element', op: 'set', value: affix.id },
       { stat: 'primary.elementPower', op: 'set' },
     ]);
-    assert.ok(affix.min <= 1 && affix.max >= 1, `${affix.id}: 1 is the baseline power`);
+    assert.ok(affix.max < Math.max(...BASES.filter((b) => b.weapon && b.weapon.element).map((b) => b.weapon.elementPower)) / 2, `${affix.id}: less of it than a weapon that has one of its own`);
   }
 });
 

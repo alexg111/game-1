@@ -8,7 +8,7 @@ import { approach, clamp } from '../shared/math.js';
 import { TUNING } from '../data/tuning.js';
 import { SPAWNER, isBoss } from '../data/enemies.js';
 import { ceilingOver, holeOver, surelySeen } from '../shared/view.js';
-import { heightOn, moveBody } from './level.js';
+import { heightOn, moveBody, surfaceBelow } from './level.js';
 import { tickStatuses } from './statuses.js';
 import { hasMod, stepElite } from './elites.js';
 import { isDue } from './boss.js';
@@ -79,8 +79,9 @@ export function walk(H, e, dir, speed) {
   else e.vx = approach(e.vx, dir * speed * e.slow * paceOf(e), e.def.accel * H.dt);
 }
 
-function hop(H, e) {
-  e.vy = -e.def.jumpSpeed;
+/** `up`: how far over its feet the ledge is that it wants to be on. */
+function hop(H, e, up = 0) {
+  e.vy = -Math.max(e.def.jumpSpeed, up > 0 && up <= T.leap.most ? Math.sqrt(2 * T.gravity * (up + T.leap.clear)) : 0);
   e.jumpCd = H.rng.range(0.5, 1.1);
 }
 
@@ -105,8 +106,28 @@ export function climb(H, e, dir, dx, dy) {
   if (scale(H, e, dir)) return;
   if (!e.onGround || e.knockT > 0) return;
   if (e.hitWall !== 0 && e.hitWall === dir) hop(H, e);
-  else if (dy < -40 && Math.abs(dx) < 260 && e.jumpCd <= 0) hop(H, e);
+  else if (dy < -40 && Math.abs(dx) < 260 && e.jumpCd <= 0) hop(H, e, e.y - surfaceBelow(H.level, e.x + dx, e.y + dy));
   else if (dy > 40 && e.onOneWay && Math.abs(dx) < 220) e.dropT = 0.25;
+}
+
+/** Whoever goes up and down after a hero. */
+const CLIMBS = new Set([ENEMY.RUSHER, ENEMY.BURSTER, ENEMY.BRUTE, ENEMY.HOUND, ENEMY.MOLE, ENEMY.COAT]);
+
+/** What one of those makes for: `target`, or if that is up on something too high to jump to, the nearest ledge on the way there that is not. */
+function wayTo(H, e, target) {
+  if (!e.onGround || e.y - target.y <= T.leap.most || !CLIMBS.has(e.type)) return target;
+  const top = surfaceBelow(H.level, target.x, target.y);
+  if (e.y - top <= T.leap.most) return target;
+  let step = target;
+  let least = Infinity;
+  for (const s of H.level.oneWays) {
+    if (s.y0 > e.y - 40 || s.y0 < top || e.y - s.y0 > T.leap.most) continue;
+    const x = clamp(e.x, s.x0 + e.w, s.x1 - e.w);
+    if (Math.abs(x - e.x) >= least) continue;
+    least = Math.abs(x - e.x);
+    step = { ...target, x, y: s.y0 };
+  }
+  return step;
 }
 
 /** A rusher on the roof: along it until it is over whoever it is after, a moment hanging by its hands, and down. It moves itself. */
@@ -268,8 +289,8 @@ function brute(H, e, target) {
   e.facing = dx >= 0 ? 1 : -1;
   const dir = Math.abs(dx) > 30 ? e.facing : 0;
   walk(H, e, dir, e.speed);
-  hopOver(H, e, dir); // heaves itself over low walls
-  if (e.cd <= 0 && Math.abs(dx) <= def.chargeRange && Math.abs(dy) <= def.chargeLevel) setState(e, 'windup');
+  climb(H, e, dir, dx, dy); // heaves itself over low walls, and up and down after a hero
+  if (e.cd <= 0 && e.onGround && Math.abs(dx) <= def.chargeRange && Math.abs(dy) <= def.chargeLevel) setState(e, 'windup');
 }
 
 /** What each kind does with a target. One that has seen to its own movement this tick, off the ground, says so by returning true. */
@@ -424,7 +445,7 @@ export function stepEnemy(H, e) {
     return;
   }
   if (target) {
-    if (GROUND_AI[e.type](H, e, target)) return;
+    if (GROUND_AI[e.type](H, e, wayTo(H, e, target))) return;
     if (e.state === 'climb' && e.climbedAt !== H.t) setState(e, 'move'); // over the top of it, or thought better of it
   } else if ((e.state === 'cling' || e.state === 'hang') && e.knockT <= 0) {
     return; // nobody to come down on: it holds on

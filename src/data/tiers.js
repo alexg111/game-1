@@ -1,7 +1,7 @@
 // The three difficulty tiers. Tier 1 is every mission as its file has it, and this table says what the other two change.
 // A harder tier is tougher and pays better. It is never more crowded: how many come, and what they are, is the mission's.
-//   above:  how far its enemies are above the hero (or above the mission, if that is higher), as a share of that level: at level 30, five levels and
-//           eleven; at 11, two and four. A level means more the fewer there are of them
+//   above:  how far its enemies are above the hero (or above the mission, if that is higher), as a share of that level: at level 30, four levels
+//           and eight; at 11, one and three. A level means more the fewer there are of them
 //   inTower: the same in a bell tower: five floors, and no more second winds than anywhere else. With all of `above` some heroes never got to the top
 //   hits:   how many times as hard they hit as those levels alone would have it
 //   elites: how many times as often an elite turns up
@@ -12,8 +12,8 @@
 /** @type {ReadonlyArray<{tier:number, above:number, inTower:number, hits:number, elites:number, mods:number, least:number, odds?:ReadonlyArray<number>}>} */
 export const TIERS = Object.freeze([
   { tier: 1, above: 0, inTower: 0, hits: 1, elites: 1, mods: 1, least: 1 },
-  { tier: 2, above: 0.18, inTower: 0.09, hits: 1.2, elites: 2, mods: 2, least: 2, odds: Object.freeze([0.4, 0.32, 0.185, 0.083, 0.012]) },
-  { tier: 3, above: 0.35, inTower: 0.18, hits: 1.35, elites: 3, mods: 2, least: 2, odds: Object.freeze([0.25, 0.33, 0.25, 0.145, 0.025]) },
+  { tier: 2, above: 0.12, inTower: 0.06, hits: 1.4, elites: 2, mods: 2, least: 2, odds: Object.freeze([0.4, 0.32, 0.185, 0.083, 0.012]) },
+  { tier: 3, above: 0.26, inTower: 0.13, hits: 2.2, elites: 3, mods: 2, least: 2, odds: Object.freeze([0.25, 0.33, 0.25, 0.145, 0.025]) },
 ].map(Object.freeze));
 
 /** The row of tier `tier`; whatever is not one of them is the first. */

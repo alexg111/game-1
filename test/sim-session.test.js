@@ -163,13 +163,13 @@ test('defaultDropRoller: gold, XP and food only, from a seed', () => {
   assert.equal(drops.charge, false);
   assert.deepEqual(drops.items, []);
   assert.ok(drops.gold >= 30 && drops.gold <= 46 && Number.isInteger(drops.gold));
-  assert.equal(drops.xp, 39);
+  assert.equal(drops.xp, 44);
   assert.deepEqual(defaultDropRoller(death, ctx), drops, 'same seed, same drops');
 
-  assert.equal(defaultDropRoller(death, { ...ctx, fervorStep: 4 }).xp, 78, '+25% a Fervor step');
-  assert.equal(defaultDropRoller(death, { ...ctx, xpGain: 1.5 }).xp, 59);
-  assert.equal(defaultDropRoller({ ...death, level: 11 }, ctx).xp, 98, 'rewards scale with the enemy level');
-  assert.equal(defaultDropRoller({ ...death, elite: 'hasted' }, ctx).xp, 117, 'an elite is worth three times as much');
+  assert.equal(defaultDropRoller(death, { ...ctx, fervorStep: 4 }).xp, 88, '+25% a Fervor step');
+  assert.equal(defaultDropRoller(death, { ...ctx, xpGain: 1.5 }).xp, 66);
+  assert.equal(defaultDropRoller({ ...death, level: 11 }, ctx).xp, 110, 'rewards scale with the enemy level');
+  assert.equal(defaultDropRoller({ ...death, elite: 'hasted' }, ctx).xp, 131, 'an elite is worth three times as much');
   assert.ok(Math.abs(defaultDropRoller(death, { ...ctx, goldFind: 3 }).gold - drops.gold * 3) <= 2, 'goldFind multiplies gold');
   assert.deepEqual(defaultDropRoller({ ...death, rewarded: false }, ctx), { gold: 0, xp: 0, food: false, charge: false, items: [] });
 

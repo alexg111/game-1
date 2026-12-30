@@ -29,6 +29,7 @@ export default {
   realm: 'barrowfields',
   faction: 'risen',
   level: 8,
+  crowd: 0.9,
   width: WIDTH,
   groundY: GROUND,
   platforms: [
@@ -93,7 +94,7 @@ export default {
       x0: 0,
       x1: WIDTH,
       floor: FLOOR[4],
-      lock: { type: 'slay', enemy: 'sexton', elite: null, healthMult: 6.5, scale: 1, name: 'the Sexton' },
+      lock: { type: 'slay', enemy: 'sexton', elite: null, healthMult: 6, scale: 1, name: 'the Sexton' },
       spawners: [
         { x: 240, y: FLOOR[4], phase: 1 }, { x: 1380, y: FLOOR[4], phase: 1 },
         { x: 570, y: FLOOR[4] - 120, phase: 2 }, { x: 1030, y: FLOOR[4] - 120, phase: 2 },

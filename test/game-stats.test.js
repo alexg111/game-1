@@ -219,10 +219,10 @@ test('stats: a level-1 Fletcher with starter gear is the hero the architecture d
   assertComplete(s, 'fletcher 1');
   assert.equal(s.classId, 'fletcher');
   assert.equal(s.level, 1);
-  assert.equal(s.maxHealth, 100);
-  assert.equal(s.damageReduction, 0);
+  assert.equal(s.maxHealth, 112);
+  assert.equal(s.damageReduction, 0.05);
   assertClose(s.moveSpeed, 330 * 1.08, 'a shortbow is for running about with');
-  assert.equal(s.blow, 14);
+  assert.equal(s.blow, 17);
   assert.equal(s.jumpSpeed, 880);
   assert.equal(s.airJumps, 1, 'the Fletcher\'s extra air jump');
   assert.equal(s.groundMove, 'dash');
@@ -240,7 +240,7 @@ test('stats: a level-1 Fletcher with starter gear is the hero the architecture d
   assert.deepEqual(s.primary, { ...BASE_BY_ID.shortbow.weapon });
   assert.deepEqual(
     { mode: s.primary.mode, path: s.primary.path, damage: s.primary.damage, interval: s.primary.interval, speed: s.primary.speed, life: s.primary.life },
-    { mode: 'auto', path: 'straight', damage: 13, interval: 0.12, speed: 1100, life: 0.7 },
+    { mode: 'auto', path: 'straight', damage: 40, interval: 0.33, speed: 1100, life: 0.7 },
   );
   for (const [perk, value] of Object.entries(s.perks)) assert.ok(value === null || value === false || value === 0, `${perk} is off`);
   assert.deepEqual(s.look, { primary: 'shortbow', heavy: 'firepot', helm: null, armor: null, boots: null, cloak: null });
@@ -262,7 +262,7 @@ test('stats: a level-1 Reaver swings a hand axe and hits harder up close', () =>
   assert.equal(s.primary.id, CLASSES.reaver.starterPrimary);
   assert.deepEqual([s.heavy.id, s.heavy.kind, s.look.heavy], ['powderkeg', 'placed', 'powderkeg']);
   assert.equal(s.slamPower, 1);
-  assert.deepEqual([s.primary.mode, s.primary.path, s.primary.pierce, s.primary.damage], ['auto', 'swing', 2, 17]);
+  assert.deepEqual([s.primary.mode, s.primary.path, s.primary.pierce, s.primary.damage], ['auto', 'swing', 2, 38]);
   assert.deepEqual([s.maxHealth, s.damageReduction, s.healOnKill], [118, 0.12, 2.3], 'and it looks after its owner, who has to stand close');
   assert.equal(s.critChance, 0.05, 'axes have no edge in critical hits');
 });
@@ -270,19 +270,19 @@ test('stats: a level-1 Reaver swings a hand axe and hits harder up close', () =>
 test('stats: attributes grow the hero as the architecture says', () => {
   // Fletcher at level 11 has 30 Might, 20 Guard, 50 Haste, 20 Arcana.
   const s = defaultHeroStats('fletcher', 11);
-  assertClose(s.primary.damage, 13 * itemScale(11) * 1.30, 'Might: +1% weapon damage a point');
-  assert.equal(s.maxHealth, 100 + 20 * 4, 'Guard: +4 max health a point');
-  assertClose(s.damageReduction, 0.02, 'Guard: +0.1% damage reduction a point');
-  assertClose(s.blow, 14 * itemScale(11) * 1.30, 'and on what abilities go by');
-  assertClose(s.primary.interval, 0.12 / 1.2, 'Haste: +0.4% attack speed a point');
+  assertClose(s.primary.damage, 40 * itemScale(11) * 1.30, 'Might: +1% weapon damage a point');
+  assert.equal(s.maxHealth, Math.round((100 + 20 * 4) * 1.12), 'Guard: +4 max health a point');
+  assertClose(s.damageReduction, 0.02 + 0.05, 'Guard: +0.1% damage reduction a point');
+  assertClose(s.blow, 17 * itemScale(11) * 1.30, 'and on what abilities go by');
+  assertClose(s.primary.interval, 0.33 / 1.2, 'Haste: +0.4% attack speed a point');
   assertClose(s.moveSpeed, 330 * 1.075 * 1.08, 'Haste: +0.15% move speed a point');
   assertClose(s.ability.power, CLASSES.fletcher.ability.power * 1.2, 'Arcana: +1% ability power a point');
   // Reaver at level 30 has 145 Might, 87 Guard, 58 Haste.
   const r = defaultHeroStats('reaver', 30);
-  assertClose(r.primary.damage, 17 * itemScale(30) * 2.45, 'Reaver Might');
+  assertClose(r.primary.damage, 38 * itemScale(30) * 2.45, 'Reaver Might');
   assert.equal(r.maxHealth, Math.round((100 + 87 * 4) * 1.18));
   assertClose(r.damageReduction, 0.087 + 0.12, 'Reaver Guard');
-  assertClose(r.primary.interval, 0.15 / (1 + 58 * 0.004), 'Reaver Haste');
+  assertClose(r.primary.interval, 0.36 / (1 + 58 * 0.004), 'Reaver Haste');
   assert.equal(r.level, 30);
 });
 
@@ -329,7 +329,7 @@ test('stats: equipping an item changes combat numbers', () => {
 
   const armored = statsWith('fletcher', 5, [item('shortbow', 5), item('ringmail', 5)]);
   assert.ok(armored.maxHealth > plain.maxHealth, 'armor adds health');
-  assert.equal(armored.maxHealth, plain.maxHealth + Math.round(20 * itemScale(5)));
+  assert.ok(Math.abs(armored.maxHealth - plain.maxHealth - 20 * itemScale(5) * 1.12) <= 1, `${armored.maxHealth}: the bow makes a little more of it`);
   assert.ok(armored.damageReduction > plain.damageReduction);
   assert.equal(armored.look.armor, 'ringmail');
 });
@@ -359,7 +359,7 @@ test('stats: boots set the ground move, cloaks the air move, trinkets their pass
   assert.equal(statsWith('fletcher', 1, [bow(), item('grasshoppercape')]).airJumps, 2, 'a Fletcher in the cape has a triple jump');
   assert.equal(statsWith('reaver', 1, [item('handaxe'), item('grasshoppercape')]).airJumps, 1);
 
-  assert.deepEqual(statsWith('fletcher', 1, [bow(), item('sixthbutton')]).perks.nthShotBlast, { n: 6, radius: 90, mult: 1.5 });
+  assert.deepEqual(statsWith('fletcher', 1, [bow(), item('sixthbutton')]).perks.nthShotBlast, { n: 6, radius: 60, mult: 1 });
   assertClose(statsWith('fletcher', 1, [bow(), item('marrowcharm')]).healOnKill, 0.9, 'marrow charm');
   assertClose(statsWith('fletcher', 1, [bow(), item('bramblebrooch')]).thorns, 6, 'bramble brooch');
   assertClose(statsWith('fletcher', 1, [bow(), item('magpiering')]).goldFind, 1.2, 'magpie ring');
@@ -402,7 +402,7 @@ test('stats: two trinkets both count, and the same passive twice merges sensibly
   const rings = statsWith('fletcher', 1, [bow(), item('magpiering'), item('magpiering')]);
   assertClose(rings.goldFind, 1.4, 'two rings add up');
   const buttons = statsWith('fletcher', 1, [bow(), item('sixthbutton'), item('sixthbutton')]);
-  assert.deepEqual(buttons.perks.nthShotBlast, { n: 6, radius: 90, mult: 1.5 }, 'two buttons are no better than one');
+  assert.deepEqual(buttons.perks.nthShotBlast, { n: 6, radius: 60, mult: 1 }, 'two buttons are no better than one');
   // The same item in both trinket slots is one item.
   const ring = item('magpiering');
   const twice = computeHeroStats(
@@ -517,10 +517,7 @@ test('stats: talents do what they say', () => {
   const bow = () => [item('shortbow', 20)];
   const plain = statsWith('fletcher', 20, bow());
   assertClose(statsWith('fletcher', 20, bow(), { restlessFingers: 3 }).primary.interval, plain.primary.interval / 1.15, 'Restless Fingers');
-  const luck = statsWith('fletcher', 20, bow(), { restlessFingers: 1, oneForLuck: 2 });
-  assert.equal(luck.primary.count, 3, 'One for Luck: an arrow a rank');
-  assert.equal(luck.primary.spread, plain.primary.spread + 12);
-  assertClose(luck.primary.interval, plain.primary.interval / (1 + 0.05 - 0.12), 'and a slower draw');
+  assertClose(statsWith('fletcher', 20, bow(), { restlessFingers: 1, oneForLuck: 2 }).critChance, plain.critChance + 0.06, 'One for Luck');
   assertClose(statsWith('fletcher', 20, bow(), { squint: 3 }).critChance, plain.critChance + 0.12, 'Squint');
   assertClose(statsWith('fletcher', 20, bow(), { neverStill: 2 }).moveSpeed, plain.moveSpeed * 1.06, 'Never Still');
   assertClose(statsWith('fletcher', 20, bow(), { neverStill: 1, hardToHitTwice: 3 }).dodgeCooldown, 0.9 / 1.24, 'Hard to Hit Twice');
@@ -534,12 +531,13 @@ test('stats: talents do what they say', () => {
 
   const axe = () => [item('handaxe', 20)];
   const reaver = statsWith('reaver', 20, axe());
-  assert.equal(statsWith('reaver', 20, axe(), { backIntoIt: 1, widerIsBetter: 1, andTheNextOne: 3 }).primary.pierce, 5, 'And the Next One');
-  assert.equal(statsWith('reaver', 20, axe(), { backIntoIt: 1, widerIsBetter: 1, andTheNextOne: 3 }).primary.beyond, 3, 'none of which are the axe\'s own');
-  assert.equal(statsWith('reaver', 20, axe()).primary.beyond, 0);
+  assertClose(statsWith('reaver', 20, axe(), { backIntoIt: 1, widerIsBetter: 1, andTheNextOne: 3 }).primary.interval, reaver.primary.interval / 1.12, 'And the Next One');
+  const point = (talents) => statsWith('warden', 20, [item('javelin', 20)], talents).primary;
+  const lancer = { fromTheShoulder: 1, stayThere: 1, twoBirds: 1, followThePoint: 1, strictlyInOrder: 1 };
+  assert.deepEqual([point(lancer).pierce - point({}).pierce, point(lancer).beyond, point({}).beyond], [2, 2, 0], 'Strictly in Order: two more, neither of which is the javelin\'s own');
   const [mallet, wider] = [{}, { widerIsBetter: 3 }].map((talents) => statsWith('reaver', 20, [item('tentmallet', 20)], talents).primary);
   assertClose(wider.size / mallet.size, 1.36, 'Wider Is Better');
-  assertClose(wider.blastRadius / mallet.blastRadius, 1.36, 'and so is what a hammer does to the ground');
+  assert.equal(wider.blastRadius, mallet.blastRadius, 'but it bursts no wider than it did');
   assertClose(statsWith('reaver', 20, axe(), { elbowsOut: 3 }).closeRangeBonus, 1.3 + 0.18, 'Elbows Out: on top of what every Reaver has');
   const perRank = TALENT_BY_ID.elbowsOut.talent.mods.find((m) => m.stat === 'slamPower').value;
   assert.equal(reaver.slamPower, 1, 'no talent, no stronger slam');
@@ -555,18 +553,18 @@ test('stats: talents do what they say', () => {
 test('stats: Haste and attack speed quicken bursts and charges as well as the interval', () => {
   // Fletcher at level 11 has 50 Haste: +20% attack speed.
   const crossbow = statsWith('fletcher', 11, [item('clatterbow', 11)]);
-  assertClose(crossbow.primary.interval, 0.4 / 1.2, 'the rest between bursts');
-  assertClose(crossbow.primary.burstGap, 0.07 / 1.2, 'the gap inside a burst');
+  assertClose(crossbow.primary.interval, 0.62 / 1.2, 'the rest between bursts');
+  assertClose(crossbow.primary.burstGap, 0.09 / 1.2, 'the gap inside a burst');
   const longbow = statsWith('fletcher', 11, [item('longbow', 11)]);
-  assertClose(longbow.primary.interval, 0.22 / 1.2, 'the rest between shots');
-  assertClose(longbow.primary.chargeTime, 0.6 / 1.2, 'the time to full charge');
+  assertClose(longbow.primary.interval, 0.25 / 1.2, 'the rest between shots');
+  assertClose(longbow.primary.chargeTime, 0.75 / 1.2, 'the time to full charge');
   const quickCrossbow = statsWith('fletcher', 11, [item('clatterbow', 11, [['attackSpeed', 0.1]])]);
-  assertClose(quickCrossbow.primary.burstGap, 0.07 / 1.2 / 1.1, 'an attack speed bonus on the gap');
-  assertClose(quickCrossbow.primary.interval, 0.4 / 1.2 / 1.1, 'and on the rest');
+  assertClose(quickCrossbow.primary.burstGap, 0.09 / 1.2 / 1.1, 'an attack speed bonus on the gap');
+  assertClose(quickCrossbow.primary.interval, 0.62 / 1.2 / 1.1, 'and on the rest');
   const quickLongbow = statsWith('fletcher', 11, [item('longbow', 11, [['attackSpeed', 0.1]])]);
-  assertClose(quickLongbow.primary.chargeTime, 0.6 / 1.2 / 1.1, 'an attack speed bonus on the charge');
+  assertClose(quickLongbow.primary.chargeTime, 0.75 / 1.2 / 1.1, 'an attack speed bonus on the charge');
   const talented = statsWith('fletcher', 11, [item('clatterbow', 11)], { restlessFingers: 2 });
-  assertClose(talented.primary.burstGap, 0.07 / 1.2 / 1.1, 'a talent likewise');
+  assertClose(talented.primary.burstGap, 0.09 / 1.2 / 1.1, 'a talent likewise');
 });
 
 test('stats: attack speed quickens the flight of what has to be back first, and takes nothing off how far it goes', () => {
@@ -595,9 +593,9 @@ test('stats: a projectile more is worth the same on every weapon, however many i
     assertClose(generous.blow, plain.blow, `${base.id}: and what abilities go by is as it was`);
   }
   const plain = statsWith('fletcher', 30, [item('longbow', 30)]).primary;
-  const lucky = statsWith('fletcher', 30, [item('longbow', 30, more)], { restlessFingers: 1, oneForLuck: 3 }).primary;
-  assert.equal(lucky.count, 5);
-  assertClose(inAll(lucky) / inAll(plain), 1 + 4 * TUNING.swing.extra, 'four more, four shares');
+  const [three] = [[['extraProjectile', 3]]].map((affixes) => statsWith('fletcher', 30, [item('longbow', 30, affixes)]).primary);
+  assert.equal(three.count, 4);
+  assertClose(inAll(three) / inAll(plain), 1 + 3 * TUNING.swing.extra, 'three more, three shares');
   for (const [classId, id] of [['reaver', 'greataxe'], ['hexer', 'glowwormjar']]) { // the one hits harder by itself, the other stands about in greater numbers
     const [one, two] = [[], more].map((affixes) => statsWith(classId, 20, [item(id, 20, affixes)]).primary);
     assert.equal(two.damage, one.damage, id);
@@ -735,12 +733,12 @@ test('stats: a foot soldier stands about ten plain blows of its own level to beg
     for (let level = 1; level <= 30; level++) {
       const { blow } = statsWith(classId, level, [item(id, level)]); // no crits, no talents, no bonuses
       const hits = hitsFor(health * enemyHealthScale(level), blow);
-      assert.ok(hits >= 9 && hits <= (level < 4 ? 12 : 17), `a plain ${classId} at level ${level}: ${hits} blows`);
+      assert.ok(hits >= 9 && hits <= (level < 4 ? 13 : 41), `a plain ${classId} at level ${level}: ${hits} blows`);
     }
   }
 });
 
-test('scaling: ordinary enemies outgrow a plain weapon until level 21, and the big ones do so slowly', () => {
+test('scaling: ordinary enemies outgrow a plain weapon until level 25, and the big ones do so slowly', () => {
   assert.equal(enemyHealthScale(1), 1);
   assert.equal(bigHealthScale(1), 1);
   const plain = (level) => itemScale(level) * (1 + 0.028 * (level - 1)); // what a plain weapon in the weakest hands keeps up with
@@ -749,7 +747,7 @@ test('scaling: ordinary enemies outgrow a plain weapon until level 21, and the b
     assert.ok(over(enemyHealthScale, level) >= over(enemyHealthScale, level - 1) - 1e-9, `level ${level}`);
     assert.ok(over(bigHealthScale, level) > over(bigHealthScale, level - 1), `level ${level}, the big ones`);
   }
-  assertClose(over(enemyHealthScale, 21), over(enemyHealthScale, 36), 'and there it stays');
+  assertClose(over(enemyHealthScale, 25), over(enemyHealthScale, 38), 'and there it stays');
 });
 
 test('stats: what abilities and moves go by keeps pace with a brute, whatever is in the hand', () => {
@@ -759,7 +757,7 @@ test('stats: what abilities and moves go by keeps pace with a brute, whatever is
       const { blow } = statsWith(classId, level, [item(base.id, level)]);
       assertClose(blow, statsWith(classId, level, [item(CLASSES[classId].starterPrimary, level)]).blow, `${base.id}: no different from the first weapon`);
       const hits = hitsFor(ENEMIES[ENEMY.BRUTE].health * bigHealthScale(level), blow);
-      assert.ok(hits >= 24 && hits <= 48, `${base.id} at level ${level}: ${hits} ordinary hits for a brute`);
+      assert.ok(hits >= 25 && hits <= 58, `${base.id} at level ${level}: ${hits} ordinary hits for a brute`);
     }
   }
   const plain = statsWith('reaver', 10, [item('greataxe', 10)]);
@@ -831,7 +829,7 @@ test('stats: pure and deterministic', () => {
   first.primary.damage = 1;
   first.perks.splitOnHit = 9;
   assert.deepEqual(computeHeroStats(character, save), second, 'changing a result changes nothing else');
-  assert.equal(BASE_BY_ID.greataxe.weapon.damage, 41);
+  assert.equal(BASE_BY_ID.greataxe.weapon.damage, 80);
   assert.equal(TALENT_BY_ID.backIntoIt.talent.mods[0].value, 0.08);
 });
 

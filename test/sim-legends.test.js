@@ -206,14 +206,21 @@ test('steadyFervor: being hit costs none', () => {
   assert.deepEqual([points(false), points(true)], [20, 25]);
 });
 
-test('critBlast: the first critical hit of a shot bursts, once', () => {
-  const rig = createRig({ stats: stats({ critBlast: { radius: 70, mult: 0.5 } }, { critChance: 1, primary: { pierce: 3 } }) });
+test('critBlast: a critical hit bursts, once a shot and no more often than every so many seconds, however quick the weapon', () => {
+  const bursts = (interval) => {
+    const rig = createRig({ stats: stats({ critBlast: { radius: 70, mult: 0.5, every: 1.5 } }, { critChance: 1, primary: { interval } }) });
+    rig.spawn(ENEMY.BRUTE, 600, 600, { inert: true, hp: 1e6 });
+    rig.run(4.6, () => rig.aim({ fire: true }));
+    return rig.fx(FX.EXPLODE).filter((e) => e.kind === 'remark').length;
+  };
+  assert.deepEqual([bursts(0.1), bursts(0.5)], [3, 3]);
+  const rig = createRig({ stats: stats({ critBlast: { radius: 70, mult: 0.5, every: 1.5 } }, { critChance: 1, primary: { pierce: 3 } }) });
   const [a, b, c] = [post(rig, 200), post(rig, 250), post(rig, 500)];
   rig.run(0.1);
   shoot(rig, 1, 300, 0.6);
   assert.equal(booms(rig, 'remark').length, 1);
   assert.deepEqual([lost(rig, a), lost(rig, b), lost(rig, c)], [30, 30, 20], 'a critical hit of 20 each, and 10 more on the two who were near the first');
-  const plain = createRig({ stats: stats({ critBlast: { radius: 70, mult: 0.5 } }) });
+  const plain = createRig({ stats: stats({ critBlast: { radius: 70, mult: 0.5, every: 1.5 } }) });
   post(plain, 200);
   plain.run(0.1);
   shoot(plain);

@@ -131,10 +131,8 @@ function swing(ctx, reach, arc, { charge = 0, blast = null, mult = 1, back = fal
     const worth = damage * (all ? 1 : reaching(n, hit.own));
     const boss = Boolean(e.def && e.def.noFreeze); // (a grave has no def, and no frost)
     const frozen = finishesFrozen && e.frost >= (boss ? COLD : 1);
-    const finish = frozen && !e.elite && !e.champion && !boss;
     dealDamage(ctx, e, frozen ? worth * finishesFrozen.mult : worth, {
       ...shared, pin: spec.pin, fromX: h.x, knockX: pushOf(ctx, { vx: e.x - h.x, pull: spec.pull, knockback: spec.knockback }, e),
-      ...(finish && { finish, cause: 'through' }), // no shield stops that
       felled: fallsOn && ((death) => fallOn(ctx, death, e.x < h.x ? -1 : 1, worth, shared, fallsOn.n)),
     });
     damage *= 1 + perks.pierceGrowth;

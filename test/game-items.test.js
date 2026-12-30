@@ -152,7 +152,7 @@ test('items: bonus ranges scale with item level', () => {
       assert.ok(mid.min >= low.min && mid.max <= high.max);
     }
   }
-  assert.equal(AFFIXES.filter((a) => a.scale === 'fixed').length, 2, 'only the two "one more" bonuses stay as they are');
+  assert.deepEqual(AFFIXES.filter((a) => a.scale === 'fixed').map((a) => a.id), ['extraProjectile', 'pierce', 'ricochet', 'heavyCharge'], 'only those that are so many more stay as they are');
   // Flat numbers keep pace with weapons; percentages grow gently and never run away.
   assert.ok(Math.abs(affixRange(AFFIX_BY_ID.maxHealth, 30).max / AFFIX_BY_ID.maxHealth.max - Math.pow(1.08, 29)) < 0.05);
   assert.ok(affixRange(AFFIX_BY_ID.damage, 30).max < 0.36);
@@ -265,7 +265,7 @@ test('items: descriptions are plain, complete and in the item\'s own words', () 
   assert.equal(plain.rarityName, 'Common');
   assert.equal(plain.slotName, 'Primary');
   assert.equal(plain.flavor, BASE_BY_ID.shortbow.flavor);
-  assert.ok(plain.lines.some((line) => /\b13 damage\b/.test(line)), plain.lines.join(' | '));
+  assert.ok(plain.lines.some((line) => /\b40 damage\b/.test(line)), plain.lines.join(' | '));
   assert.deepEqual([...RARITY_NAMES], ['Common', 'Fine', 'Rare', 'Epic', 'Legendary']);
 
   for (const item of generateMany(3000, 16)) {
@@ -274,8 +274,9 @@ test('items: descriptions are plain, complete and in the item\'s own words', () 
     assert.equal(text.rarityName, RARITY_NAMES[item.rarity]);
     assert.equal(text.slotName, SLOT_NAMES[item.slot]);
     assert.equal(text.flavor, (LEGENDARY_BY_ID[item.legendary] || BASE_BY_ID[item.base]).flavor);
-    assert.equal(text.power !== null, item.rarity === 4);
-    assert.ok(text.lines.length >= 1 + item.affixes.length, `${item.name}: a line for the base and one for each bonus`);
+    const unique = item.affixes.filter((a) => AFFIX_BY_ID[a.id].unique).length; // these are with what a legendary does
+    assert.equal(text.power !== null, item.rarity === 4 || unique > 0);
+    assert.ok(text.lines.length >= 1 + item.affixes.length - unique, `${item.name}: a line for the base and one for each bonus`);
     for (const line of text.lines) {
       assert.equal(typeof line, 'string');
       assert.ok(line.length > 3 && line.length <= 80, `"${line}" is a short plain line`);
@@ -284,7 +285,7 @@ test('items: descriptions are plain, complete and in the item\'s own words', () 
   }
   // Level shows: the same base reads stronger at a higher item level.
   const strong = describeItem(generateItem({ ilvl: 30, classId: 'fletcher', rng: createRng(3), base: 'shortbow', rarity: 0 }));
-  assert.ok(strong.lines.some((line) => /\b121 damage\b/.test(line)), strong.lines.join(' | '));
+  assert.ok(strong.lines.some((line) => /\b373 damage\b/.test(line)), strong.lines.join(' | '));
   // A bonus is spelled out with its number.
   const keen = { ...shortbow, rarity: 1, affixes: [{ id: 'damage', value: 0.1 }] };
   assert.ok(describeItem(keen).lines.includes('+10% damage'), describeItem(keen).lines.join(' | '));
@@ -354,8 +355,8 @@ test('items: every modifier in the data tables can be put into plain words', () 
   assert.equal(check({ stat: 'attackSpeed', op: 'pct' }, 0.123, 'example'), '+12.3% attack speed');
   assert.equal(check({ stat: 'maxHealth', op: 'add' }, 12, 'example'), '+12 max health');
   const count = { stat: 'primary.count', op: 'add', value: 1 };
-  assert.equal(describeMod(count), '+1 projectile and 20% more damage per shot, or swings 20% harder');
-  assert.deepEqual(['shortbow', 'handaxe'].map((id) => describeMod(count, BASE_BY_ID[id].weapon)), ['+1 projectile and 20% more damage per shot', 'Swings 20% harder']);
+  assert.equal(describeMod(count), '+1 projectile and 40% more damage per shot, or swings 40% harder');
+  assert.deepEqual(['shortbow', 'handaxe'].map((id) => describeMod(count, BASE_BY_ID[id].weapon)), ['+1 projectile and 40% more damage per shot', 'Swings 40% harder']);
   assert.equal(describeMod({ stat: 'no.such.stat', op: 'add', value: 1 }), null);
 });
 
@@ -380,7 +381,7 @@ test('legendaries: forty-two of them, four of every kind, four primaries a class
   }
   // the plan's five
   for (const [id, base] of [['stormcallersstring', 'shortbow'], ['cindercloak', 'grasshoppercape'], ['quarrymansboots', 'millstoneboots']]) assert.equal(LEGENDARY_BY_ID[id].base, base);
-  assert.equal(LEGENDARY_BY_ID.stormcallersstring.mods[0].value.n, 3, 'every third arrow');
+  assert.equal(LEGENDARY_BY_ID.stormcallersstring.mods[0].value.n, 5, 'every fifth arrow');
   assert.ok(LEGENDARY_BY_ID.lastloaf && LEGENDARY_BY_ID.misersknuckle);
 });
 
@@ -395,7 +396,7 @@ test('legendaries: every one turns up, and primaries for the class being played 
     const text = describeItem(item);
     assert.equal(text.name, LEGENDARY_BY_ID[item.legendary].name);
     assert.equal(text.rarityName, 'Legendary');
-    assert.equal(text.power, describeMod(LEGENDARY_BY_ID[item.legendary].mods[0]));
+    assert.ok(text.power.startsWith(describeMod(LEGENDARY_BY_ID[item.legendary].mods[0]))); // (and then a unique bonus, if it has one)
   }
 });
 

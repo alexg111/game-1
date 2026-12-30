@@ -15,7 +15,7 @@ import { dressed, finished } from './fixtures/heroes.js';
 const LINE = { delayMs: 60, jitterMs: 30 };
 const pair = (id, { tier = 1, ...more } = {}) => {
   const mission = atTier(MISSIONS[id], tier, MISSIONS[id].level);
-  const wearing = MISSIONS[id].level > 20 ? finished : dressed; // nobody gets that far without a talent to their name
+  const wearing = MISSIONS[id].level > 10 ? finished : dressed; // nobody gets that far without a talent to their name
   return createCrew({ mission, wire: LINE, heroes: ['fletcher', 'warden'].map((classId, i) => ({ id: `h${i + 1}`, stats: wearing(classId, MISSIONS[id].level + 2) })), ...more });
 };
 const bots = (c) => partyBot(c.view, c.stats);
@@ -64,6 +64,7 @@ function assertCarriesOn({ before, after, events }, what) {
   assert.equal(after.state, before.state, `${what}: state`);
   near(after.time, before.time, 0.06, `${what}: the clock`);
   if (cleared) return; // the next zone has a lock, a beat, a Toll and a first wave of its own
+  if (before.objective.lock === 'holdout' && after.beat !== before.beat && after.objective.timeLeft === before.objective.timeLeft) return; // and a hold-out may begin in this very tick: its clock is still full, and its first wave on the way
   assert.equal(after.beat, before.beat, `${what}: beat`);
   assert.equal(after.objective.lock, before.objective.lock);
   if (before.objective.timeLeft !== null) near(after.objective.timeLeft, before.objective.timeLeft, 0.06, `${what}: how long is left`);

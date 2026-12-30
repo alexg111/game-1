@@ -82,7 +82,7 @@ test('tiers in play: everything that hurts a hero hurts as much as its level and
       assert.ok(Math.abs(cost(tier, level, bring) / plain - more) < 1e-6, `${name} at tier ${tier}: ${cost(tier, level, bring)}, where the first tier's costs ${plain}`);
     }
   }
-  assert.deepEqual(TIERS.map((t) => t.hits), [1, 1.2, 1.35]);
+  assert.deepEqual(TIERS.map((t) => t.hits), [1, 1.4, 2.2]);
 });
 
 test('two modifiers: both count, whichever comes first, and both cross the link', () => {

@@ -22,7 +22,7 @@ export default {
   realm: 'barrowfields',
   faction: 'risen',
   level: 1,
-  crowd: 0.75, // somebody's first: not the full house yet
+  crowd: 0.7, // somebody's first: not the full house yet
   width: 9000,
   groundY: GROUND,
   ...lay(

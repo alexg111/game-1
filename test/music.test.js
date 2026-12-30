@@ -115,7 +115,7 @@ test('menus: a press sounds like what was pressed', () => {
 test('menus: putting something on, trading and learning are heard when they have happened, however it was asked for', () => {
   const rng = createRng(3);
   const items = [generateItem({ ilvl: 1, classId: 'fletcher', rng, slot: 'helm', rarity: 1, base: BASES.find((b) => b.slot === 'helm').id })];
-  const got = applyMissionResult(newSave({ seed: 1 }), { missionId: 'barrowfields-1', state: 'complete', time: 9, kills: 9, gold: 100, xp: 900, downs: 0, score: 1, stars: 1, items, fervorPeak: 1 }, []);
+  const got = applyMissionResult(newSave({ seed: 1 }), { missionId: 'barrowfields-1', state: 'complete', time: 9, kills: 9, gold: 100, xp: 1200, downs: 0, score: 1, stars: 1, items, fervorPeak: 1 }, []);
   const { save } = got;
   const { uid } = save.stash.at(-1);
   const on = equip(save, uid).save;
