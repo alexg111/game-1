@@ -6,7 +6,7 @@
 import { VIEW_W } from '../shared/contracts.js';
 import { FLOOR, MIST_W, MIST_Y, bakeMist } from './backdrop.js';
 import { isTower, ZOOM } from './camera.js';
-import { makeCanvas } from './sprites.js';
+import { finish, makeCanvas } from './sprites.js';
 import { TAU } from './shapes.js';
 import { clamp, num } from './util.js';
 import { mix, rgba } from './art/color.js';
@@ -147,7 +147,7 @@ const WHEEL_PAR = 0.16;
 export function createWorkshop() {
   const seedOf = (mission) => num(mission && mission.decor && mission.decor.seed, 1) | 0;
   const cached = (g, key, make) => { let v = g.cache.get(key); if (!v) { v = make(); g.cache.set(key, v); } return v; };
-  const tile = (g, li, seed, i) => cached(g, `ws|${li}|${seed}|${i}`, () => {
+  const tile = (g, li, seed, i) => cached(g, `~${seed}|works${li}|${i}`, () => {
     const D = Math.min(g.S, 1.5);
     const w = Math.round(TILE * D);
     const { top } = LAYERS[li];
@@ -155,7 +155,7 @@ export function createWorkshop() {
     const c = img.getContext('2d', { alpha: li > 0 });
     c.setTransform(w / TILE, 0, 0, D, 1 - i * w, -top * D);
     paintWorks(c, g.kit, li, seed, i);
-    return img;
+    return finish(img);
   });
   const wheel = (g, k) => cached(g, `ws|wheel|${k}`, () => {
     const { R, n } = WHEELS[k];
@@ -173,6 +173,7 @@ export function createWorkshop() {
     warm(g, mission) {
       const jobs = [() => { mist(g); }, ...WHEELS.map((_, k) => () => { wheel(g, k); })];
       const seed = seedOf(mission);
+      g.scenery(seed);
       const span = Math.max(0, num(mission && mission.width, VIEW_W) - VIEW_W);
       LAYERS.forEach((L, li) => { for (let i = 0; i * TILE < span * L.par + VIEW_W; i++) jobs.push(() => { tile(g, li, seed, i); }); });
       return jobs;

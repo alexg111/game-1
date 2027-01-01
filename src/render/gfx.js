@@ -6,7 +6,7 @@
 //  - vectors: call `g.world()` and then use `g.ctx` in world units.
 // Coordinates are world pixels relative to the current origin; `g.origin()` moves it (camera, parallax, HUD).
 
-import { bake, castShadow } from './sprites.js';
+import { bake, castShadow, release } from './sprites.js';
 import { INK } from './palette.js';
 import { kitFor } from './art/style.js';
 
@@ -39,6 +39,8 @@ export function createGfx(ctx) {
   };
   caches.set(1, g.cache);
 
+  const drop = (scale) => { caches.get(scale).forEach(release); caches.delete(scale); };
+
   /** Switch pixel scale. Sprites are baked per scale; `purge` drops the sprites of every other scale. */
   g.scale = (S, purge = false) => {
     if (S !== g.S) {
@@ -52,7 +54,7 @@ export function createGfx(ctx) {
       g.mode = -1;
     }
     if (purge) {
-      for (const key of [...caches.keys()]) if (key !== g.S) caches.delete(key);
+      for (const key of [...caches.keys()]) if (key !== g.S) drop(key);
       for (const key of [...textCaches.keys()]) if (key !== g.S) textCaches.delete(key);
     }
   };
@@ -62,9 +64,14 @@ export function createGfx(ctx) {
     const kit = kitFor(name);
     if (kit === g.kit) return;
     g.kit = kit;
-    caches.clear();
+    for (const key of [...caches.keys()]) drop(key);
     g.cache = new Map();
     caches.set(g.S, g.cache);
+  };
+
+  /** Let go of the scenery behind every mission but the one with this seed: no other can use it. Its keys start with "~" and the seed. */
+  g.scenery = (seed) => {
+    for (const [key, s] of g.cache) if (typeof key === 'string' && key[0] === '~' && !key.startsWith(`~${seed}|`)) { release(s); g.cache.delete(key); }
   };
 
   g.origin = (ox, oy) => {

@@ -7,7 +7,7 @@
 // A class's art only ever says pen.part(name, at, turn, box, paint): the pen is either createPen's, which bakes and
 // blits onto a stage the size of one figure, or livePen's, which paints everything afresh (portraits).
 
-import { bake, makeCanvas } from '../sprites.js';
+import { bake, finish, makeCanvas } from '../sprites.js';
 import { rgba } from './color.js';
 import { RAD, ik } from './parts.js';
 
@@ -44,7 +44,7 @@ function shadowOf(s, K, dens) {
   x.shadowBlur = blur;
   x.shadowOffsetX = OFF;
   x.drawImage(s.img, pad - OFF, pad, s.w * q, s.h * q);
-  return { img, ox: s.ox * q + pad, oy: s.oy * q + pad };
+  return { img: finish(img), ox: s.ox * q + pad, oy: s.oy * q + pad };
 }
 
 /** The pen of the current scale and light: one a canvas, kept with the sprites it draws. */

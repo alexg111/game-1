@@ -19,6 +19,23 @@ export function makeCanvas(w, h) {
 }
 
 /**
+ * What was painted on `canvas`, as a picture that can only be drawn. To be used for whatever is kept: a canvas holds on to
+ * all it needs for more painting, which with a few thousand of them is several times what the pixels take.
+ */
+export const finish = (canvas) => (canvas.transferToImageBitmap ? canvas.transferToImageBitmap() : canvas);
+
+/**
+ * Let go of a sprite (or a bare picture) and of what was made from it and is kept with it. Left to the browser, they may
+ * stay until long after the next lot is painted, and a phone has no room for both. They cannot be drawn any more.
+ */
+export function release(s) {
+  for (const kept of [s, ...Object.values(s), ...Object.values(s.veils || {})]) {
+    const img = (kept && kept.img) || kept;
+    if (img && typeof img.close === 'function') img.close();
+  }
+}
+
+/**
  * Draw `draw(ctx)` into a new sprite. The callback works in local units around the anchor at (0, 0);
  * (x0, y0)-(x1, y1) is the box it may paint in, in the same units. `S` is device pixels per unit.
  */
@@ -32,7 +49,7 @@ export function bake(S, x0, y0, x1, y1, draw) {
   const ctx = img.getContext('2d');
   ctx.setTransform(S, 0, 0, S, ox, oy);
   draw(ctx);
-  return { img, ox, oy, w: img.width, h: img.height };
+  return { ox, oy, w: img.width, h: img.height, img: finish(img) }; // (measured first: a finished canvas is empty)
 }
 
 /** A small soft picture enlarged once, smoothly, so that drawing it is a plain copy from then on. */
@@ -41,7 +58,7 @@ export function enlarge(small, w, h) {
   const ctx = img.getContext('2d');
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(small, 0, 0, img.width, img.height);
-  return img;
+  return finish(img);
 }
 
 /**
@@ -57,7 +74,7 @@ export function silhouetteHalf(s, color) {
   ctx.globalCompositeOperation = 'source-atop';
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, w, h);
-  return { img, ox: s.ox / 2, oy: s.oy / 2, w, h };
+  return { img: finish(img), ox: s.ox / 2, oy: s.oy / 2, w, h };
 }
 
 const OFF = 30000; // far enough off the canvas that only a shape's shadow lands on it
@@ -98,5 +115,5 @@ export function castShadow(s, S, K, foot = 0, flat = K.light.ground.flat) {
   c.shadowOffsetX = OFF;
   c.setTransform(q, 0, -shear * q, -flat * q, ox - OFF, oy);
   for (let i = 0; i < G.passes; i++) c.drawImage(s.img, -s.ox, -s.oy);
-  return { img, ox, oy, w: img.width, h: img.height, up: 1 / q };
+  return { ox, oy, w: img.width, h: img.height, up: 1 / q, img: finish(img) };
 }

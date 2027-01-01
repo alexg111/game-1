@@ -3,7 +3,7 @@
 // of interface over its head. Everything here is baked; enemies.js decides when to draw it.
 
 import { ELITE_COLOR } from '../palette.js';
-import { makeCanvas } from '../sprites.js';
+import { finish, makeCanvas } from '../sprites.js';
 import { darken, lighten, mix, rgba } from './color.js';
 import { ellipse, fold, glow, paint, poly, spline, strand } from './paint.js';
 import { frame } from './parts.js';
@@ -83,7 +83,7 @@ export function veil(s, kind) {
   VEILS[kind](c, s, w, h, s.dens * q);
   c.globalCompositeOperation = 'destination-in';
   c.drawImage(s.img, 0, 0, s.w * q, s.h * q);
-  return (kept[kind] = { img, ox: s.ox * q, oy: s.oy * q, w, h, up: 1 / q });
+  return (kept[kind] = { img: finish(img), ox: s.ox * q, oy: s.oy * q, w, h, up: 1 / q });
 }
 
 // ---- elites ----------------------------------------------------------------------------------------------------
@@ -249,7 +249,7 @@ export function dress(s, mod, spent, art, K, right) {
     c.scale(gk, gk);
     if (mod === 'shielded') { c.rotate(-0.07); kiteShield(c, K); } else flask(c, K);
   }
-  return { img, ox: at + s.ox, oy: p + s.oy, w: img.width, h: img.height, dens: d, up: s.up, plain: s.plain };
+  return { ox: at + s.ox, oy: p + s.oy, w: img.width, h: img.height, img: finish(img), dens: d, up: s.up, plain: s.plain };
 }
 
 /** What a hasted one is running from: a wasp, about 11 px long, facing left; v: which way its wings are. */

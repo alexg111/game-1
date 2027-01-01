@@ -10,7 +10,7 @@ import { elementColor } from './palette.js';
 import { twinkle } from './bits.js';
 import { handOf } from './heroes.js';
 import { familyOf } from './names.js';
-import { bake, makeCanvas } from './sprites.js';
+import { bake, finish, makeCanvas } from './sprites.js';
 import { clamp, idNum, list, num } from './util.js';
 import { rgba } from './art/color.js';
 import { bolt } from './art/bows.js';
@@ -182,6 +182,7 @@ function sprite(g, look, element, danger, step, steps, left, trail) {
       c.globalCompositeOperation = 'destination-over';
       c.drawImage(under.img, s.ox - under.ox, s.oy - under.oy);
     }
+    s.img = finish(s.img);
   }
   g.cache.set(key, s);
   return s;

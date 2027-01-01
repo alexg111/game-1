@@ -197,6 +197,7 @@ The balance pass is built (`docs/decisions-balance.md` has what was decided, the
   says how it does. One that is swung is drawn in the hand by its family, or by itself if it is in `OWN_LOOK`
   (`src/render/names.js`). A new way of using one is a `path` or a field of WeaponSpec: `src/sim/arsenal.js` has those that are
   neither shot nor swung, `projectiles.js` what becomes of the things that fly.
+- Scenery that only one mission can use is kept under a key that starts with "~" and the mission's seed (`g.scenery` in `src/render/gfx.js`), or it stays for the whole realm and a phone runs out of memory. Whatever is baked and kept goes through `finish` (`src/render/sprites.js`).
 - A new enemy needs a picture for every state it can be in, or the game stops when it gets there: `test/render-enemies.test.js` asks for each. It can have 32 at most, and the Sexton uses them all. A new sound needs a row in `test/audio.test.js` and one in `test/e2e/sound.mjs`.
   Whatever aims by itself has to ask `isHidden` first.
 - The room on the last floor of Deepwarren changes while it is fought in. Ask `view.mission` or `H.mission`, never the mission from the data, where the roof or the ground is (`src/sim/roof.js`), and do not keep the answer.

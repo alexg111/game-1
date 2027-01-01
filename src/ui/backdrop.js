@@ -162,14 +162,14 @@ function hill(ctx, K, W, floor, o) {
 /** Paint something at (x, y), k times its size, sitting `air` deep (0..1) in the haze. */
 function place(ctx, K, x, y, k, box, air, draw, foot = 0) {
   const S = k * ctx.getTransform().a;
-  const s = bake(S, ...box, draw);
-  if (air > 0) {
-    const c = s.img.getContext('2d');
+  const s = bake(S, ...box, (c) => {
+    draw(c);
+    if (!(air > 0)) return;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalCompositeOperation = 'source-atop';
     c.fillStyle = rgba(mix(K.level.air.far, K.level.air.haze, 0.4), air);
-    c.fillRect(0, 0, s.w, s.h);
-  }
+    c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+  });
   ctx.save();
   ctx.translate(x, y); ctx.scale(k / S, k / S);
   if (foot > 0) { const sh = castShadow(s, S, K, foot); ctx.drawImage(sh.img, -sh.ox * sh.up, -sh.oy * sh.up, sh.w * sh.up, sh.h * sh.up); }

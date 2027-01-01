@@ -5,7 +5,7 @@
 import { VIEW_W } from '../shared/contracts.js';
 import { FLOOR, MIST_W, MIST_Y, bakeMist } from './backdrop.js';
 import { isTower, ZOOM } from './camera.js';
-import { makeCanvas } from './sprites.js';
+import { finish, makeCanvas } from './sprites.js';
 import { TAU } from './shapes.js';
 import { num } from './util.js';
 import { mix, rgba } from './art/color.js';
@@ -117,14 +117,14 @@ function bridge(c, x0, x1, y, dark, lit, r, s, K) {
 export function createCavern() {
   const seedOf = (mission) => num(mission && mission.decor && mission.decor.seed, 1) | 0;
   const cached = (g, key, make) => { let v = g.cache.get(key); if (!v) { v = make(); g.cache.set(key, v); } return v; };
-  const tile = (g, li, seed, i) => cached(g, `cv|${li}|${seed}|${i}`, () => {
+  const tile = (g, li, seed, i) => cached(g, `~${seed}|cave${li}|${i}`, () => {
     const D = Math.min(g.S, 1.5);
     const w = Math.round(TILE * D);
     const img = makeCanvas(w + 2, (FLOOR - TOP) * D);
     const c = img.getContext('2d');
     c.setTransform(w / TILE, 0, 0, D, 1 - i * w, -TOP * D);
     paintRock(c, g.kit, li, seed, i);
-    return img;
+    return finish(img);
   });
   const mist = (g) => cached(g, 'bd|mist', () => bakeMist(g.kit));
 
@@ -134,6 +134,7 @@ export function createCavern() {
     warm(g, mission) {
       const jobs = [() => { mist(g); }];
       const seed = seedOf(mission);
+      g.scenery(seed);
       const span = Math.max(0, num(mission && mission.width, VIEW_W) - VIEW_W);
       LAYERS.forEach((L, li) => { for (let i = 0; i * TILE < span * L.par + VIEW_W; i++) jobs.push(() => { tile(g, li, seed, i); }); });
       return jobs;

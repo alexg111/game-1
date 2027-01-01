@@ -9,7 +9,7 @@
 
 import { VIEW_W } from '../shared/contracts.js';
 import { GROUND_SCREEN_Y, isTower, ZOOM } from './camera.js';
-import { enlarge, makeCanvas } from './sprites.js';
+import { enlarge, finish, makeCanvas } from './sprites.js';
 import { TAU } from './shapes.js';
 import { num } from './util.js';
 import { clamp, fbm, hash, rng, smooth } from './art/rand.js';
@@ -454,7 +454,7 @@ export function createBackdrop() {
 
   /** One tile of hills, baked a little coarser than the screen: it is a long way off. */
   function hillTile(g, li, seed, i, inside) {
-    return cached(g, `bd|hill${li}|${seed}|${i}`, () => {
+    return cached(g, `~${seed}|hill${li}|${i}`, () => {
       const D = Math.min(g.S, 1.5); // skylines are the one crisp edge back here
       const top = topOf(LAYERS[li], g.kit.K.level.camp);
       const w = Math.round(TILE * D);
@@ -462,7 +462,7 @@ export function createBackdrop() {
       const c = img.getContext('2d');
       c.setTransform(w / TILE, 0, 0, D, 1 - i * w, -top * D);
       paintHills(c, g.kit, li, seed, i, inside);
-      return img;
+      return finish(img);
     });
   }
 
@@ -494,6 +494,7 @@ export function createBackdrop() {
       for (let i = strip.jobs.length; i > 0; i--) jobs.push(() => { if (strip.jobs.length) strip.jobs.shift()(); });
       jobs.push(() => { cloudPicture(g); });
       const seed = seedOf(mission);
+      g.scenery(seed);
       const span = Math.max(0, num(mission && mission.width, VIEW_W) - VIEW_W);
       LAYERS.forEach((L, li) => { for (let i = 0; i * TILE < span * L.par + VIEW_W; i++) jobs.push(() => { hillTile(g, li, seed, i, isTower(mission)); }); });
       return jobs;
